@@ -4289,6 +4289,17 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('ajustes: sin reconocedor de letra (F-Droid, PC) no aparece el idioma de la escritura', (t) async {
+    final saved = handwriting;
+    handwriting = null;
+    addTearDown(() => handwriting = saved);
+    await start(t);
+    await openSettings(t);
+    expect(find.byKey(const Key('settingsAppLanguage')), findsOneWidget);
+    expect(find.byKey(const Key('settingsInkLanguage')), findsNothing);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('ajustes: idioma de la escritura sigue al de la app y se puede elegir aparte', (t) async {
     final saved = handwriting;
     final fake = _FakeHandwriting('Introducción');
