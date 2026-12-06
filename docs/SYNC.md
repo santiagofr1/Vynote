@@ -773,6 +773,15 @@ missing.
    (with a warning). Locally: copy `google_config.example.json` to `google_config.json` (ignored by git) and run
    `flutter run --dart-define-from-file=google_config.json`.
 
+### Test against the real Google Drive (optional)
+
+All the regular tests use `FakeRemoteStore`. `integration_test/drive_real_test.dart` runs the whole flow against the real
+Drive: login (or the saved session), upload, a second client that reads it back, a second device, rename, delete and a
+background pass. It runs only in debug builds, where the Drive folder is `Vynote Test` (never the real `Vynote`), and it
+leaves that folder empty at the end. It needs the OAuth values in `google_oauth.json` (same keys as `google_config.json`)
+and a tablet or emulator. Run it with `DRIVE=1 ./run_tests.sh`; the first time (no saved session) it opens the browser:
+choose the account, accept and return to the app by hand. It never runs without `DRIVE=1`.
+
 ### Known risks
 
 - **Background untested on the tablet:** the refresh token from the browser login is what the background task uses. Google
