@@ -64,6 +64,17 @@ F-Droid builds from them, so old versions can still be rebuilt. Rules:
 To test the selection without deleting anything:
 `gh release list --json tagName,createdAt,isLatest,isDraft,isPrerelease --limit 200 | DRY_RUN=1 tool/podar_releases.sh`
 
+## Download counts
+
+Deleting a release also deletes its download counters, so they are kept in the `stats` branch:
+
+- `tool/descargas.sh` runs `tool/descargas.py` and pushes `downloads.json` (per release and file, the highest count
+  ever seen, plus totals per platform) and `history.csv` (one row per day) to `stats`, creating the branch if needed.
+- It runs daily from `.github/workflows/descargas.yml` (also by hand with "Run workflow") and in `release.yml`
+  right before "Podar releases viejos".
+- The "downloads" badge in the README reads `total` from `downloads.json` through shields.io.
+- The counts include the self-updater and the owner's own downloads, so they are not unique users.
+
 ## F-Droid build
 
 The F-Droid variant has no ML Kit, no self-updater and no Google libraries, and its APK is unsigned (F-Droid signs it).
