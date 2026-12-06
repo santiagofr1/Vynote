@@ -28,7 +28,8 @@ jobs:
   # si falla solo Windows, sale sin el .exe.
 
   # La versión se calcula una sola vez (tool/version.sh: MAYOR.MENOR de pubspec.yaml y el PARCHE siguiente a la última
-  # tag de esa serie) y la usan todos los jobs. El versionCode de Android sigue subiendo con cada corrida.
+  # tag de esa serie) y la usan todos los jobs. El versionCode sale de la versión (MAYOR*1000000 + MENOR*1000 + PARCHE,
+  # por ejemplo 1.4.3 -> 1004003), así que siempre sube junto con ella.
   version:
     runs-on: ubuntu-latest
     outputs:
@@ -45,8 +46,9 @@ jobs:
         run: |
           NAME=$(tool/version.sh)
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
-          echo "code=$(( ${{ github.run_number }} + 200 ))" >> "$GITHUB_OUTPUT"
-          echo "Versión: $NAME (versionCode $(( ${{ github.run_number }} + 200 )))"
+          CODE=$(tool/version.sh --code)
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          echo "Versión: $NAME (versionCode $CODE)"
 
   test:
     runs-on: ubuntu-latest
@@ -246,11 +248,12 @@ jobs:
             echo "::warning::Falta el secreto GOOGLE_DESKTOP_CLIENT_ID: el instalador de Windows sale sin sincronización con Google."
           fi
 
+      # Sin --build-number: la versión de Windows lleva el build en un campo de 16 bits (máx. 65535) y el versionCode
+      # (MAYOR*1000000 + ...) no entra.
       - name: Compilar app de Windows
         run: |
           flutter build windows --release \
             --build-name="$VERSION_NAME" \
-            --build-number="$VERSION_CODE" \
             $DART_DEFINES
           rm -f google_config.json
 
@@ -310,11 +313,14 @@ jobs:
           } >> "$GITHUB_ENV"
           [ -f "out/Vynote-v${VERSION_NAME}-windows-setup.exe" ] || echo "::warning::El instalador de Windows falló: la release sale sin el .exe."
 
+      # Las tags nuevas cuelgan de un commit de versión que no está en main, así que `git describe` no las ve: se busca la
+      # última tag vX.Y.Z por versión y se parte desde su ancestro común con main.
       - name: Prepare release notes
         run: |
-          PREVIOUS_TAG=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)
+          PREVIOUS_TAG=$(git tag -l 'v*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -1 || true)
           if [ -n "$PREVIOUS_TAG" ]; then
-            COMMITS=$(git log --first-parent --pretty=format:'- %s' "${PREVIOUS_TAG}..HEAD")
+            BASE=$(git merge-base "$PREVIOUS_TAG" HEAD)
+            COMMITS=$(git log --first-parent --pretty=format:'- %s' "$BASE..HEAD")
           else
             COMMITS=$(git log -n 30 --pretty=format:'- %s' HEAD)
           fi
@@ -346,6 +352,16 @@ jobs:
             echo '```'
             echo "EOF"
           } >> "$GITHUB_ENV"
+
+      # F-Droid compila la tag y saca versionName y versionCode del pubspec.yaml de esa tag: por eso la tag apunta a un
+      # commit que solo cambia `version:`. Ese commit no va a ninguna rama (cuelga de main); se sube solo la tag.
+      - name: Commit de versión y tag
+        run: |
+          sed -i "s/^version: .*/version: ${VERSION_NAME}+${VERSION_CODE}/" pubspec.yaml
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -am "Versión ${VERSION_NAME}"
+          git tag "v${VERSION_NAME}"
+          git push origin "v${VERSION_NAME}"
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
