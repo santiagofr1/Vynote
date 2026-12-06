@@ -126,7 +126,7 @@ jobs:
           EOF
 
       # Sincronización con Google Drive: los IDs de cliente salen de secretos del repositorio. Si no existen, la app
-      # compila igual y la pantalla de sincronización avisa que falta configurar (ver docs/SYNC.md).
+      # compila igual y la pantalla de sincronización avisa que falta configurar.
       - name: Datos de Google (opcional)
         env:
           GOOGLE_DESKTOP_CLIENT_ID: ${{ secrets.GOOGLE_DESKTOP_CLIENT_ID }}

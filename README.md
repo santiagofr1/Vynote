@@ -64,7 +64,8 @@ It's available in English, Spanish and Brazilian Portuguese.
   as a `.zip`.
 
 **Sync and PC**
-- Optional Google Drive sync between the tablet and the Linux and Windows apps, merged page by page.
+- Optional Google Drive sync between the tablet and the Linux and Windows apps, merged page by page
+  ([how it works](docs/SYNC.md)).
 - End-to-end encryption with a passphrase, so only your devices can read your notes.
 - On the PC: zoom with Ctrl + mouse wheel and keyboard shortcuts (Ctrl+/ lists them).
 
@@ -100,10 +101,6 @@ It's available in English, Spanish and Brazilian Portuguese.
 The app updates itself: when you open it, it looks for a new version on GitHub, shows you what's new, and asks whether
 you want to install it. It never touches your notebooks.
 
-> If you already installed a version you compiled yourself (signed with the debug key), the first release signed with
-> the official key can't be installed on top of it. Back up your notebooks, uninstall Vynote once, and install the APK.
-> After that, updates work normally. Details in [docs/RELEASES.md](docs/RELEASES.md).
-
 ### On Linux (Debian/Ubuntu)
 
 Using the apt repo (updated with `apt upgrade`):
@@ -122,7 +119,7 @@ Or by downloading the `.deb` from the [latest release](https://github.com/santia
 sudo apt install ./vynote_<version>_amd64.deb
 ```
 
-Then open it from the applications menu or with `vynote`. To build the `.deb` yourself: `tool/build_deb.sh <version>`.
+Then open it from the applications menu or with `vynote`.
 
 ### On Windows
 
@@ -166,24 +163,6 @@ It should work on other Android tablets with an active pen, like the Galaxy Tab 
 haven't tested those yet. If you have one and try it, let us know in an issue: it really helps to know what works and
 what doesn't.
 
-## How it's built
-
-```
-lib/
-├── domain/      # pure data, no Flutter: pages, strokes, z-order, meshes, notebooks, folders, tools
-├── data/        # per-page storage (binary + zlib), background saving, lazy loading, export
-├── rendering/   # stroke drawing as meshes, paper, page images in strips
-├── editor/      # editor, tools, selection, history, text, zoom, toolbar
-├── screens/     # library, open notebook, page panel, search and menus
-├── widgets/     # dialogs and shared pieces
-└── theme/       # theme and colors
-integration_test/  # full tablet suite (app_test.dart)
-tool/              # scripts: screenshots, icon, traces
-docs/              # releases, screenshots and icon
-```
-
-Each layer only uses the ones above it: `domain` knows nothing about Flutter, and the rest build on top of it.
-
 ## Contributing
 
 Vynote is **free software** under the GPL v3 or later. You can use, copy, modify and redistribute it, as long as
@@ -204,7 +183,6 @@ Some good first contributions:
 - [ ] Translate Vynote into your language (one `.arb` file in `lib/l10n/`; see [CONTRIBUTING.md](CONTRIBUTING.md))
 - [ ] New page backgrounds or templates (`lib/domain/paper_layout.dart`, `lib/widgets/backgrounds.dart`)
 - [ ] New pen tips (`lib/domain/tools.dart`, drawing in `lib/domain/stroke_mesh.dart`)
-- [ ] F-Droid packaging
 - [ ] PC app: Linux (.deb) and Windows (.exe) are already there; macOS is missing, along with mouse and graphics tablet input, shortcuts and packaging
 - [ ] More pure-logic tests in `test/`
 

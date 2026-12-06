@@ -1,8 +1,7 @@
 import 'dart:io';
 
-/// Datos del proyecto de Google Cloud. NO están en el repo: se pasan al compilar con `--dart-define` (o, más cómodo,
-/// `--dart-define-from-file=google_config.json`; el archivo real está en el .gitignore, el modelo es
-/// `google_config.example.json`). Pasos para conseguirlos: docs/SYNC.md, "Set up Google Cloud".
+/// Datos del cliente de Google. Se pasan al compilar con `--dart-define-from-file=google_oauth.json` (el del repo; el
+/// release los toma de secretos del repositorio).
 ///
 /// Si faltan, la app compila y anda igual: la pantalla de sincronización avisa que falta configurar.
 class GoogleConfig {
