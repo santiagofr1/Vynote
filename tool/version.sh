@@ -4,7 +4,7 @@
 #   tool/version.sh          -> imprime, por ejemplo, 1.1.3
 #   tool/version.sh --code   -> imprime el versionCode de esa versión: MAYOR*1000000 + MENOR*1000 + PARCHE (1.1.3 -> 1001003)
 # El code sale del NAME para que cada tag lleve en su pubspec.yaml una versión fija (F-Droid la lee de ahí).
-# Reglas (ver docs/RELEASES.md): PARCHE = solo arreglos; MENOR = al menos una función nueva o cambio visible (se sube a
+# Reglas: PARCHE = solo arreglos; MENOR = al menos una función nueva o cambio visible (se sube a
 # mano en pubspec.yaml al mergear a main); MAYOR = se rompe la compatibilidad de los cuadernos o de la sync.
 set -e
 cd "$(dirname "$0")/.."

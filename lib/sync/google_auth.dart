@@ -88,6 +88,12 @@ class GoogleBackend implements SyncBackend {
 
   @override
   Future<void> signOut() async {
+    // Se revoca el acceso en Google (como dice la política de privacidad); de mejor esfuerzo, sin red igual se borra.
+    try {
+      final raw = await _tokens.read(_kDesktopKey);
+      final refresh = raw == null ? null : (jsonDecode(raw) as Map)['refreshToken'] as String?;
+      if (refresh != null) await _revoke(refresh);
+    } catch (_) {}
     await _tokens.delete(_kDesktopKey);
     await _tokens.delete(_kDesktopMail);
     await _clearLegacyAndroid();
@@ -100,12 +106,16 @@ class GoogleBackend implements SyncBackend {
     try {
       final old = await _tokens.read(_kLegacyRefresh);
       if (old != null) {
-        try {
-          await http.post(Uri.parse('https://oauth2.googleapis.com/revoke'), body: {'token': old}).timeout(const Duration(seconds: 10));
-        } catch (_) {}
+        await _revoke(old);
         await _tokens.delete(_kLegacyRefresh);
       }
       await _tokens.delete(_kLegacyAccount);
+    } catch (_) {}
+  }
+
+  static Future<void> _revoke(String token) async {
+    try {
+      await http.post(Uri.parse('https://oauth2.googleapis.com/revoke'), body: {'token': token}).timeout(const Duration(seconds: 10));
     } catch (_) {}
   }
 
