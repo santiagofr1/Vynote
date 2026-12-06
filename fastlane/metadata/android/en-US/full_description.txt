@@ -1,6 +1,6 @@
 Vynote is a note-taking app for writing by hand on Android tablets, with a stylus and with the keyboard when you need it. It works offline, and your notes stay on your device: there are no accounts and no servers of ours.
 
-Vynote is built around everyday study and work problems: finding a topic in a long notebook, answering a worksheet or a PDF, and getting a messy sketch clean. The index numbers your handwritten titles and takes you to each one, you can write and highlight right on top of an imported PDF, and a rough shape snaps into a neat line, circle, rectangle or polygon.
+Vynote is built around everyday study and work problems: finding a topic in a long notebook, answering a worksheet or a PDF, and getting a messy sketch clean. The index numbers your titles and takes you to each one, you can write and highlight right on top of an imported PDF, and a rough shape snaps into a neat line, circle, rectangle or polygon.
 
 If you have more than one device, you can sync the tablet with the Linux and Windows apps through your own Google Drive. Sync is optional, merges page by page, and can be end-to-end encrypted with a passphrase, so not even Google can read your notes.
 
@@ -16,7 +16,7 @@ Editing:
 * Every change can be undone, including adding, moving or deleting pages.
 
 Finding your way:
-* An index built from your handwritten titles, numbered by level, that takes you to each one.
+* An index built from your titles, numbered by level, that takes you to each one.
 * A page panel with thumbnails to jump around, bookmark and reorder pages.
 * Search across typed text, sticky notes and page titles.
 * A library with nested folders, favorites and PIN-locked notebooks.

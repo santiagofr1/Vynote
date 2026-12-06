@@ -20,7 +20,7 @@ The `.github/workflows/release.yml` workflow:
 5. Publishes the APK as `Vynote-v<versionName>.apk` in a GitHub Release tagged `v<versionName>`, using the commit
    subjects since the previous `v*` tag as the release notes, and marks it as the latest (`make_latest`).
 
-Then the `linux` job runs (Ubuntu 24.04, `needs: release`): it runs `flutter build linux --release`, builds
+Then the `linux` job runs (Ubuntu 24.04, `needs: version`): it runs `flutter build linux --release`, builds
 `vynote_<version>_amd64.deb` with `tool/build_deb.sh` (same version, with the Google IDs
 from the same secrets) and uploads it to the same release with `gh release upload`. If that job fails, the APK
 and the Android update notice keep working (the app only picks the `.apk` asset). The release notes include
@@ -30,7 +30,7 @@ index. The `APT_DISPATCH_TOKEN` secret is optional (a fine-grained token with *C
 `santiagofr1/apt`): without it the job does not fail, and the apt repo's hourly cron job picks the release up
 anyway. For apt to pick it up, `santiagofr1/Vynote` must be listed in that repo's `apps.txt`.
 
-The `windows` job (`windows-latest`, `needs: release`) follows the same pattern: it runs
+The `windows` job (`windows-latest`, `needs: version`) follows the same pattern: it runs
 `flutter build windows --release` (`--build-name=<versionName>`, with the Google IDs from the same secrets; it gets no
 `--build-number`, because Windows stores the build in 16 bits, maximum 65535, and the versionCode does not fit), builds the installer with Inno Setup (`windows/installer/vynote.iss`, version
 passed via `/DAppVersion=`; it uses `iscc` and, if that is missing, runs `choco install innosetup`) and uploads
