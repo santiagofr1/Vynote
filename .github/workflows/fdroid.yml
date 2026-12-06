@@ -1,0 +1,61 @@
+name: F-Droid (prueba)
+
+# Compila la variante de F-Droid (sin ML Kit ni auto-actualizador, APK sin firmar) y revisa que el APK no traiga
+# código de Google. Sirve para ver que la receta de tool/fdroid/ anda antes de mandarla a F-Droid.
+on:
+  push:
+    branches:
+      - dev
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - '.github/ISSUE_TEMPLATE/**'
+  pull_request:
+    branches:
+      - main
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - '.github/ISSUE_TEMPLATE/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fdroid:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.1
+          cache: true
+
+      - name: Preparar la variante de F-Droid
+        run: tool/fdroid_prepare.sh
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build release APK (sin firmar)
+        run: VYNOTE_UNSIGNED=1 flutter build apk --release
+
+      - name: Sin código de Google en el APK
+        run: |
+          mkdir dex
+          unzip -o -q build/app/outputs/flutter-apk/app-release.apk 'classes*.dex' -d dex
+          N=$(cat dex/*.dex | grep -a -c 'Lcom/google/mlkit/\|Lcom/google/android/gms/' || true)
+          echo "Coincidencias con ML Kit o Play Services: $N"
+          [ "$N" = "0" ] || { echo "::error::El APK de F-Droid trae código de Google ($N coincidencias)"; exit 1; }

@@ -150,23 +150,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
             padding: const EdgeInsets.fromLTRB(72, 0, 20, 4),
             child: Text(l.settingsInkHelp, style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant)),
           ),
-          _section(l.settingsSectionUpdates),
-          SwitchListTile(
-            key: const Key('autoUpdates'),
-            secondary: const Icon(Symbols.update, weight: 300),
-            title: Text(l.settingsAutoUpdates),
-            value: widget.updates.auto,
-            onChanged: (v) {
-              setState(() => widget.updates.auto = v);
-              widget.store.savePrefs(widget.updates.toJson());
-            },
-          ),
-          ListTile(
-            key: const Key('checkUpdates'),
-            leading: const Icon(Symbols.system_update, weight: 300),
-            title: Text(l.settingsCheckUpdates),
-            onTap: () => unawaited(widget.onCheckUpdates()),
-          ),
+          if (Updates.platform() != null) ...[
+            _section(l.settingsSectionUpdates),
+            SwitchListTile(
+              key: const Key('autoUpdates'),
+              secondary: const Icon(Symbols.update, weight: 300),
+              title: Text(l.settingsAutoUpdates),
+              value: widget.updates.auto,
+              onChanged: (v) {
+                setState(() => widget.updates.auto = v);
+                widget.store.savePrefs(widget.updates.toJson());
+              },
+            ),
+            ListTile(
+              key: const Key('checkUpdates'),
+              leading: const Icon(Symbols.system_update, weight: 300),
+              title: Text(l.settingsCheckUpdates),
+              onTap: () => unawaited(widget.onCheckUpdates()),
+            ),
+          ],
           _section(l.settingsSectionAbout),
           FutureBuilder<String>(
             future: _version,
