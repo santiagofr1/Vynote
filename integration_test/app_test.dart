@@ -21,6 +21,7 @@ import 'package:apuntes/domain/domain.dart';
 import 'package:apuntes/l10n/l10n.dart';
 import 'package:apuntes/editor/fake_audio_source.dart';
 import 'package:apuntes/editor/handwriting.dart';
+import 'package:apuntes/editor/handwriting_mlkit.dart';
 import 'package:apuntes/editor/link_open.dart';
 import 'package:apuntes/editor/page_editor.dart';
 import 'package:apuntes/editor/pdf_page_image.dart';
