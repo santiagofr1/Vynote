@@ -1,0 +1,22 @@
+{
+  "releases": {
+    "v1.4.0": {
+      "Vynote-v1.4.0-windows-setup.exe": 2,
+      "Vynote-v1.4.0.apk": 3,
+      "vynote_1.4.0_amd64.deb": 30
+    },
+    "v1.3.0": {
+      "Vynote-v1.3.0-windows-setup.exe": 4,
+      "Vynote-v1.3.0.apk": 6,
+      "vynote_1.3.0_amd64.deb": 172
+    }
+  },
+  "total": 217,
+  "by_platform": {
+    "linux": 202,
+    "android": 9,
+    "windows": 6,
+    "other": 0
+  },
+  "updated": "2026-12-06T04:45:43Z"
+}
