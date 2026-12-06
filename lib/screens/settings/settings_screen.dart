@@ -6,6 +6,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../data/storage.dart';
 import '../../data/updates.dart';
+import '../../editor/handwriting.dart';
 import '../../editor/link_open.dart';
 import '../../l10n/l10n.dart';
 import '../../l10n/language_settings.dart';
@@ -139,34 +140,39 @@ class _SettingsScreenState extends State<SettingsScreen> {
             subtitle: Text(appName),
             onTap: _pickAppLanguage,
           ),
-          ListTile(
-            key: const Key('settingsInkLanguage'),
-            leading: const Icon(Symbols.draw, weight: 300),
-            title: Text(l.settingsInkLanguage),
-            subtitle: Text(inkName),
-            onTap: _pickInkLanguage,
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(72, 0, 20, 4),
-            child: Text(l.settingsInkHelp, style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant)),
-          ),
-          _section(l.settingsSectionUpdates),
-          SwitchListTile(
-            key: const Key('autoUpdates'),
-            secondary: const Icon(Symbols.update, weight: 300),
-            title: Text(l.settingsAutoUpdates),
-            value: widget.updates.auto,
-            onChanged: (v) {
-              setState(() => widget.updates.auto = v);
-              widget.store.savePrefs(widget.updates.toJson());
-            },
-          ),
-          ListTile(
-            key: const Key('checkUpdates'),
-            leading: const Icon(Symbols.system_update, weight: 300),
-            title: Text(l.settingsCheckUpdates),
-            onTap: () => unawaited(widget.onCheckUpdates()),
-          ),
+          // sin reconocedor (F-Droid, PC) no hay letra a mano que leer
+          if (handwriting != null) ...[
+            ListTile(
+              key: const Key('settingsInkLanguage'),
+              leading: const Icon(Symbols.draw, weight: 300),
+              title: Text(l.settingsInkLanguage),
+              subtitle: Text(inkName),
+              onTap: _pickInkLanguage,
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(72, 0, 20, 4),
+              child: Text(l.settingsInkHelp, style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant)),
+            ),
+          ],
+          if (Updates.platform() != null) ...[
+            _section(l.settingsSectionUpdates),
+            SwitchListTile(
+              key: const Key('autoUpdates'),
+              secondary: const Icon(Symbols.update, weight: 300),
+              title: Text(l.settingsAutoUpdates),
+              value: widget.updates.auto,
+              onChanged: (v) {
+                setState(() => widget.updates.auto = v);
+                widget.store.savePrefs(widget.updates.toJson());
+              },
+            ),
+            ListTile(
+              key: const Key('checkUpdates'),
+              leading: const Icon(Symbols.system_update, weight: 300),
+              title: Text(l.settingsCheckUpdates),
+              onTap: () => unawaited(widget.onCheckUpdates()),
+            ),
+          ],
           _section(l.settingsSectionAbout),
           FutureBuilder<String>(
             future: _version,

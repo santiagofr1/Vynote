@@ -43,14 +43,13 @@ class _Node {
 }
 
 /// [RemoteStore] sobre Google Drive (API v3) con el permiso `drive.file`: la app solo ve lo que ella misma creó. Todo
-/// vive en una carpeta [rootName] de "Mi unidad", con la misma estructura que los datos locales (ver
-/// docs/SYNC.md). [client] ya viene autenticado (ver google_auth.dart).
+/// vive en una carpeta [rootName] de "Mi unidad", con la misma estructura que los datos locales.
+/// [client] ya viene autenticado (ver google_auth.dart).
 ///
 /// Mantiene en memoria un mapa id → nodo de todo lo que la app tiene en Drive; las rutas salen de ahí. Los deltas usan
 /// la API de cambios (`changes.list` con un `startPageToken`).
 ///
-/// NOTA: escrito contra la documentación de Drive v3 y `googleapis` 19; todavía NO se probó contra Drive real (hacen falta
-/// credenciales, ver docs/SYNC.md).
+/// Se prueba contra el Drive real con `DRIVE=1 ./run_tests.sh` (integration_test/drive_real_test.dart).
 class DriveRemoteStore implements RemoteStore, PurgingRemoteStore {
   DriveRemoteStore(http.Client client, {this.rootName = kDefaultRoot}) : _api = drive.DriveApi(client);
 

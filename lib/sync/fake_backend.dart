@@ -13,7 +13,7 @@ class FakeBackend implements SyncBackend {
   int signIns = 0;
 
   @override
-  String get missingConfig => 'GOOGLE_WEB_CLIENT_ID';
+  String get missingConfig => 'GOOGLE_DESKTOP_CLIENT_ID';
 
   @override
   Future<SyncSession?> restore() async => _signedIn ? SyncSession(account, remote) : null;

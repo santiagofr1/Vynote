@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:google_sign_in/google_sign_in.dart';
 import 'package:googleapis/drive/v3.dart' as drive;
 import 'package:googleapis_auth/auth_io.dart' as auth;
 import 'package:http/http.dart' as http;
@@ -11,7 +10,6 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'drive_remote_store.dart';
 import 'google_config.dart';
-import 'refresh_token_auth.dart';
 import 'remote_store.dart';
 import 'secret_service.dart';
 import 'sync_backend.dart';
@@ -46,24 +44,21 @@ class SecureTokenStore implements TokenStore {
   }
 }
 
-/// Login con Google, con dos caminos:
-///  - Android: `google_sign_in` (selector de cuentas del sistema), permiso `drive.file`. El token de acceso lo maneja
-///    Google Play services; la app no guarda ninguno.
-///  - Linux / Windows / escritorio: `googleapis_auth`, flujo de app instalada (navegador + servidor local en 127.0.0.1 + PKCE).
-///    El refresh token se guarda en el almacenamiento seguro y el token de acceso se renueva solo.
+/// Login con Google, con un solo camino para Android, Linux y Windows: `googleapis_auth`, flujo de app instalada
+/// (navegador + servidor local en 127.0.0.1 + PKCE), permiso `drive.file`. El refresh token se guarda en el
+/// almacenamiento seguro y el token de acceso se renueva solo; por eso sirve también para la tarea de fondo de Android.
+/// En Android, al terminar en el navegador, la persona vuelve a la app a mano.
 /// En otras plataformas [configured] es false.
 class GoogleBackend implements SyncBackend {
-  GoogleBackend([this._tokens = const SecureTokenStore()])
-      : _refresh = RefreshTokenAuth(_tokens, clientId: GoogleConfig.webClientId, clientSecret: GoogleConfig.webClientSecret);
+  GoogleBackend([this._tokens = const SecureTokenStore()]);
   final TokenStore _tokens;
-
-  /// Refresh token propio para el segundo plano en Android (ver refresh_token_auth.dart).
-  final RefreshTokenAuth _refresh;
-  static bool _askedRefresh = false; // una sola vez por proceso: no se insiste con la pantalla de permiso
 
   static const _kDesktopKey = 'opennote.google.desktop.credentials';
   static const _kDesktopMail = 'opennote.google.desktop.account';
-  static bool _androidInit = false;
+
+  // Claves de la sesión vieja de Android (versiones con google_sign_in); solo se usan para limpiarlas.
+  static const _kLegacyRefresh = 'opennote.google.android.refresh';
+  static const _kLegacyAccount = 'opennote.google.android.account';
 
   @override
   bool get configured => GoogleConfig.ready;
@@ -71,97 +66,64 @@ class GoogleBackend implements SyncBackend {
   @override
   String get missingConfig => GoogleConfig.missing;
 
-  bool get _android => Platform.isAndroid;
-
   @override
   Future<SyncSession?> restore() async {
     if (!configured) return null;
-    return _android ? _restoreAndroid() : _restoreDesktop();
+    final s = await _restoreStored();
+    if (s == null) unawaited(_clearLegacyAndroid());
+    return s;
   }
 
-  /// En Android la tarea de fondo no puede usar `google_sign_in` (pide una Activity): usa el refresh token propio.
   @override
   Future<SyncSession?> restoreInBackground() async {
     if (!configured) return null;
-    return _android ? _refresh.backgroundSession() : _restoreDesktop();
+    return _restoreStored();
   }
 
   @override
   Future<SyncSession> signIn() async {
     if (!configured) throw const RemoteException('Falta configurar el proyecto de Google');
-    return _android ? _signInAndroid() : _signInDesktop();
+    return _signInBrowser();
   }
 
   @override
   Future<void> signOut() async {
-    if (_android) {
-      try {
-        await GoogleSignIn.instance.signOut();
-      } catch (_) {}
-      await _refresh.revokeAndClear();
-    } else {
-      await _tokens.delete(_kDesktopKey);
-      await _tokens.delete(_kDesktopMail);
-    }
-  }
-
-  // ------------------------------------------------------------------ Android
-
-  Future<void> _initAndroid() async {
-    if (_androidInit) return;
-    await GoogleSignIn.instance.initialize(serverClientId: GoogleConfig.webClientId);
-    _androidInit = true;
-  }
-
-  Future<SyncSession?> _restoreAndroid() async {
-    await _initAndroid();
-    final acc = await GoogleSignIn.instance.attemptLightweightAuthentication();
-    if (acc == null) return null;
-    // ¿ya está dado el permiso? Si haría falta preguntar, se pide al conectar a mano
-    if (await acc.authorizationClient.authorizationForScopes([kDriveScope]) == null) return null;
-    unawaited(_ensureRefreshToken(acc)); // si todavía no hay token para el segundo plano, se pide ahora (app en primer plano)
-    return _androidSession(acc);
-  }
-
-  Future<SyncSession> _signInAndroid() async {
-    await _initAndroid();
+    // Se revoca el acceso en Google (como dice la política de privacidad); de mejor esfuerzo, sin red igual se borra.
     try {
-      final acc = await GoogleSignIn.instance.authenticate(scopeHint: [kDriveScope]);
-      await acc.authorizationClient.authorizeScopes([kDriveScope]);
-      await _ensureRefreshToken(acc);
-      return _androidSession(acc);
-    } on GoogleSignInException catch (e) {
-      throw RemoteException(e.code == GoogleSignInExceptionCode.canceled ? 'Se canceló el inicio de sesión' : 'No se pudo iniciar sesión con Google (${e.code.name})');
-    }
+      final raw = await _tokens.read(_kDesktopKey);
+      final refresh = raw == null ? null : (jsonDecode(raw) as Map)['refreshToken'] as String?;
+      if (refresh != null) await _revoke(refresh);
+    } catch (_) {}
+    await _tokens.delete(_kDesktopKey);
+    await _tokens.delete(_kDesktopMail);
+    await _clearLegacyAndroid();
   }
 
-  /// Saca un refresh token propio para el segundo plano: `serverAuthCode` de google_sign_in canjeado en el endpoint de
-  /// Google. Es de mejor esfuerzo: si falta el secreto del cliente Web o algo falla, solo no anda el segundo plano.
-  Future<void> _ensureRefreshToken(GoogleSignInAccount acc) async {
-    if (!_refresh.configured || _askedRefresh) return;
+  /// Usuarios que se conectaron con la versión anterior de Android: se revoca su refresh token viejo y se borran sus
+  /// claves. De mejor esfuerzo: cualquier error se ignora.
+  Future<void> _clearLegacyAndroid() async {
+    if (!Platform.isAndroid) return;
     try {
-      if (await _refresh.hasToken()) return;
-      _askedRefresh = true;
-      final sa = await acc.authorizationClient.authorizeServer([kDriveScope]);
-      if (sa == null) return;
-      await _refresh.exchangeCode(sa.serverAuthCode, acc.email);
+      final old = await _tokens.read(_kLegacyRefresh);
+      if (old != null) {
+        await _revoke(old);
+        await _tokens.delete(_kLegacyRefresh);
+      }
+      await _tokens.delete(_kLegacyAccount);
     } catch (_) {}
   }
 
-  SyncSession _androidSession(GoogleSignInAccount acc) {
-    final client = _HeadersClient(() async {
-      final h = await acc.authorizationClient.authorizationHeaders([kDriveScope]);
-      if (h == null) throw const RemoteAuthException();
-      return h;
-    });
-    return SyncSession(acc.email, DriveRemoteStore(client));
+  static Future<void> _revoke(String token) async {
+    try {
+      await http.post(Uri.parse('https://oauth2.googleapis.com/revoke'), body: {'token': token}).timeout(const Duration(seconds: 10));
+    } catch (_) {}
   }
 
-  // ------------------------------------------------------------------ Linux / escritorio
+  // ------------------------------------------------------------------ Todas las plataformas
 
   auth.ClientId get _desktopId => auth.ClientId(GoogleConfig.desktopClientId, GoogleConfig.desktopClientSecret);
 
-  Future<SyncSession?> _restoreDesktop() async {
+  Future<SyncSession?> _restoreStored() async {
     final raw = await _tokens.read(_kDesktopKey);
     if (raw == null) return null;
     final j = jsonDecode(raw) as Map;
@@ -176,7 +138,7 @@ class GoogleBackend implements SyncBackend {
     return SyncSession(mail, DriveRemoteStore(client));
   }
 
-  Future<SyncSession> _signInDesktop() async {
+  Future<SyncSession> _signInBrowser() async {
     final client = await auth.clientViaUserConsent(_desktopId, [kDriveScope], (url) async {
       // abre el navegador; Google vuelve a http://localhost:<puerto> y googleapis_auth termina el canje (con PKCE)
       if (!await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication)) {
@@ -202,21 +164,4 @@ class GoogleBackend implements SyncBackend {
       return 'cuenta de Google';
     }
   }
-}
-
-/// Cliente HTTP que agrega, en cada pedido, los encabezados de autorización que da [_headers] (en Android, un token
-/// de acceso fresco de Google Play services).
-class _HeadersClient extends http.BaseClient {
-  _HeadersClient(this._headers);
-  final Future<Map<String, String>> Function() _headers;
-  final _inner = http.Client();
-
-  @override
-  Future<http.StreamedResponse> send(http.BaseRequest request) async {
-    request.headers.addAll(await _headers());
-    return _inner.send(request);
-  }
-
-  @override
-  void close() => _inner.close();
 }

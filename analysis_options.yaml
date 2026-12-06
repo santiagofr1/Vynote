@@ -15,6 +15,7 @@ analyzer:
     - android/**
     - linux/**
     - windows/**
+    - tool/fdroid/**  # el stub de F-Droid solo compila copiado a lib/editor/
 
 linter:
   # The lint rules applied to this project can be customized in the

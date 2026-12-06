@@ -70,7 +70,7 @@ class _Skip implements Exception {
 ///  - el `notebook.json` que cambió solo en la nube (o en los dos lados: se fusiona) se aplica si en memoria no hay nada sin
 ///    guardar y no se borra una hoja en uso (ver `applyRemoteNotebook` en notebook_screen).
 /// Todo lo demás (cambió en los dos lados, el editor está usando esa hoja...) queda sin aplicar y se anota en
-/// [SyncReport.remoteWaiting]: se aplica al cerrarlo o con "Actualizar" (ver `docs/SYNC.md`). Sin [live] (la tarea de fondo)
+/// [SyncReport.remoteWaiting]: se aplica al cerrarlo o con "Actualizar". Sin [live] (la tarea de fondo)
 /// solo se sube. Con algún cuaderno abierto `index.json` también es solo-subida (la biblioteca lo tiene en memoria). Lo abierto
 /// se consulta en cada archivo, no al empezar.
 class SyncEngine {

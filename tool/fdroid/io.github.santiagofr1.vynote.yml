@@ -1,0 +1,110 @@
+Categories:
+  - Writing
+License: GPL-3.0-or-later
+SourceCode: https://github.com/santiagofr1/Vynote
+IssueTracker: https://github.com/santiagofr1/Vynote/issues
+Changelog: https://github.com/santiagofr1/Vynote/releases
+
+AutoName: Vynote
+
+RepoType: git
+Repo: https://github.com/santiagofr1/Vynote.git
+
+Builds:
+  - versionName: 1.5.0
+    versionCode: 10050001
+    commit: v1.5.0
+    sudo:
+      - apt-get update
+      - apt-get install -y gcc libc-dev ninja-build unzip
+    output: build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
+    srclibs:
+      - flutter@3.50.1
+    rm:
+      - linux
+      - windows
+    prebuild:
+      - tool/fdroid_prepare.sh
+      - export PUB_CACHE=$(pwd)/.pub-cache
+      - $$flutter$$/bin/flutter config --no-analytics
+      - $$flutter$$/bin/flutter pub get
+    scandelete:
+      - .pub-cache
+    build:
+      - export PUB_CACHE=$(pwd)/.pub-cache
+      - tool/fdroid/disable_prebuilt_pdfium.sh
+      - tool/fdroid/build_pdfium.sh arm
+      - export VYNOTE_UNSIGNED=1
+      - $$flutter$$/bin/flutter build apk --release --split-per-abi --target-platform=android-arm
+        --build-number=$$VERCODE$$ -P force-version-code-ignoring-abi=true --dart-define-from-file=google_oauth.json
+    ndk: r28c
+
+  - versionName: 1.5.0
+    versionCode: 10050002
+    commit: v1.5.0
+    sudo:
+      - apt-get update
+      - apt-get install -y gcc libc-dev ninja-build unzip
+    output: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+    srclibs:
+      - flutter@3.50.1
+    rm:
+      - linux
+      - windows
+    prebuild:
+      - tool/fdroid_prepare.sh
+      - export PUB_CACHE=$(pwd)/.pub-cache
+      - $$flutter$$/bin/flutter config --no-analytics
+      - $$flutter$$/bin/flutter pub get
+    scandelete:
+      - .pub-cache
+    build:
+      - export PUB_CACHE=$(pwd)/.pub-cache
+      - tool/fdroid/disable_prebuilt_pdfium.sh
+      - tool/fdroid/build_pdfium.sh arm64
+      - export VYNOTE_UNSIGNED=1
+      - $$flutter$$/bin/flutter build apk --release --split-per-abi --target-platform=android-arm64
+        --build-number=$$VERCODE$$ -P force-version-code-ignoring-abi=true --dart-define-from-file=google_oauth.json
+    ndk: r28c
+
+  - versionName: 1.5.0
+    versionCode: 10050003
+    commit: v1.5.0
+    sudo:
+      - apt-get update
+      - apt-get install -y gcc libc-dev ninja-build unzip
+    output: build/app/outputs/flutter-apk/app-x86_64-release.apk
+    srclibs:
+      - flutter@3.50.1
+    rm:
+      - linux
+      - windows
+    prebuild:
+      - tool/fdroid_prepare.sh
+      - export PUB_CACHE=$(pwd)/.pub-cache
+      - $$flutter$$/bin/flutter config --no-analytics
+      - $$flutter$$/bin/flutter pub get
+    scandelete:
+      - .pub-cache
+    build:
+      - export PUB_CACHE=$(pwd)/.pub-cache
+      - tool/fdroid/disable_prebuilt_pdfium.sh
+      - tool/fdroid/build_pdfium.sh x64
+      - export VYNOTE_UNSIGNED=1
+      - $$flutter$$/bin/flutter build apk --release --split-per-abi --target-platform=android-x64
+        --build-number=$$VERCODE$$ -P force-version-code-ignoring-abi=true --dart-define-from-file=google_oauth.json
+    ndk: r28c
+
+AntiFeatures:
+  NonFreeNet:
+    en-US: Optional sync with Google Drive.
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags ^v[0-9]+\.[0-9]+\.[0-9]+$
+VercodeOperation:
+  - '%c * 10 + 1'
+  - '%c * 10 + 2'
+  - '%c * 10 + 3'
+UpdateCheckData: pubspec.yaml|version:\s.+\+(\d+)|.|version:\s(.+)\+
+CurrentVersion: 1.5.0
+CurrentVersionCode: 10050003

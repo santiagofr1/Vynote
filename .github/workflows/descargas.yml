@@ -1,0 +1,26 @@
+# Una vez por día guarda los contadores de descarga de los releases en la rama `stats` (ver tool/descargas.sh).
+# El cartel de descargas del README lee el total de ahí.
+name: Descargas
+
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: descargas
+  cancel-in-progress: false
+
+jobs:
+  contar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Actualizar el historial de descargas
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: tool/descargas.sh

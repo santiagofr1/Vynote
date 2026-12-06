@@ -63,8 +63,11 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             // Sin key.properties se firma con debug para que el desarrollo local siga funcionando.
             // CI siempre escribe key.properties y falla si falta el keystore.
+            // VYNOTE_UNSIGNED=1 (sin key.properties) deja el APK sin firmar: F-Droid lo firma con su propia clave.
             signingConfig = if (hasReleaseSigning) {
                 signingConfigs.getByName("release")
+            } else if (System.getenv("VYNOTE_UNSIGNED") == "1") {
+                null
             } else {
                 signingConfigs.getByName("debug")
             }

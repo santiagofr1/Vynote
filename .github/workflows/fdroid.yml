@@ -1,0 +1,98 @@
+name: F-Droid (prueba)
+
+# Compila la variante de F-Droid como la receta de tool/fdroid/ (sin ML Kit ni auto-actualizador, pdfium compilado
+# desde el código, APK de arm64 sin firmar) y revisa que el APK no traiga código de Google. pdfium se guarda en la
+# caché de Actions: compilarlo tarda, y solo cambia si cambia tool/fdroid/build_pdfium.sh.
+on:
+  push:
+    branches:
+      - dev
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - '.github/ISSUE_TEMPLATE/**'
+  pull_request:
+    branches:
+      - main
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - '.github/ISSUE_TEMPLATE/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fdroid:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.1
+          cache: true
+
+      - name: Preparar la variante de F-Droid
+        run: tool/fdroid_prepare.sh
+
+      - name: Install dependencies
+        run: |
+          echo "PUB_CACHE=$PWD/.pub-cache" >> "$GITHUB_ENV"
+          PUB_CACHE=$PWD/.pub-cache flutter pub get
+
+      - name: Sin descarga de pdfium ya compilado
+        run: tool/fdroid/disable_prebuilt_pdfium.sh
+
+      - name: Caché de pdfium
+        id: pdfium
+        uses: actions/cache@v4
+        with:
+          path: .dart_tool/hooks_runner/shared/pdfium_dart/build
+          key: pdfium-android-arm64-${{ hashFiles('tool/fdroid/build_pdfium.sh') }}
+
+      - name: Compilar pdfium (arm64)
+        if: steps.pdfium.outputs.cache-hit != 'true'
+        run: |
+          tool/fdroid/build_pdfium.sh arm64
+          rm -rf build/pdfium-binaries
+
+      - name: Build release APK (sin firmar, arm64)
+        run: |
+          VYNOTE_UNSIGNED=1 flutter build apk --release --split-per-abi --target-platform=android-arm64 \
+            --build-number=10050002 -P force-version-code-ignoring-abi=true --dart-define-from-file=google_oauth.json
+          mv build/app/outputs/flutter-apk/app-arm64-v8a-release.apk build/app/outputs/flutter-apk/app-release.apk
+
+      - name: versionCode sin el sumando del ABI
+        run: |
+          AAPT2=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2
+          CODE=$("$AAPT2" dump badging build/app/outputs/flutter-apk/app-release.apk 2>/dev/null \
+            | grep -o "versionCode='[0-9]*'" | head -1)
+          echo "$CODE"
+          [ "$CODE" = "versionCode='10050002'" ] || { echo "::error::versionCode inesperado: $CODE"; exit 1; }
+
+      - name: APK para probar
+        uses: actions/upload-artifact@v4
+        with:
+          name: vynote-fdroid-arm64
+          path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 7
+
+      - name: Sin código de Google en el APK
+        run: |
+          mkdir dex
+          unzip -o -q build/app/outputs/flutter-apk/app-release.apk 'classes*.dex' -d dex
+          N=$(cat dex/*.dex | grep -a -c 'Lcom/google/mlkit/\|Lcom/google/android/gms/' || true)
+          echo "Coincidencias con ML Kit o Play Services: $N"
+          [ "$N" = "0" ] || { echo "::error::El APK de F-Droid trae código de Google ($N coincidencias)"; exit 1; }

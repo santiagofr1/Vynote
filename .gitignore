@@ -56,6 +56,6 @@ android/key.properties
 .claude-flow/
 android/.kotlin/
 
-# Datos del proyecto de Google (ver google_config.example.json)
+# Config de Google local (opcional; el repo trae google_oauth.json)
 /google_config.json
 /dist/
