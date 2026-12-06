@@ -50,7 +50,7 @@ jobs:
         run: flutter pub get
 
       - name: Build release APK (sin firmar)
-        run: VYNOTE_UNSIGNED=1 flutter build apk --release
+        run: VYNOTE_UNSIGNED=1 flutter build apk --release --dart-define-from-file=google_oauth.json
 
       - name: Sin código de Google en el APK
         run: |

@@ -23,7 +23,7 @@ Builds:
       - $$flutter$$/bin/flutter pub get
     build:
       - export VYNOTE_UNSIGNED=1
-      - $$flutter$$/bin/flutter build apk --release
+      - $$flutter$$/bin/flutter build apk --release --dart-define-from-file=google_oauth.json
 
 AntiFeatures:
   NonFreeNet:

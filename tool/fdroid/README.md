@@ -14,12 +14,16 @@ it only on a clean copy.
 
 ```sh
 git worktree add /tmp/vynote-fdroid HEAD && cd /tmp/vynote-fdroid
-tool/fdroid_prepare.sh && flutter pub get && VYNOTE_UNSIGNED=1 flutter build apk --release
+tool/fdroid_prepare.sh && flutter pub get && VYNOTE_UNSIGNED=1 flutter build apk --release --dart-define-from-file=google_oauth.json
 unzip -o -q build/app/outputs/flutter-apk/app-release.apk 'classes*.dex' -d dex
 grep -a -c -l 'Lcom/google/mlkit/\|Lcom/google/android/gms/' dex/*.dex   # must find nothing
 ```
 
 The APK is unsigned on purpose (`VYNOTE_UNSIGNED=1`): F-Droid signs it with its own key.
+
+`google_oauth.json` (committed) holds the ID and secret of the Google OAuth client of type "Desktop app". Google does
+not treat the secret of an installed app as confidential (anyone can pull it out of the APK), and the browser flow uses
+PKCE, so it is safe to publish. F-Droid builds from source without CI secrets, so it needs this file for Drive sync.
 
 ## Submit to F-Droid
 
