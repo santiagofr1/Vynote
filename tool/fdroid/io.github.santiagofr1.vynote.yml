@@ -11,9 +11,9 @@ RepoType: git
 Repo: https://github.com/santiagofr1/Vynote.git
 
 Builds:
-  - versionName: 1.5.1
-    versionCode: 10050011
-    commit: v1.5.1
+  - versionName: 1.5.0
+    versionCode: 10050001
+    commit: v1.5.0
     sudo:
       - apt-get update
       - apt-get install -y gcc libc-dev ninja-build unzip
@@ -39,9 +39,9 @@ Builds:
         --build-number=$$VERCODE$$ -P force-version-code-ignoring-abi=true --dart-define-from-file=google_oauth.json
     ndk: r28c
 
-  - versionName: 1.5.1
-    versionCode: 10050012
-    commit: v1.5.1
+  - versionName: 1.5.0
+    versionCode: 10050002
+    commit: v1.5.0
     sudo:
       - apt-get update
       - apt-get install -y gcc libc-dev ninja-build unzip
@@ -67,9 +67,9 @@ Builds:
         --build-number=$$VERCODE$$ -P force-version-code-ignoring-abi=true --dart-define-from-file=google_oauth.json
     ndk: r28c
 
-  - versionName: 1.5.1
-    versionCode: 10050013
-    commit: v1.5.1
+  - versionName: 1.5.0
+    versionCode: 10050003
+    commit: v1.5.0
     sudo:
       - apt-get update
       - apt-get install -y gcc libc-dev ninja-build unzip
@@ -106,5 +106,5 @@ VercodeOperation:
   - '%c * 10 + 2'
   - '%c * 10 + 3'
 UpdateCheckData: pubspec.yaml|version:\s.+\+(\d+)|.|version:\s(.+)\+
-CurrentVersion: 1.5.1
-CurrentVersionCode: 10050013
+CurrentVersion: 1.5.0
+CurrentVersionCode: 10050003
