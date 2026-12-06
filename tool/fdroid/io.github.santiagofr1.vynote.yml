@@ -4,6 +4,7 @@ AntiFeatures:
 Categories:
   - Writing
 License: GPL-3.0-or-later
+AuthorName: santiagofr1
 SourceCode: https://github.com/santiagofr1/Vynote
 IssueTracker: https://github.com/santiagofr1/Vynote/issues
 Changelog: https://github.com/santiagofr1/Vynote/releases
@@ -16,7 +17,7 @@ Repo: https://github.com/santiagofr1/Vynote.git
 Builds:
   - versionName: 1.5.0
     versionCode: 10050001
-    commit: v1.5.0
+    commit: ebf02adfd6f57dcc254fa5e6f6d3949bcc797c7c
     sudo:
       - apt-get update
       - apt-get install -y gcc libc-dev ninja-build unzip
@@ -44,7 +45,7 @@ Builds:
 
   - versionName: 1.5.0
     versionCode: 10050002
-    commit: v1.5.0
+    commit: ebf02adfd6f57dcc254fa5e6f6d3949bcc797c7c
     sudo:
       - apt-get update
       - apt-get install -y gcc libc-dev ninja-build unzip
@@ -72,7 +73,7 @@ Builds:
 
   - versionName: 1.5.0
     versionCode: 10050003
-    commit: v1.5.0
+    commit: ebf02adfd6f57dcc254fa5e6f6d3949bcc797c7c
     sudo:
       - apt-get update
       - apt-get install -y gcc libc-dev ninja-build unzip
