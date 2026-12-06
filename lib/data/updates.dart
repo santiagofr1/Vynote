@@ -8,6 +8,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../domain/version.dart';
+import '../flavor.dart';
 
 /// Plataformas donde la app se actualiza sola.
 enum UpdatePlatform { android, linux, windows }
@@ -142,7 +143,7 @@ class Updates {
 
   /// Plataforma donde corre la app, o null si no se actualiza sola.
   static UpdatePlatform? Function() platform = () {
-    if (kIsWeb) return null;
+    if (kFdroid || kIsWeb) return null;
     if (Platform.isAndroid) return UpdatePlatform.android;
     if (Platform.isLinux) return UpdatePlatform.linux;
     if (Platform.isWindows) return UpdatePlatform.windows;

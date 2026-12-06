@@ -55,7 +55,7 @@ Future<BackgroundResult> runBackgroundPass(
     try {
       s = await backend.restoreInBackground();
     } catch (e) {
-      // por ejemplo google_sign_in sin Activity: sin sesión usable en segundo plano, no es un error de la tarea
+      // por ejemplo un almacenamiento seguro que falla: sin sesión usable en segundo plano, no es un error de la tarea
       return BackgroundResult(BackgroundOutcome.noSession, error: e);
     }
     if (s == null) return const BackgroundResult(BackgroundOutcome.noSession);

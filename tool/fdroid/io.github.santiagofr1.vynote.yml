@@ -1,0 +1,36 @@
+Categories:
+  - Writing
+License: GPL-3.0-or-later
+SourceCode: https://github.com/santiagofr1/Vynote
+IssueTracker: https://github.com/santiagofr1/Vynote/issues
+Changelog: https://github.com/santiagofr1/Vynote/releases
+
+AutoName: Vynote
+
+RepoType: git
+Repo: https://github.com/santiagofr1/Vynote.git
+
+Builds:
+  - versionName: 1.4.1
+    versionCode: 1004001
+    commit: v1.4.1
+    output: build/app/outputs/flutter-apk/app-release.apk
+    srclibs:
+      - flutter@3.50.1
+    prebuild:
+      - tool/fdroid_prepare.sh
+      - $$flutter$$/bin/flutter config --no-analytics
+      - $$flutter$$/bin/flutter pub get
+    build:
+      - export VYNOTE_UNSIGNED=1
+      - $$flutter$$/bin/flutter build apk --release --dart-define-from-file=google_oauth.json
+
+AntiFeatures:
+  NonFreeNet:
+    en-US: Optional sync with Google Drive.
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags ^v[0-9]+\.[0-9]+\.[0-9]+$
+UpdateCheckData: pubspec.yaml|version:\s.+\+(\d+)|.|version:\s(.+)\+
+CurrentVersion: 1.4.1
+CurrentVersionCode: 1004001

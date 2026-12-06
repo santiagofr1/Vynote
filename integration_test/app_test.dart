@@ -21,6 +21,7 @@ import 'package:apuntes/domain/domain.dart';
 import 'package:apuntes/l10n/l10n.dart';
 import 'package:apuntes/editor/fake_audio_source.dart';
 import 'package:apuntes/editor/handwriting.dart';
+import 'package:apuntes/editor/handwriting_mlkit.dart';
 import 'package:apuntes/editor/link_open.dart';
 import 'package:apuntes/editor/page_editor.dart';
 import 'package:apuntes/editor/pdf_page_image.dart';
@@ -4285,6 +4286,17 @@ void main() {
     expect(appLocale().languageCode, 'es');
     await Storage.settleWrites();
     expect(prefsOf()['appLanguage'], 'system');
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('ajustes: sin reconocedor de letra (F-Droid, PC) no aparece el idioma de la escritura', (t) async {
+    final saved = handwriting;
+    handwriting = null;
+    addTearDown(() => handwriting = saved);
+    await start(t);
+    await openSettings(t);
+    expect(find.byKey(const Key('settingsAppLanguage')), findsOneWidget);
+    expect(find.byKey(const Key('settingsInkLanguage')), findsNothing);
     expect(t.takeException(), isNull);
   });
 

@@ -264,14 +264,15 @@ clouds, and on them end-to-end encryption is needed.
 
 **Google Drive.**
 - `googleapis` 19.0.0 includes Drive v3 and was published 8 days ago [30].
-- `google_sign_in` supports Android, iOS, macOS and web. Linux and Windows are not listed on its page [31]. On PC the
-  login must be done through the browser: client of type "Desktop app", PKCE and redirect to a loopback
-  (`http://127.0.0.1:port`). Google rejects embedded webviews [32]. That makes two login paths.
+- The login is the same on every system: the browser opens, and Google returns to a loopback server
+  (`http://127.0.0.1:port`) with PKCE, using a client of type "Desktop app". Google rejects embedded webviews [32]. We do
+  not use `google_sign_in` [31]: a single browser flow needs no Google Play services, which the F-Droid build must not
+  include.
 - `appDataFolder`: hidden folder, only for the app that created it; the user does not see it in Drive and other apps
   cannot read it. It uses the `drive.appdata` scope, which is not sensitive [33].
 - Google can still read what is uploaded without our own encryption: the E2E layer is needed.
-- Pros: an account many people already have, no server of our own. Cons: dependency on Google, two login paths, and
-  the verification of the OAuth client **(unconfirmed)**.
+- Pros: an account many people already have, no server of our own. Cons: dependency on Google, and the verification
+  of the OAuth client **(unconfirmed)**.
 
 **WebDAV (Nextcloud).**
 - Endpoint: `https://<server>/remote.php/dav/files/<user>/`. They recommend an app password and HTTPS [34].
@@ -384,7 +385,7 @@ handling Syncthing's `*.sync-conflict-*` files **(unconfirmed)**.
 |---|---|---|---|---|
 | **Folder + Syncthing** (installed separately) | High: TLS and ID list [10]. Visible that the machine runs Syncthing. | Medium: pair once in Syncthing, no accounts. Outside the home, depends on the machines finding each other **(unconfirmed)**. | Small to medium (Vynote: choose folder and conflicts). | Syncthing on all machines. Folder accessible from Android **(unconfirmed)**. |
 | **Own LAN** (QR + mutual TLS + mDNS) | High if done well. The weak point is the first pairing (CVE-2020-26164 [8]). | High: QR once, no accounts. Only on the same network and with the app open. | Large. | `bonsoir`, `basic_utils`, `crypto` or `cryptography`, `dart:io`, `mobile_scanner` (does not scan on PC), `qr_flutter`. |
-| **Google Drive + E2E** | Google cannot read the content; it does see metadata. | High: no server, sign in with Google. | Large. | `googleapis`; own login on PC; `cryptography`. |
+| **Google Drive + E2E** | Google cannot read the content; it does see metadata. | High: no server, sign in with Google. | Large. | `googleapis`; browser login (one Desktop client on every system); `cryptography`. |
 | **WebDAV (Nextcloud) + E2E** | Same as Drive, but the server is our own. | Medium: you need a server. | Large. | `webdav_client` (little maintained) or direct HTTP. |
 | **Export/import `.vynote`** | High: local file, no network. | Low: manual. | Medium. | ZIP. Complements the others, does not replace them. |
 
@@ -410,7 +411,7 @@ Small steps, each deliverable on its own.
    against the list (unconfirmed), `bonsoir` on Android with `MulticastLock`, and `mobile_scanner` on the tablet.
 
 4. **Step 4: cloud with end-to-end encryption (large effort).** First Nextcloud (WebDAV): the server belongs to the user
-   and no OAuth is needed. Then Google Drive, because on PC it requires its own login.
+   and no OAuth is needed. Then Google Drive, which needs a browser login.
 
 Decisions needed before starting: whether the Android data folder can be accessible by Syncthing or must be changed,
 and whether losing the passphrase is acceptable for the user.
@@ -606,15 +607,14 @@ Android: on Linux the timers already run with the window minimized). Code: `lib/
   app opens.
 - **Return to foreground.** If the task downloaded changes it leaves `sync.bgchanged`; the app's next pass consumes it and
   rereads the index and thumbnails from disk (`onBackgroundChanged`).
-- **Session in the background isolate (Android): its own refresh token.** `google_sign_in` needs an `Activity` to resume the
-  session, and the background task has none. So, with the app in the foreground (when connecting, or when opening the app
-  if there is still no token), `google_sign_in` is asked for a `serverAuthCode` (`authorizeServer`), which is exchanged at
-  `https://oauth2.googleapis.com/token` with the Web client (`GOOGLE_WEB_CLIENT_ID` + `GOOGLE_WEB_CLIENT_SECRET`), and the
-  refresh token is stored in the secure storage along with the account (`lib/sync/refresh_token_auth.dart`). The
-  background task (`GoogleBackend.restoreInBackground`) gets access tokens with that refresh token, without touching
-  `google_sign_in`. If Google responds `invalid_grant` the token is deleted and the app asks for it again the next time
-  in the foreground. On disconnect it is revoked at Google and deleted. The foreground app keeps using `google_sign_in` as
-  always. If the `GOOGLE_WEB_CLIENT_SECRET` secret is missing, everything works the same and only background sync does not.
+- **Session in the background isolate (Android): the same login, with its refresh token.** The background task has no
+  `Activity`, so it cannot resume a Google session through a UI. The login in the browser (`clientViaUserConsent`, in
+  `lib/sync/google_auth.dart`) returns a refresh token, which is stored in the secure storage with the account. The
+  background task (`GoogleBackend.restoreInBackground`) gets access tokens from that refresh token. Android and the PC
+  apps use this one flow, so there is no second login path. On sign-out the stored credentials are deleted from the
+  device. Users who connected with the previous Android version (`google_sign_in`) must connect again once: the old
+  refresh token is revoked and deleted automatically. If the `GOOGLE_DESKTOP_CLIENT_ID` secret is missing, the release
+  goes out without sync.
 
 ### Drive API quotas: how many calls we make
 
@@ -732,8 +732,8 @@ never touched.
 
 ### Security
 
-- **Tokens.** Android: handled by `google_sign_in` / Google Play services; the app does not store any. Linux: the refresh
-  token goes in the system's secure storage (`flutter_secure_storage`, libsecret on Linux); if the system has no keyring,
+- **Tokens.** On every system the refresh token goes in the secure storage (`flutter_secure_storage`: Android Keystore on
+  Android, libsecret on Linux); the Android background task reads it from there too. If the system has no keyring,
   see the note in `google_auth.dart` (not tested on a PC without a keyring **(unconfirmed)**).
 - **Scope.** `drive.file`: the app sees nothing else in your Drive. It is a "non-sensitive" permission **(exact classification unconfirmed: if it is,
   Google verification is not needed)**.
@@ -756,37 +756,38 @@ missing.
    token expiration*, unless the scopes are only name, email and profile), and you would have to reconnect every week.
    With `drive.file` in production, "app no verificada" (app not verified) may appear until Google reviews it **(unconfirmed whether `drive.file` requires verification)**; until then the
    user can continue with "Avanzado" (Advanced).
-5. **"Credenciales" (Credentials) > "Crear credenciales" (Create credentials) > "ID de cliente de OAuth" (OAuth client ID)**,
-   three clients:
-   - **Android** `io.github.santiagofr1.vynote` with the **SHA-1 of the release key** (the keystore from the repo secrets; the owner
-     adds it: `keytool -list -v -keystore release.jks`).
-   - **Android** `io.github.santiagofr1.vynote.test` with the debug SHA-1:
-     `F5:83:13:66:18:80:5D:F9:69:D6:EE:D9:C3:EA:82:AC:07:E2:FF:56`.
-   - **"Web application"** (`google_sign_in` asks for it on Android as `serverClientId`; it is not used for
-     anything else).
-   - **"Desktop app"** for Linux (gives an ID and a secret).
+5. **"Credenciales" (Credentials) > "Crear credenciales" (Create credentials) > "ID de cliente de OAuth" (OAuth client ID)**:
+   one client, of type **"Desktop app"**, for Android, Linux and Windows (gives an ID and a secret).
+   Why only one: the login is the same browser flow on every system, with no Google Play services and no signing-key
+   SHA-1 to register. That is what lets the F-Droid build, which has no Google libraries, log in the same way.
+   No Android client and no "Web application" client are needed.
 6. Set the values:
 
 | Value | GitHub secret (Settings > Secrets > Actions) | Local (`--dart-define`) |
 |---|---|---|
-| Web client ID | `GOOGLE_WEB_CLIENT_ID` | `GOOGLE_WEB_CLIENT_ID` |
-| Web client secret (Android background, optional) | `GOOGLE_WEB_CLIENT_SECRET` | `GOOGLE_WEB_CLIENT_SECRET` |
 | Desktop client ID | `GOOGLE_DESKTOP_CLIENT_ID` | `GOOGLE_DESKTOP_CLIENT_ID` |
 | Desktop client secret | `GOOGLE_DESKTOP_CLIENT_SECRET` | `GOOGLE_DESKTOP_CLIENT_SECRET` |
 
-   The Android clients carry no value in the app: Google recognizes them by the package name and the signature.
    The release workflow builds `google_config.json` from those secrets and compiles with
-   `--dart-define-from-file=google_config.json`. If `GOOGLE_WEB_CLIENT_ID` is missing, the release goes out without sync
+   `--dart-define-from-file=google_config.json`. If `GOOGLE_DESKTOP_CLIENT_ID` is missing, the release goes out without sync
    (with a warning). Locally: copy `google_config.example.json` to `google_config.json` (ignored by git) and run
    `flutter run --dart-define-from-file=google_config.json`.
-7. If the tablet's release key is uploaded or the keystore changes, the Android client's SHA-1 must be updated.
+
+### Test against the real Google Drive (optional)
+
+All the regular tests use `FakeRemoteStore`. `integration_test/drive_real_test.dart` runs the whole flow against the real
+Drive: login (or the saved session), upload, a second client that reads it back, a second device, rename, delete and a
+background pass. It runs only in debug builds, where the Drive folder is `Vynote Test` (never the real `Vynote`), and it
+leaves that folder empty at the end. It needs the OAuth values in `google_oauth.json` (same keys as `google_config.json`)
+and a tablet or emulator. Run it with `DRIVE=1 ./run_tests.sh`; the first time (no saved session) it opens the browser:
+choose the account, accept and return to the app by hand. It never runs without `DRIVE=1`.
 
 ### Known risks
 
-- **Background untested on the tablet:** the `serverAuthCode` exchange (`authorizeServer` may show the permission screen the
-  first time, and Google does not always return a refresh token if one was already issued for that account and client; in
-  that case background sync has no token until you revoke the app's access in the Google account and connect again). The
-  Web client secret ships inside the app, same as the desktop one: it is not confidential.
+- **Background untested on the tablet:** the refresh token from the browser login is what the background task uses. Google
+  does not always return a refresh token if one was already issued for that account and client; in that case background
+  sync has no token until you revoke the app's access in the Google account and connect again. The client secret of a
+  desktop client ships inside the app: it is not confidential.
 - Drive has no conditional write: two devices uploading the same sheet at the very same moment can overwrite each other.
   It is mitigated by comparing the hash right before uploading; the remaining case is very narrow.
 - With `drive.file` only the files created by this app are visible; if the user uploads or moves files by hand inside

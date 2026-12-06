@@ -9,6 +9,10 @@
 #   NUEVOS=1 ./run_tests.sh   -> solo los casos de las funciones de esta tanda (ver NUEVOS_RE más abajo)
 #   DEV=emulator-5554 ./run_tests.sh -> en la tablet virtual (arrancala antes con tool/emulador.sh); sin DEV usa el primer
 #                                     dispositivo de `adb devices`
+#   DRIVE=1 ./run_tests.sh   -> OPCIONAL: corre SOLO integration_test/drive_real_test.dart contra el Google Drive REAL
+#                              (carpeta 'Vynote Test', nunca la real), con --dart-define-from-file=google_oauth.json.
+#                              Si no hay sesión guardada abre el navegador: elegí la cuenta y volvé a la app a mano.
+#                              Sin DRIVE=1 no corre nunca. Ignora NOMBRE, FILTRO y NUEVOS.
 # Muestra los pasos y una barra de avance; el log entero queda en test_tablet.log y al terminar avisa con una
 # notificación en la PC (si hay notify-send).
 set -e
@@ -74,6 +78,11 @@ if [ "${BACKUP:-0}" = 1 ]; then
 fi
 
 # cuántos casos van a correr (para la barra): los nombres de app_test.dart que entran en el filtro
+if [ "${DRIVE:-0}" = 1 ]; then
+  [ -f google_oauth.json ] || { echo "ERROR: falta google_oauth.json (credenciales de Google); no corro nada."; exit 1; }
+  ARCHIVO=integration_test/drive_real_test.dart
+  TOTAL=1
+else
 TOTAL=$(python3 -I - "$NOMBRE" "$FILTRO" <<'EOF'
 import re, sys
 nombre, filtro = sys.argv[1], sys.argv[2]
@@ -83,10 +92,17 @@ casos = [c for c in casos if (not nombre or nombre in c) and (not filtro or re.s
 print(len(casos))
 EOF
 )
+  ARCHIVO=integration_test/app_test.dart
+fi
 paso 2 "Instalando y corriendo $TOTAL caso(s) en la tablet (el log entero va a $LOG)…"
 set +e
-flutter test integration_test/app_test.dart -d "$DEV" -r expanded --no-uninstall ${NOMBRE:+--plain-name "$NOMBRE"} ${FILTRO:+--name "$FILTRO"} 2>&1 \
-  | python3 -I tool/progreso_tests.py "$LOG" "$TOTAL"
+if [ "${DRIVE:-0}" = 1 ]; then
+  flutter test "$ARCHIVO" -d "$DEV" -r expanded --no-uninstall --dart-define-from-file=google_oauth.json 2>&1 \
+    | python3 -I tool/progreso_tests.py "$LOG" "$TOTAL"
+else
+  flutter test "$ARCHIVO" -d "$DEV" -r expanded --no-uninstall ${NOMBRE:+--plain-name "$NOMBRE"} ${FILTRO:+--name "$FILTRO"} 2>&1 \
+    | python3 -I tool/progreso_tests.py "$LOG" "$TOTAL"
+fi
 R=${PIPESTATUS[1]}
 set -e
 paso 3 "Verificando que la app real y tus cuadernos sigan intactos…"

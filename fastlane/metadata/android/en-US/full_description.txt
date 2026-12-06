@@ -1,0 +1,42 @@
+Vynote is a note-taking app for writing by hand on Android tablets, with a stylus and with the keyboard when you need it. It works offline, and your notes stay on your device: there are no accounts and no servers of ours.
+
+Vynote is built around everyday study and work problems: finding a topic in a long notebook, answering a worksheet or a PDF, and getting a messy sketch clean. The index numbers your titles and takes you to each one, you can write and highlight right on top of an imported PDF, and a rough shape snaps into a neat line, circle, rectangle or polygon.
+
+If you have more than one device, you can sync the tablet with the Linux and Windows apps through your own Google Drive. Sync is optional, merges page by page, and can be end-to-end encrypted with a passphrase, so not even Google can read your notes.
+
+Writing and drawing:
+* Ink that responds to pen pressure, with several pen tips, a highlighter and your own colors.
+* Neat shapes: draw roughly, hold the pen still, and it snaps into a clean shape you can still resize.
+* The pen button erases, so you never have to switch tools.
+* Typed text with the usual formatting (headings, lists, bold, colors) next to your handwriting.
+* Images, sticky notes and voice recordings on the page.
+
+Editing:
+* Select anything with a box or a tap, then move, resize, rotate, copy or reorder it.
+* Every change can be undone, including adding, moving or deleting pages.
+
+Finding your way:
+* An index built from your titles, numbered by level, that takes you to each one.
+* A page panel with thumbnails to jump around, bookmark and reorder pages.
+* Search across typed text, sticky notes and page titles.
+* A library with nested folders, favorites and PIN-locked notebooks.
+
+Paper:
+* Ruled, grid, dotted and plain backgrounds, plus templates (Cornell, to-do list, music staff, planners), all at real paper size, so they print to scale.
+* Your own templates from any image, and a style per page or for the whole notebook.
+* An infinite canvas when a page isn't enough.
+
+PDFs:
+* Import a PDF and write, highlight and answer right on top of it.
+* Export notebooks as PDF or PNG, or as a .vynote file to back them up or move them; whole folders export and import as a .zip.
+
+Sync and PC:
+* Optional Google Drive sync between the tablet and the Linux and Windows apps, merged page by page.
+* End-to-end encryption with a passphrase, so only your devices can read your notes.
+* On the PC: zoom with Ctrl + mouse wheel and keyboard shortcuts (Ctrl+/ lists them).
+
+Made to read and present:
+* Reading mode to go through your notes without touching anything by mistake, and full screen.
+* A Material You look that follows your tablet's theme, and works on phones too.
+
+This F-Droid build does not include handwriting recognition for index titles (it depends on Google's proprietary ML Kit); titles are typed instead. Google Drive sync is optional.
