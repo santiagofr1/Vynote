@@ -373,6 +373,14 @@ jobs:
           fail_on_unmatched_files: true
           make_latest: true
 
+      # Antes de podar: los contadores de los releases que se van a borrar quedan en la rama `stats`.
+      - name: Guardar descargas
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: tool/descargas.sh
+
       - name: Podar releases viejos
         continue-on-error: true
         env:
