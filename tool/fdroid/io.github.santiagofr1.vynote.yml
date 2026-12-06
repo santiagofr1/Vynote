@@ -1,3 +1,6 @@
+AntiFeatures:
+  NonFreeNet:
+    en-US: Optional sync with Google Drive.
 Categories:
   - Writing
 License: GPL-3.0-or-later
@@ -94,10 +97,6 @@ Builds:
       - $$flutter$$/bin/flutter build apk --release --split-per-abi --target-platform=android-x64
         --build-number=$$VERCODE$$ -P force-version-code-ignoring-abi=true --dart-define-from-file=google_oauth.json
     ndk: r28c
-
-AntiFeatures:
-  NonFreeNet:
-    en-US: Optional sync with Google Drive.
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags ^v[0-9]+\.[0-9]+\.[0-9]+$
