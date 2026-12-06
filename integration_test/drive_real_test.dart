@@ -52,6 +52,16 @@ void main() {
       }
     });
 
+    // Recién instalada, Android tarda unos segundos en darle red a la app de test (hasta 'localhost' falla).
+    for (var i = 0; i < 30; i++) {
+      try {
+        await InternetAddress.lookup('localhost');
+        break;
+      } on SocketException {
+        await Future<void>.delayed(const Duration(seconds: 1));
+      }
+    }
+
     // 1) Sesión guardada, o login en el navegador.
     var session = await backend.restore();
     if (session == null) {
@@ -130,7 +140,7 @@ void main() {
     expect(remoteNb, localNb, reason: 'los bytes de notebook.json en Drive son los locales');
     expect(remote1[nbJson]!.md5, md5.convert(localNb).toString());
     final nbText = utf8.decode(remoteNb);
-    expect(nbText, contains(nb.id));
+    // el id no va dentro de notebook.json: es el nombre de su carpeta (ya se comprobó con la ruta)
     expect(nbText, contains(name));
     expect(utf8.decode(await check.download('index.json')), contains(name));
     final localSheet = await a.syncFile(sheetJson).readAsBytes();
