@@ -247,6 +247,15 @@ void main() {
     await settle(t, 1000);
   });
 
+  desk('la flecha de la barra de título vuelve a la biblioteca', (t) async {
+    await open(t);
+    expect(find.byKey(const Key('back')), findsOneWidget);
+    await t.tap(find.byKey(const Key('back')));
+    await until(t, () => find.byType(NotebookScreen).evaluate().isEmpty);
+    await settle(t, 400);
+    expect(find.text('Escritorio'), findsWidgets);
+  });
+
   testWidgets('la barra de estado no desborda y muestra el estado de la sincronización', (t) async {
     t.view.physicalSize = const Size(1000, 300);
     t.view.devicePixelRatio = 1;

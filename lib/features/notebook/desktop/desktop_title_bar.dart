@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
+
+import '../../../l10n/l10n.dart';
 
 import 'desk_actions.dart';
 import 'desktop_menu_bar.dart';
@@ -32,6 +35,20 @@ class DesktopTitleBar extends StatelessWidget {
       padding: const EdgeInsets.only(left: 6, right: 10),
       child: Row(
         children: [
+          // flecha para volver a la biblioteca (también Archivo → Volver y Ctrl+W)
+          IconButton(
+            key: const Key('back'),
+            tooltip: '${context.l10n.deskBackToLibrary} (Ctrl+W)',
+            onPressed: actions.leave,
+            icon: const Icon(Symbols.arrow_back, size: 20, weight: 300),
+            style: IconButton.styleFrom(
+              minimumSize: const Size(32, 32),
+              fixedSize: const Size(32, 32),
+              padding: EdgeInsets.zero,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+            ),
+          ),
+          Container(width: 1, height: 18, margin: const EdgeInsets.symmetric(horizontal: 4), color: cs.outlineVariant),
           DesktopMenuBar(actions: actions, reading: reading),
           Expanded(child: Center(child: title)),
           if (exitReading != null) ...[exitReading!, const SizedBox(width: 8)],

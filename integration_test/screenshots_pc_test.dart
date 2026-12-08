@@ -64,7 +64,7 @@ void main() {
         await t.pump(const Duration(milliseconds: 100));
         await Future<void>.delayed(const Duration(milliseconds: 100));
       }
-      // en la interfaz de escritorio no hay botón de volver: se cierra desde el menú Archivo
+      // vuelve a la biblioteca con la flecha de la barra de título
       if (find.byKey(const Key('back')).evaluate().isNotEmpty) {
         await t.tap(find.byKey(const Key('back')));
         await settle(t, 1200);
