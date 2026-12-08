@@ -9,6 +9,9 @@ import 'package:flutter/services.dart';
 import '../domain/domain.dart';
 import '../rendering/text_layout.dart';
 
+part 'rich_editing/block_keyboard.dart';
+part 'rich_editing/rich_controller.dart';
+
 /// Carácter invisible al principio del texto de cada campo. Si el usuario lo borra (retroceso al
 /// principio del párrafo) lo notamos aunque el teclado del celular no mande ninguna tecla.
 const kGuide = '​';
@@ -18,84 +21,6 @@ int lastHighlight = 0xFFF7D22C;
 
 /// Tamaños (pt) de la lista de la barra de formato.
 const kSizes = <double>[8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48];
-
-/// Controlador del campo de UN párrafo. Muestra el párrafo con su formato ([buildTextSpan]) y
-/// pasa lo que se escribe al modelo ([BlockEditor]) antes de aceptarlo.
-class RichController extends TextEditingController {
-  RichController(this.ed, this.index, String content) : super(text: kGuide + content);
-
-  final BlockEditor ed;
-  int index;
-  bool _silent = false;
-
-  /// Pone [v] sin tratarlo como una edición del usuario.
-  void setSilently(TextEditingValue v) {
-    _silent = true;
-    try {
-      super.value = v;
-    } finally {
-      _silent = false;
-    }
-  }
-
-  /// Texto del párrafo (sin el carácter guía).
-  String get content => text.startsWith(kGuide) ? text.substring(1) : text;
-
-  /// Alinea el campo con el modelo (texto y formato).
-  void syncFromModel() {
-    final want = kGuide + ed.body.paras[index].text;
-    if (text == want) {
-      notifyListeners(); // solo cambió el formato: se vuelve a armar el span
-      return;
-    }
-    final len = want.length;
-    setSilently(
-      TextEditingValue(
-        text: want,
-        selection: TextSelection(
-          baseOffset: selection.baseOffset.clamp(1, len),
-          extentOffset: selection.extentOffset.clamp(1, len),
-        ),
-      ),
-    );
-  }
-
-  @override
-  TextSpan buildTextSpan({required BuildContext context, TextStyle? style, required bool withComposing}) =>
-      ed.layoutFor(index).span(lead: kGuide, sel: ed.acrossLocal(index));
-
-  @override
-  set value(TextEditingValue v) {
-    if (_silent) {
-      super.value = v;
-      return;
-    }
-    var nv = v;
-    if (nv.text != text) {
-      final r = ed.userEdit(index, text, nv);
-      if (r == null) return; // lo resolvió el editor (partió o unió párrafos)
-      nv = r;
-    }
-    final len = nv.text.length;
-    if (nv.selection.isValid && (nv.selection.start < 1 || nv.selection.end > len)) {
-      nv = nv.copyWith(
-        selection: TextSelection(
-          baseOffset: nv.selection.baseOffset.clamp(1, len),
-          extentOffset: nv.selection.extentOffset.clamp(1, len),
-        ),
-      );
-    }
-    final selChanged = nv.selection != selection;
-    super.value = nv;
-    if (selChanged) ed.selectionChanged();
-  }
-}
-
-class ParaField {
-  final RichController ctl;
-  final FocusNode focus;
-  ParaField(this.ctl, this.focus);
-}
 
 /// Edición de un bloque de texto: un campo por párrafo (así cada uno tiene su alineación, sangría y
 /// marcador) y el modelo ([TextBlock.body]) como única fuente de verdad. Los formatos se aplican con
@@ -577,110 +502,5 @@ class BlockEditor {
     _syncAll();
     onFocus();
     onEdited();
-  }
-
-  // ---- teclado de hardware ----
-  static final _listByDigit = {
-    PhysicalKeyboardKey.digit8: ListKind.bullet,
-    PhysicalKeyboardKey.digit7: ListKind.numbered,
-    PhysicalKeyboardKey.digit9: ListKind.checklist,
-  };
-  static final _alignByKey = {
-    LogicalKeyboardKey.keyL: ParaAlign.left,
-    LogicalKeyboardKey.keyE: ParaAlign.center,
-    LogicalKeyboardKey.keyR: ParaAlign.right,
-    LogicalKeyboardKey.keyJ: ParaAlign.justify,
-  };
-  static final _fmtByKey = {
-    LogicalKeyboardKey.keyB: Fmt.bold,
-    LogicalKeyboardKey.keyI: Fmt.italic,
-    LogicalKeyboardKey.keyU: Fmt.underline,
-  };
-
-  /// Ctrl+B / I / U, Tab / Shift+Tab y flechas entre párrafos. true si se atendió la tecla.
-  bool handleKey(int i, KeyEvent e) {
-    if (e is! KeyDownEvent && e is! KeyRepeatEvent) return false;
-    final k = e.logicalKey, hw = HardwareKeyboard.instance;
-    final ctrl = hw.isControlPressed || hw.isMetaPressed;
-    final pk = e.physicalKey;
-    // Alt+Shift+5: tachado
-    if (hw.isAltPressed && hw.isShiftPressed && !ctrl && pk == PhysicalKeyboardKey.digit5) {
-      toggleFmt(Fmt.strike);
-      return true;
-    }
-    if (ctrl) return _ctrlKey(k, pk, hw);
-    if (k == LogicalKeyboardKey.tab) {
-      indentBy(hw.isShiftPressed ? -1 : 1);
-      return true;
-    }
-    if (across != null && (k == LogicalKeyboardKey.backspace || k == LogicalKeyboardKey.delete)) {
-      deleteAcross();
-      return true;
-    }
-    return _arrowBetweenParas(i, k);
-  }
-
-  /// Los atajos con Ctrl (o Cmd): resaltado y listas (con Shift), alineación, negrita / cursiva / subrayado, tamaño de
-  /// letra y copiar / cortar entre párrafos. Con Ctrl apretado la tecla se atiende o se deja pasar: no sigue a las demás.
-  bool _ctrlKey(LogicalKeyboardKey k, PhysicalKeyboardKey pk, HardwareKeyboard hw) {
-    final shift = hw.isShiftPressed, alt = hw.isAltPressed;
-    if (shift && !alt) {
-      // Ctrl+Shift+H: pone / saca el resaltado; Ctrl+Shift+8 / 7 / 9: viñetas / numerada / tareas
-      if (k == LogicalKeyboardKey.keyH) {
-        setHighlight(currentHighlight != null ? null : lastHighlight);
-        return true;
-      }
-      final l = _listByDigit[pk];
-      if (l != null) {
-        setList(l);
-        return true;
-      }
-    }
-    if (!alt && !shift) {
-      // Ctrl+L / E / R / J: alinear izquierda / centro / derecha / justificar
-      final a = _alignByKey[k];
-      if (a != null) {
-        setAlign(a);
-        return true;
-      }
-    }
-    final f = _fmtByKey[k];
-    if (f != null) {
-      toggleFmt(f);
-      return true;
-    }
-    // Ctrl+] / Ctrl+[ (y Ctrl+Shift+> / <): agrandar y achicar la letra, como Word
-    final up = k == LogicalKeyboardKey.bracketRight || (shift && k == LogicalKeyboardKey.period);
-    final down = k == LogicalKeyboardKey.bracketLeft || (shift && k == LogicalKeyboardKey.comma);
-    if (up || down) {
-      stepSize(up ? 1 : -1, autoPt(line));
-      return true;
-    }
-    if (across != null && k == LogicalKeyboardKey.keyC) {
-      copyAcross();
-      return true;
-    }
-    if (across != null && k == LogicalKeyboardKey.keyX) {
-      cutAcross();
-      return true;
-    }
-    return false;
-  }
-
-  /// Flecha al borde de un párrafo: pasa al párrafo de al lado.
-  bool _arrowBetweenParas(int i, LogicalKeyboardKey k) {
-    final sel = fields[i].ctl.selection, len = fields[i].ctl.text.length;
-    if (!sel.isCollapsed) return false;
-    if ((k == LogicalKeyboardKey.arrowLeft || k == LogicalKeyboardKey.arrowUp) && sel.extentOffset <= 1 && i > 0) {
-      focusAt(i - 1, body.paras[i - 1].length);
-      return true;
-    }
-    if ((k == LogicalKeyboardKey.arrowRight || k == LogicalKeyboardKey.arrowDown) &&
-        sel.extentOffset >= len &&
-        i < fields.length - 1) {
-      focusAt(i + 1, 0);
-      return true;
-    }
-    return false;
   }
 }
