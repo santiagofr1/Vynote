@@ -154,6 +154,10 @@ extension TextEditing on PageEditorState {
   void _setTool(Tool t) {
     if (t != Tool.select) _clearSel();
     if (t != Tool.shape) _shape = null;
+    if (t != Tool.laser) {
+      laser.clear(); // al cambiar de herramienta desaparece toda la estela
+      laserTick.value++;
+    }
     _set(() => ts.tool = t);
     if (t != Tool.text) FocusScope.of(context).unfocus();
     // por si al abrir la app no había internet: reintenta la bajada del modelo de la letra, en silencio

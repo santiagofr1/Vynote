@@ -192,6 +192,10 @@
   "@shortcutSelect": {
     "description": "Keyboard shortcut description in the shortcuts dialog"
   },
+  "shortcutLaser": "Puntero láser",
+  "@shortcutLaser": {
+    "description": "Keyboard shortcut description in the shortcuts dialog"
+  },
   "shortcutZoom": "Zoom",
   "@shortcutZoom": {
     "description": "Keyboard shortcut description in the shortcuts dialog"
@@ -2103,6 +2107,10 @@
   "@toolTitle": {
     "description": "Tooltip of a tool in the toolbar"
   },
+  "toolLaser": "Puntero láser · se borra solo",
+  "@toolLaser": {
+    "description": "Tooltip of a tool in the toolbar"
+  },
   "toolUndo": "Deshacer",
   "@toolUndo": {
     "description": "Toolbar tooltip: undo"
@@ -2458,6 +2466,10 @@
   "penPanelPencil": "Lápiz",
   "@penPanelPencil": {
     "description": "Pen panel title for the pen"
+  },
+  "penPanelLaser": "Puntero láser",
+  "@penPanelLaser": {
+    "description": "Pen panel title for the laser pointer"
   },
   "penTip": "Punta",
   "@penTip": {

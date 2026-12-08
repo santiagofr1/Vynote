@@ -28,6 +28,7 @@ List<(String, String)> _sheet(L l) => [
   (l.shortcutHighlighter, 'H'),
   (l.shortcutText, 'T'),
   (l.shortcutSelect, 'S'),
+  (l.shortcutLaser, 'L'),
   (l.shortcutZoom, l.shortcutZoomKeys),
   (l.shortcutHelp, 'Ctrl+/'),
 ];

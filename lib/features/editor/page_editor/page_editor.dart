@@ -40,6 +40,7 @@ import '../platform/voice_recorder.dart';
 import '../tools/eyedropper.dart';
 import '../tools/history.dart';
 import '../tools/ink.dart';
+import '../tools/laser.dart';
 import '../tools/pull_to_add.dart';
 import '../tools/selection.dart';
 import '../tools/selection_handles.dart';
@@ -134,7 +135,7 @@ class PageEditor extends StatefulWidget {
   State<PageEditor> createState() => PageEditorState();
 }
 
-class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMixin {
+class PageEditorState extends State<PageEditor> with TickerProviderStateMixin {
   void _set(VoidCallback fn) => setState(fn);
 
   NotebookDoc get doc => widget.doc;
@@ -163,6 +164,23 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
   late final texts = TextFields(onFocusChange: _rebuild, onLeftEmpty: _removeText, onEdited: _textEdited);
   late final pull = PullToAddSheet(vsync: this, onComplete: _addSheetFromPull);
   final touch = TouchTracker();
+
+  // puntero láser: la estela vive solo en memoria (no toca el documento) y un ticker la desvanece
+  final laser = LaserTrails();
+  final laserTick = ValueNotifier(0); // repinta solo la capa del láser (no la capa en vivo)
+  late final Ticker _laserTicker = createTicker(_laserTick);
+  final Stopwatch _laserClock = Stopwatch()..start(); // reloj único de los eventos y del pintado
+  Duration get _laserTime => _laserClock.elapsed;
+
+  /// Arranca el ticker que desvanece la estela (si ya corre, no hace nada).
+  void _laserKick() {
+    if (!_laserTicker.isActive) _laserTicker.start();
+  }
+
+  void _laserTick(Duration _) {
+    if (!laser.prune(_laserTime)) _laserTicker.stop();
+    laserTick.value++;
+  }
   late final stillPress = StillPressTimer(_onStillPress);
 
   /// Dedo apoyado que todavía puede ser un toque (para elegir un elemento): dónde y con qué scroll apoyó.
@@ -309,6 +327,7 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
     scroll.dispose();
     hscroll.dispose();
     pull.dispose();
+    _laserTicker.dispose();
     doc.removeRenderListener(_onSheetTouched);
     doc.removeLoadListener(_onSheetLoaded);
     _unloadTimer?.cancel();
@@ -322,6 +341,7 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
     _shapeHold?.cancel();
     _imgs.dispose();
     liveTick.dispose();
+    laserTick.dispose();
     _zoomPillTimer?.cancel();
     stillPress.cancel();
     super.dispose();

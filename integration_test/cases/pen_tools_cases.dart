@@ -461,4 +461,40 @@ void penToolsTests() {
     await t.tap(find.byKey(const Key('back')));
     await settle(t, 1200);
   });
+
+  testWidgets('puntero láser: deja una estela que se borra sola y no guarda nada en la hoja (OpenNote-tareas#21)', (
+    t,
+  ) async {
+    await start(t);
+    await createNotebook(t, 'Láser');
+    final ed = editor(t);
+    final n0 = ed.doc.strokes.length;
+    final penColor = ed.ts.pen.color;
+    await t.tap(find.byTooltip('Puntero láser · se borra solo'));
+    await settle(t);
+    expect(ed.ts.tool, Tool.laser);
+    await t.tap(find.byKey(const ValueKey('fav-1')));
+    await settle(t);
+    expect(ed.ts.laser.color, ed.ts.laserFav[1]);
+    expect(ed.ts.pen.color, penColor, reason: 'elegir el color del láser no toca el lápiz');
+    final p = docToScreen(t);
+    final a = p(const Offset(200, 400)), b = p(const Offset(600, 480));
+    final g = await t.startGesture(a, kind: PointerDeviceKind.stylus);
+    for (var i = 1; i <= 10; i++) {
+      await g.moveTo(Offset.lerp(a, b, i / 10)!);
+      await t.pump(const Duration(milliseconds: 16));
+    }
+    expect(ed.laser.trails, isNotEmpty, reason: 'con el lápiz apoyado hay estela');
+    await g.up();
+    await t.pump(const Duration(seconds: 1)); // la estela dura ~0,7 s
+    await settle(t);
+    expect(ed.laser.trails, isEmpty);
+    expect(ed.doc.strokes.length, n0, reason: 'el láser no deja nada en la hoja');
+    expect(ed.history.canUndo, isFalse, reason: 'ni hay nada que deshacer');
+    await t.tap(find.byKey(const ValueKey('tool-pen')));
+    await settle(t);
+    expect(ed.ts.tool, Tool.pen);
+    await t.tap(find.byKey(const Key('back')));
+    await settle(t, 1200);
+  });
 }

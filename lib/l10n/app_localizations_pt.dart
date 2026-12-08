@@ -154,6 +154,9 @@ class LPt extends L {
   String get shortcutSelect => 'Selecionar';
 
   @override
+  String get shortcutLaser => 'Ponteiro laser';
+
+  @override
   String get shortcutZoom => 'Zoom';
 
   @override
@@ -186,8 +189,7 @@ class LPt extends L {
   String get newNotebookCanvas => 'Tela infinita';
 
   @override
-  String get newNotebookCanvasHint =>
-      'Sem quebras, cresce conforme você escreve. Para mapas conceituais e diagramas';
+  String get newNotebookCanvasHint => 'Sem quebras, cresce conforme você escreve. Para mapas conceituais e diagramas';
 
   @override
   String deleteNotebookTitle(String name) {
@@ -196,12 +198,7 @@ class LPt extends L {
 
   @override
   String deleteNotebookBody(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count páginas',
-      one: '1 página',
-    );
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count páginas', one: '1 página');
     return 'Suas $_temp0 serão excluídas. Isso não pode ser desfeito.';
   }
 
@@ -244,8 +241,7 @@ class LPt extends L {
   String get updateConnecting => 'Conectando…';
 
   @override
-  String get updateDownloadFailed =>
-      'Não foi possível baixar a atualização. Tente de novo daqui a pouco.';
+  String get updateDownloadFailed => 'Não foi possível baixar a atualização. Tente de novo daqui a pouco.';
 
   @override
   String get updateStepTitle => 'Mais um passo';
@@ -275,8 +271,7 @@ class LPt extends L {
   String get updateManualTitle => 'Instale manualmente';
 
   @override
-  String get updateManualBody =>
-      'Não encontramos como pedir permissões de administrador. Abra um terminal e execute:';
+  String get updateManualBody => 'Não encontramos como pedir permissões de administrador. Abra um terminal e execute:';
 
   @override
   String get updateCommandCopied => 'Comando copiado';
@@ -285,12 +280,10 @@ class LPt extends L {
   String get commonCopy => 'Copiar';
 
   @override
-  String get updateInstallerFailed =>
-      'Não foi possível abrir o instalador. Tente de novo daqui a pouco.';
+  String get updateInstallerFailed => 'Não foi possível abrir o instalador. Tente de novo daqui a pouco.';
 
   @override
-  String get updateInstallFailed =>
-      'Não foi possível instalar a atualização. Tente de novo daqui a pouco.';
+  String get updateInstallFailed => 'Não foi possível instalar a atualização. Tente de novo daqui a pouco.';
 
   @override
   String exportPdfSaved(String name) {
@@ -341,15 +334,13 @@ class LPt extends L {
   }
 
   @override
-  String get errImportNotReadable =>
-      'O arquivo não é um caderno do Vynote (não é possível lê-lo).';
+  String get errImportNotReadable => 'O arquivo não é um caderno do Vynote (não é possível lê-lo).';
 
   @override
   String get errImportNotVynote => 'O arquivo não é um caderno do Vynote.';
 
   @override
-  String get errImportNewerVersion =>
-      'O arquivo é de uma versão mais nova do Vynote. Atualize o app para abri-lo.';
+  String get errImportNewerVersion => 'O arquivo é de uma versão mais nova do Vynote. Atualize o app para abri-lo.';
 
   @override
   String get errImportBrokenSheetList => 'A lista de páginas está corrompida.';
@@ -358,8 +349,7 @@ class LPt extends L {
   String get errImportNoSheets => 'O caderno não tem páginas.';
 
   @override
-  String get errImportBrokenSheetAny =>
-      'Uma página do arquivo está corrompida.';
+  String get errImportBrokenSheetAny => 'Uma página do arquivo está corrompida.';
 
   @override
   String get errImportInvalidNames => 'O arquivo tem nomes inválidos.';
@@ -368,8 +358,7 @@ class LPt extends L {
   String get errImportNotZip => 'O arquivo não é um .zip.';
 
   @override
-  String get errImportNoNotebooks =>
-      'O .zip não tem cadernos do Vynote. Você exportou como PDF ou PNG?';
+  String get errImportNoNotebooks => 'O .zip não tem cadernos do Vynote. Você exportou como PDF ou PNG?';
 
   @override
   String errImportMissingFile(String name) {
@@ -430,23 +419,13 @@ class LPt extends L {
 
   @override
   String libraryNotebookCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count cadernos',
-      one: '$count caderno',
-    );
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count cadernos', one: '$count caderno');
     return '$_temp0';
   }
 
   @override
   String libraryFolderCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count pastas',
-      one: '$count pasta',
-    );
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count pastas', one: '$count pasta');
     return '$_temp0';
   }
 
@@ -560,12 +539,7 @@ class LPt extends L {
 
   @override
   String libraryDeleteAllBody(String name, int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count cadernos',
-      one: '1 caderno',
-    );
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count cadernos', one: '1 caderno');
     return 'Serão excluídos a pasta \"$name\", suas subpastas e $_temp0 com todas as páginas. Isso não pode ser desfeito.';
   }
 
@@ -597,12 +571,7 @@ class LPt extends L {
 
   @override
   String librarySheetCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count páginas',
-      one: '$count página',
-    );
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count páginas', one: '$count página');
     return '$_temp0';
   }
 
@@ -647,23 +616,19 @@ class LPt extends L {
   String get syncErrOffline => 'Sem conexão';
 
   @override
-  String get syncErrAuthExpired =>
-      'A sessão do Google expirou. Conecte de novo.';
+  String get syncErrAuthExpired => 'A sessão do Google expirou. Conecte de novo.';
 
   @override
-  String get syncErrConflict =>
-      'O arquivo mudou na nuvem durante o envio; será tentado de novo';
+  String get syncErrConflict => 'O arquivo mudou na nuvem durante o envio; será tentado de novo';
 
   @override
   String get syncErrNotFound => 'Não existe na nuvem';
 
   @override
-  String get syncErrVaultChanged =>
-      'A configuração de criptografia da nuvem mudou';
+  String get syncErrVaultChanged => 'A configuração de criptografia da nuvem mudou';
 
   @override
-  String get syncErrCryptoLocked =>
-      'A nuvem está criptografada: digite a frase-senha em Sincronização > Criptografia';
+  String get syncErrCryptoLocked => 'A nuvem está criptografada: digite a frase-senha em Sincronização > Criptografia';
 
   @override
   String get syncErrWrongPassphrase => 'A frase-senha está incorreta';
@@ -716,8 +681,7 @@ class LPt extends L {
   }
 
   @override
-  String get syncDisconnectedStatus =>
-      'Não conectado. Os cadernos são salvos somente neste dispositivo.';
+  String get syncDisconnectedStatus => 'Não conectado. Os cadernos são salvos somente neste dispositivo.';
 
   @override
   String get syncConnecting => 'Conectando ao Google…';
@@ -750,8 +714,7 @@ class LPt extends L {
   String get syncBackgroundTitle => 'Sincronizar em segundo plano';
 
   @override
-  String get syncBackgroundSubtitle =>
-      'A cada 15 minutos com conexão, mesmo com o app fechado.';
+  String get syncBackgroundSubtitle => 'A cada 15 minutos com conexão, mesmo com o app fechado.';
 
   @override
   String get syncConnect => 'Conectar com o Google';
@@ -763,20 +726,16 @@ class LPt extends L {
   String get syncDisconnect => 'Desconectar';
 
   @override
-  String get cryptoStatusUnknown =>
-      'Ainda não se sabe: aparece na próxima sincronização.';
+  String get cryptoStatusUnknown => 'Ainda não se sabe: aparece na próxima sincronização.';
 
   @override
-  String get cryptoStatusOff =>
-      'Desativada: o Google pode ler o que é enviado para o seu Drive.';
+  String get cryptoStatusOff => 'Desativada: o Google pode ler o que é enviado para o seu Drive.';
 
   @override
-  String get cryptoStatusOn =>
-      'Ativada: no Drive há somente arquivos criptografados com a sua frase-senha.';
+  String get cryptoStatusOn => 'Ativada: no Drive há somente arquivos criptografados com a sua frase-senha.';
 
   @override
-  String get cryptoStatusLocked =>
-      'A nuvem está criptografada. Digite a frase-senha para sincronizar.';
+  String get cryptoStatusLocked => 'A nuvem está criptografada. Digite a frase-senha para sincronizar.';
 
   @override
   String get cryptoTitle => 'Criptografia';
@@ -832,16 +791,13 @@ class LPt extends L {
   }
 
   @override
-  String get cryptoStepDeriving =>
-      'Gerando a chave (pode levar alguns segundos)…';
+  String get cryptoStepDeriving => 'Gerando a chave (pode levar alguns segundos)…';
 
   @override
-  String get cryptoStepSyncBeforeEncrypt =>
-      'Sincronizando antes de criptografar…';
+  String get cryptoStepSyncBeforeEncrypt => 'Sincronizando antes de criptografar…';
 
   @override
-  String get cryptoStepSyncBeforeDecrypt =>
-      'Sincronizando antes de descriptografar…';
+  String get cryptoStepSyncBeforeDecrypt => 'Sincronizando antes de descriptografar…';
 
   @override
   String cryptoStepEncrypting(int done, int total) {
@@ -880,12 +836,7 @@ class LPt extends L {
 
   @override
   String sheetCountPlural(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count páginas',
-      one: '$count página',
-    );
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count páginas', one: '$count página');
     return '$_temp0';
   }
 
@@ -962,12 +913,10 @@ class LPt extends L {
   String get menuExportFolderPdf => 'Um PDF por caderno';
 
   @override
-  String get menuExportFolderPng =>
-      'Uma pasta por caderno, com uma imagem por página';
+  String get menuExportFolderPng => 'Uma pasta por caderno, com uma imagem por página';
 
   @override
-  String get menuExportFolderVynote =>
-      'Um .vynote por caderno, para levar a outro dispositivo';
+  String get menuExportFolderVynote => 'Um .vynote por caderno, para levar a outro dispositivo';
 
   @override
   String get menuExportFormatPdf => 'PDF';
@@ -982,8 +931,7 @@ class LPt extends L {
   String get menuExportBackground => 'Incluir o fundo da página';
 
   @override
-  String get menuExportBackgroundOff =>
-      'Desativado: só o que foi escrito, sobre branco';
+  String get menuExportBackgroundOff => 'Desativado: só o que foi escrito, sobre branco';
 
   @override
   String get menuExportAllPdf => 'Caderno inteiro';
@@ -995,8 +943,7 @@ class LPt extends L {
   String get menuExportVynoteTitle => 'Caderno do Vynote';
 
   @override
-  String get menuExportVynoteHint =>
-      'Para levar a outro dispositivo ou fazer uma cópia de segurança';
+  String get menuExportVynoteHint => 'Para levar a outro dispositivo ou fazer uma cópia de segurança';
 
   @override
   String get menuExportSheetPdf => 'PDF desta página';
@@ -1026,8 +973,7 @@ class LPt extends L {
   String get indexTitle => 'Índice';
 
   @override
-  String get indexEmpty =>
-      'Ainda não há títulos.\nUse a ferramenta Título da barra para marcar o que você escreveu.';
+  String get indexEmpty => 'Ainda não há títulos.\nUse a ferramenta Título da barra para marcar o que você escreveu.';
 
   @override
   String indexLevelUp(int level) {
@@ -1046,8 +992,7 @@ class LPt extends L {
   String get indexRenameTitle => 'Renomear título';
 
   @override
-  String get searchHint =>
-      'Pesquise nos textos, notas adesivas e títulos de páginas';
+  String get searchHint => 'Pesquise nos textos, notas adesivas e títulos de páginas';
 
   @override
   String searchNone(String query) {
@@ -1189,8 +1134,7 @@ class LPt extends L {
   String get notebookOptional => 'Opcional';
 
   @override
-  String get notebookLastSheet =>
-      'Não é possível excluir a única página do caderno';
+  String get notebookLastSheet => 'Não é possível excluir a única página do caderno';
 
   @override
   String notebookDeleteSheetTitle(int n) {
@@ -1198,8 +1142,7 @@ class LPt extends L {
   }
 
   @override
-  String get notebookDeleteSheetBody =>
-      'A página será excluída com tudo o que tem (pode ser desfeito).';
+  String get notebookDeleteSheetBody => 'A página será excluída com tudo o que tem (pode ser desfeito).';
 
   @override
   String notebookSheetReadFailed(String error) {
@@ -1232,8 +1175,7 @@ class LPt extends L {
   String get notebookSectionRename => 'Renomear seção';
 
   @override
-  String get notebookLastSection =>
-      'Não é possível excluir a única seção do caderno';
+  String get notebookLastSection => 'Não é possível excluir a única seção do caderno';
 
   @override
   String notebookDeleteSectionTitle(String name) {
@@ -1410,8 +1352,7 @@ class LPt extends L {
       'Baixando o reconhecimento de letra, só na primeira vez (você pode digitar o nome enquanto isso)…';
 
   @override
-  String get headingReading =>
-      'Lendo a letra… (você pode digitar o nome enquanto isso)';
+  String get headingReading => 'Lendo a letra… (você pode digitar o nome enquanto isso)';
 
   @override
   String get headingMoreImportant => 'Mais importante';
@@ -1521,6 +1462,9 @@ class LPt extends L {
   String get toolTitle => 'Título para o índice';
 
   @override
+  String get toolLaser => 'Ponteiro laser · some sozinho';
+
+  @override
   String get toolUndo => 'Desfazer';
 
   @override
@@ -1626,8 +1570,7 @@ class LPt extends L {
   String get editorRenameAudio => 'Renomear áudio';
 
   @override
-  String get editorPullHint =>
-      'No fim, deslize para cima e segure para adicionar uma página';
+  String get editorPullHint => 'No fim, deslize para cima e segure para adicionar uma página';
 
   @override
   String editorScrollerLabel(int n, int total) {
@@ -1763,8 +1706,7 @@ class LPt extends L {
   String get penFavorites => 'Favoritos';
 
   @override
-  String get penFavHelp =>
-      'Toque um favorito e mude a cor dele com a roda. Segure para apagá-lo.';
+  String get penFavHelp => 'Toque um favorito e mude a cor dele com a roda. Segure para apagá-lo.';
 
   @override
   String get penFavAdd => 'Adicionar cor';
@@ -1779,6 +1721,9 @@ class LPt extends L {
   String get penPanelPencil => 'Caneta';
 
   @override
+  String get penPanelLaser => 'Ponteiro laser';
+
+  @override
   String get penTip => 'Ponta';
 
   @override
@@ -1791,8 +1736,7 @@ class LPt extends L {
   String get penSmartShapes => 'Formas inteligentes';
 
   @override
-  String get penSmartShapesHint =>
-      'Mantenha a caneta parada ao final de uma forma';
+  String get penSmartShapesHint => 'Mantenha a caneta parada ao final de uma forma';
 
   @override
   String get penColor => 'Cor';
@@ -1828,8 +1772,7 @@ class LPt extends L {
   String get shapesSnapGrid => 'Encaixar na grade';
 
   @override
-  String get shapesSnapGridHint =>
-      'Em páginas quadriculadas, milimetradas, pontilhadas ou com eixos';
+  String get shapesSnapGridHint => 'Em páginas quadriculadas, milimetradas, pontilhadas ou com eixos';
 
   @override
   String get paintPanelTitle => 'Decorador';
@@ -1951,8 +1894,7 @@ class LPt extends L {
   String get updateChecking => 'Verificando atualizações…';
 
   @override
-  String get updateCheckFailed =>
-      'Não foi possível verificar atualizações agora';
+  String get updateCheckFailed => 'Não foi possível verificar atualizações agora';
 
   @override
   String get updateUpToDate => 'Você já tem a versão mais recente';
