@@ -82,8 +82,11 @@ void main() {
     addTearDown(() => FlutterError.onError = prev);
     await t.runAsync(() => seed(sections: sections));
     await t.pumpWidget(ApuntesApp(root: root));
-    await until(t, () => find.byKey(const Key('nb-Escritorio')).evaluate().isNotEmpty);
-    await t.tap(find.byKey(const Key('nb-Escritorio')));
+    // la biblioteca de escritorio es una lista: doble clic en la fila abre el cuaderno
+    await until(t, () => find.text('Escritorio').evaluate().isNotEmpty);
+    await t.tap(find.text('Escritorio'));
+    await t.pump(const Duration(milliseconds: 60));
+    await t.tap(find.text('Escritorio').first);
     await until(t, () => find.byType(PageEditor).evaluate().isNotEmpty);
     await settle(t, 400);
   }
