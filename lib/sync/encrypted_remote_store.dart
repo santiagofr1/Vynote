@@ -46,6 +46,7 @@ class HashCache {
     try {
       return HashCache(text == null ? null : jsonDecode(text) as Map);
     } catch (_) {
+      // sin caché (o rota): se rearma sola
       return HashCache();
     }
   }

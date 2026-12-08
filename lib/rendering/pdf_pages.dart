@@ -3,8 +3,9 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:ui' as ui;
 
-import 'package:flutter/foundation.dart';
 import 'package:pdfrx/pdfrx.dart';
+
+import '../core/log.dart';
 
 /// Ancho en píxeles al que se pide una página de PDF para mostrarla [px] píxeles de ancho: se redondea hacia arriba a
 /// múltiplos de 512 (así el zoom no pide un ancho nuevo en cada cuadro), entre 512 y 2560.
@@ -39,7 +40,7 @@ class PdfPages {
         await _ready();
         return await PdfDocument.openFile(path);
       } catch (e) {
-        debugPrint('PdfPages: no se pudo abrir $path: $e');
+        Log.w('pdf', 'no se pudo abrir $path', e);
         return null;
       }
     }();
@@ -62,7 +63,7 @@ class PdfPages {
       _sizes[f.path] = r;
       return r;
     } catch (e) {
-      debugPrint('PdfPages: no se pudieron leer los tamaños de ${f.path}: $e');
+      Log.w('pdf', 'no se pudieron leer los tamaños de ${f.path}', e);
       return const [];
     }
   }
@@ -86,7 +87,7 @@ class PdfPages {
       }
       return r;
     } catch (e) {
-      debugPrint('PdfPages: no se pudieron leer los links de ${f.path} página $page: $e');
+      Log.w('pdf', 'no se pudieron leer los links de ${f.path} página $page', e);
       return const [];
     }
   }
@@ -103,7 +104,7 @@ class PdfPages {
       try {
         pt = await d.pages[page].loadStructuredText();
       } catch (e) {
-        debugPrint('PdfPages: no se pudo leer el texto de ${f.path} página $page: $e');
+        Log.w('pdf', 'no se pudo leer el texto de ${f.path} página $page', e);
         return '';
       }
     }
@@ -164,7 +165,7 @@ class PdfPages {
         pdfImg.dispose();
       }
     } catch (e) {
-      debugPrint('PdfPages: no se pudo dibujar $path página $page: $e');
+      Log.w('pdf', 'no se pudo dibujar $path página $page', e);
       return null;
     }
   }

@@ -1,9 +1,8 @@
 import 'dart:io' show Platform;
 
-import 'package:flutter/foundation.dart' show debugPrint;
-
 import 'package:google_mlkit_digital_ink_recognition/google_mlkit_digital_ink_recognition.dart' as ml;
 
+import '../core/log.dart';
 import '../domain/domain.dart';
 import 'handwriting.dart';
 import 'ink_model_tag.dart';
@@ -25,7 +24,7 @@ class MlKitHandwriting implements HandwritingRecognizer {
         try {
           if (await _models.isModelDownloaded(t)) await _models.deleteModel(t);
         } catch (e) {
-          debugPrint('Vynote letra: no se pudo borrar el modelo $t: $e');
+          Log.w('letra', 'no se pudo borrar el modelo $t', e);
         }
       }
     }
@@ -35,7 +34,8 @@ class MlKitHandwriting implements HandwritingRecognizer {
   Future<bool> isModelReady() async {
     try {
       return await _models.isModelDownloaded(tag);
-    } catch (_) {
+    } catch (e, st) {
+      Log.w('letra', 'no se pudo consultar el modelo', e, st);
       return false;
     }
   }
@@ -45,10 +45,10 @@ class MlKitHandwriting implements HandwritingRecognizer {
     try {
       if (await _models.isModelDownloaded(tag)) return true;
       final ok = await _models.downloadModel(tag, isWifiRequired: false);
-      if (!ok) debugPrint('Vynote letra: no se pudo bajar el modelo $tag');
+      if (!ok) Log.w('letra', 'no se pudo bajar el modelo $tag');
       return ok;
     } catch (e) {
-      debugPrint('Vynote letra: error al bajar el modelo $e');
+      Log.w('letra', 'error al bajar el modelo', e);
       return false;
     }
   });
@@ -58,7 +58,7 @@ class MlKitHandwriting implements HandwritingRecognizer {
   Future<String?> recognize(List<Stroke> strokes) => _read(strokes).timeout(
     _timeout,
     onTimeout: () {
-      debugPrint('Vynote letra: venció el tiempo (${_timeout.inSeconds} s) leyendo; la bajada sigue en segundo plano');
+      Log.w('letra', 'venció el tiempo (${_timeout.inSeconds} s) leyendo; la bajada sigue en segundo plano');
       return null;
     },
   );
@@ -83,15 +83,17 @@ class MlKitHandwriting implements HandwritingRecognizer {
       rec = ml.DigitalInkRecognizer(languageCode: tag);
       final out = await rec.recognize(ink);
       final text = out.isEmpty ? '' : out.first.text.trim();
-      if (text.isEmpty) debugPrint('Vynote letra: sin candidatos (${ink.strokes.length} trazos)');
+      if (text.isEmpty) Log.i('letra', 'sin candidatos (${ink.strokes.length} trazos)');
       return text.isEmpty ? null : text;
     } catch (e, st) {
-      debugPrint('Vynote letra: error $e\n$st');
+      Log.e('letra', 'error al reconocer', e, st);
       return null;
     } finally {
       try {
         await rec?.close();
-      } catch (_) {}
+      } catch (_) {
+        // ya estaba cerrado
+      }
     }
   }
 }

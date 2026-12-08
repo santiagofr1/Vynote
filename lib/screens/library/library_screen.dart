@@ -131,7 +131,9 @@ class _LibraryState extends State<Library> with WidgetsBindingObserver {
     _setupBackgroundSync(prefs);
     try {
       tools.load(prefs);
-    } catch (_) {} // ajustes ilegibles: se queda con los de fábrica, la biblioteca tiene que cargar igual
+    } catch (_) {
+      // ajustes ilegibles: se queda con los de fábrica, la biblioteca tiene que cargar igual
+    }
     updPrefs = UpdatePrefs.from(prefs);
     final idx = await store.loadIndex(
       sampleName: mounted ? context.l10n.librarySampleNotebook : 'Mi cuaderno',
@@ -163,7 +165,9 @@ class _LibraryState extends State<Library> with WidgetsBindingObserver {
     AppVersion? installed;
     try {
       installed = await Updates.installed();
-    } catch (_) {}
+    } catch (_) {
+      // sin versión instalada: se ofrece igual
+    }
     if (!mounted) return;
     await offerUpdate(
       context,

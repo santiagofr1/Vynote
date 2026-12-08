@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 
+import '../core/log.dart';
 import '../data/storage.dart';
 import 'e2e_crypto.dart';
 import 'encrypted_remote_store.dart';
@@ -104,7 +105,9 @@ class SyncCrypto extends ChangeNotifier {
   Future<void> forget() async {
     try {
       await tokens.delete(keyName);
-    } catch (_) {} // sin almacenamiento seguro (tests, Linux sin llavero): no hay nada guardado que borrar
+    } catch (_) {
+      // sin almacenamiento seguro (tests, Linux sin llavero): no hay nada guardado que borrar
+    }
     _vault = _info = null;
     _vaultMd5 = null;
     _cache = null;
@@ -141,7 +144,8 @@ class SyncCrypto extends ChangeNotifier {
       final raw = await tokens.read(keyName);
       if (raw == null) return null;
       return Vault(Uint8List.fromList(base64Decode(raw)));
-    } catch (_) {
+    } catch (e, st) {
+      Log.w('crypto', 'no se pudo leer la clave guardada en este dispositivo', e, st);
       return null;
     }
   }
@@ -153,14 +157,18 @@ class SyncCrypto extends ChangeNotifier {
     String? text;
     try {
       text = await store.syncFile(kSyncCryptoCacheFile).readAsString();
-    } catch (_) {}
+    } catch (_) {
+      // sin caché o ilegible: se rearma sola
+    }
     return _cache = HashCache.parse(text)..persist = (j) => store.writeSyncFile(kSyncCryptoCacheFile, utf8.encode(j));
   }
 
   Future<void> _deleteCache() async {
     try {
       await store.deleteSyncFile(kSyncCryptoCacheFile);
-    } catch (_) {}
+    } catch (_) {
+      // no había caché que borrar
+    }
   }
 
   // ---------- operaciones ----------

@@ -56,6 +56,7 @@ Future<int> coverColorAt(Item pdf, Offset p, double r, String mediaPath) async {
       r * scale,
     );
   } catch (_) {
+    // sin poder leer la portada: se toma blanco
     return 0xFFFFFFFF;
   } finally {
     img?.dispose();

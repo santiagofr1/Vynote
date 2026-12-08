@@ -397,6 +397,7 @@ class Notebook {
       if (name is! String || name.isEmpty) return null;
       return Notebook.fromJson({...meta, 'id': id, 'last': 0});
     } catch (_) {
+      // metadatos rotos: se descarta ese cuaderno
       return null;
     }
   }
@@ -450,6 +451,7 @@ class NotesIndex {
     try {
       return f();
     } catch (_) {
+      // entrada rota: se descarta
       return null;
     }
   }

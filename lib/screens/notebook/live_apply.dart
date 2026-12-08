@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import '../../core/log.dart';
 import '../../data/storage.dart';
 import '../../domain/domain.dart';
 
@@ -144,7 +145,8 @@ bool _same(List<String> a, List<String> b) {
       canvas: nb.canvas,
       canvasW: nb.canvasW,
     )..loadSheetsJson(jsonDecode(text) as Map);
-  } catch (_) {
+  } catch (e, st) {
+    Log.w('live', 'el cuaderno de la nube no se pudo leer: se rechaza', e, st);
     return refused;
   }
   final r = applyRemoteNotebook(

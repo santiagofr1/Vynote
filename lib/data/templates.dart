@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import '../core/log.dart';
 import '../domain/domain.dart';
 import '../sync/sync_paths.dart';
 import 'export.dart';
@@ -42,7 +43,9 @@ Future<List<SheetTemplate>> readTemplates(Storage store) async {
         // archivo roto: se ignora
       }
     }
-  } catch (_) {}
+  } catch (_) {
+    // carpeta de plantillas ilegible: sin plantillas
+  }
   out.sort((a, b) => a.$1 != b.$1 ? a.$1.compareTo(b.$1) : a.$2.id.compareTo(b.$2.id));
   return [for (final (_, t) in out) t];
 }
@@ -79,7 +82,8 @@ Future<SheetTemplate?> templateFromImage(Storage store) async {
     final base = f.path.split(RegExp(r'[/\\]')).last;
     final dot = base.lastIndexOf('.');
     return await _register(store, dot > 0 ? base.substring(0, dot) : base, name);
-  } catch (_) {
+  } catch (e, st) {
+    Log.w('templates', 'no se pudo importar la plantilla', e, st);
     return null;
   }
 }

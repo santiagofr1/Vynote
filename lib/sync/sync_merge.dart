@@ -46,6 +46,7 @@ Map _parse(String s) {
     final j = jsonDecode(s);
     return j is Map ? j : {};
   } catch (_) {
+    // JSON roto o que no es un mapa: se trata como vacío
     return {};
   }
 }

@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 
+import '../core/log.dart';
 import '../domain/domain.dart';
 import 'storage.dart';
 import 'vynote_file.dart';
@@ -25,6 +26,7 @@ Future<FolderImportResult> importFolderZip(
   try {
     zip = ZipDecoder().decodeBytes(zipBytes);
   } catch (_) {
+    // no es un zip: se informa con un error propio
     throw VynoteException('El archivo no es un .zip.', kind: VynoteError.notZip);
   }
   final valid = <ArchiveFile>[];
@@ -106,7 +108,8 @@ Future<FolderImportResult> importFolderZip(
       idx.notebooks.add(nb);
       newNotebooks.add(nb);
       if (folder == null) looseNotebooks = true;
-    } catch (_) {
+    } catch (e, st) {
+      Log.w('import', 'no se pudo importar el cuaderno $nbName', e, st);
       failed.add(nbName);
     }
   }

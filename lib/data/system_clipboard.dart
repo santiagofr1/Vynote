@@ -41,7 +41,9 @@ Future<bool> _hasImage() async {
       return pickImageType(await _linuxTypes()) != null;
     }
     if (Platform.isWindows) return (await _powershell(_winHas)).trim() == '1';
-  } catch (_) {}
+  } catch (_) {
+    // sin herramienta de portapapeles: se toma como que no hay imagen
+  }
   return false;
 }
 
@@ -78,10 +80,14 @@ Future<Uint8List?> _readImage() async {
       } finally {
         try {
           if (await f.exists()) await f.delete();
-        } catch (_) {}
+        } catch (_) {
+          // el temporal ya no estaba
+        }
       }
     }
-  } catch (_) {}
+  } catch (_) {
+    // sin herramienta de portapapeles: no hay imagen
+  }
   return null;
 }
 
@@ -102,6 +108,7 @@ Future<ProcessResult?> _run(String exe, List<String> args, {bool bytes = false})
     final r = await Process.run(exe, args, stdoutEncoding: bytes ? null : utf8).timeout(_cmdTimeout);
     return r.exitCode == 0 ? r : null;
   } catch (_) {
+    // no está instalado o falló: se toma como sin resultado
     return null;
   }
 }

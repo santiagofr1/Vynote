@@ -77,6 +77,7 @@ class SyncState {
     try {
       return SyncState.fromJson(jsonDecode(await store.syncFile(kSyncStateFile).readAsString()) as Map);
     } catch (_) {
+      // sin estado (o roto): se reconstruye solo
       return SyncState();
     }
   }

@@ -227,6 +227,8 @@ Future<void> exportFolderFlow(
   } finally {
     try {
       if (file != null && await file.exists()) await file.delete();
-    } catch (_) {}
+    } catch (_) {
+      // el temporal ya no estaba
+    }
   }
 }

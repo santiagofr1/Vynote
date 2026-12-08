@@ -102,6 +102,7 @@ Future<int> audioDuration(File f) async {
     final d = await p.getDuration().timeout(const Duration(seconds: 4), onTimeout: () => null);
     return d?.inMilliseconds ?? 0;
   } catch (_) {
+    // sin duración legible: se guarda 0
     return 0;
   } finally {
     await p.dispose();
@@ -138,7 +139,9 @@ Future<List<(SheetMeta, SheetContent)>> importPdf(Storage store, {void Function(
   if (sizes.isEmpty) {
     try {
       await store.media(file).delete(); // roto o sin páginas: no queda el archivo huérfano
-    } catch (_) {}
+    } catch (_) {
+      // de mejor esfuerzo: el archivo huérfano no molesta
+    }
     return [];
   }
   final out = <(SheetMeta, SheetContent)>[];

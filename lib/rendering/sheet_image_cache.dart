@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 
+import '../core/log.dart';
 import '../domain/domain.dart';
 
 /// Cómo se dibujó por última vez una tanda de tinta (lo mira el benchmark; no se usa para decidir nada).
@@ -488,7 +489,7 @@ class SheetImageCache {
     try {
       img = await pic.toImage(w, y1 - y0);
     } catch (err) {
-      developer.log('no se pudo rasterizar la tanda ${e.key}: $err', name: 'editor', level: 900);
+      Log.w('editor', 'no se pudo rasterizar la tanda ${e.key}', err);
       e.refused = true;
       return;
     } finally {

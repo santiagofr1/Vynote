@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import '../core/log.dart';
+
 /// Candado entre procesos/isolates para que NUNCA corran a la vez la pasada de la app y la de fondo (WorkManager corre
 /// en otro isolate, sin memoria compartida). Es un archivo `sync.lock` en la carpeta de datos con el PID, el dueño y la
 /// hora. Se toma creándolo de forma exclusiva (atómico en el sistema de archivos). Si el archivo es más viejo que [ttl]
@@ -54,7 +56,8 @@ class SyncLock {
       // vacío (otro lo está creando) o roto: se mira la fecha del archivo
       try {
         return _now().difference(await _file.lastModified()) >= ttl;
-      } catch (_) {
+      } catch (e, st) {
+        Log.w('lock', 'no se pudo leer la fecha del candado: se toma por vencido', e, st);
         return true;
       }
     }
@@ -68,7 +71,9 @@ class SyncLock {
     try {
       final j = jsonDecode(await _file.readAsString()) as Map;
       if (j['token'] == mine) await _file.delete();
-    } catch (_) {}
+    } catch (e, st) {
+      Log.w('lock', 'no se pudo soltar el candado', e, st);
+    }
   }
 }
 
@@ -89,7 +94,9 @@ class SyncMarks {
   Future<void> beatForeground() async {
     try {
       await _fg.writeAsString('${_now().millisecondsSinceEpoch}', flush: true);
-    } catch (_) {}
+    } catch (e, st) {
+      Log.w('lock', 'no se pudo marcar el primer plano', e, st);
+    }
   }
 
   Future<void> clearForeground() => _del(_fg);
@@ -100,6 +107,7 @@ class SyncMarks {
       final at = DateTime.fromMillisecondsSinceEpoch(int.parse(await _fg.readAsString()));
       return _now().difference(at) < maxAge;
     } catch (_) {
+      // sin marca (o ilegible): la app no está en primer plano
       return false;
     }
   }
@@ -111,13 +119,16 @@ class SyncMarks {
       } else {
         await _busy.writeAsString(jsonEncode(ids.toList()), flush: true);
       }
-    } catch (_) {}
+    } catch (e, st) {
+      Log.w('lock', 'no se pudo escribir la marca de hojas ocupadas', e, st);
+    }
   }
 
   Future<Set<String>> readBusy() async {
     try {
       return {for (final e in jsonDecode(await _busy.readAsString()) as List) e as String};
     } catch (_) {
+      // sin archivo (o ilegible): no hay hojas ocupadas
       return const {};
     }
   }
@@ -127,7 +138,9 @@ class SyncMarks {
   Future<void> markBackgroundChanged() async {
     try {
       await _changed.writeAsString('${_now().millisecondsSinceEpoch}', flush: true);
-    } catch (_) {}
+    } catch (e, st) {
+      Log.w('lock', 'no se pudo marcar el cambio de la tarea de fondo', e, st);
+    }
   }
 
   /// Si la tarea de fondo bajó algo desde la última vez, lo devuelve (true) y borra la marca.
@@ -140,6 +153,8 @@ class SyncMarks {
   static Future<void> _del(File f) async {
     try {
       await f.delete();
-    } catch (_) {}
+    } catch (_) {
+      // si no estaba, no hay nada que borrar
+    }
   }
 }

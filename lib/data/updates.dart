@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../core/log.dart';
 import '../domain/version.dart';
 import '../flavor.dart';
 
@@ -164,7 +165,8 @@ class Updates {
       if (json == null) return const UpdateCheck(failed: true);
       final info = newerThan(parseRelease(json, platform: p), await installed());
       return UpdateCheck(update: info);
-    } catch (_) {
+    } catch (e, st) {
+      Log.w('updates', 'falló la búsqueda de actualizaciones', e, st);
       return const UpdateCheck(failed: true);
     }
   };
@@ -179,7 +181,8 @@ class Updates {
           if (await _channel.invokeMethod<bool>('canInstall') != true) return InstallResult.needsPermission;
           await _channel.invokeMethod('install', f.path);
           return InstallResult.launched;
-        } catch (_) {
+        } catch (e, st) {
+          Log.w('updates', 'falló la instalación en Android', e, st);
           return InstallResult.failed;
         }
       case UpdatePlatform.linux:
@@ -201,7 +204,9 @@ class Updates {
   static Future<void> Function() openInstallSettings = () async {
     try {
       await _channel.invokeMethod('openInstallSettings');
-    } catch (_) {}
+    } catch (e, st) {
+      Log.w('updates', 'no se pudo abrir los ajustes de instalación', e, st);
+    }
   };
 }
 
@@ -213,7 +218,8 @@ Future<InstallResult> _installLinux(File f) async {
     return InstallResult.failed;
   } on ProcessException {
     return InstallResult.manual;
-  } catch (_) {
+  } catch (e, st) {
+    Log.w('updates', 'falló la instalación en Linux', e, st);
     return InstallResult.failed;
   }
 }
@@ -226,7 +232,8 @@ Future<InstallResult> _installWindows(File f) async {
       '/RESTARTAPPLICATIONS',
     ], mode: ProcessStartMode.detached);
     return InstallResult.launched; // el instalador cierra la app solo
-  } catch (_) {
+  } catch (e, st) {
+    Log.w('updates', 'falló el instalador de Windows', e, st);
     return InstallResult.failed;
   }
 }
@@ -282,17 +289,22 @@ Future<File?> _download(UpdateInfo info, void Function(int, int) progress, Cance
     if (info.size > 0 && await file.length() != info.size) return null;
     ok = true;
     return file;
-  } catch (_) {
+  } catch (e, st) {
+    Log.w('updates', 'falló la descarga de la actualización', e, st);
     return null;
   } finally {
     c.close(force: true);
     try {
       await sink?.close();
-    } catch (_) {}
+    } catch (_) {
+      // el archivo ya estaba cerrado
+    }
     if (!ok) {
       try {
         await file.delete();
-      } catch (_) {}
+      } catch (_) {
+        // si no existe, no hay nada que borrar
+      }
     }
   }
 }

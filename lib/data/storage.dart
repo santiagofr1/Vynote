@@ -10,6 +10,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path_provider/path_provider.dart';
 
+import '../core/log.dart';
 import '../domain/domain.dart';
 import '../sync/sync_merge.dart';
 import '../sync/sync_paths.dart';
@@ -166,6 +167,7 @@ class Storage {
       j = jsonDecode(text) as Map;
       _lastIndexCloud = _cloudIndexKey(text);
     } catch (_) {
+      // index.json no está o no se puede leer: se recupera abajo
       if (await indexFile.exists()) {
         // ilegible: se guarda aparte en vez de pisarlo con el cuaderno de ejemplo
         await indexFile.rename('${indexFile.path}.corrupto-${DateTime.now().millisecondsSinceEpoch}');
@@ -281,7 +283,8 @@ class Storage {
       for (final nb in List.of(idx.notebooks)) {
         try {
           await _syncMeta(nb, idx, onlyMissing: onlyMissing);
-        } catch (_) {
+        } catch (e, st) {
+          Log.w('storage', 'no se pudo actualizar la copia de metadatos del cuaderno ${nb.id}', e, st);
           // un cuaderno que no se pudo actualizar no frena a los demás: se reintenta en el próximo guardado
         }
       }
@@ -325,7 +328,9 @@ class Storage {
           st.meta = jsonEncode(
             (jsonDecode(st.meta) as Map)..['meta'] = meta,
           ); // lo que se recuerda de disco sigue siendo cierto
-        } catch (_) {}
+        } catch (_) {
+          // si el meta recordado está roto, se vuelve a escribir entero
+        }
       }
       await write;
       _metaDone[nb.id] = enc;
@@ -349,7 +354,8 @@ class Storage {
         final j = jsonDecode(await bak.readAsString());
         if (!_validIndexBackup(j)) throw const FormatException('respaldo no válido');
         idx = NotesIndex.fromJson(j as Map);
-      } catch (_) {
+      } catch (e, st) {
+        Log.w('storage', 'el respaldo del índice no sirve: se aparta', e, st);
         await bak.rename('${bak.path}.corrupto-${DateTime.now().millisecondsSinceEpoch}');
       }
     }
@@ -364,7 +370,9 @@ class Storage {
         try {
           final m = jsonDecode(await File('${d.path}/notebook.json').readAsString());
           if (m is Map && m['sheets'] is List) j = m;
-        } catch (_) {}
+        } catch (_) {
+          // notebook.json ilegible: se rearma con las hojas que haya en disco
+        }
         var hasSheets = false;
         final sd = Directory('${d.path}/sheets');
         if (j == null && await sd.exists()) {
@@ -437,7 +445,8 @@ class Storage {
     if (await f.exists()) {
       try {
         nb.loadSheetsJson(jsonDecode(await f.readAsString()) as Map);
-      } catch (_) {
+      } catch (e, st) {
+        Log.w('storage', 'notebook.json de ${nb.id} dañado: se rearman las hojas', e, st);
         nb.clearSheets();
         damaged = true;
       }
@@ -626,7 +635,7 @@ class Storage {
         }
       }
     } catch (e) {
-      developer.log('no se pudieron armar las mallas vecinas: $e', name: 'storage', level: 900);
+      Log.w('storage', 'no se pudieron armar las mallas vecinas', e);
     }
   }
 
@@ -669,10 +678,7 @@ class Storage {
       if (_queues[nb.id]?.running != null) continue; // empezó un guardado mientras se codificaba: otra vez será
       if (!ok(id)) continue;
       if (state.digests[id] != digests[i]) {
-        developer.log(
-          'la hoja $id en memoria no es igual a su archivo: se marca para guardar y no se suelta',
-          name: 'storage',
-        );
+        Log.w('storage', 'la hoja $id en memoria no es igual a su archivo: se marca para guardar y no se suelta');
         doc.markDirtySheet(doc.indexOfSheet(id));
         healed.add(id);
         continue;
@@ -689,7 +695,9 @@ class Storage {
       if (r == null) return;
       try {
         await r;
-      } catch (_) {}
+      } catch (_) {
+        // el error de esa escritura ya le llegó a quien la pidió
+      }
     }
   }
 
@@ -749,7 +757,8 @@ class Storage {
     try {
       final bytes = await sheetFile(nb.id, meta.id).readAsBytes();
       return NotebookDoc.single(meta, (await _decodeInIsolate([bytes])).single ?? SheetContent());
-    } catch (_) {
+    } catch (e, st) {
+      Log.w('storage', 'no se pudo leer la hoja ${meta.id}: se muestra vacía', e, st);
       return NotebookDoc.single(meta, SheetContent());
     }
   }
@@ -820,7 +829,7 @@ class Storage {
         final m = order[k];
         final (bytes, hash, digest) = encoded[k];
         if (!doc.isLoaded(m.id)) {
-          developer.log('NO se escribe la hoja ${m.id}: no está cargada', name: 'storage', level: 1000);
+          Log.e('storage', 'NO se escribe la hoja ${m.id}: no está cargada');
           continue;
         }
         if (state.hashes[m.id] == hash && await sheetFile(nb.id, m.id).exists()) {
@@ -971,6 +980,7 @@ class Storage {
     try {
       return key(_diskJson(doc.nb)) != key(jsonDecode(st.meta));
     } catch (_) {
+      // no se pudo comparar: se asume que cambió
       return true;
     }
   }
@@ -1064,6 +1074,7 @@ class Storage {
     try {
       return jsonDecode(await _prefs.readAsString()) as Map;
     } catch (_) {
+      // sin ajustes (o rotos): quedan los de fábrica
       return null;
     }
   }

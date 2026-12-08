@@ -10,6 +10,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:pdfrx/pdfrx.dart' show PdfLink;
 
+import '../core/log.dart';
 import '../data/export.dart' show decodeImage;
 import '../data/storage.dart';
 import '../data/system_clipboard.dart';
@@ -728,7 +729,7 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
           .then(
             (_) {},
             onError: (Object e) {
-              developer.log('no se pudieron cargar las hojas $ids: $e', name: 'editor', level: 900);
+              Log.w('editor', 'no se pudieron cargar las hojas $ids', e);
               _retryTimer ??= Timer(const Duration(seconds: 2), () {
                 _retryTimer = null;
                 _syncedRange = null;
@@ -856,7 +857,7 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
     }
     widget.store.loadSheets(doc, need).then((_) {
       if (mounted && need.every(doc.isLoaded)) then();
-    }, onError: (Object e) => developer.log('no se pudieron cargar $need: $e', name: 'editor', level: 900));
+    }, onError: (Object e) => Log.w('editor', 'no se pudieron cargar $need', e));
   }
 
   bool _loadedAt(double y) => doc.isLoadedAt(doc.sheetOfY(y));
@@ -1898,7 +1899,7 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
         }
       }
     } catch (e) {
-      developer.log('no se pudo leer el link del PDF: $e', name: 'editor', level: 900);
+      Log.w('editor', 'no se pudo leer el link del PDF', e);
     }
     if (!mounted) return;
     if (target != null) {
@@ -2020,6 +2021,7 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
     try {
       img = await decodeImage(bytes);
     } catch (_) {
+      // imagen ilegible: no se pega nada
       return;
     }
     var ext = imageExt(bytes);
@@ -2743,7 +2745,7 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
       liveTick.value++;
       return true;
     } catch (e) {
-      developer.log('no se pudo cargar el cuaderno para seleccionar todo: $e', name: 'editor', level: 900);
+      Log.w('editor', 'no se pudo cargar el cuaderno para seleccionar todo', e);
       return false;
     } finally {
       _selectingAll = false;

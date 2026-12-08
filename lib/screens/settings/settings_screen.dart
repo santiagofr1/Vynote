@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+import '../../core/log.dart';
 import '../../data/storage.dart';
 import '../../data/updates.dart';
 import '../../editor/handwriting.dart';
@@ -43,6 +44,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final i = await PackageInfo.fromPlatform();
       return '${i.version} (${i.buildNumber})';
     } catch (_) {
+      // sin versión legible se muestra "?"
       return '?';
     }
   }
@@ -50,7 +52,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _open(String url) async {
     try {
       await linkLauncher(Uri.parse(url));
-    } catch (_) {}
+    } catch (e, st) {
+      Log.w('settings', 'no se pudo abrir $url', e, st);
+    }
   }
 
   /// Diálogo con una opción por idioma (radio). Devuelve el valor elegido o null si se cierra sin elegir.

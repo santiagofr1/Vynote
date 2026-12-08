@@ -99,7 +99,9 @@ Future<File?> buildFolderZip(
       closed = true;
       try {
         await enc.close();
-      } catch (_) {}
+      } catch (_) {
+        // el archivo se borra abajo y se relanza el error original
+      }
     }
     if (await file.exists()) await file.delete();
     rethrow;

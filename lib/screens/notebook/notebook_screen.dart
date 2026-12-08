@@ -6,6 +6,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../core/log.dart';
 import '../../data/export.dart';
 import '../../data/media_import.dart';
 import '../../data/storage.dart';
@@ -217,7 +218,8 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
         expectDiskMd5,
         canUnload: (id) => mounted && !(editorKey.currentState?.pinnedSheets().contains(id) ?? false),
       );
-    } catch (_) {
+    } catch (e, st) {
+      Log.w('live', 'no se pudo reemplazar la hoja de la nube', e, st);
       return false;
     }
   }
@@ -227,7 +229,8 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
     if (_liveDoc == null) return false;
     try {
       return await store.writeNewSheetLive(nb, sheetId, bytes);
-    } catch (_) {
+    } catch (e, st) {
+      Log.w('live', 'no se pudo escribir la hoja nueva de la nube', e, st);
       return false;
     }
   }
@@ -237,7 +240,8 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
     if (_liveDoc == null) return false;
     try {
       return await store.deleteSheetLive(nb, sheetId, expectDiskMd5);
-    } catch (_) {
+    } catch (e, st) {
+      Log.w('live', 'no se pudo borrar la hoja de la nube', e, st);
       return false;
     }
   }
@@ -1302,7 +1306,9 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
         var ok = false;
         try {
           ok = await linkLauncher(uri);
-        } catch (_) {}
+        } catch (_) {
+          // el aviso de abajo le dice al usuario que no abrió
+        }
         if (!ok && mounted) snack(context, context.l10n.notebookLinkFailed);
       case LinkSheet(:final id):
         await _goToSheetId(id);

@@ -113,6 +113,7 @@ Future<Notebook> importNotebookBytes(
   try {
     zip = ZipDecoder().decodeBytes(bytes);
   } catch (_) {
+    // se informa como VynoteException
     throw VynoteException('El archivo no es un cuaderno de Vynote (no se puede leer).', kind: VynoteError.notReadable);
   }
   final files = <String, ArchiveFile>{
@@ -132,6 +133,7 @@ Future<Notebook> importNotebookBytes(
     try {
       return jsonDecode(utf8.decode(f.readBytes()!)) as Map;
     } catch (_) {
+      // se informa como VynoteException
       throw VynoteException('$name está roto.', kind: VynoteError.brokenFile, arg: name);
     }
   }
@@ -156,6 +158,7 @@ Future<Notebook> importNotebookBytes(
   } on VynoteException {
     rethrow;
   } catch (_) {
+    // se informa como VynoteException
     throw VynoteException('La lista de hojas está rota.', kind: VynoteError.brokenSheetList);
   }
   if (sheets.isEmpty) throw VynoteException('El cuaderno no tiene hojas.', kind: VynoteError.noSheets);
@@ -175,6 +178,7 @@ Future<Notebook> importNotebookBytes(
     try {
       data = f.readBytes(); // una entrada dañada del zip (CRC, cifrada) tira acá
     } catch (_) {
+      // una entrada dañada se informa como VynoteException
       data = null;
     }
     if (data == null) throw VynoteException('La hoja ${m.id} está rota.', kind: VynoteError.brokenSheet, arg: m.id);
@@ -201,6 +205,7 @@ Future<Notebook> importNotebookBytes(
     try {
       d = f.readBytes();
     } catch (_) {
+      // se informa como VynoteException
       throw VynoteException('El archivo está roto.', kind: VynoteError.brokenFile, arg: f.name);
     }
     if (d != null) media[name] = Uint8List.fromList(d);

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:record/record.dart';
 
+import '../core/log.dart';
 import '../data/storage.dart';
 
 /// Lo que el [VoiceRecorder] necesita de un micrófono. Es una interfaz para que los tests pongan uno falso
@@ -136,7 +137,8 @@ class VoiceRecorder extends ChangeNotifier {
         return null;
       }
       await tmp.rename(store.media(file).path);
-    } catch (_) {
+    } catch (e, st) {
+      Log.w('voice', 'no se pudo guardar la grabación', e, st);
       return null;
     }
     return (itemId: id, file: file, ms: ms);
@@ -173,7 +175,9 @@ class VoiceRecorder extends ChangeNotifier {
   Future<void> _quiet(FutureOr<Object?> Function() f) async {
     try {
       await f();
-    } catch (_) {}
+    } catch (_) {
+      // de mejor esfuerzo
+    }
   }
 
   void _notify() {
@@ -200,5 +204,7 @@ class VoiceRecorder extends ChangeNotifier {
 Future<void> deleteQuietly(File f) async {
   try {
     if (await f.exists()) await f.delete();
-  } catch (_) {}
+  } catch (_) {
+    // de mejor esfuerzo
+  }
 }

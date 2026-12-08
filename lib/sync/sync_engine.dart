@@ -512,7 +512,9 @@ class SyncEngine {
       Map? j;
       try {
         j = jsonDecode(t) as Map;
-      } catch (_) {}
+      } catch (_) {
+        // se valida justo abajo: si no es un mapa, falla con RemoteException
+      }
       if (j == null || !valid(j)) throw const RemoteException('archivo de la nube inválido');
       return (b, t);
     }

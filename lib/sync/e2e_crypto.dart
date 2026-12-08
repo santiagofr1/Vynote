@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
 
+import '../core/log.dart';
 import 'remote_store.dart';
 
 /// Cifrado de extremo a extremo de los archivos que se suben a la nube.
@@ -98,7 +99,8 @@ class VaultInfo {
       return VaultInfo.fromJson(jsonDecode(utf8.decode(bytes)) as Map);
     } on RemoteException {
       rethrow;
-    } catch (_) {
+    } catch (e, st) {
+      Log.w('crypto', 'crypto.json no se pudo leer', e, st);
       throw const CorruptEncryptedException('crypto.json inválido');
     }
   }
@@ -173,7 +175,8 @@ class Vault {
   Future<bool> checks(VaultInfo info) async {
     try {
       return utf8.decode(await decrypt(kCryptoFile, info.verifier)) == _verifierText;
-    } catch (_) {
+    } catch (e, st) {
+      Log.w('crypto', 'la clave no abrió el verificador de la nube', e, st);
       return false;
     }
   }
