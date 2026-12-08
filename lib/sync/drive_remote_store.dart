@@ -101,6 +101,10 @@ class DriveRemoteStore implements RemoteStore, PurgingRemoteStore {
 
   // ------------------------------------------------------------------ mapa de lo que hay en Drive
 
+  Future<void> _ensureLoaded() async {
+    if (!_loaded) await _loadAll();
+  }
+
   /// Lista TODO lo que la app tiene en Drive (con `drive.file` son solo sus archivos) y arma [_nodes] y [_rootId].
   Future<void> _loadAll() async {
     final nodes = <String, _Node>{};
@@ -172,63 +176,68 @@ class DriveRemoteStore implements RemoteStore, PurgingRemoteStore {
     // Sin token, o proceso nuevo (todavía no se le entregó un listado al motor): listado COMPLETO. Con un delta no
     // alcanza: lo cambiado o borrado mientras la app no corría no figura en el mapa recién cargado y nunca saldría
     // en el delta. Ojo: no vale mirar `_loaded`, el mapa ya puede estar cargado por un download previo (crypto.json).
-    if (token == null || !_listed) {
-      final start = (await _api.changes.getStartPageToken()).startPageToken!;
-      await _loadAll(); // el token se pide ANTES de listar: lo que cambie en el medio llega en el próximo delta
-      _listed = true;
-      return RemoteChanges(
-        files: [for (final e in _snapshot().entries) _rf(e.key, e.value)],
-        nextToken: start,
-        full: true,
-      );
-    }
+    if (token == null || !_listed) return _fullListing();
     final before = {for (final e in _snapshot().entries) e.key: e.value.md5};
-    var page = token;
-    String? next;
+    final String? next;
     try {
-      while (true) {
-        final r = await _api.changes.list(
-          page,
-          includeRemoved: true,
-          pageSize: 1000,
-          spaces: 'drive',
-          $fields: 'nextPageToken,newStartPageToken,changes(fileId,removed,file($_fields,trashed))',
-        );
-        for (final c in r.changes ?? <drive.Change>[]) {
-          final id = c.fileId;
-          if (id == null) continue;
-          final f = c.file;
-          if (c.removed == true || f == null || f.trashed == true) {
-            _nodes.remove(id);
-          } else {
-            _nodes[id] = _Node.from(f);
-          }
-        }
-        if (r.nextPageToken != null) {
-          page = r.nextPageToken!;
-        } else {
-          next = r.newStartPageToken;
-          break;
-        }
-      }
+      next = await _applyChangePages(token);
     } on drive.DetailedApiRequestError catch (e) {
-      if (e.status == 410) {
-        // el token venció: se vuelve a listar todo
-        final start = (await _api.changes.getStartPageToken()).startPageToken!;
-        await _loadAll();
-        return RemoteChanges(
-          files: [for (final e in _snapshot().entries) _rf(e.key, e.value)],
-          nextToken: start,
-          full: true,
-        );
-      }
+      if (e.status == 410) return _fullListing(); // el token venció: se vuelve a listar todo
       rethrow;
     }
+    return _deltaResult(before, next ?? token);
+  });
+
+  /// Listado completo: el token se pide ANTES de listar (lo que cambie en el medio llega en el próximo delta).
+  Future<RemoteChanges> _fullListing() async {
+    final start = (await _api.changes.getStartPageToken()).startPageToken!;
+    await _loadAll();
+    _listed = true;
+    return RemoteChanges(
+      files: [for (final e in _snapshot().entries) _rf(e.key, e.value)],
+      nextToken: start,
+      full: true,
+    );
+  }
+
+  /// Pide las páginas de cambios desde [token] y las aplica a [_nodes]. Devuelve el token para la próxima vez.
+  Future<String?> _applyChangePages(String token) async {
+    var page = token;
+    while (true) {
+      final r = await _api.changes.list(
+        page,
+        includeRemoved: true,
+        pageSize: 1000,
+        spaces: 'drive',
+        $fields: 'nextPageToken,newStartPageToken,changes(fileId,removed,file($_fields,trashed))',
+      );
+      for (final c in r.changes ?? <drive.Change>[]) {
+        _applyChange(c);
+      }
+      if (r.nextPageToken == null) return r.newStartPageToken;
+      page = r.nextPageToken!;
+    }
+  }
+
+  /// Un cambio de Drive: un archivo borrado o en la papelera sale del mapa; el resto se anota.
+  void _applyChange(drive.Change c) {
+    final id = c.fileId;
+    if (id == null) return;
+    final f = c.file;
+    if (c.removed == true || f == null || f.trashed == true) {
+      _nodes.remove(id);
+    } else {
+      _nodes[id] = _Node.from(f);
+    }
+  }
+
+  /// Lo que cambió respecto de [before] (ruta → md5 de antes de aplicar las páginas).
+  RemoteChanges _deltaResult(Map<String, String?> before, String nextToken) {
     final hadRoot = _rootId != null;
     _pickRoot();
     if (hadRoot && _rootId == null) {
       // borraron la carpeta Vynote entera: se avisa como listado completo (y vacío), no como cientos de borrados
-      return RemoteChanges(files: const [], nextToken: next ?? token, full: true);
+      return RemoteChanges(files: const [], nextToken: nextToken, full: true);
     }
     final after = _snapshot();
     return RemoteChanges(
@@ -240,13 +249,13 @@ class DriveRemoteStore implements RemoteStore, PurgingRemoteStore {
         for (final p in before.keys)
           if (!after.containsKey(p)) p,
       ],
-      nextToken: next ?? token,
+      nextToken: nextToken,
     );
-  });
+  }
 
   @override
   Future<Uint8List> download(String path) => _g(() async {
-    if (!_loaded) await _loadAll();
+    await _ensureLoaded();
     final n = _snapshot()[path];
     if (n == null) throw const RemoteNotFoundException();
     final media = await _api.files.get(n.id, downloadOptions: drive.DownloadOptions.fullMedia) as drive.Media;
@@ -259,7 +268,7 @@ class DriveRemoteStore implements RemoteStore, PurgingRemoteStore {
 
   @override
   Future<RemoteFile> upload(String path, Uint8List bytes, {String? ifRemoteMd5}) => _g(() async {
-    if (!_loaded) await _loadAll();
+    await _ensureLoaded();
     final existing = _snapshot()[path];
     if (existing != null) {
       // Drive no tiene escritura condicional: se mira el hash de ahora justo antes de escribir (queda una ventana
@@ -300,7 +309,7 @@ class DriveRemoteStore implements RemoteStore, PurgingRemoteStore {
 
   @override
   Future<void> delete(String path) => _g(() async {
-    if (!_loaded) await _loadAll();
+    await _ensureLoaded();
     final n = _snapshot()[path];
     if (n == null) return;
     // a la papelera (no borrado definitivo): se puede recuperar desde Drive
@@ -310,7 +319,7 @@ class DriveRemoteStore implements RemoteStore, PurgingRemoteStore {
 
   @override
   Future<void> purge(String path) => _g(() async {
-    if (!_loaded) await _loadAll();
+    await _ensureLoaded();
     final n = _snapshot()[path];
     if (n == null) return;
     // borrado definitivo (no pasa por la papelera): con el cifrado no debe quedar el archivo viejo en claro
@@ -320,7 +329,7 @@ class DriveRemoteStore implements RemoteStore, PurgingRemoteStore {
 
   @override
   Future<void> createFolder(String path) => _g(() async {
-    if (!_loaded) await _loadAll();
+    await _ensureLoaded();
     await _ensureFolders(path);
   });
 
