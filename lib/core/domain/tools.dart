@@ -118,6 +118,7 @@ class ToolState {
   bool shapeFill = false; // relleno con color (solo formas cerradas)
   String shapeFillColor = '#93c5fd';
   bool shapeGrid = true; // pegar a la cuadrícula del fondo
+  String libraryView = 'list'; // biblioteca de escritorio: 'list' (tabla) o 'grid' (portadas)
   bool exportBackground = true; // exportar con el fondo de la hoja (papel, rayado, imagen) o solo lo escrito
   final clipboard = SelectionClipboard(); // no se guarda
 
@@ -227,6 +228,7 @@ class ToolState {
     'shapeFillColor': shapeFillColor,
     'shapeGrid': shapeGrid,
     'exportBg': exportBackground,
+    'libraryView': libraryView,
   };
 
   void load(Map? j) {
@@ -267,5 +269,6 @@ class ToolState {
     if (fc is String && RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(fc)) shapeFillColor = fc;
     shapeGrid = j['shapeGrid'] is bool ? j['shapeGrid'] as bool : true;
     exportBackground = j['exportBg'] is bool ? j['exportBg'] as bool : true;
+    libraryView = j['libraryView'] == 'grid' ? 'grid' : 'list';
   }
 }

@@ -2087,4 +2087,78 @@ class LEn extends L {
 
   @override
   String get penPanelEraser => 'Eraser';
+
+  @override
+  String get deskLibNewNotebook => 'New notebook';
+
+  @override
+  String get deskLibNewFolder => 'New folder';
+
+  @override
+  String get deskLibImport => 'Import';
+
+  @override
+  String get deskLibImportFolder => 'Import folder';
+
+  @override
+  String get deskLibSearchHint => 'Search notebooks and folders (Ctrl+F)';
+
+  @override
+  String get deskLibViewList => 'List';
+
+  @override
+  String get deskLibViewGrid => 'Covers';
+
+  @override
+  String get deskLibLibrary => 'Library';
+
+  @override
+  String get deskLibFavorites => 'Favorites';
+
+  @override
+  String get deskLibRecent => 'Recent';
+
+  @override
+  String deskLibResults(String query) {
+    return 'Results for “$query”';
+  }
+
+  @override
+  String get deskLibColName => 'Name';
+
+  @override
+  String get deskLibColPages => 'Pages';
+
+  @override
+  String get deskLibColModified => 'Modified';
+
+  @override
+  String get deskLibOpen => 'Open';
+
+  @override
+  String get deskLibExport => 'Export…';
+
+  @override
+  String get deskLibRename => 'Rename';
+
+  @override
+  String get deskLibMove => 'Move to…';
+
+  @override
+  String get deskLibDuplicate => 'Duplicate';
+
+  @override
+  String get deskLibDelete => 'Delete';
+
+  @override
+  String get deskLibLocked => 'Locked';
+
+  @override
+  String deskLibSectionCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count sections', one: '$count section');
+    return '$_temp0';
+  }
+
+  @override
+  String get deskLibPickPreview => 'Pick a notebook to see its preview';
 }
