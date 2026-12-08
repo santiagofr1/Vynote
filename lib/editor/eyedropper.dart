@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter/services.dart';
 
+import '../domain/domain.dart';
 import '../l10n/l10n.dart';
 
 /// A qué color se le aplica lo que toma el cuentagotas.
@@ -18,9 +19,6 @@ enum EyeTarget {
   /// El color de las formitas del Decorador.
   paintShape,
 }
-
-/// '#rrggbb' (minúsculas) de un color, sin la transparencia.
-String hexOfColor(Color c) => '#${(c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
 
 /// Una captura de la pantalla en píxeles RGBA y su relación con las coordenadas lógicas.
 class PixelBuffer {

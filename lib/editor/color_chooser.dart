@@ -7,7 +7,6 @@ import 'package:flutter/services.dart';
 import '../domain/domain.dart';
 import '../l10n/l10n.dart';
 import '../theme/colors.dart';
-import 'eyedropper.dart';
 
 /// Muestra de color redonda de los paneles: círculo de 30 (el elegido, con borde blanco y aro [kAccent]) en un área de
 /// toque de [hit] (40 como mínimo en tablet; en un panel angosto se achica para que entren las columnas).

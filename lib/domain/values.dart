@@ -22,6 +22,9 @@ bool isSafeFileName(Object? v) => v is String && _safeFileName.hasMatch(v) && !v
 Color parseColor(String s) =>
     Color((int.tryParse(s.length > 1 ? s.substring(1) : '', radix: 16) ?? 0x22211e) & 0xFFFFFF | 0xFF000000);
 
+/// '#rrggbb' (minúsculas) de un color, sin la transparencia. Es la inversa de [parseColor].
+String hexOfColor(Color c) => '#${(c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
+
 /// Número del JSON como double (los archivos viejos pueden traer int o nada).
 double jsonDouble(dynamic v, [double d = 0]) => v is num ? v.toDouble() : d;
 

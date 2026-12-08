@@ -1440,7 +1440,7 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
 
   void _coverColorArrived(String id, int argb) {
     if (!mounted) return;
-    final hex = '#${(argb & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
+    final hex = hexOfColor(Color(argb));
     final cur = _cover;
     if (cur != null && cur.id == id) {
       _coverColored = true;

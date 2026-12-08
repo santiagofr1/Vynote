@@ -963,6 +963,6 @@ class _PaintPanelState extends State<_PaintPanel> with _PanelParts<_PaintPanel> 
     if (c != 'light' && c != 'dark') return c;
     final bg = parseColor(p.color);
     final t = c == 'light' ? Color.lerp(bg, Colors.white, .6)! : Color.lerp(bg, Colors.black, .35)!;
-    return '#${(t.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
+    return hexOfColor(t);
   }
 }
