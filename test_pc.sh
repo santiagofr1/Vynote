@@ -5,7 +5,7 @@
 #   ./test_pc.sh test/editor     -> solo esa carpeta o archivo (lo que se pase va a `flutter test`)
 #   NOMBRE='texto' ./test_pc.sh  -> solo los casos cuyo nombre contiene ese texto
 #   SIN_ANALISIS=1 ./test_pc.sh  -> se saltea `flutter analyze`
-#   INTEGRACION=1 ./test_pc.sh   -> además corre integration_test/app_test.dart y layout_sizes_test.dart en la app de
+#   INTEGRACION=1 ./test_pc.sh   -> además corre integration_test/app_test.dart (que registra los casos de integration_test/cases/) y layout_sizes_test.dart en la app de
 #                                   Linux, simulando la pantalla de la tablet (tardan ~20-25 min); respeta NOMBRE=.
 #                                   Lo que necesita lápiz real, ML Kit o la sync en segundo plano sigue pidiendo la tablet.
 # Sale con código 0 si está todo verde y 1 si algo falló.

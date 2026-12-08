@@ -51,7 +51,7 @@ Without a tablet you can also use an Android emulator that mimics it (1200 x 200
 size): `tool/emulador.sh` creates and boots it headless (it needs KVM), then `DEV=emulator-5554 ./run_tests.sh` runs the
 full suite on it, and `tool/emulador.sh parar` shuts it down.
 
-Rule for new features: **every new feature adds a case to `integration_test/app_test.dart`.** If needed, also add a
+Rule for new features: **every new feature adds a case to the matching file in `integration_test/cases/` (registered from `integration_test/app_test.dart`, the single entry point).** If needed, also add a
 pure-logic test in `test/`.
 
 ## Google Drive Sync

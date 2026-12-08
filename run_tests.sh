@@ -77,7 +77,7 @@ if [ "${BACKUP:-0}" = 1 ]; then
   echo "Backup: $B ($(find "$B" -type f | wc -l) archivos)"
 fi
 
-# cuántos casos van a correr (para la barra): los nombres de app_test.dart que entran en el filtro
+# cuántos casos van a correr (para la barra): los nombres de integration_test/cases/*.dart (los registra app_test.dart) que entran en el filtro
 if [ "${DRIVE:-0}" = 1 ]; then
   [ -f google_oauth.json ] || { echo "ERROR: falta google_oauth.json (credenciales de Google); no corro nada."; exit 1; }
   ARCHIVO=integration_test/drive_real_test.dart
@@ -86,7 +86,8 @@ else
 TOTAL=$(python3 -I - "$NOMBRE" "$FILTRO" <<'EOF'
 import re, sys
 nombre, filtro = sys.argv[1], sys.argv[2]
-src = open('integration_test/app_test.dart', encoding='utf-8').read()
+import glob
+src = ''.join(open(f, encoding='utf-8').read() for f in glob.glob('integration_test/cases/*.dart'))
 casos = re.findall(r"testWidgets\(\s*'((?:[^'\\]|\\.)*)'", src)
 casos = [c for c in casos if (not nombre or nombre in c) and (not filtro or re.search(filtro, c))]
 print(len(casos))
