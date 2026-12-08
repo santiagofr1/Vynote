@@ -5,7 +5,7 @@
 #   ./test_pc.sh test/editor     -> solo esa carpeta o archivo (lo que se pase va a `flutter test`)
 #   NOMBRE='texto' ./test_pc.sh  -> solo los casos cuyo nombre contiene ese texto
 #   SIN_ANALISIS=1 ./test_pc.sh  -> se saltea `flutter analyze`
-#   INTEGRACION=1 ./test_pc.sh   -> además corre integration_test/app_test.dart (que registra los casos de integration_test/cases/) y layout_sizes_test.dart en la app de
+#   INTEGRACION=1 ./test_pc.sh   -> además corre integration_test/app_test.dart y layout_sizes_test.dart en la app de
 #                                   Linux, simulando la pantalla de la tablet (tardan ~20-25 min); respeta NOMBRE=.
 #                                   Lo que necesita lápiz real, ML Kit o la sync en segundo plano sigue pidiendo la tablet.
 # Sale con código 0 si está todo verde y 1 si algo falló.
@@ -20,7 +20,7 @@ fallo=0
 
 echo "== Vynote: tests en la PC ($(date '+%Y-%m-%d %H:%M')) ==" | tee -a "$REPORTE"
 
-# ---- análisis: errores y avisos (los `info` de deprecated_member_use, p. ej. el import de flutter/material.dart, son de siempre y no cuentan) ----
+# ---- análisis: errores y avisos (los `info` de deprecated_member_use son de siempre y no cuentan) ----
 if [ "${SIN_ANALISIS:-0}" != 1 ]; then
   echo "-- flutter analyze" | tee -a "$REPORTE"
   problemas=$(flutter analyze --no-fatal-infos --no-fatal-warnings 2>&1 | grep -E '^\s*(error|warning) •')

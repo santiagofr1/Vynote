@@ -13,20 +13,15 @@ void main() {
 
   /// Lista de entradas {id, v, updated} con un subconjunto al azar de [ids], en orden al azar.
   List<Map> gen(Random r) {
-    final pick = [
-      for (final id in ids)
-        if (r.nextInt(3) != 0) id,
-    ]..shuffle(r);
-    return [
-      for (final id in pick) {'id': id, 'v': r.nextInt(3), 'updated': 1 + r.nextInt(4)},
-    ];
+    final pick = [for (final id in ids) if (r.nextInt(3) != 0) id]..shuffle(r);
+    return [for (final id in pick) {'id': id, 'v': r.nextInt(3), 'updated': 1 + r.nextInt(4)}];
   }
 
   /// Variación de [base] como la haría un dispositivo: borra, cambia, agrega, a veces reordena.
   List<Map> mutate(Random r, List<Map> base) {
     final out = [
       for (final e in base)
-        if (r.nextInt(5) != 0) r.nextInt(3) == 0 ? {...e, 'v': 10 + r.nextInt(5), 'updated': 1 + r.nextInt(6)} : {...e},
+        if (r.nextInt(5) != 0) r.nextInt(3) == 0 ? {...e, 'v': 10 + r.nextInt(5), 'updated': 1 + r.nextInt(6)} : {...e}
     ];
     for (final id in ids) {
       if (!out.any((e) => e['id'] == id) && !base.any((e) => e['id'] == id) && r.nextInt(3) == 0) {
@@ -43,57 +38,39 @@ void main() {
 
   for (final seed in kSeeds) {
     group('mergeById (semilla $seed)', () {
-      test(
-        'identidad: si la nube no cambió, queda exactamente lo local; fusionar algo consigo mismo no cambia nada',
-        () {
-          final r = Random(seed);
-          for (var i = 0; i < 300; i++) {
-            final b = gen(r), l = mutate(r, b);
-            expect(enc(mergeById(b, l, b)), enc(l), reason: 'semilla $seed it $i: merge(b, l, b) != l');
-            expect(enc(mergeById(b, l, l)), enc(l), reason: 'semilla $seed it $i: merge(b, l, l) != l');
-            expect(enc(mergeById(l, l, l)), enc(l), reason: 'semilla $seed it $i: merge(l, l, l) != l');
-          }
-        },
-      );
+      test('identidad: si la nube no cambió, queda exactamente lo local; fusionar algo consigo mismo no cambia nada', () {
+        final r = Random(seed);
+        for (var i = 0; i < 300; i++) {
+          final b = gen(r), l = mutate(r, b);
+          expect(enc(mergeById(b, l, b)), enc(l), reason: 'semilla $seed it $i: merge(b, l, b) != l');
+          expect(enc(mergeById(b, l, l)), enc(l), reason: 'semilla $seed it $i: merge(b, l, l) != l');
+          expect(enc(mergeById(l, l, l)), enc(l), reason: 'semilla $seed it $i: merge(l, l, l) != l');
+        }
+      });
 
-      test(
-        'sin ids repetidos, sin ids de la nada, editar le gana a borrar y lo borrado sin cambios del otro lado se va',
-        () {
-          final r = Random(seed + 100);
-          for (var i = 0; i < 400; i++) {
-            final b = gen(r), l = mutate(r, b), rm = mutate(r, b);
-            final m = mergeById(b, l, rm);
-            final tag = 'semilla $seed it $i';
-            expect(idSet(m).length, m.length, reason: '$tag: ids repetidos');
-            expect(
-              idSet(l).union(idSet(rm)).containsAll(idSet(m)),
-              isTrue,
-              reason: '$tag: apareció un id que nadie tenía',
-            );
-            final bm = byId(b), lm = byId(l), rmm = byId(rm), mm = byId(m);
-            for (final id in ids) {
-              final inB = bm.containsKey(id), inL = lm.containsKey(id), inR = rmm.containsKey(id);
-              final changedL = inL && (!inB || jsonEncode(lm[id]) != jsonEncode(bm[id]));
-              final changedR = inR && (!inB || jsonEncode(rmm[id]) != jsonEncode(bm[id]));
-              // lo cambiado o agregado en un lado NUNCA se pierde
-              if (changedL || changedR) {
-                expect(mm.containsKey(id), isTrue, reason: '$tag: se perdió "$id" que cambió en un lado');
-              }
-              // borrado de un lado y sin cambios en el otro: se borra
-              if (inB && !inL && inR && !changedR) {
-                expect(mm.containsKey(id), isFalse, reason: '$tag: "$id" borrado en L y sin cambios en R sigue');
-              }
-              if (inB && !inR && inL && !changedL) {
-                expect(mm.containsKey(id), isFalse, reason: '$tag: "$id" borrado en R y sin cambios en L sigue');
-              }
-              // si no cambió en ningún lado y está en los dos, queda igual
-              if (inB && inL && inR && !changedL && !changedR) {
-                expect(jsonEncode(mm[id]), jsonEncode(bm[id]), reason: '$tag: "$id"');
-              }
-            }
+      test('sin ids repetidos, sin ids de la nada, editar le gana a borrar y lo borrado sin cambios del otro lado se va', () {
+        final r = Random(seed + 100);
+        for (var i = 0; i < 400; i++) {
+          final b = gen(r), l = mutate(r, b), rm = mutate(r, b);
+          final m = mergeById(b, l, rm);
+          final tag = 'semilla $seed it $i';
+          expect(idSet(m).length, m.length, reason: '$tag: ids repetidos');
+          expect(idSet(l).union(idSet(rm)).containsAll(idSet(m)), isTrue, reason: '$tag: apareció un id que nadie tenía');
+          final bm = byId(b), lm = byId(l), rmm = byId(rm), mm = byId(m);
+          for (final id in ids) {
+            final inB = bm.containsKey(id), inL = lm.containsKey(id), inR = rmm.containsKey(id);
+            final changedL = inL && (!inB || jsonEncode(lm[id]) != jsonEncode(bm[id]));
+            final changedR = inR && (!inB || jsonEncode(rmm[id]) != jsonEncode(bm[id]));
+            // lo cambiado o agregado en un lado NUNCA se pierde
+            if (changedL || changedR) expect(mm.containsKey(id), isTrue, reason: '$tag: se perdió "$id" que cambió en un lado');
+            // borrado de un lado y sin cambios en el otro: se borra
+            if (inB && !inL && inR && !changedR) expect(mm.containsKey(id), isFalse, reason: '$tag: "$id" borrado en L y sin cambios en R sigue');
+            if (inB && !inR && inL && !changedL) expect(mm.containsKey(id), isFalse, reason: '$tag: "$id" borrado en R y sin cambios en L sigue');
+            // si no cambió en ningún lado y está en los dos, queda igual
+            if (inB && inL && inR && !changedL && !changedR) expect(jsonEncode(mm[id]), jsonEncode(bm[id]), reason: '$tag: "$id"');
           }
-        },
-      );
+        }
+      });
 
       test('simetría: qué ids sobreviven no depende de quién fusiona (A con B o B con A)', () {
         final r = Random(seed + 200);
@@ -116,9 +93,7 @@ void main() {
           for (final e in [...a, ...bb]) {
             final id = e['id'] as String;
             final cambiado = !bm.containsKey(id) || jsonEncode(e) != jsonEncode(bm[id]);
-            if (cambiado) {
-              expect(idSet(mB), contains(id), reason: 'semilla $seed it $i: se perdió "$id" en la segunda fusión');
-            }
+            if (cambiado) expect(idSet(mB), contains(id), reason: 'semilla $seed it $i: se perdió "$id" en la segunda fusión');
           }
           expect(idSet(mergeById(mB, mB, mB)), idSet(mB));
         }
@@ -153,36 +128,13 @@ void main() {
     test('índices: `rev` no numérico o `updated` de cualquier tipo no tira', () {
       expect(() => mergeIndexJson('{}', '{"rev":"x","notebooks":[]}', '{"rev":2,"notebooks":[]}'), returnsNormally);
       expect(
-        () => mergeIndexJson(
-          '{}',
-          '{"notebooks":[{"id":"a","updated":"ayer"}]}',
-          '{"notebooks":[{"id":"a","updated":2.5}]}',
-        ),
-        returnsNormally,
-      );
+          () => mergeIndexJson('{}', '{"notebooks":[{"id":"a","updated":"ayer"}]}', '{"notebooks":[{"id":"a","updated":2.5}]}'), returnsNormally);
     });
 
     test('mergeNotebookJson: juntar dos hojas nuevas conserva las dos y el orden local', () {
-      final l = jsonEncode({
-        'format': 3,
-        'sheets': [
-          {'id': 'a'},
-          {'id': 'x'},
-        ],
-      });
-      final r = jsonEncode({
-        'format': 3,
-        'sheets': [
-          {'id': 'a'},
-          {'id': 'y'},
-        ],
-      });
-      final b = jsonEncode({
-        'format': 3,
-        'sheets': [
-          {'id': 'a'},
-        ],
-      });
+      final l = jsonEncode({'format': 3, 'sheets': [{'id': 'a'}, {'id': 'x'}]});
+      final r = jsonEncode({'format': 3, 'sheets': [{'id': 'a'}, {'id': 'y'}]});
+      final b = jsonEncode({'format': 3, 'sheets': [{'id': 'a'}]});
       final m = (jsonDecode(mergeNotebookJson(b, l, r)) as Map)['sheets'] as List;
       final got = [for (final s in m) (s as Map)['id']];
       expect(got.toSet(), {'a', 'x', 'y'}, reason: 'se perdió una hoja nueva: $got');
@@ -200,8 +152,7 @@ void main() {
           'rev': r.nextInt(50),
           if (r.nextBool()) 'last': 'a',
           'notebooks': [
-            for (final id in ids.take(1 + r.nextInt(5)))
-              {'id': id, 'name': 'n$id', 'last': r.nextInt(9), 'updated': r.nextInt(100)},
+            for (final id in ids.take(1 + r.nextInt(5))) {'id': id, 'name': 'n$id', 'last': r.nextInt(9), 'updated': r.nextInt(100)}
           ],
         };
         final text = jsonEncode(idx);

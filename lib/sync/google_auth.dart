@@ -8,7 +8,6 @@ import 'package:googleapis_auth/auth_io.dart' as auth;
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
-import '../core/log.dart';
 import 'drive_remote_store.dart';
 import 'google_config.dart';
 import 'remote_store.dart';
@@ -94,9 +93,7 @@ class GoogleBackend implements SyncBackend {
       final raw = await _tokens.read(_kDesktopKey);
       final refresh = raw == null ? null : (jsonDecode(raw) as Map)['refreshToken'] as String?;
       if (refresh != null) await _revoke(refresh);
-    } catch (e, st) {
-      Log.w('auth', 'no se pudo revocar el acceso en Google (se borra igual de este dispositivo)', e, st);
-    }
+    } catch (_) {}
     await _tokens.delete(_kDesktopKey);
     await _tokens.delete(_kDesktopMail);
     await _clearLegacyAndroid();
@@ -113,19 +110,13 @@ class GoogleBackend implements SyncBackend {
         await _tokens.delete(_kLegacyRefresh);
       }
       await _tokens.delete(_kLegacyAccount);
-    } catch (e, st) {
-      Log.w('auth', 'no se pudo limpiar la sesión vieja de Android', e, st);
-    }
+    } catch (_) {}
   }
 
   static Future<void> _revoke(String token) async {
     try {
-      await http
-          .post(Uri.parse('https://oauth2.googleapis.com/revoke'), body: {'token': token})
-          .timeout(const Duration(seconds: 10));
-    } catch (e, st) {
-      Log.w('auth', 'no se pudo revocar el token', e, st);
-    }
+      await http.post(Uri.parse('https://oauth2.googleapis.com/revoke'), body: {'token': token}).timeout(const Duration(seconds: 10));
+    } catch (_) {}
   }
 
   // ------------------------------------------------------------------ Todas las plataformas
@@ -170,7 +161,6 @@ class GoogleBackend implements SyncBackend {
       final about = await drive.DriveApi(client).about.get($fields: 'user(emailAddress)');
       return about.user?.emailAddress ?? 'cuenta de Google';
     } catch (_) {
-      // sin el mail se muestra un nombre genérico
       return 'cuenta de Google';
     }
   }

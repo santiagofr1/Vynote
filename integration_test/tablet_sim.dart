@@ -4,11 +4,11 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_test/flutter_test.dart' as ft show testWidgets;
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart' hide testWidgets;
+import 'package:flutter_test/flutter_test.dart' as ft show testWidgets;
 
 /// La tablet (Galaxy Tab S6 Lite, 1200 x 2000 a 240 dpi) en vertical: 1200 x 1928 px a 1,5x (800 x 1285,3 lógicos) y
 /// su barra de estado de 45 px. Es la de las capturas del README.
@@ -51,13 +51,8 @@ void forceSpanish(WidgetTester t) => forceLocale(t, const ui.Locale('es', 'AR'))
 
 /// Fija la pantalla, la barra de estado, el tema oscuro y los colores de la app (sin el acento del escritorio GTK,
 /// que en la tablet no existe). Todo se deshace solo al terminar el test.
-void simulateTablet(
-  WidgetTester t, {
-  Size physical = kTabletPhysical,
-  double dpr = kTabletDpr,
-  double top = kTabletTop,
-  double textScale = 1.0,
-}) {
+void simulateTablet(WidgetTester t,
+    {Size physical = kTabletPhysical, double dpr = kTabletDpr, double top = kTabletTop, double textScale = 1.0}) {
   t.view.physicalSize = physical;
   t.platformDispatcher.textScaleFactorTestValue = textScale;
   addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
@@ -88,18 +83,12 @@ Future<void> saveShot(WidgetTester t, String path) async {
 /// no la compacta del escritorio. Se apaga ANTES de que termine el cuerpo: flutter_test verifica que quede en null.
 /// En Android es el `testWidgets` de siempre.
 void testWidgets(String description, WidgetTesterCallback body, {bool? skip, Timeout? timeout, Object? tags}) =>
-    ft.testWidgets(
-      description,
-      (t) async {
-        final pc = !Platform.isAndroid;
-        if (pc) debugDefaultTargetPlatformOverride = TargetPlatform.android;
-        try {
-          await body(t);
-        } finally {
-          if (pc) debugDefaultTargetPlatformOverride = null;
-        }
-      },
-      skip: skip,
-      timeout: timeout,
-      tags: tags,
-    );
+    ft.testWidgets(description, (t) async {
+      final pc = !Platform.isAndroid;
+      if (pc) debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      try {
+        await body(t);
+      } finally {
+        if (pc) debugDefaultTargetPlatformOverride = null;
+      }
+    }, skip: skip, timeout: timeout, tags: tags);

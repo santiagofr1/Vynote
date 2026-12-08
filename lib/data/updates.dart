@@ -7,8 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 
-import '../core/domain/version.dart';
-import '../core/log.dart';
+import '../domain/version.dart';
 import '../flavor.dart';
 
 /// Plataformas donde la app se actualiza sola.
@@ -102,10 +101,10 @@ class UpdatePrefs {
   String? skipped; // versión que el usuario eligió omitir
 
   factory UpdatePrefs.from(Map? j) => UpdatePrefs(
-    auto: j?['updAuto'] != false,
-    lastCheck: j?['updLastCheck'] is int ? j!['updLastCheck'] as int : 0,
-    skipped: j?['updSkipped'] is String ? j!['updSkipped'] as String : null,
-  );
+        auto: j?['updAuto'] != false,
+        lastCheck: j?['updLastCheck'] is int ? j!['updLastCheck'] as int : 0,
+        skipped: j?['updSkipped'] is String ? j!['updSkipped'] as String : null,
+      );
 
   Map<String, dynamic> toJson() => {'updAuto': auto, 'updLastCheck': lastCheck, 'updSkipped': skipped};
 
@@ -165,8 +164,7 @@ class Updates {
       if (json == null) return const UpdateCheck(failed: true);
       final info = newerThan(parseRelease(json, platform: p), await installed());
       return UpdateCheck(update: info);
-    } catch (e, st) {
-      Log.w('updates', 'falló la búsqueda de actualizaciones', e, st);
+    } catch (_) {
       return const UpdateCheck(failed: true);
     }
   };
@@ -181,8 +179,7 @@ class Updates {
           if (await _channel.invokeMethod<bool>('canInstall') != true) return InstallResult.needsPermission;
           await _channel.invokeMethod('install', f.path);
           return InstallResult.launched;
-        } catch (e, st) {
-          Log.w('updates', 'falló la instalación en Android', e, st);
+        } catch (_) {
           return InstallResult.failed;
         }
       case UpdatePlatform.linux:
@@ -204,9 +201,7 @@ class Updates {
   static Future<void> Function() openInstallSettings = () async {
     try {
       await _channel.invokeMethod('openInstallSettings');
-    } catch (e, st) {
-      Log.w('updates', 'no se pudo abrir los ajustes de instalación', e, st);
-    }
+    } catch (_) {}
   };
 }
 
@@ -218,45 +213,34 @@ Future<InstallResult> _installLinux(File f) async {
     return InstallResult.failed;
   } on ProcessException {
     return InstallResult.manual;
-  } catch (e, st) {
-    Log.w('updates', 'falló la instalación en Linux', e, st);
+  } catch (_) {
     return InstallResult.failed;
   }
 }
 
 Future<InstallResult> _installWindows(File f) async {
   try {
-    await Process.start(f.path, [
-      '/SILENT',
-      '/CLOSEAPPLICATIONS',
-      '/RESTARTAPPLICATIONS',
-    ], mode: ProcessStartMode.detached);
+    await Process.start(f.path, ['/SILENT', '/CLOSEAPPLICATIONS', '/RESTARTAPPLICATIONS'],
+        mode: ProcessStartMode.detached);
     return InstallResult.launched; // el instalador cierra la app solo
-  } catch (e, st) {
-    Log.w('updates', 'falló el instalador de Windows', e, st);
+  } catch (_) {
     return InstallResult.failed;
   }
 }
 
-/// Cuánto se espera para conectar con GitHub al buscar una versión nueva.
-const _kConnectTimeout = Duration(seconds: 10);
-
-/// Cuánto se espera una respuesta (o el cuerpo) de GitHub, y para conectar al bajar el instalador.
-const _kRequestTimeout = Duration(seconds: 15);
-
 Future<Map<String, dynamic>?> _getJson(String url) async {
-  final c = HttpClient()..connectionTimeout = _kConnectTimeout;
+  final c = HttpClient()..connectionTimeout = const Duration(seconds: 10);
   try {
     final req = await c.getUrl(Uri.parse(url));
     req.headers
       ..set(HttpHeaders.userAgentHeader, 'Vynote-app')
       ..set(HttpHeaders.acceptHeader, 'application/vnd.github+json');
-    final res = await req.close().timeout(_kRequestTimeout);
+    final res = await req.close().timeout(const Duration(seconds: 15));
     if (res.statusCode != 200) {
       await res.drain<void>(); // 404 (repo privado), 403/429 (límite): "sin info", en silencio
       return null;
     }
-    final body = await res.transform(utf8.decoder).join().timeout(_kRequestTimeout);
+    final body = await res.transform(utf8.decoder).join().timeout(const Duration(seconds: 15));
     final j = jsonDecode(body);
     return j is Map<String, dynamic> ? j : null;
   } finally {
@@ -271,7 +255,7 @@ Future<File?> _download(UpdateInfo info, void Function(int, int) progress, Cance
   if (await dir.exists()) await dir.delete(recursive: true); // instaladores viejos
   await dir.create(recursive: true);
   final file = File('${dir.path}/${info.fileName}');
-  final c = HttpClient()..connectionTimeout = _kRequestTimeout;
+  final c = HttpClient()..connectionTimeout = const Duration(seconds: 15);
   cancel._onCancel = () => c.close(force: true);
   IOSink? sink;
   var ok = false;
@@ -295,22 +279,17 @@ Future<File?> _download(UpdateInfo info, void Function(int, int) progress, Cance
     if (info.size > 0 && await file.length() != info.size) return null;
     ok = true;
     return file;
-  } catch (e, st) {
-    Log.w('updates', 'falló la descarga de la actualización', e, st);
+  } catch (_) {
     return null;
   } finally {
     c.close(force: true);
     try {
       await sink?.close();
-    } catch (_) {
-      // el archivo ya estaba cerrado
-    }
+    } catch (_) {}
     if (!ok) {
       try {
         await file.delete();
-      } catch (_) {
-        // si no existe, no hay nada que borrar
-      }
+      } catch (_) {}
     }
   }
 }

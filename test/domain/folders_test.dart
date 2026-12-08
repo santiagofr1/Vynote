@@ -1,4 +1,4 @@
-import 'package:apuntes/core/domain/domain.dart';
+import 'package:apuntes/domain/domain.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -94,21 +94,11 @@ void main() {
     final j = idx.toJson();
     expect(j['format'], 3);
     final back = NotesIndex.fromJson(j);
-    expect(back.folders.map((f) => (f.id, f.name, f.parent, f.color)), [
-      ('f1', 'Facultad', null, null),
-      ('f2', 'Análisis', 'f1', '#336699'),
-      ('f3', 'Parciales', 'f2', null),
-      ('f4', 'Casa', null, null),
-    ]);
+    expect(back.folders.map((f) => (f.id, f.name, f.parent, f.color)),
+        [('f1', 'Facultad', null, null), ('f2', 'Análisis', 'f1', '#336699'), ('f3', 'Parciales', 'f2', null), ('f4', 'Casa', null, null)]);
     expect(back.notebooks.map((n) => n.folder), ['f2', 'f4', null]);
 
-    final old = NotesIndex.fromJson({
-      'format': 3,
-      'rev': 1,
-      'notebooks': [
-        {'id': 'n9', 'name': 'Viejo'},
-      ],
-    });
+    final old = NotesIndex.fromJson({'format': 3, 'rev': 1, 'notebooks': [{'id': 'n9', 'name': 'Viejo'}]});
     expect(old.folders, isEmpty);
     expect(old.notebooks.single.folder, isNull);
     expect(NotesIndex().toJson().containsKey('folders'), isFalse);
@@ -117,9 +107,7 @@ void main() {
   test('referencias rotas se reparan al leer', () {
     final j = {
       'format': 3,
-      'notebooks': [
-        {'id': 'n1', 'name': 'X', 'folder': 'nada'},
-      ],
+      'notebooks': [{'id': 'n1', 'name': 'X', 'folder': 'nada'}],
       'folders': [
         {'id': 'a', 'name': 'A', 'parent': 'b'},
         {'id': 'b', 'name': 'B', 'parent': 'a'},

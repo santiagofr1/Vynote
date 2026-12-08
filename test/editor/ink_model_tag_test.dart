@@ -1,6 +1,6 @@
 import 'dart:ui' show Locale;
 
-import 'package:apuntes/features/editor/platform/ink_model_tag.dart';
+import 'package:apuntes/editor/ink_model_tag.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -31,10 +31,7 @@ void main() {
     test('sin región, o con mayúsculas y minúsculas mezcladas', () {
       expect(inkModelTag('es', const Locale('es')), 'es');
       expect(inkModelTag('es', const Locale('es', 'ar')), 'es-AR');
-      expect(
-        inkModelTag('es', const Locale.fromSubtags(languageCode: 'es', scriptCode: 'Latn', countryCode: 'MX')),
-        'es-MX',
-      );
+      expect(inkModelTag('es', Locale.fromSubtags(languageCode: 'es', scriptCode: 'Latn', countryCode: 'MX')), 'es-MX');
     });
 
     test('un idioma que no se ofrece queda como viene', () {

@@ -1,4 +1,4 @@
-import 'package:apuntes/features/editor/panels/link_dialog.dart';
+import 'package:apuntes/editor/link_dialog.dart';
 import 'package:apuntes/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,19 +9,14 @@ void main() {
 
   Future<Future<String?>> open(WidgetTester t, {String initial = ''}) async {
     late BuildContext ctx;
-    await t.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: L.localizationsDelegates,
-        supportedLocales: L.supportedLocales,
-        locale: const Locale('es'),
-        home: Builder(
-          builder: (c) {
-            ctx = c;
-            return const SizedBox();
-          },
-        ),
-      ),
-    );
+    await t.pumpWidget(MaterialApp(
+      localizationsDelegates: L.localizationsDelegates,
+      supportedLocales: L.supportedLocales,
+      locale: const Locale('es'),
+      home: Builder(builder: (c) {
+      ctx = c;
+      return const SizedBox();
+    })));
     final r = showLinkDialog(ctx, initial: initial, sheets: sheets, notebooks: notebooks);
     await t.pumpAndSettle();
     return r;

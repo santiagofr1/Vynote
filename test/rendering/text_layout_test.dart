@@ -1,4 +1,4 @@
-import 'package:apuntes/core/domain/domain.dart';
+import 'package:apuntes/domain/domain.dart';
 import 'package:apuntes/rendering/text_layout.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -40,7 +40,7 @@ void main() {
       expect(paraLines(para(null), line), 1);
       expect(paraLines(para(12), line), 1);
       expect(paraLines(para(48), line), 3);
-      expect(paraLines(Para([const Run('a'), const Run('b', RunStyle(size: 36))]), line), 2);
+      expect(paraLines(Para([const Run('a'), Run('b', const RunStyle(size: 36))]), line), 2);
     });
 
     test('el título automático sigue en un renglón; paraLayout usa pt reales', () {

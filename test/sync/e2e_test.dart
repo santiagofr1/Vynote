@@ -2,20 +2,19 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
+import 'package:apuntes/domain/domain.dart';
 import 'package:apuntes/sync/background_sync.dart';
 import 'package:apuntes/sync/e2e_crypto.dart';
 import 'package:apuntes/sync/encrypted_remote_store.dart';
+import 'package:apuntes/sync/fake_backend.dart';
+import 'package:apuntes/sync/fake_remote_store.dart';
 import 'package:apuntes/sync/google_auth.dart' show TokenStore;
 import 'package:apuntes/sync/remote_store.dart';
 import 'package:apuntes/sync/sync_controller.dart';
 import 'package:apuntes/sync/sync_crypto.dart';
 import 'package:apuntes/sync/sync_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import '../helpers/fake_backend.dart';
-import '../helpers/fake_remote_store.dart';
 
 class _MemTokens implements TokenStore {
   final map = <String, String>{};
@@ -121,10 +120,8 @@ void main() {
       await expectLater(v.decrypt('a/b.sheet', bad), throwsA(isA<CorruptEncryptedException>()));
       await expectLater(v.decrypt('otra.sheet', enc), throwsA(isA<CorruptEncryptedException>()));
       await expectLater(w.decrypt('a/b.sheet', enc), throwsA(isA<CorruptEncryptedException>()));
-      await expectLater(
-        v.decrypt('a', Uint8List.fromList(utf8.encode('{"texto":"en claro de sobra"}'))),
-        throwsA(isA<CorruptEncryptedException>()),
-      );
+      await expectLater(v.decrypt('a', Uint8List.fromList(utf8.encode('{"texto":"en claro de sobra"}'))),
+          throwsA(isA<CorruptEncryptedException>()));
     });
 
     test('frase correcta abre, incorrecta no; crypto.json va y viene', () async {
@@ -136,10 +133,7 @@ void main() {
       final v2 = await Vault.open(again, 'frase larga de prueba');
       expect(v2.key, v.key);
       await expectLater(Vault.open(again, 'otra frase'), throwsA(isA<WrongPassphraseException>()));
-      expect(
-        VaultInfo.parse(info.withMigrating(CryptoMigration.encrypting).toBytes()).migrating,
-        CryptoMigration.encrypting,
-      );
+      expect(VaultInfo.parse(info.withMigrating(CryptoMigration.encrypting).toBytes()).migrating, CryptoMigration.encrypting);
       expect(() => VaultInfo.parse(utf8.encode('{"basura":1}')), throwsA(isA<RemoteException>()));
     });
 
@@ -458,11 +452,7 @@ void main() {
       final backendB = FakeBackend(remote);
       await backendB.signIn();
       final tokensB = _MemTokens()..map.addAll(tokensA.map);
-      final r = await runBackgroundPass(
-        sb,
-        backendB,
-        crypto: SyncCrypto(store: sb, tokens: tokensB, kdf: KdfParams.fast),
-      );
+      final r = await runBackgroundPass(sb, backendB, crypto: SyncCrypto(store: sb, tokens: tokensB, kdf: KdfParams.fast));
       expect(r.outcome, BackgroundOutcome.synced, reason: '${r.error}');
       expect((await sb.loadIndex()).notebooks.map((n) => n.name), containsAll(['Cifrado desde A', 'Local de B']));
       for (final p in remote.paths.where((p) => p != kCryptoFile)) {
@@ -475,11 +465,7 @@ void main() {
       final backendC = FakeBackend(remote);
       await backendC.signIn();
       final before = remote.paths.toSet();
-      final rc = await runBackgroundPass(
-        sc,
-        backendC,
-        crypto: SyncCrypto(store: sc, tokens: _MemTokens(), kdf: KdfParams.fast),
-      );
+      final rc = await runBackgroundPass(sc, backendC, crypto: SyncCrypto(store: sc, tokens: _MemTokens(), kdf: KdfParams.fast));
       expect(rc.outcome, BackgroundOutcome.cryptoLocked);
       expect(remote.paths.toSet(), before);
       expect((await sc.loadIndex()).notebooks.map((n) => n.name), ['Local de C']);

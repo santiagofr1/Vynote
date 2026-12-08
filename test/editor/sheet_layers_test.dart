@@ -1,8 +1,8 @@
 import 'dart:io';
 
-import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/features/editor/page_editor/page_editor.dart';
+import 'package:apuntes/domain/domain.dart';
+import 'package:apuntes/editor/page_editor.dart';
 import 'package:apuntes/l10n/l10n.dart';
 import 'package:apuntes/rendering/ink_layers.dart';
 import 'package:flutter/material.dart';
@@ -36,23 +36,16 @@ void main() {
     t.view.physicalSize = const Size(1600, 1000);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
-    await t.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: L.localizationsDelegates,
-        supportedLocales: L.supportedLocales,
-        locale: const Locale('es'),
-
-        home: Scaffold(
-          body: PageEditor(
-            doc: doc,
-            tools: ToolState()..tool = tool,
-            store: Storage(root: root),
-            onChanged: () {},
-            onPrefsChanged: () {},
-          ),
-        ),
+    await t.pumpWidget(MaterialApp(
+      localizationsDelegates: L.localizationsDelegates,
+      supportedLocales: L.supportedLocales,
+      locale: const Locale('es'),
+      
+      home: Scaffold(
+        body: PageEditor(
+            doc: doc, tools: ToolState()..tool = tool, store: Storage(root: root), onChanged: () {}, onPrefsChanged: () {}),
       ),
-    );
+    ));
     await t.pump(const Duration(milliseconds: 300));
     return t.state<PageEditorState>(find.byType(PageEditor));
   }
@@ -60,9 +53,7 @@ void main() {
   /// Hojas (por id) que tienen alguna capa de tinta armada.
   Set<String> built(WidgetTester t, NotebookDoc doc) {
     final ids = <String>{};
-    for (final w in t.widgetList(
-      find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key as ValueKey<String>).value.startsWith('ink-')),
-    )) {
+    for (final w in t.widgetList(find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key as ValueKey<String>).value.startsWith('ink-')))) {
       final v = (w.key as ValueKey<String>).value; // ink-<id>-<i>
       ids.add(v.substring(4, v.lastIndexOf('-')));
     }
@@ -70,9 +61,9 @@ void main() {
   }
 
   List<InkPainter> painters(WidgetTester t) => [
-    for (final w in t.widgetList<CustomPaint>(find.byType(CustomPaint)))
-      if (w.painter is InkPainter) w.painter as InkPainter,
-  ];
+        for (final w in t.widgetList<CustomPaint>(find.byType(CustomPaint)))
+          if (w.painter is InkPainter) w.painter as InkPainter
+      ];
 
   testWidgets('solo se arman las hojas visibles y un margen', (t) async {
     final doc = big();
@@ -121,21 +112,16 @@ void main() {
   testWidgets('un trazo que cruza de una hoja a la otra está en las capas de las dos', (t) async {
     final doc = big(extra: (d) => d.strokes['cruza'] = line('cruza', 300, kSheetH - 100, 300, kSheetStep + 100));
     await open(t, doc);
-    final withIt = [
-      for (final p in painters(t))
-        if (p.strokes.any((s) => s.id == 'cruza')) p,
-    ];
+    final withIt = [for (final p in painters(t)) if (p.strokes.any((s) => s.id == 'cruza')) p];
     expect(withIt.length, 2);
     expect({for (final p in withIt) p.sheet.top}, {0.0, kSheetStep});
   });
 
   testWidgets('el texto con foco sigue armado aunque se scrollee lejos', (t) async {
-    final doc = big(
-      extra: (d) {
-        d.texts['a'] = TextBlock('a', 130, d.snapTextY(300), 700, 'con foco');
-        d.texts['b'] = TextBlock('b', 130, d.snapTextY(600), 700, 'sin foco');
-      },
-    );
+    final doc = big(extra: (d) {
+      d.texts['a'] = TextBlock('a', 130, d.snapTextY(300), 700, 'con foco');
+      d.texts['b'] = TextBlock('b', 130, d.snapTextY(600), 700, 'sin foco');
+    });
     final ed = await open(t, doc, tool: Tool.text);
     expect(find.byKey(const ValueKey('text-a')), findsOneWidget);
     await t.tap(find.byKey(const Key('para-a-0'))); // como el usuario: toca el texto y abre el teclado

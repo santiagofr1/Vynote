@@ -1,8 +1,8 @@
 import 'dart:io';
 
-import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/features/editor/page_editor/page_editor.dart';
+import 'package:apuntes/domain/domain.dart';
+import 'package:apuntes/editor/page_editor.dart';
 import 'package:apuntes/l10n/l10n.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -27,23 +27,13 @@ void main() {
       ..tool = Tool.select
       ..zoom = 1;
     final doc = NotebookDoc(Notebook.create('T'));
-    await t.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: L.localizationsDelegates,
-        supportedLocales: L.supportedLocales,
-        locale: const Locale('es'),
-
-        home: Scaffold(
-          body: PageEditor(
-            doc: doc,
-            tools: tools,
-            store: Storage(root: root),
-            onChanged: () {},
-            onPrefsChanged: () {},
-          ),
-        ),
-      ),
-    );
+    await t.pumpWidget(MaterialApp(
+      localizationsDelegates: L.localizationsDelegates,
+      supportedLocales: L.supportedLocales,
+      locale: const Locale('es'),
+      
+      home: Scaffold(body: PageEditor(doc: doc, tools: tools, store: Storage(root: root), onChanged: () {}, onPrefsChanged: () {})),
+    ));
     addTearDown(() => t.pumpWidget(const SizedBox(), duration: const Duration(milliseconds: 1)));
     await t.pump(const Duration(milliseconds: 300));
     final ed = t.state<PageEditorState>(find.byType(PageEditor));

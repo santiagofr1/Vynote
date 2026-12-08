@@ -1,11 +1,11 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/export_folder.dart';
 import 'package:apuntes/data/import_folder.dart';
 import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/data/vynote_file.dart';
+import 'package:apuntes/domain/domain.dart';
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -43,13 +43,7 @@ void main() {
       await b.init();
       final nbA = Notebook.create('A')..folder = 'f1';
       final nbB = Notebook.create('B')..folder = 'f2';
-      idxA = NotesIndex(
-        folders: [
-          Folder('f1', 'Facultad'),
-          Folder('f2', 'Análisis', parent: 'f1'),
-        ],
-        notebooks: [nbA, nbB],
-      );
+      idxA = NotesIndex(folders: [Folder('f1', 'Facultad'), Folder('f2', 'Análisis', parent: 'f1')], notebooks: [nbA, nbB]);
       await a.saveNotebook(NotebookDoc(nbA)..texts['t'] = TextBlock('t', 90, 44, 800, 'Hola A'));
       await a.saveNotebook(NotebookDoc(nbB)..texts['t'] = TextBlock('t', 90, 44, 800, 'Hola B'));
       idxB = NotesIndex(folders: [], notebooks: []);
@@ -91,19 +85,14 @@ void main() {
 
   test('un zip sin cuadernos Vynote tira VynoteException', () async {
     await setUpAll0();
-    final png = Uint8List.fromList(
-      ZipEncoder().encode(Archive()..addFile(ArchiveFile.bytes('X/Y/hoja.png', [1, 2, 3]))),
-    );
+    final png = Uint8List.fromList(ZipEncoder().encode(Archive()..addFile(ArchiveFile.bytes('X/Y/hoja.png', [1, 2, 3]))));
     await expectLater(imp(png), throwsA(isA<VynoteException>()));
     await expectLater(imp(Uint8List.fromList([1, 2, 3])), throwsA(isA<VynoteException>()));
   });
 
   test('una entrada .opennote también se importa', () async {
     await setUpAll0();
-    final z = rebuild(
-      zip,
-      (f) => f.name.endsWith('A.vynote') ? ArchiveFile.bytes('Facultad/A.opennote', f.content) : f,
-    );
+    final z = rebuild(zip, (f) => f.name.endsWith('A.vynote') ? ArchiveFile.bytes('Facultad/A.opennote', f.content) : f);
     final r = await imp(z);
     expect(r.imported, 2);
     expect(idxB.notebooks.map((n) => n.name), containsAll(['A', 'B']));
@@ -111,10 +100,7 @@ void main() {
 
   test('una entrada rota se informa y las demás se importan', () async {
     await setUpAll0();
-    final z = rebuild(zip, (f) => f, [
-      ArchiveFile.bytes('Facultad/Roto.vynote', [1, 2, 3]),
-      ArchiveFile.bytes('.DS_Store', [0]),
-    ]);
+    final z = rebuild(zip, (f) => f, [ArchiveFile.bytes('Facultad/Roto.vynote', [1, 2, 3]), ArchiveFile.bytes('.DS_Store', [0])]);
     final r = await imp(z);
     expect([r.imported, r.skipped], [2, 1]);
     expect(r.failed, ['Roto']);

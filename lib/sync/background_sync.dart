@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:workmanager/workmanager.dart';
 
-import '../core/log.dart';
 import '../data/storage.dart';
 import 'encrypted_remote_store.dart';
 import 'google_auth.dart';
@@ -88,14 +87,10 @@ void backgroundSyncDispatcher() {
       final store = Storage();
       await store.init();
       final r = await runBackgroundPass(store, GoogleBackend());
-      Log.i(
-        'sync',
-        'pasada de fondo: ${r.outcome.name}${r.error != null ? ' (${r.error})' : ''}${r.report != null ? ' ${r.report}' : ''}',
-      );
+      debugPrint('Vynote sync de fondo: ${r.outcome.name}${r.error != null ? ' (${r.error})' : ''}${r.report != null ? ' ${r.report}' : ''}');
       // "failed" devuelve false para que WorkManager reintente con su retroceso; lo demás es un final normal
       return r.outcome != BackgroundOutcome.failed;
-    } catch (e, st) {
-      Log.w('sync', 'falló la pasada de fondo (WorkManager reintenta)', e, st);
+    } catch (_) {
       return false;
     }
   });
@@ -128,7 +123,7 @@ class BackgroundSync {
         constraints: Constraints(networkType: NetworkType.connected),
       );
     } catch (e) {
-      Log.w('sync', 'no se pudo registrar la tarea de fondo', e);
+      debugPrint('BackgroundSync.ensureRegistered: $e');
     }
   }
 
@@ -138,7 +133,7 @@ class BackgroundSync {
       await _init();
       await Workmanager().cancelByUniqueName(_kTaskName);
     } catch (e) {
-      Log.w('sync', 'no se pudo cancelar la tarea de fondo', e);
+      debugPrint('BackgroundSync.cancel: $e');
     }
   }
 }

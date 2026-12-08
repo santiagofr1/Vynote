@@ -1,4 +1,4 @@
-import 'package:apuntes/core/domain/version.dart';
+import 'package:apuntes/domain/version.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

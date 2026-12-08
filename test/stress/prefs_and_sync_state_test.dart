@@ -1,14 +1,12 @@
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
+import 'package:apuntes/domain/domain.dart';
+import 'package:apuntes/sync/fake_remote_store.dart';
 import 'package:apuntes/sync/sync_engine.dart';
 import 'package:apuntes/sync/sync_paths.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import '../helpers/fake_remote_store.dart';
 
 /// prefs.json y sync_state.json dañados, y preferencias guardadas en ráfaga o con valores que no se pueden escribir.
 void main() {
@@ -55,7 +53,7 @@ void main() {
 
     test('200 guardados en ráfaga con claves distintas: ninguno se pisa, en disco ni en loadPrefsSettled', () async {
       for (var i = 0; i < 200; i++) {
-        unawaited(store.savePrefs({'k$i': i}));
+        store.savePrefs({'k$i': i});
       }
       final visto = await store.loadPrefsSettled();
       expect([for (var i = 0; i < 200; i++) visto!['k$i']], [for (var i = 0; i < 200; i++) i]);
@@ -67,7 +65,7 @@ void main() {
 
     test('el mismo valor pisado muchas veces: gana el último', () async {
       for (var i = 0; i < 100; i++) {
-        unawaited(store.savePrefs({'x': i}));
+        store.savePrefs({'x': i});
       }
       await Storage.settleWrites();
       expect((jsonDecode(File('${root.path}/prefs.json').readAsStringSync()) as Map)['x'], 99);
@@ -86,9 +84,7 @@ void main() {
     test('claves y valores raros (unicode, anidados, enormes) hacen ida y vuelta', () async {
       final p = {
         'ñandú': '😀',
-        'a/b': {
-          'x': [1, 2.5, null, true, 'z'],
-        },
+        'a/b': {'x': [1, 2.5, null, true, 'z']},
         '': 'vacía',
         'largo': 'x' * 200000,
         'n': -0.0,
@@ -137,20 +133,14 @@ void main() {
         final remotoAntes = {for (final p in remote.paths) p: remote.md5Of(p)};
         final localAntes = {
           for (final e in root.listSync(recursive: true).whereType<File>())
-            if (isSyncPath(e.path.substring(root.path.length + 1)) && !e.path.endsWith('index.json'))
-              e.path: e.readAsBytesSync().length,
+            if (isSyncPath(e.path.substring(root.path.length + 1)) && !e.path.endsWith('index.json')) e.path: e.readAsBytesSync().length
         };
         final rep = await SyncEngine(store, remote, account: 'a').sync();
         expect(rep.deletedLocal + rep.deletedRemote, 0, reason: 'con el estado perdido no se puede borrar nada');
-        expect(
-          {for (final p in remote.paths) p: remote.md5Of(p)}.keys,
-          containsAll(remotoAntes.keys),
-          reason: 'se borró algo de la nube',
-        );
+        expect({for (final p in remote.paths) p: remote.md5Of(p)}.keys, containsAll(remotoAntes.keys), reason: 'se borró algo de la nube');
         final localDespues = {
           for (final e in root.listSync(recursive: true).whereType<File>())
-            if (isSyncPath(e.path.substring(root.path.length + 1)) && !e.path.endsWith('index.json'))
-              e.path: e.readAsBytesSync().length,
+            if (isSyncPath(e.path.substring(root.path.length + 1)) && !e.path.endsWith('index.json')) e.path: e.readAsBytesSync().length
         };
         expect(localDespues.keys, containsAll(localAntes.keys));
         // y el estado queda arreglado: la pasada siguiente ya no hace nada

@@ -2,14 +2,13 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/features/notebook/live_apply.dart';
+import 'package:apuntes/domain/domain.dart';
+import 'package:apuntes/screens/notebook/live_apply.dart';
+import 'package:apuntes/sync/fake_remote_store.dart';
 import 'package:apuntes/sync/live_notebook.dart';
 import 'package:apuntes/sync/sync_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import '../helpers/fake_remote_store.dart';
 
 /// El editor de un cuaderno abierto, sin pantalla: hace lo mismo que NotebookScreen (Storage + NotebookDoc + las reglas de
 /// `applyNotebookJsonNow`). [pinned] y [editing] simulan lo que el editor tiene en uso.
@@ -31,19 +30,11 @@ class _Live implements LiveNotebook {
   @override
   Future<bool> putNewSheetFile(String sheetId, Uint8List bytes) => store.writeNewSheetLive(doc.nb, sheetId, bytes);
   @override
-  Future<bool> deleteSheetFile(String sheetId, String expectDiskMd5) =>
-      store.deleteSheetLive(doc.nb, sheetId, expectDiskMd5);
+  Future<bool> deleteSheetFile(String sheetId, String expectDiskMd5) => store.deleteSheetLive(doc.nb, sheetId, expectDiskMd5);
   @override
   Future<bool> applyNotebookJson(String text, String expectDiskMd5) async {
-    final (:result, :write) = applyNotebookJsonNow(
-      store,
-      doc,
-      text,
-      expectDiskMd5,
-      pinned: pinned,
-      editing: editing,
-      saveBusy: false,
-    );
+    final (:result, :write) =
+        applyNotebookJsonNow(store, doc, text, expectDiskMd5, pinned: pinned, editing: editing, saveBusy: false);
     if (result == LiveApply.refused) return false;
     if (result == LiveApply.structure) historyCleared++;
     await write;
@@ -74,13 +65,8 @@ void main() {
     return s;
   }
 
-  Future<SyncReport> sync(Storage s, FakeRemoteStore r, {_Live? open}) => SyncEngine(
-    s,
-    r,
-    busy: () => {?open?.id},
-    account: 'a@b.c',
-    live: open == null ? null : (id) => id == open.id ? open : null,
-  ).sync();
+  Future<SyncReport> sync(Storage s, FakeRemoteStore r, {_Live? open}) =>
+      SyncEngine(s, r, busy: () => {?open?.id}, account: 'a@b.c', live: open == null ? null : (id) => id == open.id ? open : null).sync();
 
   Future<Notebook> create(Storage s, String name, {int n = 1, bool canvas = false}) async {
     final nb = Notebook.create(name, canvas: canvas);
@@ -119,11 +105,7 @@ void main() {
   }
 
   /// Dos dispositivos que ya tienen el cuaderno [name] de [n] hojas sincronizado.
-  Future<({Storage a, Storage b, FakeRemoteStore r, Notebook nb})> pair(
-    String name, {
-    int n = 3,
-    bool canvas = false,
-  }) async {
+  Future<({Storage a, Storage b, FakeRemoteStore r, Notebook nb})> pair(String name, {int n = 3, bool canvas = false}) async {
     final a = await device(), b = await device(), r = FakeRemoteStore();
     final nb = await create(a, name, n: n, canvas: canvas);
     await sync(a, r);
@@ -204,113 +186,101 @@ void main() {
     expect(rep.remoteWaiting, isEmpty);
     final nb = await nbOf(p.b, p.nb.id);
     expect(nb.sheets.any((m) => m.title.contains('(conflicto)')), isTrue);
-    final all = [
-      for (final m in nb.sheets)
-        for (final t in await p.b.readSheetTexts(nb, m)) t.text,
-    ];
+    final all = [for (final m in nb.sheets) for (final t in await p.b.readSheetTexts(nb, m)) t.text];
     expect(all, containsAll(['escrito en B', 'cambiado en A', 'Fisica 1']));
   });
 
-  test(
-    '2b. hoja fijada por el editor (selección, foco...): no se aplica; cuando se suelta, la próxima pasada sí',
-    () async {
-      final p = await pair('Fisica');
-      final (d, live) = await openOn(p.b, p.nb.id);
-      live.pinned.add(d.sheets[1].id);
-      await edit(p.a, p.nb.id, 1, 'cambiado en A');
-      await sync(p.a, p.r);
-      var rep = await sync(p.b, p.r, open: live);
-      expect(rep.remoteWaiting, {p.nb.id});
-      expect(d.texts['t1']!.text, 'Fisica 1');
-      live.pinned.clear();
-      rep = await sync(p.b, p.r, open: live);
-      expect(rep.remoteWaiting, isEmpty);
-      expect(d.texts['t1']!.text, 'cambiado en A');
-      await quiet(p.a, p.b, p.r, live);
-    },
-  );
+  test('2b. hoja fijada por el editor (selección, foco...): no se aplica; cuando se suelta, la próxima pasada sí', () async {
+    final p = await pair('Fisica');
+    final (d, live) = await openOn(p.b, p.nb.id);
+    live.pinned.add(d.sheets[1].id);
+    await edit(p.a, p.nb.id, 1, 'cambiado en A');
+    await sync(p.a, p.r);
+    var rep = await sync(p.b, p.r, open: live);
+    expect(rep.remoteWaiting, {p.nb.id});
+    expect(d.texts['t1']!.text, 'Fisica 1');
+    live.pinned.clear();
+    rep = await sync(p.b, p.r, open: live);
+    expect(rep.remoteWaiting, isEmpty);
+    expect(d.texts['t1']!.text, 'cambiado en A');
+    await quiet(p.a, p.b, p.r, live);
+  });
 
-  test(
-    '3. A agrega 2 hojas en el medio, borra 1 y reordena: la estructura de B queda igual y las coordenadas siguen bien',
-    () async {
-      final p = await pair('Fisica', n: 4);
-      final (d, live) = await openOn(p.b, p.nb.id, radius: 1); // B solo tiene cargadas las hojas 0 y 1
-      final oldIds = [for (final m in d.sheets) m.id];
+  test('3. A agrega 2 hojas en el medio, borra 1 y reordena: la estructura de B queda igual y las coordenadas siguen bien', () async {
+    final p = await pair('Fisica', n: 4);
+    final (d, live) = await openOn(p.b, p.nb.id, radius: 1); // B solo tiene cargadas las hojas 0 y 1
+    final oldIds = [for (final m in d.sheets) m.id];
 
-      // A: cuaderno cerrado, lo edita entero
-      final nbA = await nbOf(p.a, p.nb.id);
-      final dA = await p.a.loadNotebook(nbA);
-      dA.insertSheet(1, content: SheetContent(texts: [TextBlock('n1', 90, 44, 800, 'nueva 1')]));
-      dA.insertSheet(3, content: SheetContent(texts: [TextBlock('n2', 90, 44, 800, 'nueva 2')]));
-      dA.deleteSheet(dA.indexOfSheet(oldIds[2]));
-      dA.moveSheet(0, dA.sheetCount - 1);
-      nbA.touch();
-      await p.a.saveNotebook(dA);
-      await sync(p.a, p.r);
-      final order = [for (final m in dA.sheets) m.id];
+    // A: cuaderno cerrado, lo edita entero
+    final nbA = await nbOf(p.a, p.nb.id);
+    final dA = await p.a.loadNotebook(nbA);
+    dA.insertSheet(1, content: SheetContent(texts: [TextBlock('n1', 90, 44, 800, 'nueva 1')]));
+    dA.insertSheet(3, content: SheetContent(texts: [TextBlock('n2', 90, 44, 800, 'nueva 2')]));
+    dA.deleteSheet(dA.indexOfSheet(oldIds[2]));
+    dA.moveSheet(0, dA.sheetCount - 1);
+    nbA.touch();
+    await p.a.saveNotebook(dA);
+    await sync(p.a, p.r);
+    final order = [for (final m in dA.sheets) m.id];
 
-      final rep = await sync(p.b, p.r, open: live);
-      expect(rep.errors, isEmpty);
-      expect(rep.remoteWaiting, isEmpty, reason: rep.toString());
-      expect([for (final m in d.sheets) m.id], order, reason: 'misma estructura que A');
-      expect(live.historyCleared, 1, reason: 'cambió la estructura: se vacía el historial');
-      expect(d.hasDirty, isFalse);
-      expect(p.b.sheetFile(p.nb.id, oldIds[2]).existsSync(), isFalse, reason: 'el archivo de la borrada se fue');
-      // las hojas nuevas todavía no están cargadas; al cargarlas traen su contenido
-      final newIds = order.where((id) => !oldIds.contains(id)).toList();
-      expect(newIds, hasLength(2));
-      for (final id in newIds) {
-        expect(d.isLoaded(id), isFalse);
-      }
-      await p.b.loadSheets(d, order);
-      for (final t in dA.texts.values) {
-        expect(d.texts[t.id]!.text, t.text);
-        expect(d.texts[t.id]!.y, t.y, reason: '${t.text}: mismo lugar de la tira');
-        expect(d.sheetIdOfElementId(t.id), dA.sheetIdOfElementId(t.id), reason: '${t.text} cae en la misma hoja');
-      }
-      expect(d.texts.length, dA.texts.length);
-      await quiet(p.a, p.b, p.r, live);
-      // guardar en B no cambia nada de lo que bajó
-      var writes = 0;
-      p.b.onSheetWrite = (_, _) => writes++;
-      await p.b.saveNotebook(d);
-      expect(writes, 0);
-      // y todo sigue convergiendo
-      await sync(p.b, p.r);
-      expect((await sync(p.a, p.r)).nothingToDo, isTrue);
-    },
-  );
+    final rep = await sync(p.b, p.r, open: live);
+    expect(rep.errors, isEmpty);
+    expect(rep.remoteWaiting, isEmpty, reason: rep.toString());
+    expect([for (final m in d.sheets) m.id], order, reason: 'misma estructura que A');
+    expect(live.historyCleared, 1, reason: 'cambió la estructura: se vacía el historial');
+    expect(d.hasDirty, isFalse);
+    expect(p.b.sheetFile(p.nb.id, oldIds[2]).existsSync(), isFalse, reason: 'el archivo de la borrada se fue');
+    // las hojas nuevas todavía no están cargadas; al cargarlas traen su contenido
+    final newIds = order.where((id) => !oldIds.contains(id)).toList();
+    expect(newIds, hasLength(2));
+    for (final id in newIds) {
+      expect(d.isLoaded(id), isFalse);
+    }
+    await p.b.loadSheets(d, order);
+    for (final t in dA.texts.values) {
+      expect(d.texts[t.id]!.text, t.text);
+      expect(d.texts[t.id]!.y, t.y, reason: '${t.text}: mismo lugar de la tira');
+      expect(d.sheetIdOfElementId(t.id), dA.sheetIdOfElementId(t.id), reason: '${t.text} cae en la misma hoja');
+    }
+    expect(d.texts.length, dA.texts.length);
+    await quiet(p.a, p.b, p.r, live);
+    // guardar en B no cambia nada de lo que bajó
+    var writes = 0;
+    p.b.onSheetWrite = (_, _) => writes++;
+    await p.b.saveNotebook(d);
+    expect(writes, 0);
+    // y todo sigue convergiendo
+    await sync(p.b, p.r);
+    expect((await sync(p.a, p.r)).nothingToDo, isTrue);
+  });
 
-  test(
-    '4. A borra la hoja que B tiene seleccionada: no se aplica, queda el aviso; con la hoja libre se aplica',
-    () async {
-      final p = await pair('Fisica', n: 3);
-      final (d, live) = await openOn(p.b, p.nb.id);
-      final victim = d.sheets[1].id;
-      live.pinned.add(victim);
-      final nbA = await nbOf(p.a, p.nb.id);
-      final dA = await p.a.loadNotebook(nbA);
-      dA.deleteSheet(1);
-      nbA.touch();
-      await p.a.saveNotebook(dA);
-      await sync(p.a, p.r);
+  test('4. A borra la hoja que B tiene seleccionada: no se aplica, queda el aviso; con la hoja libre se aplica', () async {
+    final p = await pair('Fisica', n: 3);
+    final (d, live) = await openOn(p.b, p.nb.id);
+    final victim = d.sheets[1].id;
+    live.pinned.add(victim);
+    final nbA = await nbOf(p.a, p.nb.id);
+    final dA = await p.a.loadNotebook(nbA);
+    dA.deleteSheet(1);
+    nbA.touch();
+    await p.a.saveNotebook(dA);
+    await sync(p.a, p.r);
 
-      var rep = await sync(p.b, p.r, open: live);
-      expect(rep.remoteWaiting, {p.nb.id});
-      expect(d.sheetCount, 3, reason: 'nada cambió en B');
-      expect(p.b.sheetFile(p.nb.id, victim).existsSync(), isTrue);
-      expect(d.texts['t1']!.text, 'Fisica 1');
+    var rep = await sync(p.b, p.r, open: live);
+    expect(rep.remoteWaiting, {p.nb.id});
+    expect(d.sheetCount, 3, reason: 'nada cambió en B');
+    expect(p.b.sheetFile(p.nb.id, victim).existsSync(), isTrue);
+    expect(d.texts['t1']!.text, 'Fisica 1');
 
-      live.pinned.clear();
-      rep = await sync(p.b, p.r, open: live);
-      expect(rep.remoteWaiting, isEmpty, reason: rep.toString());
-      expect(d.sheetCount, 2);
-      expect(d.texts.containsKey('t1'), isFalse);
-      expect(d.texts['t2']!.y, kSheetStep + 44);
-      expect(p.b.sheetFile(p.nb.id, victim).existsSync(), isFalse);
-      await quiet(p.a, p.b, p.r, live);
-    },
-  );
+    live.pinned.clear();
+    rep = await sync(p.b, p.r, open: live);
+    expect(rep.remoteWaiting, isEmpty, reason: rep.toString());
+    expect(d.sheetCount, 2);
+    expect(d.texts.containsKey('t1'), isFalse);
+    expect(d.texts['t2']!.y, kSheetStep + 44);
+    expect(p.b.sheetFile(p.nb.id, victim).existsSync(), isFalse);
+    await quiet(p.a, p.b, p.r, live);
+  });
 
   test('5. A cambia el fondo y el título de una hoja: B lo ve sin vaciar su historial', () async {
     final p = await pair('Fisica');
@@ -383,14 +353,7 @@ void main() {
       if (!d.isLoaded(id)) {
         sawUnloaded = true;
         // el usuario dibuja en la hoja mientras está suelta
-        d.strokes['carrera'] = Stroke('carrera', 'pen', '#000000', 2, [
-          100,
-          kSheetStep + 300,
-          .5,
-          200,
-          kSheetStep + 320,
-          .5,
-        ]);
+        d.strokes['carrera'] = Stroke('carrera', 'pen', '#000000', 2, [100, kSheetStep + 300, .5, 200, kSheetStep + 320, .5]);
       } else {
         await Future<void>.delayed(Duration.zero);
       }

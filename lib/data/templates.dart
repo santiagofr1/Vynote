@@ -3,8 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import '../core/domain/domain.dart';
-import '../core/log.dart';
+import '../domain/domain.dart';
 import '../sync/sync_paths.dart';
 import 'export.dart';
 import 'media_import.dart';
@@ -17,8 +16,7 @@ class SheetTemplate {
   final String file;
   SheetTemplate(this.id, this.name, this.file);
 
-  factory SheetTemplate.fromJson(Map j) =>
-      SheetTemplate(j['id'] as String, (j['name'] ?? '') as String, j['file'] as String);
+  factory SheetTemplate.fromJson(Map j) => SheetTemplate(j['id'] as String, (j['name'] ?? '') as String, j['file'] as String);
   Map<String, dynamic> toJson() => {'id': id, 'name': name, 'file': file};
 }
 
@@ -43,9 +41,7 @@ Future<List<SheetTemplate>> readTemplates(Storage store) async {
         // archivo roto: se ignora
       }
     }
-  } catch (_) {
-    // carpeta de plantillas ilegible: sin plantillas
-  }
+  } catch (_) {}
   out.sort((a, b) => a.$1 != b.$1 ? a.$1.compareTo(b.$1) : a.$2.id.compareTo(b.$2.id));
   return [for (final (_, t) in out) t];
 }
@@ -82,8 +78,7 @@ Future<SheetTemplate?> templateFromImage(Storage store) async {
     final base = f.path.split(RegExp(r'[/\\]')).last;
     final dot = base.lastIndexOf('.');
     return await _register(store, dot > 0 ? base.substring(0, dot) : base, name);
-  } catch (e, st) {
-    Log.w('templates', 'no se pudo importar la plantilla', e, st);
+  } catch (_) {
     return null;
   }
 }

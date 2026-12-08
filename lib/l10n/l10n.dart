@@ -2,7 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../data/export.dart';
 import '../data/vynote_file.dart';
-import '../features/editor/platform/voice_recorder.dart';
+import '../editor/voice_recorder.dart';
 import '../sync/remote_store.dart';
 import '../sync/sync_crypto.dart';
 import 'app_localizations.dart';
@@ -47,44 +47,44 @@ String errText(L l, Object e) {
 
 /// Los textos de lo que se exporta (nombres de archivo y diálogos de guardado) en el idioma de la app.
 ExportTexts exportTextsOf(L l) => ExportTexts(
-  notebook: l.exportFileNotebook,
-  folder: l.exportFileFolder,
-  section: l.exportFileSection,
-  page: l.exportFilePage,
-  sheet: l.exportFileSheet,
-  savePdf: l.exportSavePdf,
-  saveImage: l.exportSaveImage,
-  saveImages: l.exportSaveImages,
-  saveNotebook: l.exportSaveNotebook,
-  saveFolder: l.exportSaveFolder,
-  saveMindMap: l.exportSaveMindMap,
-);
+      notebook: l.exportFileNotebook,
+      folder: l.exportFileFolder,
+      section: l.exportFileSection,
+      page: l.exportFilePage,
+      sheet: l.exportFileSheet,
+      savePdf: l.exportSavePdf,
+      saveImage: l.exportSaveImage,
+      saveImages: l.exportSaveImages,
+      saveNotebook: l.exportSaveNotebook,
+      saveFolder: l.exportSaveFolder,
+      saveMindMap: l.exportSaveMindMap,
+    );
 
 /// Texto de un error de sincronización ([SyncError]) en el idioma de la app. [fallback] es el mensaje en español que
 /// trae el error (para los que no tienen traducción).
 String syncErrorText(L l, SyncError? kind, String? arg, String fallback) => switch (kind) {
-  null || SyncError.other => fallback,
-  SyncError.offline => l.syncErrOffline,
-  SyncError.authExpired => l.syncErrAuthExpired,
-  SyncError.conflict => l.syncErrConflict,
-  SyncError.notFound => l.syncErrNotFound,
-  SyncError.vaultChanged => l.syncErrVaultChanged,
-  SyncError.cryptoLocked => l.syncErrCryptoLocked,
-  SyncError.wrongPassphrase => l.syncErrWrongPassphrase,
-  SyncError.cryptoOtherDevice => l.syncErrCryptoOtherDevice,
-  SyncError.cloudNotEncrypted => l.syncErrCloudNotEncrypted,
-  SyncError.filesFailed => l.syncErrFilesFailed(arg ?? ''),
-  SyncError.couldNotSync => l.syncErrCouldNotSync(arg ?? ''),
-  SyncError.connectFirst => l.syncErrConnectFirst,
-  SyncError.backgroundBusy => l.syncErrBackgroundBusy,
-};
+      null || SyncError.other => fallback,
+      SyncError.offline => l.syncErrOffline,
+      SyncError.authExpired => l.syncErrAuthExpired,
+      SyncError.conflict => l.syncErrConflict,
+      SyncError.notFound => l.syncErrNotFound,
+      SyncError.vaultChanged => l.syncErrVaultChanged,
+      SyncError.cryptoLocked => l.syncErrCryptoLocked,
+      SyncError.wrongPassphrase => l.syncErrWrongPassphrase,
+      SyncError.cryptoOtherDevice => l.syncErrCryptoOtherDevice,
+      SyncError.cloudNotEncrypted => l.syncErrCloudNotEncrypted,
+      SyncError.filesFailed => l.syncErrFilesFailed(arg ?? ''),
+      SyncError.couldNotSync => l.syncErrCouldNotSync(arg ?? ''),
+      SyncError.connectFirst => l.syncErrConnectFirst,
+      SyncError.backgroundBusy => l.syncErrBackgroundBusy,
+    };
 
 /// Texto del paso de cifrado en curso ([SyncCrypto.step]) en el idioma de la app.
 String cryptoStepText(L l, SyncCrypto c) => switch (c.step) {
-  null => c.progress ?? '',
-  CryptoStep.deriving => l.cryptoStepDeriving,
-  CryptoStep.syncBeforeEncrypt => l.cryptoStepSyncBeforeEncrypt,
-  CryptoStep.syncBeforeDecrypt => l.cryptoStepSyncBeforeDecrypt,
-  CryptoStep.encrypting => l.cryptoStepEncrypting(c.stepDone, c.stepTotal),
-  CryptoStep.decrypting => l.cryptoStepDecrypting(c.stepDone, c.stepTotal),
-};
+      null => c.progress ?? '',
+      CryptoStep.deriving => l.cryptoStepDeriving,
+      CryptoStep.syncBeforeEncrypt => l.cryptoStepSyncBeforeEncrypt,
+      CryptoStep.syncBeforeDecrypt => l.cryptoStepSyncBeforeDecrypt,
+      CryptoStep.encrypting => l.cryptoStepEncrypting(c.stepDone, c.stepTotal),
+      CryptoStep.decrypting => l.cryptoStepDecrypting(c.stepDone, c.stepTotal),
+    };

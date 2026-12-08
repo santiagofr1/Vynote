@@ -1,7 +1,7 @@
 import 'dart:math';
 import 'dart:ui' as ui;
 
-import 'package:apuntes/core/domain/domain.dart';
+import 'package:apuntes/domain/domain.dart';
 import 'package:apuntes/rendering/stroke_painter.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -14,12 +14,9 @@ void main() {
     return [
       for (var i = 0; i < 800; i++)
         Stroke('s$i', 'pen', '#22211e', 2.6, [
-          for (var j = 0; j < 57; j++) ...[
-            40 + (i % 8) * 90 + j * 1.4,
-            30 + (i ~/ 8) * 13 + sin(j / 5 + i) * 4 + r.nextDouble() * .3,
-            .3 + .4 * r.nextDouble(),
-          ],
-        ])..z = i,
+          for (var j = 0; j < 57; j++) ...[40 + (i % 8) * 90 + j * 1.4, 30 + (i ~/ 8) * 13 + sin(j / 5 + i) * 4 + r.nextDouble() * .3, .3 + .4 * r.nextDouble()],
+        ])
+          ..z = i,
     ];
   }
 
@@ -68,12 +65,10 @@ void main() {
       }
       t0.stop();
       // ignore: avoid_print
-      print(
-        'puntos: $pts, malla: ${(bytes / 1024 / 1024).toStringAsFixed(2)} MB (${(bytes / pts).toStringAsFixed(1)} B/punto)\n'
-        'viejo   grabar ${oldRec / 1000} ms, rasterizar ${oldRaster / 1000} ms\n'
-        'mallas  grabar (frío, arma todo) ${coldRec / 1000} ms, grabar (tibio) ${warmRec / 1000} ms, rasterizar ${warmRaster / 1000} ms\n'
-        'armar las mallas de 46k puntos: ${t0.elapsedMilliseconds} ms',
-      );
+      print('puntos: $pts, malla: ${(bytes / 1024 / 1024).toStringAsFixed(2)} MB (${(bytes / pts).toStringAsFixed(1)} B/punto)\n'
+          'viejo   grabar ${oldRec / 1000} ms, rasterizar ${oldRaster / 1000} ms\n'
+          'mallas  grabar (frío, arma todo) ${coldRec / 1000} ms, grabar (tibio) ${warmRec / 1000} ms, rasterizar ${warmRaster / 1000} ms\n'
+          'armar las mallas de 46k puntos: ${t0.elapsedMilliseconds} ms');
       expect(warmRec, lessThan(oldRec));
       expect(bytes / pts, lessThan(40));
     });
@@ -102,10 +97,8 @@ void main() {
       final (v0, b0, t0) = armar(0);
       final (v1, b1, t1) = armar(featherForPxPerUnit(1.5));
       // ignore: avoid_print
-      print(
-        'armado de 46k puntos: sin borde $v0 vértices, ${(b0 / 1024 / 1024).toStringAsFixed(2)} MB, $t0 ms; '
-        'con borde $v1 vértices, ${(b1 / 1024 / 1024).toStringAsFixed(2)} MB, $t1 ms',
-      );
+      print('armado de 46k puntos: sin borde $v0 vértices, ${(b0 / 1024 / 1024).toStringAsFixed(2)} MB, $t0 ms; '
+          'con borde $v1 vértices, ${(b1 / 1024 / 1024).toStringAsFixed(2)} MB, $t1 ms');
       // y rasterizar con borde (lotes ya armados)
       for (final s in ss) {
         s.mesh = null;

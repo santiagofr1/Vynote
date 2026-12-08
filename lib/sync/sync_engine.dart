@@ -1,20 +1,18 @@
-import 'dart:convert';
 import 'dart:io';
+import 'dart:convert';
 import 'dart:typed_data';
 import 'dart:ui' show Offset;
 
 import 'package:crypto/crypto.dart';
 
-import '../core/domain/domain.dart';
 import '../data/sheet_codec.dart';
 import '../data/storage.dart';
+import '../domain/domain.dart';
 import 'live_notebook.dart';
 import 'remote_store.dart';
 import 'sync_merge.dart';
 import 'sync_paths.dart';
 import 'sync_state.dart';
-
-part 'sync_engine/notebook_files.dart';
 
 /// Lo que pasó en una pasada.
 class SyncReport {
@@ -38,6 +36,7 @@ class SyncReport {
   bool indexChanged = false;
   bool get ok => errors.isEmpty;
   bool get nothingToDo => ok && uploaded + downloaded + deletedLocal + deletedRemote + conflicts + liveApplied == 0;
+  bool get changedRemote => uploaded + deletedRemote > 0;
   @override
   String toString() =>
       'SyncReport(subidos $uploaded, bajados $downloaded, borrados local $deletedLocal / nube $deletedRemote, '
@@ -76,7 +75,7 @@ class _Skip implements Exception {
 /// se consulta en cada archivo, no al empezar.
 class SyncEngine {
   SyncEngine(this.store, this.remote, {Set<String> Function()? busy, this.account = '', this.live})
-    : openNotebooks = busy ?? (() => const {});
+      : openNotebooks = busy ?? (() => const {});
   final Storage store;
   final RemoteStore remote;
   final Set<String> Function() openNotebooks;
@@ -132,12 +131,12 @@ class SyncEngine {
 
       final paths = <String>{..._st.base.keys, ..._st.remote.keys, ...await _localPaths()}.where(isSyncPath).toList();
       int order(String p) => switch (syncKind(p)!) {
-        SyncKind.media => 0,
-        SyncKind.template => 1, // después de la media: la imagen llega antes que la plantilla que la usa
-        SyncKind.sheet => 2,
-        SyncKind.notebook => 3,
-        SyncKind.indexFile => 4,
-      };
+            SyncKind.media => 0,
+            SyncKind.template => 1, // después de la media: la imagen llega antes que la plantilla que la usa
+            SyncKind.sheet => 2,
+            SyncKind.notebook => 3,
+            SyncKind.indexFile => 4,
+          };
       paths.sort((a, b) => order(a) != order(b) ? order(a).compareTo(order(b)) : a.compareTo(b));
       for (final p in paths) {
         final nb = notebookIdOf(p);
@@ -150,7 +149,7 @@ class SyncEngine {
             case SyncKind.sheet:
               await _opaque(p);
             case SyncKind.notebook:
-              await _json(p, mergeNotebookJson, validNotebook);
+              await _json(p, (b, l, r) => mergeNotebookJson(b, l, r), validNotebook);
             case SyncKind.indexFile:
               await _json(p, (b, l, r) => mergeIndexJson(b, l, r, keep: _kept), validIndex);
           }
@@ -163,9 +162,7 @@ class SyncEngine {
           rethrow;
         } catch (e) {
           _rep.errors.add('$p: $e');
-          if (e is RemoteConflictException) {
-            _st.token = null; // lo que sabemos de la nube está desfasado: listado completo
-          }
+          if (e is RemoteConflictException) _st.token = null; // lo que sabemos de la nube está desfasado: listado completo
         }
         await _st.save(store);
       }
@@ -199,12 +196,7 @@ class SyncEngine {
       if (nbs is! List || nbs.length != 1 || (local['folders'] as List? ?? const []).isNotEmpty) return;
       final n = nbs.single as Map;
       final id = n['id'] as String;
-      if (!kSampleNotebookNames.contains(n['name']) ||
-          n['folder'] != null ||
-          n['pin'] != null ||
-          openNotebooks().contains(id)) {
-        return;
-      }
+      if (!kSampleNotebookNames.contains(n['name']) || n['folder'] != null || n['pin'] != null || openNotebooks().contains(id)) return;
       // la nube tiene que tener algún cuaderno
       final remoteIdx = jsonDecode(utf8.decode(await remote.download('index.json'))) as Map;
       if (remoteIdx['notebooks'] is! List || (remoteIdx['notebooks'] as List).isEmpty) return;
@@ -231,17 +223,11 @@ class SyncEngine {
 
   // Lo que viene de la nube se revisa a fondo antes de pisar lo local: cada entrada tiene que ser un mapa con un id que sirva
   // de nombre de archivo (los ids son nombres de carpeta y de archivo en disco).
-  static bool _entries(Object? l, {bool needId = true}) =>
-      l is List && l.every((e) => e is Map && (!needId || isSafeId(e['id'])));
+  static bool _entries(Object? l, {bool needId = true}) => l is List && l.every((e) => e is Map && (!needId || isSafeId(e['id'])));
   static bool validNotebook(Map j) =>
-      j['format'] == Notebook.kFormat &&
-      _entries(j['sheets']) &&
-      (j['sections'] == null || _entries(j['sections'], needId: false)) &&
-      (j['meta'] == null || j['meta'] is Map);
+      j['format'] == Notebook.kFormat && _entries(j['sheets']) && (j['sections'] == null || _entries(j['sections'], needId: false)) && (j['meta'] == null || j['meta'] is Map);
   static bool validIndex(Map j) =>
-      j['format'] == Notebook.kFormat &&
-      _entries(j['notebooks']) &&
-      (j['folders'] == null || _entries(j['folders'], needId: false));
+      j['format'] == Notebook.kFormat && _entries(j['notebooks']) && (j['folders'] == null || _entries(j['folders'], needId: false));
 
   // ---------- local ----------
   Future<Set<String>> _localPaths() async {
@@ -270,9 +256,7 @@ class SyncEngine {
     final siempreLee = kind == SyncKind.indexFile || kind == SyncKind.notebook;
     if (!siempreLee && b != null && b.size == s.size && b.mtime == mt) return b;
     final bytes = await f.readAsBytes();
-    final h = p == 'index.json'
-        ? _md5(utf8.encode(normalizeIndex(utf8.decode(bytes, allowMalformed: true))))
-        : _md5(bytes);
+    final h = p == 'index.json' ? _md5(utf8.encode(normalizeIndex(utf8.decode(bytes, allowMalformed: true)))) : _md5(bytes);
     return FileBase(h, s.size, mt);
   }
 
@@ -347,9 +331,7 @@ class SyncEngine {
     final before = await f.stat();
     final bytes = await f.readAsBytes();
     final after = await f.stat();
-    if (before.size != after.size || before.modified != after.modified || bytes.length != after.size) {
-      throw const _Skip();
-    }
+    if (before.size != after.size || before.modified != after.modified || bytes.length != after.size) throw const _Skip();
     return (bytes, _md5(bytes), after);
   }
 
@@ -456,13 +438,11 @@ class SyncEngine {
     if (_md5(remoteBytes) == L) return _markBase(p, L);
     // La copia "(conflicto)" tiene que tener ids NUEVOS en todos sus elementos: con los de la original, al abrir el cuaderno
     // las dos hojas se pisarían en los mapas por id y se perdería contenido al guardar.
-    final bytes = encodeSheet(
-      SheetContent(
-        strokes: [for (final s in remoteContent.strokes) s.moved(Offset.zero, id: newId('s'))],
-        texts: [for (final t in remoteContent.texts) t.copy(id: newId('t'))],
-        items: [for (final i in remoteContent.items) i.copy(id: newId('i'))],
-      ),
-    );
+    final bytes = encodeSheet(SheetContent(
+      strokes: [for (final s in remoteContent.strokes) s.moved(Offset.zero, id: newId('s'))],
+      texts: [for (final t in remoteContent.texts) t.copy(id: newId('t'))],
+      items: [for (final i in remoteContent.items) i.copy(id: newId('i'))],
+    ));
     final rMd5 = _md5(bytes);
     final njPath = notebookJsonPath(nbId);
     final njFile = store.syncFile(njPath);
@@ -474,28 +454,174 @@ class SyncEngine {
       final newSid = newId('h');
       final src = at >= 0 ? list[at] : <String, dynamic>{'bg': 'lined', 'paper': '#fffefb'};
       final title = (src['title'] ?? '') as String;
-      final copy =
-          {
-              ...src,
-              'id': newSid,
-              'title': title.isEmpty ? '(conflicto)' : '$title (conflicto)',
-              'updated': DateTime.now().millisecondsSinceEpoch,
-            }
-            ..remove('bookmark')
-            ..remove('heads'); // los títulos del índice apuntan a elementos de la hoja original
+      final copy = {
+        ...src,
+        'id': newSid,
+        'title': title.isEmpty ? '(conflicto)' : '$title (conflicto)',
+        'updated': DateTime.now().millisecondsSinceEpoch,
+      }
+        ..remove('bookmark')
+        ..remove('heads'); // los títulos del índice apuntan a elementos de la hoja original
       list.insert(at >= 0 ? at + 1 : list.length, copy);
       final np = sheetPath(nbId, newSid);
       await store.writeSyncFile(np, bytes);
-      await _writeLocal(
-        njPath,
-        Uint8List.fromList(utf8.encode(jsonEncode({...j, 'sheets': list}))),
-        _md5(utf8.encode(localJson)),
-      );
+      await _writeLocal(njPath, Uint8List.fromList(utf8.encode(jsonEncode({...j, 'sheets': list}))), _md5(utf8.encode(localJson)));
       await _upload(np, bytes);
       await _markBase(np, rMd5);
     }
     await _uploadFile(p);
     _rep.conflicts++;
     _st.conflictCount++;
+  }
+
+  // ---------- notebook.json e index.json ----------
+  Future<void> _json(
+      String p, String Function(String base, String local, String remote) merge, bool Function(Map) valid) async {
+    final isIndex = p == 'index.json';
+    final nb = notebookIdOf(p);
+    final l = await _stat(p), L = l?.md5, R = _st.remote[p], B = _st.base[p]?.md5;
+    Future<(Uint8List, String)> remoteText() async {
+      final b = await _download(p);
+      final t = utf8.decode(b);
+      Map? j;
+      try {
+        j = jsonDecode(t) as Map;
+      } catch (_) {}
+      if (j == null || !valid(j)) throw const RemoteException('archivo de la nube inválido');
+      return (b, t);
+    }
+
+    Future<void> up() async {
+      final (t, h, st) = await _readStableText(p);
+      await _upload(p, Uint8List.fromList(utf8.encode(t)));
+      await _markBase(p, h, text: t, stat: st);
+    }
+
+    Future<void> down(String? expect) async {
+      final (b, t) = await remoteText();
+      final st = await _writeLocal(p, b, expect);
+      await _markBase(p, _md5(b), text: t, stat: st);
+    }
+
+    if (_upOnly && !_upOnlyOk(L, R, B)) {
+      final lv = !isIndex && nb != null ? live?.call(nb) : null;
+      if (lv != null && L != null && R != null && B != null) {
+        if (L == B) {
+          // cambió solo la nube: se aplica en vivo si el editor lo acepta
+          final (b, t) = await remoteText();
+          if (await lv.applyNotebookJson(t, L)) {
+            await _markBase(p, _md5(b), text: t);
+            _active.add(nb!);
+            _rep.liveApplied++;
+            _rep.localChanged = true;
+            return;
+          }
+        } else if (R != B) {
+          // cambiaron los dos lados: la fusión de siempre, aplicada en vivo y subida
+          final (_, rt) = await remoteText();
+          final (lt, lh, _) = await _readStableText(p);
+          final merged = merge(_st.baseText[p] ?? '{}', lt, rt);
+          final mb = Uint8List.fromList(utf8.encode(merged)), mh = _md5(mb);
+          if (await lv.applyNotebookJson(merged, lh)) {
+            if (mh != R) await _upload(p, mb);
+            await _markBase(p, mh, text: merged);
+            _active.add(nb!);
+            _rep.liveApplied++;
+            _rep.localChanged = true;
+            return;
+          }
+        }
+      }
+      _rep.skipped++;
+      if (isIndex) return;
+      return _wait(p);
+    }
+    if (L == null && R == null) return _unBase(p);
+    if (L == R) {
+      final (t, h, st) = await _readStableText(p);
+      if (h != L) throw const _Skip(); // cambió entre medio: queda para la próxima pasada
+      return _markBase(p, h, text: t, stat: st);
+    }
+    if (L != null && R == null) {
+      if (B == null || isIndex || L != B || _active.contains(nb)) {
+        if (nb != null && B != null) _kept.add(nb);
+        return up(); // nuevo, o editado mientras se borraba en la nube: se vuelve a subir
+      }
+      _deferred.add((p, true));
+      return;
+    }
+    if (L == null && R != null) {
+      if (B == null || R != B || isIndex || _active.contains(nb)) {
+        if (nb != null && B != null) _kept.add(nb);
+        return down(null);
+      }
+      _deferred.add((p, false));
+      return;
+    }
+    if (B == null || (L != B && R != B)) {
+      final (rb, rt) = await remoteText();
+      final (lt, lh, lst) = await _readStableText(p);
+      final merged = merge(_st.baseText[p] ?? '{}', lt, rt);
+      final mb = Uint8List.fromList(utf8.encode(merged));
+      final mh = _md5(mb);
+      var st = lst;
+      if (mh != lh) st = await _writeLocal(p, mb, lh);
+      if (mh != R) {
+        await _upload(p, mb);
+      }
+      return _markBase(p, mh, text: merged, stat: st);
+    }
+    if (L == B) return down(L);
+    return up();
+  }
+
+  // ---------- borrados ----------
+  Future<void> _runDeferred() async {
+    final touched = <String>{};
+    for (final (p, local) in _deferred) {
+      try {
+        if (local) {
+          final nb = notebookIdOf(p);
+          if (nb != null && openNotebooks().contains(nb)) {
+            // Cuaderno abierto: solo el archivo de una hoja que el cuaderno ya no tiene, y a través del editor
+            final lv = syncKind(p) == SyncKind.sheet ? live?.call(nb) : null;
+            final sid = sheetIdOf(p), base = _st.base[p]?.md5;
+            if (lv != null && base != null && !lv.sheetIds.contains(sid) && await lv.deleteSheetFile(sid, base)) {
+              _rep.deletedLocal++;
+              _rep.localChanged = true;
+              _unBase(p);
+              await _st.save(store);
+            } else {
+              _wait(p); // la sigue usando el cuaderno (o se abrió mientras tanto)
+            }
+            continue;
+          }
+          if ((await _stat(p))?.md5 != _st.base[p]?.md5) continue; // lo tocaron mientras tanto
+          await store.deleteSyncFile(p);
+          _rep.deletedLocal++;
+          _rep.localChanged = true;
+          if (nb != null) touched.add(nb);
+        } else {
+          await remote.delete(p);
+          _st.remote.remove(p);
+          _rep.deletedRemote++;
+        }
+        _unBase(p);
+        await _st.save(store);
+      } on RemoteOfflineException {
+        rethrow;
+      } on RemoteAuthException {
+        rethrow;
+      } catch (e) {
+        _rep.errors.add('$p: $e');
+        if (e is RemoteConflictException) {
+          _st.token = null; // lo que sabemos de la nube está desfasado: la próxima pasada lista todo
+          await _st.save(store);
+        }
+      }
+    }
+    for (final nb in touched) {
+      await store.pruneEmptyNotebookDir(nb);
+    }
   }
 }

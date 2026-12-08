@@ -18,8 +18,8 @@ Locale resolveAppLocale(List<Locale>? system, [Iterable<String> supported = kApp
 /// Avisa a quien escuche cuando cambian: la app se redibuja en el idioma nuevo sin reiniciar.
 class LanguageSettings extends ChangeNotifier {
   LanguageSettings({String appLanguage = 'system', String inkLanguage = 'app'})
-    : _app = _valid(appLanguage, 'system'),
-      _ink = _valid(inkLanguage, 'app');
+      : _app = _valid(appLanguage, 'system'),
+        _ink = _valid(inkLanguage, 'app');
 
   String _app, _ink;
 
@@ -67,8 +67,7 @@ class LanguageSettings extends ChangeNotifier {
 
 /// Pone las preferencias de idioma al alcance de las pantallas (ver [LanguageScope.of]).
 class LanguageScope extends InheritedNotifier<LanguageSettings> {
-  const LanguageScope({super.key, required LanguageSettings settings, required super.child})
-    : super(notifier: settings);
+  const LanguageScope({super.key, required LanguageSettings settings, required super.child}) : super(notifier: settings);
 
   /// Las preferencias si hay un [LanguageScope] arriba (null si no: los tests de pantallas sueltas).
   static LanguageSettings? maybeOf(BuildContext context, {bool listen = false}) {

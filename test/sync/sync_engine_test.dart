@@ -2,14 +2,13 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
+import 'package:apuntes/domain/domain.dart';
+import 'package:apuntes/sync/fake_remote_store.dart';
 import 'package:apuntes/sync/remote_store.dart';
 import 'package:apuntes/sync/sync_engine.dart';
 import 'package:apuntes/sync/sync_state.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import '../helpers/fake_remote_store.dart';
 
 /// Dos "dispositivos" (dos Storage en carpetas temporales) contra el mismo remoto en memoria.
 void main() {
@@ -35,8 +34,7 @@ void main() {
   Future<SyncReport> sync(Storage s, FakeRemoteStore r, {Set<String> busy = const {}}) =>
       SyncEngine(s, r, busy: () => busy, account: 'a@b.c').sync();
 
-  Future<NotesIndex> index(Storage s) async =>
-      NotesIndex.fromJson(jsonDecode(await s.syncFile('index.json').readAsString()) as Map);
+  Future<NotesIndex> index(Storage s) async => NotesIndex.fromJson(jsonDecode(await s.syncFile('index.json').readAsString()) as Map);
 
   /// Cuaderno nuevo con [n] hojas; la hoja k tiene el texto "<name> k".
   Future<Notebook> create(Storage s, String name, {int n = 1}) async {
@@ -255,46 +253,39 @@ void main() {
     }
   });
 
-  test(
-    'un cuaderno abierto en el editor (busy) no se toca; al cerrarlo se sincroniza (y se conservan las dos versiones)',
-    () async {
-      final a = await device(), b = await device(), r = FakeRemoteStore();
-      final nb = await create(a, 'Abierto', n: 2);
-      final other = await create(a, 'Otro');
-      await sync(a, r);
-      await sync(b, r);
-      // A tiene abierto 'Abierto' y guarda su edición en disco; B edita lo mismo y sube
-      await edit(a, nb.id, 0, 'version A');
-      await edit(b, nb.id, 0, 'version B');
-      await edit(b, other.id, 0, 'otro editado en B');
-      await sync(b, r);
-      final before = await snapshot(a);
-      final idxBefore = await a.syncFile('index.json').readAsString();
+  test('un cuaderno abierto en el editor (busy) no se toca; al cerrarlo se sincroniza (y se conservan las dos versiones)', () async {
+    final a = await device(), b = await device(), r = FakeRemoteStore();
+    final nb = await create(a, 'Abierto', n: 2);
+    final other = await create(a, 'Otro');
+    await sync(a, r);
+    await sync(b, r);
+    // A tiene abierto 'Abierto' y guarda su edición en disco; B edita lo mismo y sube
+    await edit(a, nb.id, 0, 'version A');
+    await edit(b, nb.id, 0, 'version B');
+    await edit(b, other.id, 0, 'otro editado en B');
+    await sync(b, r);
+    final before = await snapshot(a);
+    final idxBefore = await a.syncFile('index.json').readAsString();
 
-      final rep = await sync(a, r, busy: {nb.id});
-      expect(rep.skippedBusy, [nb.id]);
-      final after = await snapshot(a);
-      for (final e in before.entries.where((e) => e.key.startsWith('notebooks/${nb.id}/'))) {
-        expect(after[e.key], e.value, reason: '${e.key}: el cuaderno abierto no se toca');
-      }
-      expect(
-        await a.syncFile('index.json').readAsString(),
-        idxBefore,
-        reason: 'con un cuaderno abierto tampoco se toca el índice',
-      );
-      expect(rep.indexChanged, isFalse);
-      expect(await texts(a, other.id, 0), ['otro editado en B'], reason: 'los otros cuadernos sí se sincronizan');
+    final rep = await sync(a, r, busy: {nb.id});
+    expect(rep.skippedBusy, [nb.id]);
+    final after = await snapshot(a);
+    for (final e in before.entries.where((e) => e.key.startsWith('notebooks/${nb.id}/'))) {
+      expect(after[e.key], e.value, reason: '${e.key}: el cuaderno abierto no se toca');
+    }
+    expect(await a.syncFile('index.json').readAsString(), idxBefore, reason: 'con un cuaderno abierto tampoco se toca el índice');
+    expect(rep.indexChanged, isFalse);
+    expect(await texts(a, other.id, 0), ['otro editado en B'], reason: 'los otros cuadernos sí se sincronizan');
 
-      // lo cierra: se resuelve sin perder ninguna de las dos versiones
-      await sync(a, r);
-      await sync(b, r);
-      await sync(a, r);
-      for (final s in [a, b]) {
-        expect(await texts(s, nb.id, 0), ['version A']);
-        expect(await texts(s, nb.id, 1), ['version B']);
-      }
-    },
-  );
+    // lo cierra: se resuelve sin perder ninguna de las dos versiones
+    await sync(a, r);
+    await sync(b, r);
+    await sync(a, r);
+    for (final s in [a, b]) {
+      expect(await texts(s, nb.id, 0), ['version A']);
+      expect(await texts(s, nb.id, 1), ['version B']);
+    }
+  });
 
   test('cuaderno abierto: lo guardado en disco SE SUBE aunque esté abierto, sin tocar nada local', () async {
     final a = await device(), b = await device(), r = FakeRemoteStore();
@@ -381,34 +372,31 @@ void main() {
     expect(saved, isEmpty, reason: 'abrir un cuaderno cambia solo datos propios del dispositivo');
   });
 
-  test(
-    'borrar un cuaderno entero en A lo borra en B (índice y carpeta), aunque B lo tenga cargado en la biblioteca',
-    () async {
-      final a = await device(), b = await device(), r = FakeRemoteStore();
-      final keep = await create(a, 'Se queda', n: 1);
-      final gone = await create(a, 'Se borra', n: 2);
-      await sync(a, r);
-      await sync(b, r);
-      // B tiene la biblioteca cargada (índice leído y miniatura de la primera hoja), sin abrir el cuaderno
-      final idxB = await b.loadIndex();
-      expect(idxB.notebooks.map((n) => n.id).toSet(), {keep.id, gone.id});
-      await b.loadSheetDoc(idxB.notebooks.firstWhere((n) => n.id == gone.id), 0);
-      expect(b.nbDir(gone.id).existsSync(), isTrue);
-      // A lo borra y sincroniza
-      final idxA = await a.loadIndex();
-      await a.deleteNotebook(idxA, idxA.notebooks.firstWhere((n) => n.id == gone.id));
-      await sync(a, r);
-      expect(r.paths.where((p) => p.contains(gone.id)), isEmpty);
-      // B sincroniza (sin abrirlo)
-      final rep = await sync(b, r);
-      expect(rep.localChanged, isTrue);
-      expect(rep.indexChanged, isTrue);
-      expect((await index(b)).notebooks.map((n) => n.id), [keep.id]);
-      expect((await b.loadIndex()).notebooks.map((n) => n.id), [keep.id]);
-      expect(b.nbDir(gone.id).existsSync(), isFalse, reason: 'la carpeta del cuaderno también se va');
-      expect(await texts(b, keep.id, 0), ['Se queda 0']);
-    },
-  );
+  test('borrar un cuaderno entero en A lo borra en B (índice y carpeta), aunque B lo tenga cargado en la biblioteca', () async {
+    final a = await device(), b = await device(), r = FakeRemoteStore();
+    final keep = await create(a, 'Se queda', n: 1);
+    final gone = await create(a, 'Se borra', n: 2);
+    await sync(a, r);
+    await sync(b, r);
+    // B tiene la biblioteca cargada (índice leído y miniatura de la primera hoja), sin abrir el cuaderno
+    final idxB = await b.loadIndex();
+    expect(idxB.notebooks.map((n) => n.id).toSet(), {keep.id, gone.id});
+    await b.loadSheetDoc(idxB.notebooks.firstWhere((n) => n.id == gone.id), 0);
+    expect(b.nbDir(gone.id).existsSync(), isTrue);
+    // A lo borra y sincroniza
+    final idxA = await a.loadIndex();
+    await a.deleteNotebook(idxA, idxA.notebooks.firstWhere((n) => n.id == gone.id));
+    await sync(a, r);
+    expect(r.paths.where((p) => p.contains(gone.id)), isEmpty);
+    // B sincroniza (sin abrirlo)
+    final rep = await sync(b, r);
+    expect(rep.localChanged, isTrue);
+    expect(rep.indexChanged, isTrue);
+    expect((await index(b)).notebooks.map((n) => n.id), [keep.id]);
+    expect((await b.loadIndex()).notebooks.map((n) => n.id), [keep.id]);
+    expect(b.nbDir(gone.id).existsSync(), isFalse, reason: 'la carpeta del cuaderno también se va');
+    expect(await texts(b, keep.id, 0), ['Se queda 0']);
+  });
 
   test('borrar con el estado de la nube desfasado (index.json cambió y el delta no lo informó): conflicto una vez y la segunda pasada lo resuelve', () async {
     final a = await device(), b = await device(), r = FakeRemoteStore();
@@ -453,35 +441,30 @@ void main() {
     // la carpeta remota vacía de verdad sigue sin borrar nada local
     r.wipe();
     await SyncEngine(b, _FreshProcess(r), account: 'a@b.c').sync();
-    expect((await index(b)).notebooks.map((n) => n.id), [
-      keep.id,
-    ], reason: 'carpeta vacía = no se borra nada, se vuelve a subir');
+    expect((await index(b)).notebooks.map((n) => n.id), [keep.id], reason: 'carpeta vacía = no se borra nada, se vuelve a subir');
     expect(r.has('index.json'), isTrue);
   });
 
-  test(
-    'primera sync: el cuaderno de ejemplo intacto "Mi cuaderno" se descarta si la nube ya tiene cuadernos',
-    () async {
-      final a = await device(), b = await device(), r = FakeRemoteStore();
-      await create(a, 'Mi cuaderno', n: 1);
-      await a.loadIndex();
-      await sync(a, r);
-      // B: primer arranque (loadIndex crea el cuaderno de ejemplo, vacío) y primera sync
-      final first = await b.loadIndex();
-      expect(first.notebooks.map((n) => n.name), ['Mi cuaderno']);
-      final sampleId = first.notebooks.single.id;
-      final rep = await sync(b, r);
-      expect(rep.indexChanged, isTrue);
-      final names = (await index(b)).notebooks.map((n) => n.name).toList();
-      expect(names, ['Mi cuaderno'], reason: 'solo el de la nube, no dos');
-      expect((await index(b)).notebooks.single.id, isNot(sampleId));
-      expect(b.nbDir(sampleId).existsSync(), isFalse);
-      expect(r.paths.where((p) => p.contains(sampleId)), isEmpty, reason: 'el de ejemplo nunca se sube');
-      // y en A no cambió nada
-      await sync(a, r);
-      expect((await index(a)).notebooks, hasLength(1));
-    },
-  );
+  test('primera sync: el cuaderno de ejemplo intacto "Mi cuaderno" se descarta si la nube ya tiene cuadernos', () async {
+    final a = await device(), b = await device(), r = FakeRemoteStore();
+    await create(a, 'Mi cuaderno', n: 1);
+    await a.loadIndex();
+    await sync(a, r);
+    // B: primer arranque (loadIndex crea el cuaderno de ejemplo, vacío) y primera sync
+    final first = await b.loadIndex();
+    expect(first.notebooks.map((n) => n.name), ['Mi cuaderno']);
+    final sampleId = first.notebooks.single.id;
+    final rep = await sync(b, r);
+    expect(rep.indexChanged, isTrue);
+    final names = (await index(b)).notebooks.map((n) => n.name).toList();
+    expect(names, ['Mi cuaderno'], reason: 'solo el de la nube, no dos');
+    expect((await index(b)).notebooks.single.id, isNot(sampleId));
+    expect(b.nbDir(sampleId).existsSync(), isFalse);
+    expect(r.paths.where((p) => p.contains(sampleId)), isEmpty, reason: 'el de ejemplo nunca se sube');
+    // y en A no cambió nada
+    await sync(a, r);
+    expect((await index(a)).notebooks, hasLength(1));
+  });
 
   test('primera sync: un "Mi cuaderno" con algo escrito, o la nube vacía, NO se descarta', () async {
     final a = await device(), b = await device(), c = await device(), r = FakeRemoteStore();
@@ -530,35 +513,32 @@ void main() {
     expect(r.paths.where((p) => p.endsWith('.sheet')), hasLength(2));
   });
 
-  test(
-    'índices: renombrar en A y crear una carpeta en B se fusionan; cada uno conserva su "última hoja vista"',
-    () async {
-      final a = await device(), b = await device(), r = FakeRemoteStore();
-      final nb = await create(a, 'Original', n: 2);
-      await sync(a, r);
-      await sync(b, r);
-      final ia = await a.loadIndex();
-      ia.notebooks.single
-        ..name = 'Renombrado'
-        ..touch();
-      await a.saveIndex(ia);
-      final ib = await b.loadIndex();
-      ib.folders.add(Folder.create('Facultad'));
-      ib.notebooks.single.last = 1; // dato propio de B: no se sincroniza
-      await b.saveIndex(ib);
-      await sync(a, r);
-      await sync(b, r);
-      await sync(a, r);
-      for (final s in [a, b]) {
-        final i = await index(s);
-        expect(i.notebooks.single.name, 'Renombrado');
-        expect(i.folders.map((f) => f.name), ['Facultad']);
-      }
-      expect((await index(b)).notebooks.single.last, 1);
-      expect((await index(a)).notebooks.single.last, 0);
-      expect(nb.id, (await index(a)).notebooks.single.id);
-    },
-  );
+  test('índices: renombrar en A y crear una carpeta en B se fusionan; cada uno conserva su "última hoja vista"', () async {
+    final a = await device(), b = await device(), r = FakeRemoteStore();
+    final nb = await create(a, 'Original', n: 2);
+    await sync(a, r);
+    await sync(b, r);
+    final ia = await a.loadIndex();
+    ia.notebooks.single
+      ..name = 'Renombrado'
+      ..touch();
+    await a.saveIndex(ia);
+    final ib = await b.loadIndex();
+    ib.folders.add(Folder.create('Facultad'));
+    ib.notebooks.single.last = 1; // dato propio de B: no se sincroniza
+    await b.saveIndex(ib);
+    await sync(a, r);
+    await sync(b, r);
+    await sync(a, r);
+    for (final s in [a, b]) {
+      final i = await index(s);
+      expect(i.notebooks.single.name, 'Renombrado');
+      expect(i.folders.map((f) => f.name), ['Facultad']);
+    }
+    expect((await index(b)).notebooks.single.last, 1);
+    expect((await index(a)).notebooks.single.last, 0);
+    expect(nb.id, (await index(a)).notebooks.single.id);
+  });
 
   test('sin red: la pasada falla con RemoteOfflineException y los datos locales no cambian', () async {
     final a = await device(), r = FakeRemoteStore();
@@ -616,8 +596,7 @@ class _FreshProcess implements RemoteStore {
   @override
   Future<Uint8List> download(String path) => inner.download(path);
   @override
-  Future<RemoteFile> upload(String path, Uint8List bytes, {String? ifRemoteMd5}) =>
-      inner.upload(path, bytes, ifRemoteMd5: ifRemoteMd5);
+  Future<RemoteFile> upload(String path, Uint8List bytes, {String? ifRemoteMd5}) => inner.upload(path, bytes, ifRemoteMd5: ifRemoteMd5);
   @override
   Future<void> delete(String path) => inner.delete(path);
   @override
@@ -640,8 +619,7 @@ class _BlindDelta implements RemoteStore {
   @override
   Future<Uint8List> download(String path) => inner.download(path);
   @override
-  Future<RemoteFile> upload(String path, Uint8List bytes, {String? ifRemoteMd5}) =>
-      inner.upload(path, bytes, ifRemoteMd5: ifRemoteMd5);
+  Future<RemoteFile> upload(String path, Uint8List bytes, {String? ifRemoteMd5}) => inner.upload(path, bytes, ifRemoteMd5: ifRemoteMd5);
   @override
   Future<void> delete(String path) => inner.delete(path);
   @override

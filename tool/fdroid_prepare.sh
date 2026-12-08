@@ -9,7 +9,7 @@ cd "$(dirname "$0")/.."
 
 # sin ML Kit
 sed -i '/^  google_mlkit_digital_ink_recognition:/d' pubspec.yaml
-cp tool/fdroid/handwriting_mlkit.dart lib/features/editor/platform/handwriting_mlkit.dart
+cp tool/fdroid/handwriting_mlkit.dart lib/editor/handwriting_mlkit.dart
 
 # sin auto-actualizador
 sed -i 's/^const kFdroid = false;/const kFdroid = true;/' lib/flavor.dart

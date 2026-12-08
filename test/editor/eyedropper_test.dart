@@ -1,7 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:apuntes/core/domain/domain.dart';
-import 'package:apuntes/features/editor/tools/eyedropper.dart';
+import 'package:apuntes/editor/eyedropper.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// El lector de píxeles del cuentagotas: posición lógica × pixelRatio, con tope en los bordes.

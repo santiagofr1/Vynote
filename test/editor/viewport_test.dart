@@ -1,6 +1,6 @@
-import 'package:apuntes/core/domain/domain.dart';
-import 'package:apuntes/features/editor/page_editor/touch_gestures.dart';
-import 'package:apuntes/features/editor/page_editor/viewport.dart';
+import 'package:apuntes/domain/domain.dart';
+import 'package:apuntes/editor/touch_gestures.dart';
+import 'package:apuntes/editor/viewport.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

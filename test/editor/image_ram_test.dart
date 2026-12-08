@@ -1,8 +1,8 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
+import 'package:apuntes/domain/domain.dart';
 import 'package:apuntes/rendering/ink_layers.dart';
 import 'package:apuntes/rendering/sheet_image_cache.dart';
 import 'package:apuntes/rendering/stroke_painter.dart';
@@ -13,7 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// sueltan y al descargar una hoja no queda nada colgado (mallas, lotes, entradas de la caché).
 void main() {
   const scale = .5;
-  const size = Size(kW * scale, kSheetH * scale);
+  final size = Size(kW * scale, kSheetH * scale);
   const sheet = Rect.fromLTWH(0, 0, kW, kSheetH);
 
   setUp(() => SheetImageCache.defaultMinPoints = 0);
@@ -26,26 +26,12 @@ void main() {
     return doc;
   }
 
-  InkPainter painter(NotebookDoc doc, SheetImageCache cache, String id) => InkPainter(
-    doc,
-    doc.strokes.values.toList(),
-    sheet,
-    scale,
-    ValueNotifier(0),
-    () => const {},
-    cache: cache,
-    cacheKey: 'k-$id',
-    sheetId: id,
-    dpr: 1,
-  );
+  InkPainter painter(NotebookDoc doc, SheetImageCache cache, String id) =>
+      InkPainter(doc, doc.strokes.values.toList(), sheet, scale, ValueNotifier(0), () => const {},
+          cache: cache, cacheKey: 'k-$id', sheetId: id, dpr: 1);
 
-  SheetImageCache nuevo({int max = 99, int bytes = 1 << 30}) => SheetImageCache(
-    minPoints: 0,
-    quiet: const Duration(milliseconds: 20),
-    stripCount: 2,
-    maxImages: max,
-    maxBytes: bytes,
-  )..framePaced = false;
+  SheetImageCache nuevo({int max = 99, int bytes = 1 << 30}) =>
+      SheetImageCache(minPoints: 0, quiet: const Duration(milliseconds: 20), stripCount: 2, maxImages: max, maxBytes: bytes)..framePaced = false;
 
   Future<void> render(InkPainter p) async {
     final rec = ui.PictureRecorder();
@@ -169,9 +155,9 @@ void main() {
         for (var k = 0; k < 3; k++) {
           for (var i = 0; i < 4; i++) {
             final id = 's$k$i';
-            d.strokes[id] = Stroke(id, 'pen', '#22211e', 3, [
-              for (var j = 0; j < 30; j++) ...[100.0 + j * 10, k * kSheetStep + 100 + i * 50 + (j % 3), .6],
-            ])..z = d.nextZ();
+            d.strokes[id] = Stroke(id, 'pen', '#22211e', 3,
+                [for (var j = 0; j < 30; j++) ...[100.0 + j * 10, k * kSheetStep + 100 + i * 50 + (j % 3), .6]])
+              ..z = d.nextZ();
           }
         }
         await store.saveNotebook(d);
@@ -179,10 +165,7 @@ void main() {
         await store.meshesIdle;
         final cache = nuevo();
         final id1 = doc.sheets[1].id;
-        final mine = [
-          for (final s in doc.strokes.values)
-            if (doc.sheetOfElement(s) == 1) s,
-        ];
+        final mine = [for (final s in doc.strokes.values) if (doc.sheetOfElement(s) == 1) s];
         expect(mine, hasLength(4));
         for (final s in mine) {
           expect(s.mesh, isNotNull);
@@ -207,10 +190,7 @@ void main() {
         expect(cache.bytes, 0);
         // volver a cargarla: llegan con malla de nuevo
         await store.loadSheets(doc, [id1]);
-        final back = [
-          for (final s in doc.strokes.values)
-            if (doc.sheetOfElement(s) == 1) s,
-        ];
+        final back = [for (final s in doc.strokes.values) if (doc.sheetOfElement(s) == 1) s];
         expect(back, hasLength(4));
         for (final s in back) {
           expect(s.mesh, isNotNull, reason: 'malla de ${s.id} tras recargar');

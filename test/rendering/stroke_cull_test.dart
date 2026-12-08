@@ -1,6 +1,6 @@
 import 'dart:ui' as ui;
 
-import 'package:apuntes/core/domain/domain.dart';
+import 'package:apuntes/domain/domain.dart';
 import 'package:apuntes/rendering/stroke_painter.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -35,10 +35,7 @@ void main() {
     final l = [for (var i = 0; i < 400; i++) at(i)];
     paint(l, cull: const ui.Rect.fromLTWH(0, 0, 500, 50));
     // todos los lotes que dibujó el primer recorte quedan en el primer trazo de cada grupo
-    final firsts = <int, Object?>{
-      for (var i = 0; i < l.length; i++)
-        if (l[i].batchCache != null) i: l[i].batchCache,
-    };
+    final firsts = <int, Object?>{for (var i = 0; i < l.length; i++) if (l[i].batchCache != null) i: l[i].batchCache};
     expect(firsts, isNotEmpty);
     paint(l, cull: const ui.Rect.fromLTWH(0, 0, 100000, 50)); // ahora todos
     for (final e in firsts.entries) {
@@ -50,10 +47,7 @@ void main() {
       expect(identical(l[e.key].batchCache, e.value), isTrue);
     }
     // cada trazo con lote es el primero de su grupo: los grupos no se solapan
-    final starts = [
-      for (var i = 0; i < l.length; i++)
-        if (l[i].batchCache != null) i,
-    ];
+    final starts = [for (var i = 0; i < l.length; i++) if (l[i].batchCache != null) i];
     expect(starts.length, greaterThan(1));
   });
 
@@ -62,9 +56,7 @@ void main() {
       meshFeather = f;
       for (final k in ['pen', 'fountain', 'pencil', 'fine', 'calli', 'hl', kCoverTip, 'paint-stars', 'paint-hearts']) {
         for (final n in [1, 2, 30]) {
-          final s = Stroke('a', k, '#123456', 4, [
-            for (var i = 0; i < n; i++) ...[i * 3.0, 10 + (i % 3), .5],
-          ]);
+          final s = Stroke('a', k, '#123456', 4, [for (var i = 0; i < n; i++) ...[i * 3.0, 10 + (i % 3), .5]]);
           expect(meshIsColored(s), buildStrokeMesh(s)!.colored, reason: '$k n=$n feather=$f');
         }
       }
@@ -76,14 +68,8 @@ void main() {
       meshFeather = f;
       for (final k in ['pen', 'fountain', 'pencil', 'fine', 'calli', 'hl', kCoverTip, 'paint-stars', 'paint-hearts']) {
         for (final n in [1, 2, 10, 300]) {
-          final s = Stroke('a', k, '#123456', 4, [
-            for (var i = 0; i < n; i++) ...[i * 3.0, 10 + (i % 3), .5],
-          ]);
-          expect(
-            buildStrokeMesh(s)!.vertexCount,
-            lessThanOrEqualTo(estimateMeshVertices(s) * 3 ~/ 2 + 20),
-            reason: '$k n=$n',
-          );
+          final s = Stroke('a', k, '#123456', 4, [for (var i = 0; i < n; i++) ...[i * 3.0, 10 + (i % 3), .5]]);
+          expect(buildStrokeMesh(s)!.vertexCount, lessThanOrEqualTo(estimateMeshVertices(s) * 3 ~/ 2 + 20), reason: '$k n=$n');
         }
       }
     }

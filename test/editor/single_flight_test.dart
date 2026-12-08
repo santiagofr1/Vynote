@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:apuntes/features/editor/platform/handwriting.dart';
+import 'package:apuntes/editor/handwriting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

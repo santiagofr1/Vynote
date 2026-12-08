@@ -1,15 +1,14 @@
 import 'dart:io';
 
-import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
+import 'package:apuntes/domain/domain.dart';
 import 'package:apuntes/sync/background_sync.dart';
+import 'package:apuntes/sync/fake_backend.dart';
+import 'package:apuntes/sync/fake_remote_store.dart';
 import 'package:apuntes/sync/sync_controller.dart';
 import 'package:apuntes/sync/sync_engine.dart';
 import 'package:apuntes/sync/sync_lock.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import '../helpers/fake_backend.dart';
-import '../helpers/fake_remote_store.dart';
 
 /// El candado entre la app y la tarea de fondo, y la lógica de la pasada de fondo (sin WorkManager).
 void main() {
@@ -170,10 +169,7 @@ void main() {
       await s.savePrefs({kBgSyncPref: false});
       expect((await runBackgroundPass(s, backend)).outcome, BackgroundOutcome.disabled);
       await s.savePrefs({kBgSyncPref: true});
-      expect(
-        (await runBackgroundPass(s, FakeBackend(remote, configured: false))).outcome,
-        BackgroundOutcome.notConfigured,
-      );
+      expect((await runBackgroundPass(s, FakeBackend(remote, configured: false))).outcome, BackgroundOutcome.notConfigured);
       expect(remote.paths, isEmpty);
     });
 

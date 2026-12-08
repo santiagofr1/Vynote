@@ -3,7 +3,7 @@
 /// no encaja (con `..`, otra carpeta, nombres raros) se ignora.
 library;
 
-import '../core/domain/values.dart';
+import '../domain/values.dart';
 
 /// Estado de la sincronización (solo local, no se sube).
 const kSyncStateFile = 'sync_state.json';

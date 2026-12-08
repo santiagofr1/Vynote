@@ -2,7 +2,7 @@ import 'dart:math';
 import 'dart:ui';
 import 'dart:ui' as ui;
 
-import 'package:apuntes/core/domain/domain.dart';
+import 'package:apuntes/domain/domain.dart';
 import 'package:apuntes/rendering/ink_layers.dart';
 import 'package:apuntes/rendering/sheet_image_cache.dart';
 import 'package:flutter/foundation.dart';
@@ -11,7 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// Etapa 4 (afinado): franjas según los puntos, hoja no visible sin dibujar, un solo toImage a la vez, prioridad y varios trabajos por cuadro.
 void main() {
   const scale = .5;
-  const size = Size(kW * scale, kSheetH * scale);
+  final size = Size(kW * scale, kSheetH * scale);
   const sheet = Rect.fromLTWH(0, 0, kW, kSheetH);
 
   /// [total] puntos repartidos en trazos de 100 puntos por toda la hoja.
@@ -20,8 +20,7 @@ void main() {
     return [
       for (var i = 0; i < total ~/ perStroke; i++)
         () {
-          final x = 50 + r.nextDouble() * (kW - 300),
-              y = 20 + i * (kSheetH - 80) / (total ~/ perStroke); // reparto parejo
+          final x = 50 + r.nextDouble() * (kW - 300), y = 20 + i * (kSheetH - 80) / (total ~/ perStroke); // reparto parejo
           return Stroke('s$i', 'pen', '#000000', 2, [
             for (var k = 0; k < perStroke; k++) ...[x + k * 2.0, y + sin(k / 8) * 6, .5],
           ]);
@@ -37,18 +36,9 @@ void main() {
     return doc;
   }
 
-  InkPainter painter(NotebookDoc doc, SheetImageCache cache, {String id = 'h'}) => InkPainter(
-    doc,
-    doc.strokes.values.toList(),
-    sheet,
-    scale,
-    ValueNotifier(0),
-    () => const {},
-    cache: cache,
-    cacheKey: 'k-$id',
-    sheetId: id,
-    dpr: 1,
-  );
+  InkPainter painter(NotebookDoc doc, SheetImageCache cache, {String id = 'h'}) =>
+      InkPainter(doc, doc.strokes.values.toList(), sheet, scale, ValueNotifier(0), () => const {},
+          cache: cache, cacheKey: 'k-$id', sheetId: id, dpr: 1);
 
   Future<Uint8List> render(InkPainter p) async {
     final rec = ui.PictureRecorder();
@@ -80,8 +70,7 @@ void main() {
       final n = SheetImageCache.stripCountFor(ss, sheet);
       final counts = List.filled(n, 0);
       for (final s in ss) {
-        final i0 = ((s.bounds.top / kSheetH) * n).floor().clamp(0, n - 1),
-            i1 = ((s.bounds.bottom / kSheetH) * n).floor().clamp(0, n - 1);
+        final i0 = ((s.bounds.top / kSheetH) * n).floor().clamp(0, n - 1), i1 = ((s.bounds.bottom / kSheetH) * n).floor().clamp(0, n - 1);
         for (var i = i0; i <= i1; i++) {
           counts[i] += s.n;
         }
@@ -93,11 +82,8 @@ void main() {
       await t.runAsync(() async {
         final doc = docDe(tinta(1200));
         SheetImageCache nuevo({int? strips}) => SheetImageCache(
-          minPoints: 0,
-          quiet: const Duration(milliseconds: 20),
-          stripCount: strips,
-          maxPointsPerStrip: 100,
-        )..framePaced = false;
+            minPoints: 0, quiet: const Duration(milliseconds: 20), stripCount: strips, maxPointsPerStrip: 100)
+          ..framePaced = false;
         final c1 = nuevo(strips: 1), cA = nuevo();
         final p1 = painter(doc, c1), pA = painter(doc, cA);
         for (final (p, c) in [(p1, c1), (pA, cA)]) {
@@ -158,8 +144,7 @@ void main() {
     testWidgets('visible con franjas a medias nunca usa miniatura: lo que falta se dibuja vectorial', (t) async {
       await t.runAsync(() async {
         final doc = docDe(tinta(1200));
-        final cache = SheetImageCache(minPoints: 0, quiet: const Duration(seconds: 30), stripCount: 4)
-          ..framePaced = false;
+        final cache = SheetImageCache(minPoints: 0, quiet: const Duration(seconds: 30), stripCount: 4)..framePaced = false;
         final p = painter(doc, cache);
         await render(p);
         cache.visibleSheets = {'h'};
@@ -181,8 +166,7 @@ void main() {
     testWidgets('nunca hay dos toImage en curso a la vez', (t) async {
       await t.runAsync(() async {
         final doc = docDe(tinta(1200));
-        final cache = SheetImageCache(minPoints: 0, quiet: const Duration(milliseconds: 20), maxPointsPerStrip: 100)
-          ..framePaced = false;
+        final cache = SheetImageCache(minPoints: 0, quiet: const Duration(milliseconds: 20), maxPointsPerStrip: 100)..framePaced = false;
         final ps = [for (var k = 0; k < 3; k++) painter(doc, cache, id: 'h$k')];
         for (final p in ps) {
           await render(p);
@@ -217,10 +201,7 @@ void main() {
       for (final (e, n) in [(v, 'v'), (a, 'a')]) {
         final rec = e.record!;
         e.record = (w, h, y0, y1) {
-          final i = [
-            for (var k = 0; k < e.stripN; k++)
-              if (SheetImageCache.stripRange(h, e.stripN, k).$1 == y0) k,
-          ].first;
+          final i = [for (var k = 0; k < e.stripN; k++) if (SheetImageCache.stripRange(h, e.stripN, k).$1 == y0) k].first;
           orden.add('$n$i');
           return rec(w, h, y0, y1);
         };
@@ -231,22 +212,13 @@ void main() {
       cache.prefetch(['v', 'a'], dir: 1);
       await Future<void>.delayed(const Duration(milliseconds: 600));
       expect(orden.take(2), ['v3', 'v4'], reason: 'primero lo que se ve en pantalla');
-      expect(orden.skip(2).take(6).toSet(), {
-        'v0',
-        'v1',
-        'v2',
-        'v5',
-        'v6',
-        'v7',
-      }, reason: 'después el resto de la visible');
+      expect(orden.skip(2).take(6).toSet(), {'v0', 'v1', 'v2', 'v5', 'v6', 'v7'}, reason: 'después el resto de la visible');
       expect(orden.skip(8), ['a0', 'a1', 'a2', 'a3'], reason: 'al final las de adelante');
       expect(cache.maxRasterInFlight, 1);
       cache.dispose();
     });
 
-    testWidgets('varios trabajos por cuadro con presupuesto de UI; uno solo sin presupuesto; un toImage en vuelo', (
-      t,
-    ) async {
+    testWidgets('varios trabajos por cuadro con presupuesto de UI; uno solo sin presupuesto; un toImage en vuelo', (t) async {
       for (final (ms, esperaMuchos) in [(1.0, true), (20.0, false)]) {
         final cache = SheetImageCache(minPoints: 0);
         cache.uiMsProbe = () => ms;
@@ -274,9 +246,7 @@ void main() {
       }
     });
 
-    testWidgets('quieto con franjas faltantes en una visible: se generan todas ya, aunque el UI no tenga presupuesto', (
-      t,
-    ) async {
+    testWidgets('quieto con franjas faltantes en una visible: se generan todas ya, aunque el UI no tenga presupuesto', (t) async {
       final cache = SheetImageCache(minPoints: 0);
       cache.uiMsProbe = () => 20;
       final e = fake(cache, 'k', 's', strips: 12);

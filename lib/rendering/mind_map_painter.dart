@@ -4,8 +4,8 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/painting.dart';
 
-import '../core/domain/mind_map.dart';
 import '../data/export_raster.dart';
+import '../domain/mind_map.dart';
 
 /// Colores de las ramas (suaves pero con contraste contra el texto blanco), en orden; la rama n usa el n % largo.
 const kMindMapPalette = <Color>[
@@ -51,10 +51,10 @@ TextPainter _layoutText(String text, int depth, String? family) {
 }
 
 EdgeInsets _pad(int depth) => switch (depth) {
-  0 => const EdgeInsets.symmetric(horizontal: 30, vertical: 18),
-  1 => const EdgeInsets.symmetric(horizontal: 22, vertical: 11),
-  _ => const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-};
+      0 => const EdgeInsets.symmetric(horizontal: 30, vertical: 18),
+      1 => const EdgeInsets.symmetric(horizontal: 22, vertical: 11),
+      _ => const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+    };
 
 /// Tamaño de un nodo según su texto (hasta 2 líneas de [_maxTextWidth] de ancho, con "…").
 Size measureMindNode(String text, int depth, {String? fontFamily}) {
@@ -66,14 +66,8 @@ Size measureMindNode(String text, int depth, {String? fontFamily}) {
 }
 
 /// Acomoda [root] con las medidas del dibujo.
-MindMap layoutMindMapForPaint(MindNode root, {String? fontFamily}) => layoutMindMap(
-  root,
-  (t, d) => measureMindNode(t, d, fontFamily: fontFamily),
-  indent: 22,
-  colGap: 40,
-  vGap: 8,
-  rootGap: 56,
-);
+MindMap layoutMindMapForPaint(MindNode root, {String? fontFamily}) =>
+    layoutMindMap(root, (t, d) => measureMindNode(t, d, fontFamily: fontFamily), indent: 22, colGap: 40, vGap: 8, rootGap: 56);
 
 Paint _line(Color c, double w) => Paint()
   ..style = PaintingStyle.stroke
@@ -95,19 +89,14 @@ void paintMindMap(ui.Canvas c, MindMap map, {String? fontFamily}) {
     final lo = math.min(x0, xs.reduce(math.min)), hi = math.max(x0, xs.reduce(math.max));
     final grey = _line(const Color(0xFF8C97A8), 3.4);
     c.drawPath(
-      Path()
-        ..moveTo(x0, yFrom)
-        ..lineTo(x0, bar)
-        ..moveTo(lo, bar)
-        ..lineTo(hi, bar),
-      grey,
-    );
+        Path()
+          ..moveTo(x0, yFrom)
+          ..lineTo(x0, bar)
+          ..moveTo(lo, bar)
+          ..lineTo(hi, bar),
+        grey);
     for (final n in cols) {
-      c.drawLine(
-        Offset(n.rect.center.dx, bar),
-        Offset(n.rect.center.dx, n.rect.top),
-        _line(mindMapBranchColor(n.branch), 3.4),
-      );
+      c.drawLine(Offset(n.rect.center.dx, bar), Offset(n.rect.center.dx, n.rect.top), _line(mindMapBranchColor(n.branch), 3.4));
     }
   }
   // árbol con sangría: una vertical por padre por el costado izquierdo de sus hijos y un tramo horizontal a cada hijo
@@ -131,24 +120,18 @@ void paintMindMap(ui.Canvas c, MindMap map, {String? fontFamily}) {
     final rr = RRect.fromRectAndRadius(r, Radius.circular(pill ? r.height / 2 : 9));
     final fill = Paint()..isAntiAlias = true;
     if (pill) {
-      c.drawRRect(
-        rr.shift(const Offset(0, 2)),
-        Paint()
-          ..color = const Color(0x22000000)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
-      );
+      c.drawRRect(rr.shift(const Offset(0, 2)), Paint()..color = const Color(0x22000000)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3));
       c.drawRRect(rr, fill..color = col);
     } else {
       c.drawRRect(rr, fill..color = col.withValues(alpha: .13));
       c.drawLine(
-        Offset(r.left + 10, r.bottom - 1.5),
-        Offset(r.right - 10, r.bottom - 1.5),
-        Paint()
-          ..color = col
-          ..strokeWidth = 2.2
-          ..strokeCap = StrokeCap.round
-          ..isAntiAlias = true,
-      );
+          Offset(r.left + 10, r.bottom - 1.5),
+          Offset(r.right - 10, r.bottom - 1.5),
+          Paint()
+            ..color = col
+            ..strokeWidth = 2.2
+            ..strokeCap = StrokeCap.round
+            ..isAntiAlias = true);
     }
     final tp = _layoutText(n.text, n.depth, fontFamily);
     tp.paint(c, Offset(r.left + (r.width - tp.width) / 2, r.top + (r.height - tp.height) / 2));
@@ -165,12 +148,7 @@ void paintMindMap(ui.Canvas c, MindMap map, {String? fontFamily}) {
 }
 
 /// El mapa de [root] como PNG: fondo blanco, margen alrededor y nitidez según [pixelRatio] (con tope de [maxSide] px).
-Future<Uint8List> renderMindMapPng(
-  MindNode root, {
-  double pixelRatio = 3,
-  String? fontFamily,
-  int maxSide = 8000,
-}) async {
+Future<Uint8List> renderMindMapPng(MindNode root, {double pixelRatio = 3, String? fontFamily, int maxSide = 8000}) async {
   final map = layoutMindMapForPaint(root, fontFamily: fontFamily);
   final r = mindMapRaster(map.bounds, pixelRatio, maxSide: maxSide);
   final rec = ui.PictureRecorder();

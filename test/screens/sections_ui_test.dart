@@ -1,10 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:apuntes/app/app.dart';
-import 'package:apuntes/core/domain/domain.dart';
+import 'package:apuntes/app.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/features/editor/page_editor/page_editor.dart';
+import 'package:apuntes/domain/domain.dart';
+import 'package:apuntes/editor/page_editor.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -68,9 +68,8 @@ void main() {
 
   PageEditorState editor(WidgetTester t) => t.state<PageEditorState>(find.byType(PageEditor));
   // (mientras se cambia de sección el panel está vacío un momento)
-  String sectionName(WidgetTester t) => find.byKey(const Key('sectionName')).evaluate().isEmpty
-      ? ''
-      : (t.widget(find.byKey(const Key('sectionName'))) as Text).data!;
+  String sectionName(WidgetTester t) =>
+      find.byKey(const Key('sectionName')).evaluate().isEmpty ? '' : (t.widget(find.byKey(const Key('sectionName'))) as Text).data!;
 
   Future<void> openList(WidgetTester t) async {
     await t.tap(find.byKey(const Key('sectionsButton')));
@@ -93,18 +92,14 @@ void main() {
   }
 
   Notebook diskNotebook(WidgetTester t) {
-    final j = jsonDecode(
-      File(
-        '${root.path}/notebooks/${Directory('${root.path}/notebooks').listSync().single.uri.pathSegments.where((e) => e.isNotEmpty).last}/notebook.json',
-      ).readAsStringSync(),
-    ) as Map;
+    final j = jsonDecode(File('${root.path}/notebooks/${Directory('${root.path}/notebooks').listSync().single.uri.pathSegments.where((e) => e.isNotEmpty).last}/notebook.json').readAsStringSync()) as Map;
     return Notebook('x', 'x')..loadSheetsJson(j);
   }
 
   Set<String> sheetFiles() => {
-    for (final f in Directory('${root.path}/notebooks').listSync(recursive: true).whereType<File>())
-      if (f.path.endsWith('.sheet')) f.uri.pathSegments.last,
-  };
+        for (final f in Directory('${root.path}/notebooks').listSync(recursive: true).whereType<File>())
+          if (f.path.endsWith('.sheet')) f.uri.pathSegments.last
+      };
 
   testWidgets('el botón siempre está, muestra la sección activa y abre la lista', (t) async {
     await open(t);
@@ -199,9 +194,7 @@ void main() {
     expect(diskNotebook(t).sections.map((s) => s.name), ['General', 'Teoría']);
   });
 
-  testWidgets('borrar: confirma diciendo cuántas hojas, borra solo sus archivos, y si era la activa abre otra', (
-    t,
-  ) async {
+  testWidgets('borrar: confirma diciendo cuántas hojas, borra solo sus archivos, y si era la activa abre otra', (t) async {
     final ed0 = await open(t);
     final gSheet = ed0.doc.sheets.single.id;
     await newSection(t, 'Práctica');

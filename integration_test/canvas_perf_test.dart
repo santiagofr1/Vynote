@@ -13,11 +13,11 @@ import 'dart:isolate';
 import 'dart:math';
 import 'dart:ui';
 
-import 'package:apuntes/app/app.dart';
-import 'package:apuntes/core/domain/domain.dart';
+import 'package:apuntes/app.dart';
 import 'package:apuntes/data/sheet_codec.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/features/editor/page_editor/page_editor.dart';
+import 'package:apuntes/domain/domain.dart';
+import 'package:apuntes/editor/page_editor.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
@@ -48,7 +48,7 @@ Future<(int, int, double)> _generate(String path, int target) async {
   }
   final contents = [for (var k = 0; k < _sheetsTall; k++) SheetContent()];
   final r = Random(7);
-  const cells = _screens * _sheetsTall;
+  final cells = _screens * _sheetsTall;
   var strokes = 0, points = 0, cell = 0;
   // palabras por celda: las justas para llegar a [target] trazos (una palabra rinde ~4,5 trazos)
   final wordsPerCell = (target / 4.5 / cells).ceil() + 1;
@@ -182,18 +182,16 @@ void main() {
       results['trazos'] = strokes;
       results['canvasW'] = canvasW;
       results['anchos_de_hoja'] = r1(canvasW / kW);
-      say(
-        jsonEncode({
-          'phase': 'datos',
-          'trazos': strokes,
-          'puntos': points,
-          'canvasW': canvasW,
-          'anchos_de_hoja': r1(canvasW / kW),
-          'hojas_de_alto': _sheetsTall,
-          'generar_s': r1(ms(sw0.elapsed) / 1000),
-          'modo': modo(),
-        }),
-      );
+      say(jsonEncode({
+        'phase': 'datos',
+        'trazos': strokes,
+        'puntos': points,
+        'canvasW': canvasW,
+        'anchos_de_hoja': r1(canvasW / kW),
+        'hojas_de_alto': _sheetsTall,
+        'generar_s': r1(ms(sw0.elapsed) / 1000),
+        'modo': modo(),
+      }));
       await Future<void>.delayed(const Duration(seconds: 1));
 
       // ---------- abrir por la UI ----------
@@ -232,19 +230,14 @@ void main() {
         publish();
       }
 
-      await phase('open', await frames.take(), {
-        'abrir_hasta_editor_ms': r1(openMs),
-        'abrir_hasta_inactivo_ms': r1(idleMs),
-      });
-      say(
-        jsonEncode({
-          'phase': 'editor',
-          'escala_px_por_unidad': r1(ed.scale * 100) / 100,
-          'scroll_x_max': r1(ed.hscroll.position.maxScrollExtent),
-          'scroll_y_max': r1(ed.scroll.position.maxScrollExtent),
-          'trazos_cargados': ed.doc.strokes.length,
-        }),
-      );
+      await phase('open', await frames.take(), {'abrir_hasta_editor_ms': r1(openMs), 'abrir_hasta_inactivo_ms': r1(idleMs)});
+      say(jsonEncode({
+        'phase': 'editor',
+        'escala_px_por_unidad': r1(ed.scale * 100) / 100,
+        'scroll_x_max': r1(ed.hscroll.position.maxScrollExtent),
+        'scroll_y_max': r1(ed.scroll.position.maxScrollExtent),
+        'trazos_cargados': ed.doc.strokes.length,
+      }));
 
       final box = t.getRect(find.byType(PageEditor));
       final hs = ed.hscroll, vs = ed.scroll;
@@ -302,12 +295,7 @@ void main() {
           await a.moveTo(c - Offset(d / 2, 0));
           await b.moveTo(c + Offset(d / 2, 0));
           await t.pump(const Duration(milliseconds: 16));
-          if (tracing) {
-            Timeline.instantSync(
-              'PINCH',
-              arguments: {'zoom': ed.ts.zoom, 'pinching': ed.touch.pinching, 'scale': ed.scale},
-            );
-          }
+          if (tracing) Timeline.instantSync('PINCH', arguments: {'zoom': ed.ts.zoom, 'pinching': ed.touch.pinching, 'scale': ed.scale});
         }
         await a.up();
         await b.up();
@@ -374,10 +362,7 @@ void main() {
       await frames.mark();
       sw1 = Stopwatch()..start();
       n = await sweep(hs, true);
-      await phase('zoomed_out_pan', await frames.take(), {
-        'arrastres': n,
-        'duracion_s': r1(sw1.elapsed.inMilliseconds / 1000),
-      });
+      await phase('zoomed_out_pan', await frames.take(), {'arrastres': n, 'duracion_s': r1(sw1.elapsed.inMilliseconds / 1000)});
 
       // 5) escribir con lápiz en el extremo derecho (zoom 1 otra vez)
       await pinch(center, 150, 150 * (1 / ed.ts.zoom)); // de vuelta a zoom ~1
@@ -405,13 +390,7 @@ void main() {
         'duracion_s': r1(sw1.elapsed.inMilliseconds / 1000),
       });
       results['rss_max_mb'] = r1(ProcessInfo.maxRss / 1048576);
-      say(
-        jsonEncode({
-          'phase': 'rss',
-          'rss_mb': r1(ProcessInfo.currentRss / 1048576),
-          'rss_max_mb': results['rss_max_mb'],
-        }),
-      );
+      say(jsonEncode({'phase': 'rss', 'rss_mb': r1(ProcessInfo.currentRss / 1048576), 'rss_max_mb': results['rss_max_mb']}));
 
       await t.tap(find.byKey(const Key('back')));
       await settle(t, 2000);

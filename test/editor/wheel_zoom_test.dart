@@ -1,4 +1,4 @@
-import 'package:apuntes/features/editor/page_editor/wheel_zoom.dart';
+import 'package:apuntes/editor/wheel_zoom.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

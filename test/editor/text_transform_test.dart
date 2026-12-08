@@ -2,9 +2,9 @@ import 'dart:convert';
 import 'dart:math';
 import 'dart:ui';
 
-import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/sheet_codec.dart';
-import 'package:apuntes/features/editor/tools/selection.dart';
+import 'package:apuntes/domain/domain.dart';
+import 'package:apuntes/editor/selection.dart';
 import 'package:apuntes/rendering/text_layout.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -116,11 +116,7 @@ void main() {
       expect(t.scale, closeTo(2, 1e-9));
       final r1 = textRect(t, d.lineAt(240));
       expect(r1.width, closeTo(r0.width * 2, 1e-6));
-      expect(
-        (r1.topLeft - r0.topLeft).distance,
-        lessThan(1e-6),
-        reason: 'el pivote es la esquina de arriba a la izquierda del recuadro',
-      );
+      expect((r1.topLeft - r0.topLeft).distance, lessThan(1e-6), reason: 'el pivote es la esquina de arriba a la izquierda del recuadro');
       // volver a la identidad lo deja como estaba
       sel.drag!.xf = const Xform();
       sel.applyToBlocks(d);
@@ -153,11 +149,7 @@ void main() {
       sel.drag!.xf = Xform(pivot: pivot, angle: pi);
       sel.applyToBlocks(d);
       final cu = textRect(d.texts['u']!, d.lineAt(d.texts['u']!.y)).center;
-      expect(
-        (cu - (pivot * 2 - cu0)).distance,
-        lessThan(1e-6),
-        reason: 'media vuelta: el simétrico respecto del pivote',
-      );
+      expect((cu - (pivot * 2 - cu0)).distance, lessThan(1e-6), reason: 'media vuelta: el simétrico respecto del pivote');
       expect(d.texts['u']!.angle, closeTo(pi, 1e-9));
     });
 

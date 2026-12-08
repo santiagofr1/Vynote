@@ -3,7 +3,7 @@ import 'dart:math';
 import 'dart:typed_data';
 import 'dart:ui';
 
-import '../core/domain/domain.dart';
+import '../domain/domain.dart';
 import 'pdf_pages.dart';
 
 /// Color (ARGB opaco) del fondo alrededor de (cx, cy), en píxeles de la imagen RGBA de [width] x [height]: mira el
@@ -47,16 +47,9 @@ Future<int> coverColorAt(Item pdf, Offset p, double r, String mediaPath) async {
     final data = await img.toByteData(format: ImageByteFormat.rawRgba);
     if (data == null) return 0xFFFFFFFF;
     final scale = img.width / pdf.w;
-    return coverColorFromRgba(
-      data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
-      img.width,
-      img.height,
-      (p.dx - pdf.x) * scale,
-      (p.dy - pdf.y) * scale,
-      r * scale,
-    );
+    return coverColorFromRgba(data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes), img.width, img.height,
+        (p.dx - pdf.x) * scale, (p.dy - pdf.y) * scale, r * scale);
   } catch (_) {
-    // sin poder leer la portada: se toma blanco
     return 0xFFFFFFFF;
   } finally {
     img?.dispose();

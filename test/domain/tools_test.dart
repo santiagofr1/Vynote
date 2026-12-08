@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:apuntes/core/domain/domain.dart';
+import 'package:apuntes/domain/domain.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -32,14 +32,7 @@ void main() {
   });
 
   test('prefs viejas o raras: valores por defecto y límites', () {
-    final t = ToolState()
-      ..load({
-        'tool': 'laser',
-        'dock': 'bottom',
-        'zoom': 9,
-        'eraserSize': 7,
-        'pen': {'width': 3},
-      });
+    final t = ToolState()..load({'tool': 'laser', 'dock': 'bottom', 'zoom': 9, 'eraserSize': 7, 'pen': {'width': 3}});
     expect(t.tool, Tool.pen);
     expect(t.dock, 'top');
     expect(t.zoom, 4);
@@ -162,11 +155,7 @@ void main() {
     expect(t.hlFavSel, 0);
     expect(t.paintFavSel, 0);
     expect(t.toJson().keys, isNot(contains('penRecent')));
-    final u = ToolState()
-      ..load({
-        'penFav': ['#111111', '#222222'],
-        'pen': {'color': '#999999'},
-      });
+    final u = ToolState()..load({'penFav': ['#111111', '#222222'], 'pen': {'color': '#999999'}});
     expect(u.penFavSel, -1);
   });
 

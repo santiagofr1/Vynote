@@ -1,8 +1,8 @@
 import 'dart:math';
 import 'dart:ui';
 
-import 'package:apuntes/core/domain/domain.dart';
-import 'package:apuntes/features/editor/tools/history.dart';
+import 'package:apuntes/domain/domain.dart';
+import 'package:apuntes/editor/history.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/stress.dart';
@@ -23,14 +23,7 @@ void main() {
     }
     final d = NotebookDoc(nb);
     for (var i = 0; i < 6; i++) {
-      final s = randomStroke(
-        r,
-        'ini$i',
-        yBase: r.nextInt(3) * kSheetStep + 50,
-        n: 3 + r.nextInt(10),
-        span: 500,
-        jumps: false,
-      );
+      final s = randomStroke(r, 'ini$i', yBase: r.nextInt(3) * kSheetStep + 50, n: 3 + r.nextInt(10), span: 500, jumps: false);
       s.z = d.nextZ();
       d.strokes[s.id] = s;
     }
@@ -43,14 +36,14 @@ void main() {
   String nid(String p) => '$p${ids++}';
 
   Rect rectOf(Layered e) => switch (e) {
-    Stroke s => s.bounds,
-    TextBlock t => Rect.fromLTWH(t.x, t.y, t.w, 40),
-    Item i => i.rect,
-    _ => Rect.zero,
-  };
+        Stroke s => s.bounds,
+        TextBlock t => Rect.fromLTWH(t.x, t.y, t.w, 40),
+        Item i => i.rect,
+        _ => Rect.zero,
+      };
 
   /// Hace UNA operación al azar sobre [d] y devuelve la acción para deshacerla; null (sin tocar nada) si no se pudo.
-  EditAction? randomEditAction(NotebookDoc d, Random r, int op) {
+  EditAction? _randomAction(NotebookDoc d, Random r, int op) {
     final y = r.nextDouble() * (d.sheetCount * kSheetStep - 300);
     switch (op) {
       case 0 || 1: // trazo nuevo
@@ -75,7 +68,9 @@ void main() {
         final src = d.strokes.values.take(1 + r.nextInt(3)).toList();
         final dy = (r.nextInt(d.sheetCount)) * kSheetStep;
         var z = d.nextZ();
-        final copies = [for (final s in src) s.moved(Offset(20, dy - s.bounds.top + 50), id: nid('p'))..z = z++];
+        final copies = [
+          for (final s in src) s.moved(Offset(20, dy - s.bounds.top + 50), id: nid('p'))..z = z++,
+        ];
         if (copies.any((c) => c.bounds.bottom > d.h)) return null;
         for (final c in copies) {
           d.strokes[c.id] = c;
@@ -109,10 +104,7 @@ void main() {
       case 9: // reordenar lo "seleccionado"
         final all = d.drawOrder();
         if (all.length < 2) return null;
-        final sel = {
-          for (final e in all)
-            if (r.nextInt(4) == 0) e.id,
-        };
+        final sel = {for (final e in all) if (r.nextInt(4) == 0) e.id};
         final ch = d.reorder(sel, ZMove.values[r.nextInt(4)], rectOf);
         return ch == null ? null : EditAction(d, zBefore: ch.before, zAfter: ch.after);
       case 10: // hoja nueva al final
@@ -133,7 +125,7 @@ void main() {
   final opNames = <EditAction, String>{};
   EditAction? randomAction(NotebookDoc d, Random r, {bool hojas = true}) {
     final op = r.nextInt(hojas ? 14 : 10);
-    final a = randomEditAction(d, r, op);
+    final a = _randomAction(d, r, op);
     if (a != null) opNames[a] = 'op$op';
     return a;
   }
@@ -167,11 +159,7 @@ void main() {
           for (var i = snaps.length - 1; i > 0; i--) {
             final a = h.undo()!;
             a.apply(d, undo: true, putText: (id, t) => putText(d, id, t));
-            expect(
-              snapshotDoc(d),
-              snaps[i - 1],
-              reason: 'semilla $seed: deshacer #$i (${opNames[a]}) no deja el estado anterior',
-            );
+            expect(snapshotDoc(d), snaps[i - 1], reason: 'semilla $seed: deshacer #$i (${opNames[a]}) no deja el estado anterior');
           }
           expect(h.canUndo, isFalse);
         });
@@ -194,11 +182,7 @@ void main() {
           for (var i = 1; i < snaps.length; i++) {
             final a = h.redo()!;
             a.apply(d, undo: false, putText: (id, t) => putText(d, id, t));
-            expect(
-              snapshotDoc(d),
-              snaps[i],
-              reason: 'semilla $seed: rehacer #$i (${opNames[a]}) no deja el estado siguiente',
-            );
+            expect(snapshotDoc(d), snaps[i], reason: 'semilla $seed: rehacer #$i (${opNames[a]}) no deja el estado siguiente');
           }
           expect(h.canRedo, isFalse);
         });
@@ -209,44 +193,41 @@ void main() {
   group('caminata al azar: deshacer, rehacer y acciones nuevas mezcladas', () {
     for (final hojas in [false, true]) {
       for (final seed in kSeeds) {
-        test(
-          'semilla $seed, ${hojas ? 'con' : 'sin'} operaciones de hojas: el documento siempre es la foto de donde está parado',
-          () {
-            final r = Random(seed * 101);
-            final d = initial(r);
-            final h = History();
-            final snaps = [snapshotDoc(d)];
-            var pos = 0;
-            for (var step = 0; step < 300; step++) {
-              final dice = r.nextInt(10);
-              String what;
-              if (dice < 5) {
-                final a = randomAction(d, r, hojas: hojas);
-                if (a == null) continue;
-                h.push(a); // borra el rehacer
-                snaps
-                  ..removeRange(pos + 1, snaps.length)
-                  ..add(snapshotDoc(d));
-                pos++;
-                what = 'acción ${opNames[a]}';
-              } else if (dice < 8) {
-                final a = h.undo();
-                if (a == null) continue;
-                a.apply(d, undo: true, putText: (id, t) => putText(d, id, t));
-                pos--;
-                what = 'deshacer ${opNames[a]}';
-              } else {
-                final a = h.redo();
-                if (a == null) continue;
-                a.apply(d, undo: false, putText: (id, t) => putText(d, id, t));
-                pos++;
-                what = 'rehacer ${opNames[a]}';
-              }
-              expect(snapshotDoc(d), snaps[pos], reason: 'semilla $seed paso $step ($what) pos $pos');
-              sane(d, 'semilla $seed paso $step');
+        test('semilla $seed, ${hojas ? 'con' : 'sin'} operaciones de hojas: el documento siempre es la foto de donde está parado', () {
+          final r = Random(seed * 101);
+          final d = initial(r);
+          final h = History();
+          final snaps = [snapshotDoc(d)];
+          var pos = 0;
+          for (var step = 0; step < 300; step++) {
+            final dice = r.nextInt(10);
+            String what;
+            if (dice < 5) {
+              final a = randomAction(d, r, hojas: hojas);
+              if (a == null) continue;
+              h.push(a); // borra el rehacer
+              snaps
+                ..removeRange(pos + 1, snaps.length)
+                ..add(snapshotDoc(d));
+              pos++;
+              what = 'acción ${opNames[a]}';
+            } else if (dice < 8) {
+              final a = h.undo();
+              if (a == null) continue;
+              a.apply(d, undo: true, putText: (id, t) => putText(d, id, t));
+              pos--;
+              what = 'deshacer ${opNames[a]}';
+            } else {
+              final a = h.redo();
+              if (a == null) continue;
+              a.apply(d, undo: false, putText: (id, t) => putText(d, id, t));
+              pos++;
+              what = 'rehacer ${opNames[a]}';
             }
-          },
-        );
+            expect(snapshotDoc(d), snaps[pos], reason: 'semilla $seed paso $step ($what) pos $pos');
+            sane(d, 'semilla $seed paso $step');
+          }
+        });
       }
     }
 
@@ -254,83 +235,62 @@ void main() {
     // el historial por el fondo, y deshacer / rehacer cargan solo lo que la acción pide. La foto se toma con todo cargado
     // y SIN z absolutos: al cargar una hoja sus z se renumeran arriba de todo (solo importa el orden dentro de cada hoja).
     for (final seed in kSeeds) {
-      test(
-        'semilla $seed, con hojas y con carga / descarga / poda del historial: siempre la foto de donde está parado',
-        () {
-          final r = Random(seed * 7919);
-          final d = initial(r);
-          final disco = _Disco()..guardar(d);
-          final h = History();
-          final snaps = [snapshotDocLoose(d)];
-          var first = 0; // índice en snaps de lo más viejo a lo que se puede volver
-          for (var step = 0; step < 400; step++) {
-            final dice = r.nextInt(14);
-            String what;
-            final undoBefore = h.undoCount;
-            if (dice < 5) {
-              disco.cargarTodo(d); // las acciones nuevas se hacen sobre hojas cargadas
-              final a = randomAction(d, r);
-              if (a == null) continue;
-              h.push(a);
-              snaps
-                ..removeRange(first + undoBefore + 1, snaps.length)
-                ..add(snapshotDocLoose(d));
-              first += undoBefore + 1 - h.undoCount; // History.limit puede soltar la más vieja
-              what = 'acción ${opNames[a]}';
-            } else if (dice < 8 || dice < 10 && !h.canRedo) {
-              final a = h.peek(undo: true);
-              if (a == null) continue;
-              final need = a.sheetIds(d);
-              expect(
-                need.every(d.isLoaded),
-                isTrue,
-                reason: 'semilla $seed paso $step: el historial fija las hojas que necesita',
-              );
-              disco.cargar(d, need);
-              h.undo();
-              a.apply(d, undo: true, putText: (id, t) => putText(d, id, t));
-              what = 'deshacer ${opNames[a]}';
-            } else if (dice < 10) {
-              final a = h.peek(undo: false);
-              if (a == null) continue;
-              final need = a.sheetIds(d);
-              expect(
-                need.every(d.isLoaded),
-                isTrue,
-                reason: 'semilla $seed paso $step: el historial fija las hojas que necesita',
-              );
-              disco.cargar(d, need);
-              h.redo();
-              a.apply(d, undo: false, putText: (id, t) => putText(d, id, t));
-              what = 'rehacer ${opNames[a]}';
-            } else if (dice < 12) {
-              disco.descargar(d, h.sheetIds(d), r);
-              what = 'descargar';
-            } else {
-              // poda: nada es "visible" salvo una hoja al azar
-              final visible = {d.sheets[r.nextInt(d.sheetCount)].id};
-              h.trim(
-                d,
-                far: {for (final m in d.sheets) m.id},
-                exempt: const {},
-                visible: visible,
-                maxFar: 1 + r.nextInt(5),
-              );
-              first += undoBefore - h.undoCount; // lo que se descartó por el fondo
-              what = 'podar';
-            }
-            // lo que se puede rehacer queda entero o vacío: la lista de fotos acompaña
-            final last = first + h.undoCount + h.redoCount + 1;
-            if (snaps.length > last) snaps.removeRange(last, snaps.length);
-            expect(
-              disco.foto(d),
-              snaps[first + h.undoCount],
-              reason: 'semilla $seed paso $step ($what) deshacer ${h.undoCount} rehacer ${h.redoCount}',
-            );
-            sane(d, 'semilla $seed paso $step');
+      test('semilla $seed, con hojas y con carga / descarga / poda del historial: siempre la foto de donde está parado', () {
+        final r = Random(seed * 7919);
+        final d = initial(r);
+        final disco = _Disco()..guardar(d);
+        final h = History();
+        final snaps = [snapshotDocLoose(d)];
+        var first = 0; // índice en snaps de lo más viejo a lo que se puede volver
+        for (var step = 0; step < 400; step++) {
+          final dice = r.nextInt(14);
+          String what;
+          final undoBefore = h.undoCount;
+          if (dice < 5) {
+            disco.cargarTodo(d); // las acciones nuevas se hacen sobre hojas cargadas
+            final a = randomAction(d, r);
+            if (a == null) continue;
+            h.push(a);
+            snaps
+              ..removeRange(first + undoBefore + 1, snaps.length)
+              ..add(snapshotDocLoose(d));
+            first += undoBefore + 1 - h.undoCount; // History.limit puede soltar la más vieja
+            what = 'acción ${opNames[a]}';
+          } else if (dice < 8 || dice < 10 && !h.canRedo) {
+            final a = h.peek(undo: true);
+            if (a == null) continue;
+            final need = a.sheetIds(d);
+            expect(need.every(d.isLoaded), isTrue, reason: 'semilla $seed paso $step: el historial fija las hojas que necesita');
+            disco.cargar(d, need);
+            h.undo();
+            a.apply(d, undo: true, putText: (id, t) => putText(d, id, t));
+            what = 'deshacer ${opNames[a]}';
+          } else if (dice < 10) {
+            final a = h.peek(undo: false);
+            if (a == null) continue;
+            final need = a.sheetIds(d);
+            expect(need.every(d.isLoaded), isTrue, reason: 'semilla $seed paso $step: el historial fija las hojas que necesita');
+            disco.cargar(d, need);
+            h.redo();
+            a.apply(d, undo: false, putText: (id, t) => putText(d, id, t));
+            what = 'rehacer ${opNames[a]}';
+          } else if (dice < 12) {
+            disco.descargar(d, h.sheetIds(d), r);
+            what = 'descargar';
+          } else {
+            // poda: nada es "visible" salvo una hoja al azar
+            final visible = {d.sheets[r.nextInt(d.sheetCount)].id};
+            h.trim(d, far: {for (final m in d.sheets) m.id}, exempt: const {}, visible: visible, maxFar: 1 + r.nextInt(5));
+            first += undoBefore - h.undoCount; // lo que se descartó por el fondo
+            what = 'podar';
           }
-        },
-      );
+          // lo que se puede rehacer queda entero o vacío: la lista de fotos acompaña
+          final last = first + h.undoCount + h.redoCount + 1;
+          if (snaps.length > last) snaps.removeRange(last, snaps.length);
+          expect(disco.foto(d), snaps[first + h.undoCount], reason: 'semilla $seed paso $step ($what) deshacer ${h.undoCount} rehacer ${h.redoCount}');
+          sane(d, 'semilla $seed paso $step');
+        }
+      });
     }
 
     test('más de ${History.limit} acciones: se olvida lo más viejo y lo que queda es exacto', () {
@@ -356,55 +316,41 @@ void main() {
 
   group('reordenar (z): propiedades', () {
     for (final seed in kSeeds) {
-      test(
-        'es una permutación de los mismos z, no mueve a los no seleccionados entre sí y se deshace (semilla $seed)',
-        () {
-          final r = Random(seed);
-          final d = initial(r);
-          for (var i = 0; i < 30; i++) {
-            d.items['x$i'] = Item('x$i', 'sticky', r.nextInt(500).toDouble(), r.nextInt(900).toDouble(), 150, 150)
-              ..z = d.nextZ();
+      test('es una permutación de los mismos z, no mueve a los no seleccionados entre sí y se deshace (semilla $seed)', () {
+        final r = Random(seed);
+        final d = initial(r);
+        for (var i = 0; i < 30; i++) {
+          d.items['x$i'] = Item('x$i', 'sticky', r.nextInt(500).toDouble(), r.nextInt(900).toDouble(), 150, 150)..z = d.nextZ();
+        }
+        for (var it = 0; it < 60; it++) {
+          final all = d.drawOrder();
+          final sel = {for (final e in all) if (r.nextInt(5) == 0) e.id};
+          if (sel.isEmpty) continue;
+          final move = ZMove.values[r.nextInt(4)];
+          final zsBefore = all.map((e) => e.z).toList()..sort();
+          final orderBefore = [for (final e in all) e.id];
+          final ch = d.reorder(sel, move, rectOf);
+          final after = d.drawOrder();
+          final orderAfter = [for (final e in after) e.id];
+          if (ch == null) {
+            expect(orderAfter, orderBefore, reason: 'semilla $seed it $it: null pero cambió el orden');
+            continue;
           }
-          for (var it = 0; it < 60; it++) {
-            final all = d.drawOrder();
-            final sel = {
-              for (final e in all)
-                if (r.nextInt(5) == 0) e.id,
-            };
-            if (sel.isEmpty) continue;
-            final move = ZMove.values[r.nextInt(4)];
-            final zsBefore = all.map((e) => e.z).toList()..sort();
-            final orderBefore = [for (final e in all) e.id];
-            final ch = d.reorder(sel, move, rectOf);
-            final after = d.drawOrder();
-            final orderAfter = [for (final e in after) e.id];
-            if (ch == null) {
-              expect(orderAfter, orderBefore, reason: 'semilla $seed it $it: null pero cambió el orden');
-              continue;
-            }
-            // mismos valores de z, repartidos distinto (no se agranda ni se pisa)
-            expect(after.map((e) => e.z).toList()..sort(), zsBefore, reason: 'semilla $seed it $it $move');
-            expect({for (final e in after) e.z}.length, after.length, reason: 'z repetidos tras reordenar');
-            // los NO seleccionados conservan su orden relativo; los seleccionados también
-            List<String> only(List<String> o, bool s) => [
-              for (final id in o)
-                if (sel.contains(id) == s) id,
-            ];
-            expect(only(orderAfter, false), only(orderBefore, false), reason: 'semilla $seed it $it $move');
-            expect(only(orderAfter, true), only(orderBefore, true), reason: 'semilla $seed it $it $move');
-            if (move == ZMove.front) expect(orderAfter.sublist(orderAfter.length - sel.length).toSet(), sel);
-            if (move == ZMove.back) expect(orderAfter.sublist(0, sel.length).toSet(), sel);
-            // deshacer devuelve el orden anterior
-            ch.before.forEach(d.setZ);
-            expect(
-              [for (final e in d.drawOrder()) e.id],
-              orderBefore,
-              reason: 'semilla $seed it $it: deshacer el reorden',
-            );
-            ch.after.forEach(d.setZ);
-          }
-        },
-      );
+          // mismos valores de z, repartidos distinto (no se agranda ni se pisa)
+          expect(after.map((e) => e.z).toList()..sort(), zsBefore, reason: 'semilla $seed it $it $move');
+          expect({for (final e in after) e.z}.length, after.length, reason: 'z repetidos tras reordenar');
+          // los NO seleccionados conservan su orden relativo; los seleccionados también
+          List<String> only(List<String> o, bool s) => [for (final id in o) if (sel.contains(id) == s) id];
+          expect(only(orderAfter, false), only(orderBefore, false), reason: 'semilla $seed it $it $move');
+          expect(only(orderAfter, true), only(orderBefore, true), reason: 'semilla $seed it $it $move');
+          if (move == ZMove.front) expect(orderAfter.sublist(orderAfter.length - sel.length).toSet(), sel);
+          if (move == ZMove.back) expect(orderAfter.sublist(0, sel.length).toSet(), sel);
+          // deshacer devuelve el orden anterior
+          ch.before.forEach(d.setZ);
+          expect([for (final e in d.drawOrder()) e.id], orderBefore, reason: 'semilla $seed it $it: deshacer el reorden');
+          ch.after.forEach(d.setZ);
+        }
+      });
     }
   });
 }
@@ -442,10 +388,7 @@ class _Disco {
 
   /// Foto del documento COMPLETO (sin z absolutos): carga lo que falta un momento y lo vuelve a soltar.
   String foto(NotebookDoc d) {
-    final temp = [
-      for (final m in d.sheets)
-        if (!d.isLoaded(m.id)) m.id,
-    ];
+    final temp = [for (final m in d.sheets) if (!d.isLoaded(m.id)) m.id];
     cargar(d, temp);
     final s = snapshotDocLoose(d);
     guardar(d);

@@ -1,7 +1,7 @@
 import 'dart:math';
 import 'dart:ui' as ui;
 
-import 'package:apuntes/core/domain/domain.dart';
+import 'package:apuntes/domain/domain.dart';
 import 'package:apuntes/rendering/stroke_painter.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -15,8 +15,8 @@ void main() {
   // diagonal fina: w = 1.8 unidades a escala 1.6 mide ~2.9 px
   const scale = 1.6;
   Stroke diagonal() => Stroke('d', 'pen', '#000000', 1.8, [
-    for (var i = 0; i <= 20; i++) ...[5 + i * 3.0, 8 + i * 2.0, .5],
-  ]);
+        for (var i = 0; i <= 20; i++) ...[5 + i * 3.0, 8 + i * 2.0, .5],
+      ]);
 
   Future<List<int>> alphaRow(double feather) async {
     meshFeather = feather;
@@ -56,30 +56,16 @@ void main() {
 
   testWidgets('con borde hay más niveles de alfa intermedios que sin borde (todas las puntas)', (tester) async {
     await tester.runAsync(() async {
-      final tips = <String, double>{
-        'pen': 1.8,
-        'fountain': 1.8,
-        'fine': 1.8,
-        'hl': 6,
-        'pencil': 2,
-        'calli': 2,
-        'paint-star': 4,
-      };
+      final tips = <String, double>{'pen': 1.8, 'fountain': 1.8, 'fine': 1.8, 'hl': 6, 'pencil': 2, 'calli': 2, 'paint-star': 4};
       for (final e in tips.entries) {
-        final s = Stroke('d', e.key, '#000000', e.value, [
-          for (var i = 0; i <= 20; i++) ...[5 + i * 3.0, 8 + i * 2.0, .5],
-        ]);
+        final s = Stroke('d', e.key, '#000000', e.value, [for (var i = 0; i <= 20; i++) ...[5 + i * 3.0, 8 + i * 2.0, .5]]);
         final (sinMid, sinCov) = await medir(s, 0);
         s.releaseMesh();
         final (conMid, conCov) = await medir(s, featherForPxPerUnit(scale));
         // ignore: avoid_print
         print('${e.key}: píxeles intermedios sin borde $sinMid, con borde $conMid (cobertura $sinCov -> $conCov)');
         expect(conMid, greaterThan(sinMid), reason: e.key);
-        expect(
-          (conCov - sinCov).abs() / max(sinCov, 1),
-          lessThan(.3),
-          reason: '${e.key}: no engorda ni adelgaza de más',
-        );
+        expect((conCov - sinCov).abs() / max(sinCov, 1), lessThan(.3), reason: '${e.key}: no engorda ni adelgaza de más');
       }
     });
   });
