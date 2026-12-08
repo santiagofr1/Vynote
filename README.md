@@ -68,7 +68,8 @@ It's available in English, Spanish and Brazilian Portuguese.
   ([how it works](docs/SYNC.md)).
 - End-to-end encryption with a passphrase, so only your devices can read your notes.
 - On the PC, a layout made for mouse and keyboard: menu bar, a ribbon with tabs, section tabs, an Index / Pages
-  panel and a status bar. Notebooks open ready to type, with zoom on Ctrl + mouse wheel and keyboard shortcuts
+  panel and a status bar; a library with a folder tree, a list with preview or covers; an eraser tool and real
+  full screen (F11). Notebooks open ready to type, with zoom on Ctrl + mouse wheel and keyboard shortcuts
   (Ctrl+/ lists them).
 
 **Made to read and present**
@@ -98,6 +99,10 @@ It's available in English, Spanish and Brazilian Portuguese.
   <tr>
     <td align="center"><img src="docs/img/08_pc_notebook.png" width="400" alt="The notebook on the PC with a menu bar, a ribbon with tabs, section tabs and the Index panel"><br><sub><b>Notebook on the PC</b>: menu bar, ribbon with tabs, section tabs and the Index / Pages panel.</sub></td>
     <td align="center"><img src="docs/img/09_pc_text.png" width="400" alt="Typing in a text block on the PC, with the text formatting in the ribbon"><br><sub><b>Typing</b>: bold, colors, sizes, styles, lists and alignment right in the ribbon.</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/img/10_pc_library.png" width="400" alt="The library on the PC as a list, with the folder tree on the left and a preview of the selected notebook on the right"><br><sub><b>Library</b>: folder tree, a list with pages and dates, and a preview of the selected notebook.</sub></td>
+    <td align="center"><img src="docs/img/11_pc_library_covers.png" width="400" alt="The library on the PC showing notebook covers"><br><sub><b>Covers</b>: one click switches the library to notebook covers.</sub></td>
   </tr>
   <tr><td colspan="2" align="center"><img src="docs/img/07_sync.png" width="800" alt="The same notebook open on the tablet and in the Linux app, synced with Google Drive"><br><sub><b>Tablet and PC in sync</b>: the same notebook on the tablet and in the Linux app, with Google Drive.</sub></td></tr>
 </table>
