@@ -50,7 +50,8 @@ ThemeData appTheme(ColorScheme cs) {
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.horizontal(right: Radius.circular(26))),
     ),
     chipTheme: ChipThemeData(shape: r(10)),
-    // el slider 2024 (el default sigue siendo el viejo); se va cuando Flutter cambie el default
+    // el slider 2024 (el default sigue siendo el viejo); se va cuando Flutter cambie el default. El ignore se queda:
+    // no hay otra forma de pedir el diseño nuevo sin rehacer pista y manija a mano.
     // ignore: deprecated_member_use
     sliderTheme: const SliderThemeData(year2023: false),
   );

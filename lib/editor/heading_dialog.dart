@@ -1,4 +1,3 @@
-// ignore_for_file: deprecated_member_use
 import 'dart:math' show max;
 
 import 'package:flutter/material.dart';
