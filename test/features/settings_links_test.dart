@@ -121,7 +121,7 @@ void main() {
         String color() => '#${r.nextInt(1 << 24).toRadixString(16).padLeft(6, '0')}';
         for (var it = 0; it < 100; it++) {
           final t = ToolState()
-            ..tool = Tool.values[r.nextInt(Tool.values.length)]
+            ..tool = Tool.values[r.nextInt(Tool.values.length - 1)] // sin la goma: en la tablet vuelve al lápiz
             ..eraserSize = r.nextInt(3)
             ..dock = ['top', 'left', 'right'][r.nextInt(3)]
             ..zoom = .5 + r.nextDouble() * 3.5
