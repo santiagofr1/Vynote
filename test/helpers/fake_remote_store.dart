@@ -1,8 +1,7 @@
 import 'dart:typed_data';
 
+import 'package:apuntes/sync/remote_store.dart';
 import 'package:crypto/crypto.dart';
-
-import 'remote_store.dart';
 
 /// Remoto en memoria para los tests (y para probar la pantalla sin red). Varios dispositivos pueden compartir uno.
 /// Se puede simular un corte: [failAfter] deja pasar esa cantidad de operaciones y después falla todo con

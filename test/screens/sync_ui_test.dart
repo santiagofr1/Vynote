@@ -6,11 +6,12 @@ import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/domain/domain.dart';
 import 'package:apuntes/editor/page_editor.dart';
 import 'package:apuntes/screens/notebook/notebook_screen.dart';
-import 'package:apuntes/sync/fake_backend.dart';
-import 'package:apuntes/sync/fake_remote_store.dart';
 import 'package:apuntes/sync/sync_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../helpers/fake_backend.dart';
+import '../helpers/fake_remote_store.dart';
 
 /// Menú ⋮ de la biblioteca → "Sincronización con Google Drive".
 void main() {

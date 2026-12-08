@@ -4,11 +4,12 @@ import 'dart:typed_data';
 
 import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/domain/domain.dart';
-import 'package:apuntes/sync/fake_remote_store.dart';
 import 'package:apuntes/sync/remote_store.dart';
 import 'package:apuntes/sync/sync_engine.dart';
 import 'package:apuntes/sync/sync_state.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../helpers/fake_remote_store.dart';
 
 /// Dos "dispositivos" (dos Storage en carpetas temporales) contra el mismo remoto en memoria.
 void main() {

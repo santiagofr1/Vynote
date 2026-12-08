@@ -3,10 +3,11 @@ import 'dart:io';
 
 import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/domain/domain.dart';
-import 'package:apuntes/sync/fake_remote_store.dart';
 import 'package:apuntes/sync/sync_engine.dart';
 import 'package:apuntes/sync/sync_state.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../helpers/fake_remote_store.dart';
 
 /// El índice no se queda trabado si la biblioteca lo guarda mientras se está subiendo.
 void main() {

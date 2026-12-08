@@ -5,10 +5,11 @@ import 'dart:typed_data';
 import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/domain/domain.dart';
 import 'package:apuntes/screens/notebook/live_apply.dart';
-import 'package:apuntes/sync/fake_remote_store.dart';
 import 'package:apuntes/sync/live_notebook.dart';
 import 'package:apuntes/sync/sync_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../helpers/fake_remote_store.dart';
 
 /// El editor de un cuaderno abierto, sin pantalla: hace lo mismo que NotebookScreen (Storage + NotebookDoc + las reglas de
 /// `applyNotebookJsonNow`). [pinned] y [editing] simulan lo que el editor tiene en uso.

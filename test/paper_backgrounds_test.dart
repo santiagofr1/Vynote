@@ -8,10 +8,11 @@ import 'package:apuntes/data/templates.dart';
 import 'package:apuntes/domain/domain.dart';
 import 'package:apuntes/rendering/paper.dart';
 import 'package:apuntes/rendering/sheet_render.dart';
-import 'package:apuntes/sync/fake_remote_store.dart';
 import 'package:apuntes/sync/sync_engine.dart';
 import 'package:apuntes/sync/sync_paths.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'helpers/fake_remote_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

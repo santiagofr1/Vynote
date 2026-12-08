@@ -12,12 +12,12 @@ import 'dart:io';
 import 'package:apuntes/app.dart';
 import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/editor/page_editor.dart';
-import 'package:apuntes/sync/fake_backend.dart';
-import 'package:apuntes/sync/fake_remote_store.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart' hide testWidgets;
 import 'package:integration_test/integration_test.dart';
 
+import '../test/helpers/fake_backend.dart';
+import '../test/helpers/fake_remote_store.dart';
 import 'screenshots_data.dart';
 import 'tablet_sim.dart';
 

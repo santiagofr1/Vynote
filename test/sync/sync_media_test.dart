@@ -6,12 +6,13 @@ import 'package:apuntes/data/media_import.dart';
 import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/domain/domain.dart';
 import 'package:apuntes/sync/drive_remote_store.dart';
-import 'package:apuntes/sync/fake_remote_store.dart';
 import 'package:apuntes/sync/sync_engine.dart';
 import 'package:apuntes/sync/sync_paths.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+
+import '../helpers/fake_remote_store.dart';
 
 /// Imágenes y audios (`media/`) en la sincronización: de dónde salen los nombres, qué se sube y cómo (issue #11b).
 void main() {

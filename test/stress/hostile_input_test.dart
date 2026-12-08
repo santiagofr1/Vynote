@@ -6,12 +6,12 @@ import 'dart:typed_data';
 import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/data/vynote_file.dart';
 import 'package:apuntes/domain/domain.dart';
-import 'package:apuntes/sync/fake_remote_store.dart';
 import 'package:apuntes/sync/sync_engine.dart';
 import 'package:apuntes/sync/sync_paths.dart';
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../helpers/fake_remote_store.dart';
 import '../helpers/stress.dart';
 
 /// Entradas de afuera que no son de fiar: un `.vynote` armado a mano o roto, un `index.json` que llega de la nube, rutas

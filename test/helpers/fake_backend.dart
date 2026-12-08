@@ -1,5 +1,5 @@
-import 'remote_store.dart';
-import 'sync_backend.dart';
+import 'package:apuntes/sync/remote_store.dart';
+import 'package:apuntes/sync/sync_backend.dart';
 
 /// [SyncBackend] sin Google: la "cuenta" es de mentira y el remoto es el que se le pasa (por ejemplo un
 /// [FakeRemoteStore] en memoria). Lo usan los tests y los casos de integración.

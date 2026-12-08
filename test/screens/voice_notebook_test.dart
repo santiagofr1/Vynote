@@ -3,13 +3,14 @@ import 'dart:io';
 import 'package:apuntes/app.dart';
 import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/domain/domain.dart';
-import 'package:apuntes/editor/fake_audio_source.dart';
 import 'package:apuntes/editor/page_editor.dart';
 import 'package:apuntes/editor/voice_recorder.dart';
 import 'package:apuntes/screens/notebook/notebook_screen.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../helpers/fake_audio_source.dart';
 
 /// Grabación de voz con el cuaderno abierto (issue #10), con un micrófono falso: la etiqueta "Grabando" en la hoja, se sigue
 /// escribiendo mientras graba, solo una a la vez, parar guarda, deshacer / borrar tira lo grabado, y cerrar guarda lo grabado.

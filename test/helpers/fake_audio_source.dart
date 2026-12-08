@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'voice_recorder.dart';
+import 'package:apuntes/editor/voice_recorder.dart';
 
 /// Micrófono falso para los tests (y para probar la pantalla sin micrófono): escribe unos bytes en el archivo que le piden,
 /// como lo haría el de verdad. Se instala con `VoiceRecorder.sourceFactory = () => FakeAudioSource();`.

@@ -7,14 +7,15 @@ import 'package:apuntes/domain/domain.dart';
 import 'package:apuntes/sync/background_sync.dart';
 import 'package:apuntes/sync/e2e_crypto.dart';
 import 'package:apuntes/sync/encrypted_remote_store.dart';
-import 'package:apuntes/sync/fake_backend.dart';
-import 'package:apuntes/sync/fake_remote_store.dart';
 import 'package:apuntes/sync/google_auth.dart' show TokenStore;
 import 'package:apuntes/sync/remote_store.dart';
 import 'package:apuntes/sync/sync_controller.dart';
 import 'package:apuntes/sync/sync_crypto.dart';
 import 'package:apuntes/sync/sync_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../helpers/fake_backend.dart';
+import '../helpers/fake_remote_store.dart';
 
 class _MemTokens implements TokenStore {
   final map = <String, String>{};

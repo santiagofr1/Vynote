@@ -18,7 +18,6 @@ import 'package:apuntes/data/system_clipboard.dart';
 import 'package:apuntes/data/templates.dart';
 import 'package:apuntes/data/vynote_file.dart';
 import 'package:apuntes/domain/domain.dart';
-import 'package:apuntes/editor/fake_audio_source.dart';
 import 'package:apuntes/editor/handwriting.dart';
 import 'package:apuntes/editor/handwriting_mlkit.dart';
 import 'package:apuntes/editor/link_open.dart';
@@ -32,8 +31,6 @@ import 'package:apuntes/l10n/l10n.dart';
 import 'package:apuntes/rendering/ink_layers.dart';
 import 'package:apuntes/rendering/sheet_image_cache.dart';
 import 'package:apuntes/rendering/text_layout.dart';
-import 'package:apuntes/sync/fake_backend.dart';
-import 'package:apuntes/sync/fake_remote_store.dart';
 import 'package:apuntes/sync/sync_engine.dart';
 import 'package:apuntes/widgets/backgrounds.dart';
 import 'package:archive/archive.dart';
@@ -50,6 +47,9 @@ import 'package:pdf/pdf.dart' show PdfColor;
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
+import '../test/helpers/fake_audio_source.dart';
+import '../test/helpers/fake_backend.dart';
+import '../test/helpers/fake_remote_store.dart';
 import 'hershey_script.dart';
 import 'tablet_sim.dart';
 

@@ -9,9 +9,10 @@ import 'package:apuntes/data/templates.dart';
 import 'package:apuntes/domain/domain.dart';
 import 'package:apuntes/sync/e2e_crypto.dart';
 import 'package:apuntes/sync/encrypted_remote_store.dart';
-import 'package:apuntes/sync/fake_remote_store.dart';
 import 'package:apuntes/sync/sync_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../helpers/fake_remote_store.dart';
 
 /// Las funciones nuevas (plantillas propias, fondos, títulos con zona sobre un PDF, marcadores, links, formas exactas,
 /// lienzo infinito, páginas de PDF) viajan idénticas de un dispositivo a otro: con la nube a secas y con cifrado.

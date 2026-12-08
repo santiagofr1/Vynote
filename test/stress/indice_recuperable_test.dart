@@ -4,10 +4,10 @@ import 'dart:math';
 
 import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/domain/domain.dart';
-import 'package:apuntes/sync/fake_remote_store.dart';
 import 'package:apuntes/sync/sync_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../helpers/fake_remote_store.dart';
 import '../helpers/stress.dart';
 
 /// Issue #23: index.json ilegible. La biblioteca se recupera de `index.json.bak` y, si tampoco sirve, de los datos que cada

@@ -4,10 +4,11 @@ import 'dart:io';
 
 import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/domain/domain.dart';
-import 'package:apuntes/sync/fake_remote_store.dart';
 import 'package:apuntes/sync/sync_engine.dart';
 import 'package:apuntes/sync/sync_paths.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../helpers/fake_remote_store.dart';
 
 /// prefs.json y sync_state.json dañados, y preferencias guardadas en ráfaga o con valores que no se pueden escribir.
 void main() {
