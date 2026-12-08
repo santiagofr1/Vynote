@@ -46,7 +46,11 @@ void main() {
       for (final t in tamanos) {
         for (final sp in kGridSpacings) {
           final ys = gridYs(sp, size: t), xs = gridXs(sp, size: t);
-          expect(ys.first + ys.last, closeTo(paperHeightMm(t) * unitsPerMm(t), 1e-6), reason: '$t $sp: no está centrada');
+          expect(
+            ys.first + ys.last,
+            closeTo(paperHeightMm(t) * unitsPerMm(t), 1e-6),
+            reason: '$t $sp: no está centrada',
+          );
           for (final y in ys) {
             expect(y, inInclusiveRange(0, paperHeightMm(t) * unitsPerMm(t) + 1e-6));
           }
@@ -67,31 +71,34 @@ void main() {
           expect(l.$1, inInclusiveRange(0, paperHeightMm(t) * unitsPerMm(t) + 0.01));
           expect([0, 1, 2], contains(l.$2));
         }
-        expect(mmXs(size: t).where((l) => l.$2 == 2).length, ((paperWidthMm(t) - 0.001) ~/ 10), reason: t);
+        expect(mmXs(size: t).where((l) => l.$2 == 2).length, (paperWidthMm(t) - 0.001) ~/ 10, reason: t);
       }
     });
 
-    test('snapTextY: idempotente, cae a menos de medio renglón y el "de arriba" nunca queda por debajo (todos los fondos)', () {
-      final r = Random(3);
-      for (final bg in fondos) {
-        final sps = spacingsFor(bg).isEmpty ? [8.0] : spacingsFor(bg);
-        for (final sp in sps) {
-          for (final t in tamanos) {
-            final linea = textLine(bg, sp, size: t);
-            for (var i = 0; i < 200; i++) {
-              final y = r.nextDouble() * kSheetH;
-              final s = snapTextY(y, bg, sp, size: t);
-              expect(snapTextY(s, bg, sp, size: t), closeTo(s, 1e-6), reason: '$bg $sp $t y=$y: no es idempotente');
-              if (y <= linea) continue; // arriba de todo manda el primer renglón (no hay renglones por encima)
-              final a = snapTextY(y, bg, sp, floor: true, size: t);
-              expect(a, lessThanOrEqualTo(y + 1e-6), reason: '$bg $sp $t: floor pasó de largo y=$y');
-              expect(y - a, lessThan(linea + 1e-6), reason: '$bg $sp $t: floor muy lejos');
-              expect((s - y).abs(), lessThanOrEqualTo(linea / 2 + 1e-6), reason: '$bg $sp $t y=$y');
+    test(
+      'snapTextY: idempotente, cae a menos de medio renglón y el "de arriba" nunca queda por debajo (todos los fondos)',
+      () {
+        final r = Random(3);
+        for (final bg in fondos) {
+          final sps = spacingsFor(bg).isEmpty ? [8.0] : spacingsFor(bg);
+          for (final sp in sps) {
+            for (final t in tamanos) {
+              final linea = textLine(bg, sp, size: t);
+              for (var i = 0; i < 200; i++) {
+                final y = r.nextDouble() * kSheetH;
+                final s = snapTextY(y, bg, sp, size: t);
+                expect(snapTextY(s, bg, sp, size: t), closeTo(s, 1e-6), reason: '$bg $sp $t y=$y: no es idempotente');
+                if (y <= linea) continue; // arriba de todo manda el primer renglón (no hay renglones por encima)
+                final a = snapTextY(y, bg, sp, floor: true, size: t);
+                expect(a, lessThanOrEqualTo(y + 1e-6), reason: '$bg $sp $t: floor pasó de largo y=$y');
+                expect(y - a, lessThan(linea + 1e-6), reason: '$bg $sp $t: floor muy lejos');
+                expect((s - y).abs(), lessThanOrEqualTo(linea / 2 + 1e-6), reason: '$bg $sp $t y=$y');
+              }
             }
           }
         }
-      }
-    });
+      },
+    );
 
     test('snapToGrid: idempotente, dentro de la hoja, y los fondos sin cuadrícula no mueven el punto', () {
       final r = Random(4);
@@ -122,7 +129,11 @@ void main() {
         final bg = fondos[r.nextInt(fondos.length)];
         m.setBg(bg);
         final ops = spacingsFor(bg);
-        expect(ops.isEmpty ? m.spacing == defaultSpacing(bg) : ops.contains(m.spacing), isTrue, reason: '$bg -> ${m.spacing}');
+        expect(
+          ops.isEmpty ? m.spacing == defaultSpacing(bg) : ops.contains(m.spacing),
+          isTrue,
+          reason: '$bg -> ${m.spacing}',
+        );
         if (bg != 'image') expect(m.image, isNull, reason: 'un fondo que no es imagen no guarda la imagen');
         if (i % 7 == 0) m.setBg('image');
         if (m.bg == 'image' && m.image == null) m.image = 'foto.png';
@@ -133,21 +144,30 @@ void main() {
       final r = Random(6);
       for (var i = 0; i < 500; i++) {
         final bg = fondos[r.nextInt(fondos.length)];
-        final m = SheetMeta('h$i',
-            title: kNombresRaros[r.nextInt(kNombresRaros.length)],
-            bookmark: r.nextBool(),
-            bg: bg,
-            image: r.nextBool() ? 'm$i.png' : null,
-            paper: '#${r.nextInt(1 << 24).toRadixString(16).padLeft(6, '0')}',
-            spacing: r.nextBool() ? null : (r.nextInt(100) / 4),
-            size: tamanos[r.nextInt(3)],
-            rev: r.nextInt(1000),
-            updated: r.nextInt(1 << 31),
-            section: r.nextBool() ? '' : 'sec${r.nextInt(4)}',
-            heads: [
-              for (var j = 0; j < r.nextInt(4); j++)
-                Heading('t$j', level: 1 + r.nextInt(5), title: kNombresRaros[r.nextInt(kNombresRaros.length)], y: tenth(r).abs(), ids: ['a$j'], hidden: r.nextBool())
-            ]);
+        final m = SheetMeta(
+          'h$i',
+          title: kNombresRaros[r.nextInt(kNombresRaros.length)],
+          bookmark: r.nextBool(),
+          bg: bg,
+          image: r.nextBool() ? 'm$i.png' : null,
+          paper: '#${r.nextInt(1 << 24).toRadixString(16).padLeft(6, '0')}',
+          spacing: r.nextBool() ? null : (r.nextInt(100) / 4),
+          size: tamanos[r.nextInt(3)],
+          rev: r.nextInt(1000),
+          updated: r.nextInt(1 << 31),
+          section: r.nextBool() ? '' : 'sec${r.nextInt(4)}',
+          heads: [
+            for (var j = 0; j < r.nextInt(4); j++)
+              Heading(
+                't$j',
+                level: 1 + r.nextInt(5),
+                title: kNombresRaros[r.nextInt(kNombresRaros.length)],
+                y: tenth(r).abs(),
+                ids: ['a$j'],
+                hidden: r.nextBool(),
+              ),
+          ],
+        );
         final j = jsonEncode(m.toJson());
         final m2 = SheetMeta.fromJson(jsonDecode(j) as Map);
         expect(jsonEncode(m2.toJson()), j, reason: 'it $i');
@@ -179,12 +199,22 @@ void main() {
       }
       for (var k = 0; k < r.nextInt(6); k++) {
         nb.sheets.add(nb.newSheet());
-        if (nb.sections.length > 1 && r.nextBool()) nb.otherSheets.add(nb.newSheet(section: nb.sections[1 + r.nextInt(nb.sections.length - 1)].id));
+        if (nb.sections.length > 1 && r.nextBool()) {
+          nb.otherSheets.add(nb.newSheet(section: nb.sections[1 + r.nextInt(nb.sections.length - 1)].id));
+        }
       }
       var n = 0;
       for (final m in nb.allSheets) {
         for (var j = 0; j < r.nextInt(5); j++) {
-          m.heads.add(Heading('t${n++}', level: r.nextInt(9) - 1, title: 'T$n', y: r.nextInt(8).toDouble() * 100, hidden: r.nextInt(5) == 0));
+          m.heads.add(
+            Heading(
+              't${n++}',
+              level: r.nextInt(9) - 1,
+              title: 'T$n',
+              y: r.nextInt(8).toDouble() * 100,
+              hidden: r.nextInt(5) == 0,
+            ),
+          );
         }
       }
       return nb;
@@ -209,11 +239,18 @@ void main() {
               expect(e.level, 1);
             } else {
               final p = prev.number.split('.').map(int.parse).toList();
-              expect(e.level, lessThanOrEqualTo(prev.level + 1), reason: 'it $it: salto de nivel ${prev.number} -> ${e.number}');
+              expect(
+                e.level,
+                lessThanOrEqualTo(prev.level + 1),
+                reason: 'it $it: salto de nivel ${prev.number} -> ${e.number}',
+              );
               if (e.level == prev.level + 1) {
                 expect(partes, [...p, 1]);
               } else {
-                expect(partes, [...p.sublist(0, e.level - 1), p[e.level - 1] + 1], reason: 'it $it: ${prev.number} -> ${e.number}');
+                expect(partes, [
+                  ...p.sublist(0, e.level - 1),
+                  p[e.level - 1] + 1,
+                ], reason: 'it $it: ${prev.number} -> ${e.number}');
               }
             }
             expect(e.sheet, inInclusiveRange(0, nb.sheetCountOf(e.sectionId) - 1));
@@ -252,7 +289,9 @@ void main() {
         for (var k = 0; k < doc.sheetCount; k++) {
           final top = 100.0 + r.nextInt(900);
           doc.strokes['s$k'] = trazo('s$k', k * kSheetStep + top);
-          doc.sheets[k].heads.add(Heading('h$k', ids: ['s$k'], title: 'Hoja $k', y: doc.strokes['s$k']!.bounds.top - k * kSheetStep));
+          doc.sheets[k].heads.add(
+            Heading('h$k', ids: ['s$k'], title: 'Hoja $k', y: doc.strokes['s$k']!.bounds.top - k * kSheetStep),
+          );
         }
         for (var paso = 0; paso < 200; paso++) {
           final donde = 'semilla $seed paso $paso';
@@ -288,13 +327,23 @@ void main() {
           }
           // mover / borrar / insertar hojas no cambia lo que los títulos marcan: no hay nada que corregir
           final cambio = syncHeadings(doc);
-          if (paso % 2 == 0) expect(syncHeadings(doc), isFalse, reason: '$donde: sincronizar dos veces seguidas no cambia nada (cambio la primera: $cambio)');
+          if (paso % 2 == 0) {
+            expect(
+              syncHeadings(doc),
+              isFalse,
+              reason: '$donde: sincronizar dos veces seguidas no cambia nada (cambio la primera: $cambio)',
+            );
+          }
           // invariante: cada título visible marca algo que está en SU hoja, a la altura que dice
           for (var k = 0; k < doc.sheetCount; k++) {
             for (final h in doc.sheets[k].heads.where((h) => !h.hidden)) {
               final s = doc.strokes[h.ids.first];
               expect(s, isNotNull, reason: '$donde: título visible sin lo marcado');
-              expect(doc.sheetOfElement(s!), k, reason: '$donde: el título "${h.title}" quedó en una hoja distinta a la de su trazo');
+              expect(
+                doc.sheetOfElement(s!),
+                k,
+                reason: '$donde: el título "${h.title}" quedó en una hoja distinta a la de su trazo',
+              );
               expect(h.y, closeTo(s.bounds.top - k * kSheetStep, 0.06), reason: '$donde: altura del título');
             }
           }

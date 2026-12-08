@@ -20,10 +20,10 @@ void main() {
     addTearDown(() => t.binding.setSurfaceSize(null));
     await t.pumpWidget(
       MaterialApp(
-      localizationsDelegates: L.localizationsDelegates,
-      supportedLocales: L.supportedLocales,
-      locale: const Locale('es'),
-      
+        localizationsDelegates: L.localizationsDelegates,
+        supportedLocales: L.supportedLocales,
+        locale: const Locale('es'),
+
         home: Scaffold(
           body: Align(
             alignment: Alignment.topLeft,
@@ -33,10 +33,7 @@ void main() {
               child: EditorToolbar(
                 ts: ts,
                 vertical: vertical,
-                grip: SizedBox(
-                  width: vertical ? 60 : 26,
-                  height: vertical ? 26 : 56,
-                ),
+                grip: SizedBox(width: vertical ? 60 : 26, height: vertical ? 26 : 56),
                 canUndo: true,
                 canRedo: false,
                 onToolTap: (_) {},
@@ -54,9 +51,7 @@ void main() {
     );
   }
 
-  testWidgets('barra arriba: sin desbordes a 360, 600, 800 y 1280 dp', (
-    t,
-  ) async {
+  testWidgets('barra arriba: sin desbordes a 360, 600, 800 y 1280 dp', (t) async {
     for (final w in [360.0, 600.0, 800.0, 1280.0]) {
       await pump(t, w);
       expect(t.takeException(), isNull, reason: 'ancho $w');
@@ -77,33 +72,35 @@ void main() {
     await t.binding.setSurfaceSize(const Size(300, 800));
     t.view.devicePixelRatio = 1;
     addTearDown(() => t.binding.setSurfaceSize(null));
-    await t.pumpWidget(MaterialApp(
-      localizationsDelegates: L.localizationsDelegates,
-      supportedLocales: L.supportedLocales,
-      home: Scaffold(
-        body: Align(
-          alignment: Alignment.topLeft,
-          child: SizedBox(
-            width: 60,
-            height: 800,
-            child: EditorToolbar(
-              ts: ts,
-              vertical: true,
-              grip: const SizedBox(width: 60, height: 26),
-              canUndo: false,
-              canRedo: false,
-              onToolTap: (_) {},
-              onToolLongPress: (_) {},
-              onUseFavorite: (_) {},
-              onOpenPanel: () {},
-              onUndo: () {},
-              onRedo: () {},
-              onToggleZoomLock: () {},
+    await t.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: L.localizationsDelegates,
+        supportedLocales: L.supportedLocales,
+        home: Scaffold(
+          body: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: 60,
+              height: 800,
+              child: EditorToolbar(
+                ts: ts,
+                vertical: true,
+                grip: const SizedBox(width: 60, height: 26),
+                canUndo: false,
+                canRedo: false,
+                onToolTap: (_) {},
+                onToolLongPress: (_) {},
+                onUseFavorite: (_) {},
+                onOpenPanel: () {},
+                onUndo: () {},
+                onRedo: () {},
+                onToggleZoomLock: () {},
+              ),
             ),
           ),
         ),
       ),
-    ));
+    );
     for (var i = 0; i < 8; i++) {
       expect(find.byKey(ValueKey('fav-$i')), findsOneWidget);
     }
@@ -128,15 +125,12 @@ void main() {
     }
   });
 
-  testWidgets(
-    'ancho intermedio (648 dp, el que desbordaba 52 px) entra sin desplazarse',
-    (t) async {
-      await pump(t, 648);
-      expect(t.takeException(), isNull);
-      final scroll = t.state<ScrollableState>(find.byType(Scrollable));
-      expect(scroll.position.maxScrollExtent, 0);
-    },
-  );
+  testWidgets('ancho intermedio (648 dp, el que desbordaba 52 px) entra sin desplazarse', (t) async {
+    await pump(t, 648);
+    expect(t.takeException(), isNull);
+    final scroll = t.state<ScrollableState>(find.byType(Scrollable));
+    expect(scroll.position.maxScrollExtent, 0);
+  });
 
   testWidgets('con los 6 botones de herramienta, a 676 dp entra sin desplazarse', (t) async {
     await pump(t, 676, clip: true);

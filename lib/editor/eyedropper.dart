@@ -33,9 +33,9 @@ class PixelBuffer {
 
   /// Posición (en píxeles de la captura, sin salirse del borde) de un punto lógico.
   ({int x, int y}) pixelOf(Offset logical) => (
-        x: (logical.dx * pixelRatio).floor().clamp(0, width - 1),
-        y: (logical.dy * pixelRatio).floor().clamp(0, height - 1),
-      );
+    x: (logical.dx * pixelRatio).floor().clamp(0, width - 1),
+    y: (logical.dy * pixelRatio).floor().clamp(0, height - 1),
+  );
 
   /// Color opaco del píxel que está bajo el punto lógico [logical]. Fuera de la captura toma el del borde más cercano.
   Color colorAt(Offset logical) {
@@ -56,7 +56,13 @@ class EyedropperOverlay extends StatefulWidget {
   final PixelBuffer pixels;
   final ValueChanged<String> onPick;
   final VoidCallback onCancel;
-  const EyedropperOverlay({super.key, required this.image, required this.pixels, required this.onPick, required this.onCancel});
+  const EyedropperOverlay({
+    super.key,
+    required this.image,
+    required this.pixels,
+    required this.onPick,
+    required this.onCancel,
+  });
 
   /// Diámetro de la lupa y cuánto se amplía cada píxel lógico.
   static const loupeSize = 96.0, zoom = 8.0;
@@ -107,61 +113,76 @@ class _EyedropperOverlayState extends State<EyedropperOverlay> {
         }
         return KeyEventResult.ignored;
       },
-      child: LayoutBuilder(builder: (context, box) {
-        return Stack(clipBehavior: Clip.none, children: [
-          Positioned.fill(
-            child: MouseRegion(
-              cursor: SystemMouseCursors.precise,
-              child: Listener(
-                key: const Key('eyedropperLayer'),
-                behavior: HitTestBehavior.opaque,
-                onPointerDown: _down,
-                onPointerMove: _move,
-                onPointerUp: _up,
-                onPointerCancel: _cancelPointer,
-                child: const SizedBox.expand(),
-              ),
-            ),
-          ),
-          Positioned(
-            top: 10,
-            left: 12,
-            right: 12,
-            child: Center(
-              child: Material(
-                color: cs.inverseSurface,
-                elevation: 3,
-                shadowColor: Colors.black54,
-                borderRadius: BorderRadius.circular(12),
-                child: Padding(
-                  padding: const EdgeInsets.only(left: 14),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Flexible(
-                      child: Text(context.l10n.eyedropperHint,
-                          key: const Key('eyedropperHint'),
-                          style: TextStyle(color: cs.onInverseSurface, fontSize: 13.5, fontWeight: FontWeight.w600)),
-                    ),
-                    IconButton(
-                      key: const Key('eyedropperCancel'),
-                      tooltip: context.l10n.eyedropperCancel,
-                      onPressed: widget.onCancel,
-                      icon: Icon(Icons.close_rounded, size: 20, color: cs.onInverseSurface, semanticLabel: context.l10n.eyedropperCancel),
-                    ),
-                  ]),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          return Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned.fill(
+                child: MouseRegion(
+                  cursor: SystemMouseCursors.precise,
+                  child: Listener(
+                    key: const Key('eyedropperLayer'),
+                    behavior: HitTestBehavior.opaque,
+                    onPointerDown: _down,
+                    onPointerMove: _move,
+                    onPointerUp: _up,
+                    onPointerCancel: _cancelPointer,
+                    child: const SizedBox.expand(),
+                  ),
                 ),
               ),
-            ),
-          ),
-          if (at != null) _loupe(at, box.biggest, widget.pixels.colorAt(at)),
-        ]);
-      }),
+              Positioned(
+                top: 10,
+                left: 12,
+                right: 12,
+                child: Center(
+                  child: Material(
+                    color: cs.inverseSurface,
+                    elevation: 3,
+                    shadowColor: Colors.black54,
+                    borderRadius: BorderRadius.circular(12),
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 14),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              context.l10n.eyedropperHint,
+                              key: const Key('eyedropperHint'),
+                              style: TextStyle(color: cs.onInverseSurface, fontSize: 13.5, fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                          IconButton(
+                            key: const Key('eyedropperCancel'),
+                            tooltip: context.l10n.eyedropperCancel,
+                            onPressed: widget.onCancel,
+                            icon: Icon(
+                              Icons.close_rounded,
+                              size: 20,
+                              color: cs.onInverseSurface,
+                              semanticLabel: context.l10n.eyedropperCancel,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              if (at != null) _loupe(at, box.biggest, widget.pixels.colorAt(at)),
+            ],
+          );
+        },
+      ),
     );
   }
 
   /// La lupa va arriba del dedo; si no entra arriba, abajo. Nunca se sale por los costados.
   Widget _loupe(Offset at, Size area, Color under) {
     const s = EyedropperOverlay.loupeSize, gap = 28.0;
-    final r = s / 2;
+    const r = s / 2;
     final above = at.dy - gap - s >= 0;
     final cy = above ? at.dy - gap - r : at.dy + gap + r;
     final cx = at.dx.clamp(r, max(r, area.width - r));
@@ -194,34 +215,93 @@ class LoupePainter extends CustomPainter {
     final r = size.width / 2, center = size.center(Offset.zero);
     const ring = 8.0;
     // el aro con una sombra corrida hacia abajo
-    c.drawCircle(center + const Offset(0, 1.5), r, Paint()..color = const Color(0x55000000)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3));
+    c.drawCircle(
+      center + const Offset(0, 1.5),
+      r,
+      Paint()
+        ..color = const Color(0x55000000)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
+    );
     // la captura ampliada: cada píxel lógico ocupa [EyedropperOverlay.zoom] de la lupa
     final inner = r - ring;
     final span = (inner * 2) / EyedropperOverlay.zoom * pixelRatio; // lado, en píxeles de la captura, de lo que se ve
     final cx = at.dx * pixelRatio, cy = at.dy * pixelRatio;
-    final src = Rect.fromCenter(center: Offset(cx.floorToDouble() + .5, cy.floorToDouble() + .5), width: span, height: span);
+    final src = Rect.fromCenter(
+      center: Offset(cx.floorToDouble() + .5, cy.floorToDouble() + .5),
+      width: span,
+      height: span,
+    );
     c.save();
     c.clipPath(Path()..addOval(Rect.fromCircle(center: center, radius: inner)));
     c.drawColor(Colors.white, BlendMode.src);
-    c.drawImageRect(image, src, Rect.fromCircle(center: center, radius: inner), Paint()..filterQuality = FilterQuality.none);
+    c.drawImageRect(
+      image,
+      src,
+      Rect.fromCircle(center: center, radius: inner),
+      Paint()..filterQuality = FilterQuality.none,
+    );
     c.restore();
     // retícula: el píxel del centro, con borde claro y oscuro para que se vea sobre cualquier color
     final cell = Rect.fromCenter(center: center, width: EyedropperOverlay.zoom, height: EyedropperOverlay.zoom);
-    c.drawRect(cell.inflate(1), Paint()..style = PaintingStyle.stroke..strokeWidth = 1.2..color = Colors.black87);
-    c.drawRect(cell.deflate(.2), Paint()..style = PaintingStyle.stroke..strokeWidth = 1..color = Colors.white);
+    c.drawRect(
+      cell.inflate(1),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2
+        ..color = Colors.black87,
+    );
+    c.drawRect(
+      cell.deflate(.2),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = Colors.white,
+    );
     // aro del color de abajo y filete fino por dentro y por fuera
-    c.drawCircle(center, inner + ring / 2, Paint()..style = PaintingStyle.stroke..strokeWidth = ring..color = under);
-    c.drawCircle(center, r - 1.5, Paint()..style = PaintingStyle.stroke..strokeWidth = 3..color = Colors.white);
-    c.drawCircle(center, r - .25, Paint()..style = PaintingStyle.stroke..strokeWidth = .5..color = const Color(0x66000000));
-    c.drawCircle(center, inner, Paint()..style = PaintingStyle.stroke..strokeWidth = 1..color = const Color(0x55000000));
+    c.drawCircle(
+      center,
+      inner + ring / 2,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = ring
+        ..color = under,
+    );
+    c.drawCircle(
+      center,
+      r - 1.5,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3
+        ..color = Colors.white,
+    );
+    c.drawCircle(
+      center,
+      r - .25,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = .5
+        ..color = const Color(0x66000000),
+    );
+    c.drawCircle(
+      center,
+      inner,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = const Color(0x55000000),
+    );
   }
 
   @override
-  bool shouldRepaint(LoupePainter o) => o.image != image || o.at != at || o.under != under || o.pixelRatio != pixelRatio;
+  bool shouldRepaint(LoupePainter o) =>
+      o.image != image || o.at != at || o.under != under || o.pixelRatio != pixelRatio;
 }
 
 /// Saca la captura de [boundary] (lo que se ve: tinta, PDF, imagen o fondo) como píxeles RGBA y como imagen.
-Future<({ui.Image image, PixelBuffer pixels})?> captureBoundary(RenderRepaintBoundary boundary, double pixelRatio) async {
+Future<({ui.Image image, PixelBuffer pixels})?> captureBoundary(
+  RenderRepaintBoundary boundary,
+  double pixelRatio,
+) async {
   final image = await boundary.toImage(pixelRatio: pixelRatio);
   final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
   if (data == null) {

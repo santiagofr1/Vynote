@@ -8,7 +8,11 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Matcher containsRect(Rect inner) => isA<Rect>().having((r) => r.inflate(1).contains(inner.topLeft) && r.inflate(1).contains(inner.bottomRight), 'contiene', true);
+Matcher containsRect(Rect inner) => isA<Rect>().having(
+  (r) => r.inflate(1).contains(inner.topLeft) && r.inflate(1).contains(inner.bottomRight),
+  'contiene',
+  true,
+);
 
 /// El cuaderno abierto con un Storage real en una carpeta temporal (sin tablet).
 /// El guardado y la lectura usan isolates, que necesitan tiempo real: de ahí runAsync.
@@ -152,12 +156,18 @@ void main() {
       expect(nb.sheets.length, 4);
       final doc = await s.loadNotebook(nb);
       expect(doc.texts.length, 3);
-      expect(Directory('${root.path}/notebooks/${nb.id}/sheets').listSync().where((e) => e.path.endsWith('.sheet')).length, 4);
+      expect(
+        Directory('${root.path}/notebooks/${nb.id}/sheets').listSync().where((e) => e.path.endsWith('.sheet')).length,
+        4,
+      );
     });
   });
 
   // El menú de una miniatura tiene que verse entero (y poder tocarse) en vertical y en horizontal.
-  for (final (name, size) in [('vertical 800x1333', const Size(800, 1333)), ('horizontal 1333x800', const Size(1333, 800))]) {
+  for (final (name, size) in [
+    ('vertical 800x1333', const Size(800, 1333)),
+    ('horizontal 1333x800', const Size(1333, 800)),
+  ]) {
     testWidgets('menú de la miniatura visible: $name', (t) async {
       t.view.physicalSize = size;
       t.view.devicePixelRatio = 1;
@@ -177,7 +187,14 @@ void main() {
       for (final n in [1, 2, 3]) {
         await t.longPress(find.byKey(Key('thumb-$n')));
         await settle(t, 500);
-        final labels = ['Renombrar', 'Hoja nueva después', 'Duplicar', 'Borrar', if (n > 1) 'Mover antes', if (n < 3) 'Mover después'];
+        final labels = [
+          'Renombrar',
+          'Hoja nueva después',
+          'Duplicar',
+          'Borrar',
+          if (n > 1) 'Mover antes',
+          if (n < 3) 'Mover después',
+        ];
         for (final l in labels) {
           final f = find.text(l);
           expect(f, findsOneWidget, reason: 'thumb-$n: falta "$l"');
@@ -186,7 +203,11 @@ void main() {
         }
         await t.tap(find.text('Borrar')); // tiene que poder tocarse
         await settle(t, 400);
-        expect(find.byKey(const Key('confirmDelete')), findsOneWidget, reason: 'thumb-$n: Borrar no abrió la confirmación');
+        expect(
+          find.byKey(const Key('confirmDelete')),
+          findsOneWidget,
+          reason: 'thumb-$n: Borrar no abrió la confirmación',
+        );
         await t.tap(find.text('Cancelar'));
         await settle(t, 400);
       }
@@ -233,7 +254,11 @@ void main() {
     Future<void> longPressThumb(int n, String item) async {
       await t.longPress(find.byKey(Key('thumb-$n')));
       await settle(t, 500);
-      expect(find.text(item), findsOneWidget, reason: 'menú de thumb-$n sin "$item"; hojas=${editor(t).doc.sheetCount}');
+      expect(
+        find.text(item),
+        findsOneWidget,
+        reason: 'menú de thumb-$n sin "$item"; hojas=${editor(t).doc.sheetCount}',
+      );
       await t.tap(find.text(item));
       await settle(t, 900);
     }

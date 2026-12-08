@@ -15,7 +15,7 @@ class TextBlock extends Layered {
   /// rectángulo ya escalado). Con 1 y 0 el texto se acomoda al renglón como siempre; con otra cosa queda libre donde se lo dejó.
   double scale, angle;
   TextBlock(this.id, this.x, this.y, this.w, String text, {RichBody? body, this.scale = 1, this.angle = 0})
-      : body = body ?? RichBody.plain(text);
+    : body = body ?? RichBody.plain(text);
 
   /// Tiene escala o giro (ya no se acomoda al renglón).
   bool get transformed => scale != 1 || angle != 0;
@@ -29,15 +29,27 @@ class TextBlock extends Layered {
 
   /// Los textos viejos traen solo `text`: se leen como párrafos normales (uno por línea).
   factory TextBlock.fromJson(Map j) => TextBlock(
-      j['id'] as String, jsonDouble(j['x']), jsonDouble(j['y']), jsonDouble(j['w'], 800), (j['text'] ?? '') as String,
-      body: j['rich'] is List ? RichBody.fromJson(j['rich'] as List) : null,
-      scale: jsonDouble(j['s'], 1),
-      angle: jsonDouble(j['a']))
-        ..z = (j['z'] as num? ?? 0).toInt();
+    j['id'] as String,
+    jsonDouble(j['x']),
+    jsonDouble(j['y']),
+    jsonDouble(j['w'], 800),
+    (j['text'] ?? '') as String,
+    body: j['rich'] is List ? RichBody.fromJson(j['rich'] as List) : null,
+    scale: jsonDouble(j['s'], 1),
+    angle: jsonDouble(j['a']),
+  )..z = (j['z'] as num? ?? 0).toInt();
 
   /// Sin formato se guarda igual que antes (solo `text`); con formato, `rich` y además `text` como respaldo.
-  Map<String, dynamic> toJson() =>
-      {'id': id, 'x': x, 'y': y, 'w': w, 'text': text, if (!body.isPlain) 'rich': body.toJson(), if (scale != 1) 's': scale, if (angle != 0) 'a': angle};
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'x': x,
+    'y': y,
+    'w': w,
+    'text': text,
+    if (!body.isPlain) 'rich': body.toJson(),
+    if (scale != 1) 's': scale,
+    if (angle != 0) 'a': angle,
+  };
 }
 
 /// Elemento insertado en una hoja: imagen, nota adhesiva, audio, página de PDF o zona de link.
@@ -51,38 +63,49 @@ class Item extends Layered {
   String color; // nota adhesiva
   int dur; // audio, en ms
   int page; // pdf: índice (desde 0) de la página del PDF `file`
-  Item(this.id, this.type, this.x, this.y, this.w, this.h,
-      {this.file, this.text = '', this.color = '#fde68a', this.dur = 0, this.page = 0});
+  Item(
+    this.id,
+    this.type,
+    this.x,
+    this.y,
+    this.w,
+    this.h, {
+    this.file,
+    this.text = '',
+    this.color = '#fde68a',
+    this.dur = 0,
+    this.page = 0,
+  });
 
   Rect get rect => Rect.fromLTWH(x, y, w, h);
   Item copy({String? id, Offset d = Offset.zero}) =>
-      Item(id ?? this.id, type, x + d.dx, y + d.dy, w, h, file: file, text: text, color: color, dur: dur, page: page)..z = z;
+      Item(id ?? this.id, type, x + d.dx, y + d.dy, w, h, file: file, text: text, color: color, dur: dur, page: page)
+        ..z = z;
 
   factory Item.fromJson(Map j) => Item(
-        j['id'] as String,
-        j['type'] as String,
-        jsonDouble(j['x']),
-        jsonDouble(j['y']),
-        jsonDouble(j['w'], 200),
-        jsonDouble(j['h'], 200),
-        file: j['file'] as String?,
-        text: (j['text'] ?? '') as String,
-        color: (j['color'] ?? '#fde68a') as String,
-        dur: j['dur'] is num ? (j['dur'] as num).toInt() : 0,
-        page: j['pg'] is num ? (j['pg'] as num).toInt() : 0,
-      )..z = (j['z'] as num? ?? 0).toInt();
+    j['id'] as String,
+    j['type'] as String,
+    jsonDouble(j['x']),
+    jsonDouble(j['y']),
+    jsonDouble(j['w'], 200),
+    jsonDouble(j['h'], 200),
+    file: j['file'] as String?,
+    text: (j['text'] ?? '') as String,
+    color: (j['color'] ?? '#fde68a') as String,
+    dur: j['dur'] is num ? (j['dur'] as num).toInt() : 0,
+    page: j['pg'] is num ? (j['pg'] as num).toInt() : 0,
+  )..z = (j['z'] as num? ?? 0).toInt();
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'type': type,
-        'x': x,
-        'y': y,
-        'w': w,
-        'h': h,
-        if (file != null) 'file': file,
-        if (text.isNotEmpty) 'text': text,
-        if (type == 'sticky') 'color': color,
-        if (dur > 0) 'dur': dur,
-        if (type == 'pdf') 'pg': page,
-      };
+    'id': id,
+    'type': type,
+    'x': x,
+    'y': y,
+    'w': w,
+    'h': h,
+    if (file != null) 'file': file,
+    if (text.isNotEmpty) 'text': text,
+    if (type == 'sticky') 'color': color,
+    if (dur > 0) 'dur': dur,
+    if (type == 'pdf') 'pg': page,
+  };
 }
-

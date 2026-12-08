@@ -76,7 +76,14 @@ void main() {
 
     test('1 / 1.1 / 1.2 / 2 / 2.1.1 con niveles libres', () {
       final nb = Notebook.create('t');
-      nb.sheets[0].heads.addAll([head('a', 1, 10), head('b', 2, 20), head('c', 2, 30), head('d', 1, 40), head('e', 2, 50), head('f', 3, 60)]);
+      nb.sheets[0].heads.addAll([
+        head('a', 1, 10),
+        head('b', 2, 20),
+        head('c', 2, 30),
+        head('d', 1, 40),
+        head('e', 2, 50),
+        head('f', 3, 60),
+      ]);
       expect([for (final e in buildOutline(nb)) e.number], ['1', '1.1', '1.2', '2', '2.1', '2.1.1']);
     });
 
@@ -176,7 +183,13 @@ void main() {
       expect(r.copy().box, r.box);
       expect(head('h2', 1, 0).toJson().containsKey('b'), isFalse);
       expect(Heading.fromJson({'id': 'z', 'b': 'basura'}).box, isNull);
-      expect(Heading.fromJson({'id': 'z', 'b': [1, 2]}).box, isNull);
+      expect(
+        Heading.fromJson({
+          'id': 'z',
+          'b': [1, 2],
+        }).box,
+        isNull,
+      );
     });
 
     test('syncHeadings usa la altura de la zona y se oculta si se borra el elemento', () {

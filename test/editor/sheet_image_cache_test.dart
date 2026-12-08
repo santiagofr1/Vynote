@@ -50,11 +50,17 @@ void main() {
       localizationsDelegates: L.localizationsDelegates,
       supportedLocales: L.supportedLocales,
       locale: const Locale('es'),
-      
-          home: Scaffold(
-            body: PageEditor(doc: doc, tools: tools, store: Storage(root: root), onChanged: () {}, onPrefsChanged: () {}),
-          ),
-        );
+
+      home: Scaffold(
+        body: PageEditor(
+          doc: doc,
+          tools: tools,
+          store: Storage(root: root),
+          onChanged: () {},
+          onPrefsChanged: () {},
+        ),
+      ),
+    );
     await t.pumpWidget(app());
     // el trabajo de la caché va por scheduleTask (un Timer.run): se suelta el editor para que no quede pendiente
     addTearDown(() => t.pumpWidget(const SizedBox(), duration: const Duration(milliseconds: 1)));
@@ -110,15 +116,23 @@ void main() {
     final w0 = ed.imageCache.bytes;
 
     tools.zoom = 1.3;
-    await t.pumpWidget(MaterialApp(
-      localizationsDelegates: L.localizationsDelegates,
-      supportedLocales: L.supportedLocales,
-      locale: const Locale('es'),
-      
-      home: Scaffold(
-        body: PageEditor(doc: doc, tools: tools, store: Storage(root: root), onChanged: () {}, onPrefsChanged: () {}),
+    await t.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: L.localizationsDelegates,
+        supportedLocales: L.supportedLocales,
+        locale: const Locale('es'),
+
+        home: Scaffold(
+          body: PageEditor(
+            doc: doc,
+            tools: tools,
+            store: Storage(root: root),
+            onChanged: () {},
+            onPrefsChanged: () {},
+          ),
+        ),
       ),
-    ));
+    );
     await t.pump();
     expect(ed.sheetUsesImage(id), isFalse, reason: 'otro tamaño: la imagen no sirve tal cual');
     expect(ed.imageCache.imageCount, 1, reason: 'sigue la vieja, que se dibuja estirada mientras tanto');
@@ -133,15 +147,23 @@ void main() {
     final ed = await open(t, doc);
     await settle(t);
     tools.zoom = 4;
-    await t.pumpWidget(MaterialApp(
-      localizationsDelegates: L.localizationsDelegates,
-      supportedLocales: L.supportedLocales,
-      locale: const Locale('es'),
-      
-      home: Scaffold(
-        body: PageEditor(doc: doc, tools: tools, store: Storage(root: root), onChanged: () {}, onPrefsChanged: () {}),
+    await t.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: L.localizationsDelegates,
+        supportedLocales: L.supportedLocales,
+        locale: const Locale('es'),
+
+        home: Scaffold(
+          body: PageEditor(
+            doc: doc,
+            tools: tools,
+            store: Storage(root: root),
+            onChanged: () {},
+            onPrefsChanged: () {},
+          ),
+        ),
       ),
-    ));
+    );
     await settle(t);
     expect(ed.sheetUsesImage(doc.sheets[0].id), isFalse);
     expect(ed.imageCache.imageCount, 0, reason: 'no se guarda una imagen enorme');
@@ -174,7 +196,9 @@ void main() {
     expect(ed.imageCache.imageCount, lessThanOrEqualTo(2));
   });
 
-  testWidgets('(f) lo que se arrastra no queda de fantasma: durante el arrastre es vectorial; al soltar se regenera', (t) async {
+  testWidgets('(f) lo que se arrastra no queda de fantasma: durante el arrastre es vectorial; al soltar se regenera', (
+    t,
+  ) async {
     final doc = armado();
     final ed = await open(t, doc);
     final id = doc.sheets[0].id;
@@ -239,14 +263,25 @@ void main() {
 
   group('InkPainter con caché', () {
     const scale = .5;
-    final size = Size(kW * scale, kSheetH * scale);
+    const size = Size(kW * scale, kSheetH * scale);
     const sheet = Rect.fromLTWH(0, 0, kW, kSheetH);
 
     InkPainter vec(NotebookDoc doc, List<Stroke> ss, {Set<String> hidden = const {}}) =>
         InkPainter(doc, ss, sheet, scale, ValueNotifier(0), () => hidden);
 
     InkPainter cached(NotebookDoc doc, List<Stroke> ss, SheetImageCache cache, {Set<String> hidden = const {}}) =>
-        InkPainter(doc, ss, sheet, scale, ValueNotifier(0), () => hidden, cache: cache, cacheKey: 'k', sheetId: 'h', dpr: 1);
+        InkPainter(
+          doc,
+          ss,
+          sheet,
+          scale,
+          ValueNotifier(0),
+          () => hidden,
+          cache: cache,
+          cacheKey: 'k',
+          sheetId: 'h',
+          dpr: 1,
+        );
 
     testWidgets('(e) con imagen se ve igual que vectorial (con tolerancia)', (t) async {
       await t.runAsync(() async {

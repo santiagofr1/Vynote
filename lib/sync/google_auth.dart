@@ -115,7 +115,9 @@ class GoogleBackend implements SyncBackend {
 
   static Future<void> _revoke(String token) async {
     try {
-      await http.post(Uri.parse('https://oauth2.googleapis.com/revoke'), body: {'token': token}).timeout(const Duration(seconds: 10));
+      await http
+          .post(Uri.parse('https://oauth2.googleapis.com/revoke'), body: {'token': token})
+          .timeout(const Duration(seconds: 10));
     } catch (_) {}
   }
 

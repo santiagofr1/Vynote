@@ -15,7 +15,10 @@ class Sink implements ShapeSink {
   }
 
   @override
-  void tri(int a, int b, int c) => idx..add(a)..add(b)..add(c);
+  void tri(int a, int b, int c) => idx
+    ..add(a)
+    ..add(b)
+    ..add(c);
 }
 
 Sink build(String id, double r, double rot) {

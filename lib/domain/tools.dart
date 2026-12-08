@@ -70,6 +70,7 @@ class PenPreset {
   double width, opacity;
   PenPreset(this.tip, this.color, this.width, this.opacity);
   Map<String, dynamic> toJson() => {'tip': tip, 'color': color, 'width': width, 'opacity': opacity};
+
   /// Lee un lápiz guardado. Los valores de otro tipo o fuera de rango se ignoran / acotan: cargar los ajustes nunca tira.
   void load(Object? j) {
     if (j is! Map) return;
@@ -117,12 +118,24 @@ class ToolState {
   final clipboard = SelectionClipboard(); // no se guarda
 
   bool get drawing => tool == Tool.pen || tool == Tool.hl || tool == Tool.paint || tool == Tool.shape;
-  PenPreset get current => switch (tool) { Tool.hl => hl, Tool.paint => paint, _ => pen };
-  List<String> get favorites => switch (tool) { Tool.hl => hlFav, Tool.paint => paintFav, _ => penFav };
+  PenPreset get current => switch (tool) {
+    Tool.hl => hl,
+    Tool.paint => paint,
+    _ => pen,
+  };
+  List<String> get favorites => switch (tool) {
+    Tool.hl => hlFav,
+    Tool.paint => paintFav,
+    _ => penFav,
+  };
   double get eraserRadius => eraserSizes[eraserSize];
 
   /// Favorito elegido de la herramienta actual (-1 = ninguno).
-  int get favSel => switch (tool) { Tool.hl => hlFavSel, Tool.paint => paintFavSel, _ => penFavSel };
+  int get favSel => switch (tool) {
+    Tool.hl => hlFavSel,
+    Tool.paint => paintFavSel,
+    _ => penFavSel,
+  };
   set favSel(int v) {
     switch (tool) {
       case Tool.hl:
@@ -175,31 +188,32 @@ class ToolState {
   }
 
   /// Favorito elegido guardado si es un índice válido; si no, el que tenga el color de la herramienta (o -1).
-  static int _sel(Object? v, List<String> favs, String color) => v is int && v >= 0 && v < favs.length ? v : favs.indexOf(color);
+  static int _sel(Object? v, List<String> favs, String color) =>
+      v is int && v >= 0 && v < favs.length ? v : favs.indexOf(color);
 
   Map<String, dynamic> toJson() => {
-        'tool': tool.name,
-        'pen': pen.toJson(),
-        'hl': hl.toJson(),
-        'paint': paint.toJson(),
-        'paintParams': paintParams.toJson(),
-        'penFav': penFav,
-        'hlFav': hlFav,
-        'paintFav': paintFav,
-        'penFavSel': penFavSel,
-        'hlFavSel': hlFavSel,
-        'paintFavSel': paintFavSel,
-        'eraserSize': eraserSize,
-        'dock': dock,
-        'zoom': zoom,
-        'zoomLocked': zoomLocked,
-        'shapeSnap': shapeSnap,
-        'shapeKind': shapeKind,
-        'shapeFill': shapeFill,
-        'shapeFillColor': shapeFillColor,
-        'shapeGrid': shapeGrid,
-        'exportBg': exportBackground,
-      };
+    'tool': tool.name,
+    'pen': pen.toJson(),
+    'hl': hl.toJson(),
+    'paint': paint.toJson(),
+    'paintParams': paintParams.toJson(),
+    'penFav': penFav,
+    'hlFav': hlFav,
+    'paintFav': paintFav,
+    'penFavSel': penFavSel,
+    'hlFavSel': hlFavSel,
+    'paintFavSel': paintFavSel,
+    'eraserSize': eraserSize,
+    'dock': dock,
+    'zoom': zoom,
+    'zoomLocked': zoomLocked,
+    'shapeSnap': shapeSnap,
+    'shapeKind': shapeKind,
+    'shapeFill': shapeFill,
+    'shapeFillColor': shapeFillColor,
+    'shapeGrid': shapeGrid,
+    'exportBg': exportBackground,
+  };
 
   void load(Map? j) {
     if (j == null) return;

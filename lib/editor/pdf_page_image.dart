@@ -73,7 +73,10 @@ class _PdfPageImageState extends State<PdfPageImage> {
     final img = _img;
     if (img == null) {
       return const DecoratedBox(
-        decoration: BoxDecoration(color: Color(0xFFFFFFFF), border: Border.fromBorderSide(BorderSide(color: Color(0x22000000)))),
+        decoration: BoxDecoration(
+          color: Color(0xFFFFFFFF),
+          border: Border.fromBorderSide(BorderSide(color: Color(0x22000000))),
+        ),
       );
     }
     return RawImage(image: img, fit: BoxFit.fill, filterQuality: FilterQuality.medium);

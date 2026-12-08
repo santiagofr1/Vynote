@@ -38,7 +38,11 @@ Future<void> exportMindMapFlow(BuildContext context, Notebook nb) async {
     if (fmt == MindMapFormat.png) {
       ok = await saveMindMap(await png, '$base.png', 'image/png');
     } else {
-      ok = await saveMindMap(Uint8List.fromList(utf8.encode(mindMapToFreeMind(root))), '$base.mm', 'application/x-freemind');
+      ok = await saveMindMap(
+        Uint8List.fromList(utf8.encode(mindMapToFreeMind(root))),
+        '$base.mm',
+        'application/x-freemind',
+      );
     }
     if (ok) messenger.showSnackBar(SnackBar(content: Text(l.mindMapSaved), width: 340));
   } catch (e) {
@@ -72,34 +76,53 @@ class MindMapPreviewDialog extends StatelessWidget {
                 key: const Key('mindMapPreview'),
                 minScale: 1,
                 maxScale: 12,
-                child: Image.memory(snap.data!, fit: BoxFit.contain, filterQuality: FilterQuality.high, gaplessPlayback: true),
+                child: Image.memory(
+                  snap.data!,
+                  fit: BoxFit.contain,
+                  filterQuality: FilterQuality.high,
+                  gaplessPlayback: true,
+                ),
               ),
             );
           }
-          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 18, 24, 12),
-              child: Align(alignment: Alignment.centerLeft, child: Text(l.mindMapTitle, style: Theme.of(ctx).textTheme.titleLarge)),
-            ),
-            Expanded(child: body),
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: Wrap(
-                alignment: WrapAlignment.end,
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  TextButton(key: const Key('mindMapCancel'), onPressed: () => Navigator.pop(ctx), child: Text(l.commonCancel)),
-                  OutlinedButton(
-                      key: const Key('mindMapSaveMm'), onPressed: () => Navigator.pop(ctx, MindMapFormat.freemind), child: Text(l.mindMapFreemind)),
-                  FilledButton(
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 18, 24, 12),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(l.mindMapTitle, style: Theme.of(ctx).textTheme.titleLarge),
+                ),
+              ),
+              Expanded(child: body),
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: Wrap(
+                  alignment: WrapAlignment.end,
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    TextButton(
+                      key: const Key('mindMapCancel'),
+                      onPressed: () => Navigator.pop(ctx),
+                      child: Text(l.commonCancel),
+                    ),
+                    OutlinedButton(
+                      key: const Key('mindMapSaveMm'),
+                      onPressed: () => Navigator.pop(ctx, MindMapFormat.freemind),
+                      child: Text(l.mindMapFreemind),
+                    ),
+                    FilledButton(
                       key: const Key('mindMapSavePng'),
                       onPressed: snap.hasData ? () => Navigator.pop(ctx, MindMapFormat.png) : null,
-                      child: Text(l.mindMapPng)),
-                ],
+                      child: Text(l.mindMapPng),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ]);
+            ],
+          );
         },
       ),
     );

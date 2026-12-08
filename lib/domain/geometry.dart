@@ -45,8 +45,8 @@ int mostVisibleSheetFor(double viewTop, double viewBottom, int sheetCount) {
 
 /// Rectángulos de cada hoja dentro de la página.
 List<Rect> sheetRects(double h) => [
-      for (var k = 0; k < sheetCount(h); k++) Rect.fromLTWH(0, k * kSheetStep, kW, kSheetH),
-    ];
+  for (var k = 0; k < sheetCount(h); k++) Rect.fromLTWH(0, k * kSheetStep, kW, kSheetH),
+];
 
 /// Envuelve todos los rectángulos; null si no hay ninguno.
 Rect? unionRects(Iterable<Rect> rects) {
@@ -97,7 +97,14 @@ class Xform {
   final Offset pivot;
   final double scale, angle, kx, ky;
   final Offset shift;
-  const Xform({this.pivot = Offset.zero, this.scale = 1, this.angle = 0, this.kx = 1, this.ky = 1, this.shift = Offset.zero});
+  const Xform({
+    this.pivot = Offset.zero,
+    this.scale = 1,
+    this.angle = 0,
+    this.kx = 1,
+    this.ky = 1,
+    this.shift = Offset.zero,
+  });
 
   /// Solo trasladar [d].
   const Xform.move(Offset d) : this(shift: d);

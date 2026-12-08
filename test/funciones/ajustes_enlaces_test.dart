@@ -22,12 +22,28 @@ void main() {
       'pen': [5, 'x', [], true],
       'hl': [5, 'x', [], true],
       'paint': [5, 'x', [], true],
-      'paintParams': [5, 'x', [], {'g': 'a'}],
-      'penFav': [5, [1, 2, 3, 4], ['#a', '#b'], 'x', [], List.generate(9, (i) => '#00000$i')],
+      'paintParams': [
+        5,
+        'x',
+        [],
+        {'g': 'a'},
+      ],
+      'penFav': [
+        5,
+        [1, 2, 3, 4],
+        ['#a', '#b'],
+        'x',
+        [],
+        List.generate(9, (i) => '#00000$i'),
+      ],
       'penFavSel': [5.5, -1, 99, 'x', null, [], true],
       'hlFavSel': [-7, 1e20, {}],
       'paintFavSel': [-7, 1e20, {}],
-      'penRecent': [5, 'x', [1, 2]], // clave vieja: se ignora
+      'penRecent': [
+        5,
+        'x',
+        [1, 2],
+      ], // clave vieja: se ignora
       'eraserSize': [1.0, 1.5, 'x', null, -4, 99, true, 1e20],
       'dock': [5, 'abajo', null, []],
       'zoom': ['x', 0, -3, 1e9, 1e-9, null, true],
@@ -73,7 +89,11 @@ void main() {
           } catch (_) {
             return; // ya lo dice el test de arriba
           }
-          final l = switch (cual) { 'pen' => t.pen, 'hl' => t.hl, _ => t.paint };
+          final l = switch (cual) {
+            'pen' => t.pen,
+            'hl' => t.hl,
+            _ => t.paint,
+          };
           expect(l.width.isFinite && l.width > 0 && l.width <= 200, isTrue, reason: 'ancho ${l.width}');
           expect(l.opacity >= 0 && l.opacity <= 1, isTrue, reason: 'opacidad ${l.opacity}');
         });
@@ -81,7 +101,12 @@ void main() {
     }
 
     test('lo que se carga queda dentro de los rangos (zoom, borrador, colores favoritos) con valores numéricos fuera de rango', () {
-      final t = ToolState()..load({'zoom': 1e9, 'eraserSize': 99, 'penFav': ['#1', '#2', '#3', '#4']});
+      final t = ToolState()
+        ..load({
+          'zoom': 1e9,
+          'eraserSize': 99,
+          'penFav': ['#1', '#2', '#3', '#4'],
+        });
       expect(t.zoom, inInclusiveRange(.5, 4));
       expect(t.eraserSize, inInclusiveRange(0, 2));
       expect(t.penFav.length, inInclusiveRange(1, ToolState.kFavMax));
@@ -159,7 +184,11 @@ void main() {
   group('UpdatePrefs y búsqueda de actualizaciones', () {
     test('valores de tipo equivocado en prefs.json no tiran', () {
       for (final v in [5, 'x', null, [], true, 1.5, {}]) {
-        expect(() => UpdatePrefs.from({'updAuto': v, 'updLastCheck': v, 'updSkipped': v}), returnsNormally, reason: jsonEncode(v));
+        expect(
+          () => UpdatePrefs.from({'updAuto': v, 'updLastCheck': v, 'updSkipped': v}),
+          returnsNormally,
+          reason: jsonEncode(v),
+        );
       }
     });
     test('due: apagada nunca; reloj atrasado cuenta como "ya pasó"; justo 24 h sí', () {
@@ -173,31 +202,70 @@ void main() {
   });
 
   group('enlaces', () {
-    const trozos = ['a', 'b', '.', '/', ':', '@', ' ', '%', '?', '#', 'é', '😀', '\u0000', '\n', '\t', 'http', 'https', '://', 'localhost', 'mailto:', 'javascript:', 'com', 'x.com', '[', ']', '\\', '\u202e', '\u200b'];
+    const trozos = [
+      'a',
+      'b',
+      '.',
+      '/',
+      ':',
+      '@',
+      ' ',
+      '%',
+      '?',
+      '#',
+      'é',
+      '😀',
+      '\u0000',
+      '\n',
+      '\t',
+      'http',
+      'https',
+      '://',
+      'localhost',
+      'mailto:',
+      'javascript:',
+      'com',
+      'x.com',
+      '[',
+      ']',
+      '\\',
+      '\u202e',
+      '\u200b',
+    ];
 
     for (final seed in kSeeds) {
-      test('normalizeUrl con texto al azar (semilla $seed): lo que acepta es una URL http(s) con dominio, sin espacios ni caracteres de control, y es estable', () {
-        final r = Random(seed);
-        for (var i = 0; i < 3000; i++) {
-          final s = List.generate(1 + r.nextInt(8), (_) => trozos[r.nextInt(trozos.length)]).join();
-          final u = normalizeUrl(s);
-          if (u.isEmpty) continue;
-          final p = parseLink(u);
-          expect(p, isA<LinkWeb>(), reason: 'normalizeUrl(${jsonEncode(s)}) = ${jsonEncode(u)} no se puede abrir');
-          final uri = (p! as LinkWeb).uri;
-          expect(['http', 'https'], contains(uri.scheme));
-          expect(uri.host, isNotEmpty);
-          expect(u.runes.any((c) => c < 0x20 || c == 0x7f), isFalse, reason: 'caracteres de control en ${jsonEncode(u)} (de ${jsonEncode(s)})');
-          expect(RegExp(r'\s').hasMatch(u), isFalse);
-          expect(normalizeUrl(u), u, reason: 'no es estable: ${jsonEncode(u)}');
-        }
-      });
+      test(
+        'normalizeUrl con texto al azar (semilla $seed): lo que acepta es una URL http(s) con dominio, sin espacios ni caracteres de control, y es estable',
+        () {
+          final r = Random(seed);
+          for (var i = 0; i < 3000; i++) {
+            final s = List.generate(1 + r.nextInt(8), (_) => trozos[r.nextInt(trozos.length)]).join();
+            final u = normalizeUrl(s);
+            if (u.isEmpty) continue;
+            final p = parseLink(u);
+            expect(p, isA<LinkWeb>(), reason: 'normalizeUrl(${jsonEncode(s)}) = ${jsonEncode(u)} no se puede abrir');
+            final uri = (p! as LinkWeb).uri;
+            expect(['http', 'https'], contains(uri.scheme));
+            expect(uri.host, isNotEmpty);
+            expect(
+              u.runes.any((c) => c < 0x20 || c == 0x7f),
+              isFalse,
+              reason: 'caracteres de control en ${jsonEncode(u)} (de ${jsonEncode(s)})',
+            );
+            expect(RegExp(r'\s').hasMatch(u), isFalse);
+            expect(normalizeUrl(u), u, reason: 'no es estable: ${jsonEncode(u)}');
+          }
+        },
+      );
     }
 
     test('parseLink nunca tira, con cualquier texto', () {
       final r = Random(3);
       for (var i = 0; i < 3000; i++) {
-        final s = List.generate(r.nextInt(8), (_) => ['sheet:', 'nb:', 'http', '://', 'a', ' ', '%', '\u0000', '😀', 'x.com'][r.nextInt(10)]).join();
+        final s = List.generate(
+          r.nextInt(8),
+          (_) => ['sheet:', 'nb:', 'http', '://', 'a', ' ', '%', '\u0000', '😀', 'x.com'][r.nextInt(10)],
+        ).join();
         expect(() => parseLink(s), returnsNormally, reason: jsonEncode(s));
       }
     });
@@ -235,9 +303,17 @@ void main() {
       Item a(String n) => makeAudioItem('a.m4a', 0, name: n);
       expect(nextAudioName([a('Audio 007')]), 'Audio 8');
       expect(nextAudioName([a(' Audio 2 '), a('audio 9')]), 'Audio 3');
-      expect(nextAudioName([a('Audio 99999999999999999999')]), isNotEmpty, reason: 'un número que no entra en un int no tira');
+      expect(
+        nextAudioName([a('Audio 99999999999999999999')]),
+        isNotEmpty,
+        reason: 'un número que no entra en un int no tira',
+      );
       expect(nextAudioName([a('Audio 5')], prefix: 'Grabación'), 'Grabación 1');
-      expect(nextAudioName([a('Grabación (1) 5')], prefix: 'Grabación (1)'), 'Grabación (1) 6', reason: 'el prefijo se escapa, no es una expresión regular');
+      expect(
+        nextAudioName([a('Grabación (1) 5')], prefix: 'Grabación (1)'),
+        'Grabación (1) 6',
+        reason: 'el prefijo se escapa, no es una expresión regular',
+      );
     });
   });
 
@@ -245,7 +321,15 @@ void main() {
     test('un punto de la hoja pasa a puntos del PDF y vuelve; la esquina de arriba a la izquierda es (0, alto)', () {
       final r = Random(9);
       for (var i = 0; i < 2000; i++) {
-        final it = Item('p', 'pdf', r.nextDouble() * 500, r.nextDouble() * 3000, 50 + r.nextDouble() * 900, 50 + r.nextDouble() * 1300, file: 'a.pdf');
+        final it = Item(
+          'p',
+          'pdf',
+          r.nextDouble() * 500,
+          r.nextDouble() * 3000,
+          50 + r.nextDouble() * 900,
+          50 + r.nextDouble() * 1300,
+          file: 'a.pdf',
+        );
         final page = Size(100 + r.nextDouble() * 900, 100 + r.nextDouble() * 900);
         final p = Offset(it.x + r.nextDouble() * it.w, it.y + r.nextDouble() * it.h);
         final q = pdfPointFor(it, p, page)!;
@@ -264,7 +348,15 @@ void main() {
     test('un rectángulo de la hoja pasa a puntos del PDF y vuelve (recortado al elemento)', () {
       final r = Random(10);
       for (var i = 0; i < 2000; i++) {
-        final it = Item('p', 'pdf', r.nextDouble() * 500, r.nextDouble() * 3000, 50 + r.nextDouble() * 900, 50 + r.nextDouble() * 1300, file: 'a.pdf');
+        final it = Item(
+          'p',
+          'pdf',
+          r.nextDouble() * 500,
+          r.nextDouble() * 3000,
+          50 + r.nextDouble() * 900,
+          50 + r.nextDouble() * 1300,
+          file: 'a.pdf',
+        );
         final page = Size(100 + r.nextDouble() * 900, 100 + r.nextDouble() * 900);
         final a = Offset(it.x + r.nextDouble() * 1400 - 250, it.y + r.nextDouble() * 1800 - 250);
         final rect = Rect.fromPoints(a, a + Offset(1 + r.nextDouble() * 600, 1 + r.nextDouble() * 600));

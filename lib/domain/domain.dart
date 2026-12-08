@@ -2,17 +2,17 @@
 /// Sin widgets; todo se puede probar en la PC.
 library;
 
-export 'folders.dart';
-export 'format.dart';
 export 'elements.dart';
 export 'exact_shapes.dart';
+export 'folders.dart';
+export 'format.dart';
 export 'geometry.dart';
 export 'links.dart';
-export 'notebook.dart';
-export 'paint_shapes.dart';
-export 'notebook_doc.dart';
 export 'mind_map.dart';
+export 'notebook.dart';
+export 'notebook_doc.dart';
 export 'outline.dart';
+export 'paint_shapes.dart';
 export 'paper_layout.dart';
 export 'rich_text.dart';
 export 'shape_recognizer.dart';

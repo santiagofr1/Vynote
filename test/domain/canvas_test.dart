@@ -96,12 +96,12 @@ void main() {
 
   test('la fusión de la sync deja el mayor canvasW', () {
     String idx(double w) => jsonEncode({
-          'format': 3,
-          'rev': 1,
-          'notebooks': [
-            {'id': 'n', 'name': 'M', 'updated': w.toInt(), 'canvas': true, 'canvasW': w}
-          ]
-        });
+      'format': 3,
+      'rev': 1,
+      'notebooks': [
+        {'id': 'n', 'name': 'M', 'updated': w.toInt(), 'canvas': true, 'canvasW': w},
+      ],
+    });
     for (final (l, r) in [(2500.0, 4000.0), (4000.0, 2500.0)]) {
       final m = jsonDecode(mergeIndexJson(idx(2000), idx(l), idx(r))) as Map;
       final n = (m['notebooks'] as List).single as Map;

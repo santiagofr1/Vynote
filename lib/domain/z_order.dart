@@ -40,9 +40,7 @@ class ZRun {
   /// Tanda de resaltadores que se compone multiplicando con lo de abajo (ver [splitHighlighters]).
   final bool multiply;
   const ZRun.ink(List<Stroke> this.strokes, {this.multiply = false}) : single = null;
-  const ZRun.one(Layered this.single)
-      : strokes = null,
-        multiply = false;
+  const ZRun.one(Layered this.single) : strokes = null, multiply = false;
 }
 
 /// Agrupa un orden de dibujo en tramos: cada tanda de trazos seguidos es un tramo (se dibuja y cachea junta).
@@ -89,7 +87,10 @@ List<ZRun> splitHighlighters(List<ZRun> runs) {
       }
       cur.add(s);
     }
-    final rest = [for (final s in strokes) if (!isUnderInk(s.k)) s];
+    final rest = [
+      for (final s in strokes)
+        if (!isUnderInk(s.k)) s,
+    ];
     if (rest.isNotEmpty) out.add(ZRun.ink(rest));
   }
   return out;
@@ -160,8 +161,14 @@ ZChange? computeReorder(List<Layered> order, Set<String> sel, ZMove move, Rect F
   }
 
   final range = order.sublist(lo, hi + 1);
-  final picked = [for (final e in range) if (sel.contains(e.id)) e];
-  final others = [for (final e in range) if (!sel.contains(e.id)) e];
+  final picked = [
+    for (final e in range)
+      if (sel.contains(e.id)) e,
+  ];
+  final others = [
+    for (final e in range)
+      if (!sel.contains(e.id)) e,
+  ];
   final arranged = move == ZMove.front || move == ZMove.up ? [...others, ...picked] : [...picked, ...others];
   var same = true;
   for (var k = 0; k < range.length; k++) {

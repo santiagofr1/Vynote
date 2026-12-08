@@ -2,10 +2,10 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 
-import 'geometry.dart';
-import 'paper_layout.dart';
 import 'folders.dart';
+import 'geometry.dart';
 import 'outline.dart';
+import 'paper_layout.dart';
 import 'values.dart';
 
 /// Ancho inicial (y mínimo) de un lienzo infinito, en unidades lógicas.
@@ -37,22 +37,24 @@ class SheetMeta {
   String size; // a4 | a3 | a5 (ver paper_layout.dart)
   int rev; // sube cada vez que cambia el contenido guardado
   int updated; // ms epoch, para sincronizar algún día
-  String section; // id de la sección a la que pertenece ('' = sin decir: es de la primera, ver [Notebook.loadSheetsJson])
+  String
+  section; // id de la sección a la que pertenece ('' = sin decir: es de la primera, ver [Notebook.loadSheetsJson])
   List<Heading> heads; // títulos del índice que marcan cosas de esta hoja
-  SheetMeta(this.id,
-      {this.title = '',
-      this.bookmark = false,
-      this.bg = 'lined',
-      this.image,
-      this.paper = '#fffefb',
-      double? spacing,
-      this.size = 'a4',
-      this.rev = 0,
-      this.updated = 0,
-      this.section = '',
-      List<Heading>? heads})
-      : spacing = spacing ?? defaultSpacing(bg),
-        heads = heads ?? [];
+  SheetMeta(
+    this.id, {
+    this.title = '',
+    this.bookmark = false,
+    this.bg = 'lined',
+    this.image,
+    this.paper = '#fffefb',
+    double? spacing,
+    this.size = 'a4',
+    this.rev = 0,
+    this.updated = 0,
+    this.section = '',
+    List<Heading>? heads,
+  }) : spacing = spacing ?? defaultSpacing(bg),
+       heads = heads ?? [];
 
   /// Cambia el fondo; el espaciado vuelve al por defecto si el actual no existe en el fondo nuevo.
   void setBg(String v) {
@@ -62,47 +64,49 @@ class SheetMeta {
   }
 
   /// Con [id] nuevo (duplicar la hoja) los títulos del índice no se copian: siguen marcando lo de la hoja original.
-  SheetMeta copy({String? id, String? title, bool? bookmark}) => SheetMeta(id ?? this.id,
-      title: title ?? this.title,
-      bookmark: bookmark ?? this.bookmark,
-      bg: bg,
-      image: image,
-      paper: paper,
-      spacing: spacing,
-      size: size,
-      rev: rev,
-      updated: updated,
-      section: section,
-      heads: id != null ? null : [for (final h in heads) h.copy()]);
+  SheetMeta copy({String? id, String? title, bool? bookmark}) => SheetMeta(
+    id ?? this.id,
+    title: title ?? this.title,
+    bookmark: bookmark ?? this.bookmark,
+    bg: bg,
+    image: image,
+    paper: paper,
+    spacing: spacing,
+    size: size,
+    rev: rev,
+    updated: updated,
+    section: section,
+    heads: id != null ? null : [for (final h in heads) h.copy()],
+  );
 
   factory SheetMeta.fromJson(Map j) => SheetMeta(
-        j['id'] as String,
-        title: (j['title'] ?? '') as String,
-        bookmark: (j['bookmark'] ?? false) as bool,
-        bg: (j['bg'] ?? 'lined') as String,
-        image: j['image'] as String?,
-        paper: (j['paper'] ?? '#fffefb') as String,
-        spacing: (j['spacing'] as num?)?.toDouble(), // los archivos viejos no lo tienen: el por defecto del fondo
-        size: validPaperSize(j['size']), // los archivos viejos no lo tienen: A4
-        rev: j['rev'] is num ? (j['rev'] as num).toInt() : 0,
-        updated: j['updated'] is num ? (j['updated'] as num).toInt() : 0,
-        section: (j['section'] ?? '') as String, // los archivos viejos no la tienen
-        heads: [for (final h in (j['heads'] as List? ?? const [])) Heading.fromJson(h as Map)],
-      );
+    j['id'] as String,
+    title: (j['title'] ?? '') as String,
+    bookmark: (j['bookmark'] ?? false) as bool,
+    bg: (j['bg'] ?? 'lined') as String,
+    image: j['image'] as String?,
+    paper: (j['paper'] ?? '#fffefb') as String,
+    spacing: (j['spacing'] as num?)?.toDouble(), // los archivos viejos no lo tienen: el por defecto del fondo
+    size: validPaperSize(j['size']), // los archivos viejos no lo tienen: A4
+    rev: j['rev'] is num ? (j['rev'] as num).toInt() : 0,
+    updated: j['updated'] is num ? (j['updated'] as num).toInt() : 0,
+    section: (j['section'] ?? '') as String, // los archivos viejos no la tienen
+    heads: [for (final h in (j['heads'] as List? ?? const [])) Heading.fromJson(h as Map)],
+  );
   Map<String, dynamic> toJson() => {
-        'id': id,
-        if (title.isNotEmpty) 'title': title,
-        if (bookmark) 'bookmark': true,
-        'bg': bg,
-        if (image != null) 'image': image,
-        'paper': paper,
-        'spacing': spacing,
-        if (size != 'a4') 'size': size,
-        'rev': rev,
-        'updated': updated,
-        if (section.isNotEmpty) 'section': section,
-        if (heads.isNotEmpty) 'heads': [for (final h in heads) h.toJson()],
-      };
+    'id': id,
+    if (title.isNotEmpty) 'title': title,
+    if (bookmark) 'bookmark': true,
+    'bg': bg,
+    if (image != null) 'image': image,
+    'paper': paper,
+    'spacing': spacing,
+    if (size != 'a4') 'size': size,
+    'rev': rev,
+    'updated': updated,
+    if (section.isNotEmpty) 'section': section,
+    if (heads.isNotEmpty) 'heads': [for (final h in heads) h.toJson()],
+  };
 }
 
 /// Id de la sección que se inventa para los cuadernos sin secciones. Es FIJO (no aleatorio) para que dos
@@ -118,11 +122,11 @@ class Section {
   Section(this.id, this.name, {this.updated = 0, this.last = 0});
 
   factory Section.fromJson(Map j) => Section(
-        j['id'] as String,
-        ((j['name'] ?? '') as String).isEmpty ? 'Sección' : j['name'] as String,
-        updated: jsonInt(j['updated']),
-        last: jsonInt(j['last']),
-      );
+    j['id'] as String,
+    ((j['name'] ?? '') as String).isEmpty ? 'Sección' : j['name'] as String,
+    updated: jsonInt(j['updated']),
+    last: jsonInt(j['last']),
+  );
   Map<String, dynamic> toJson() => {'id': id, 'name': name, 'updated': updated, 'last': last};
   Section copy() => Section(id, name, updated: updated, last: last);
 }
@@ -151,26 +155,28 @@ class Notebook {
   String? folder; // id de la carpeta donde está (null = inicio)
   bool canvas; // lienzo infinito: sin cortes, crece hacia abajo y a la derecha (fijo desde que se crea)
   double canvasW; // ancho del lienzo en unidades lógicas (solo crece); kW es el ancho de una hoja A4
-  Notebook(this.id, this.name,
-      {List<SheetMeta>? sheets,
-      List<Section>? sections,
-      String? active,
-      this.bg = 'lined',
-      this.image,
-      this.paper = '#fffefb',
-      double? spacing,
-      this.size = 'a4',
-      this.updated = 0,
-      this.last = 0,
-      this.favorite = false,
-      this.pin,
-      this.folder,
-      this.canvas = false,
-      this.canvasW = kCanvasW0})
-      : sheets = sheets ?? [],
-        sections = sections == null || sections.isEmpty ? [Section(kGeneralSection, 'General')] : sections,
-        active = active ?? (sections == null || sections.isEmpty ? kGeneralSection : sections.first.id),
-        spacing = spacing ?? defaultSpacing(bg);
+  Notebook(
+    this.id,
+    this.name, {
+    List<SheetMeta>? sheets,
+    List<Section>? sections,
+    String? active,
+    this.bg = 'lined',
+    this.image,
+    this.paper = '#fffefb',
+    double? spacing,
+    this.size = 'a4',
+    this.updated = 0,
+    this.last = 0,
+    this.favorite = false,
+    this.pin,
+    this.folder,
+    this.canvas = false,
+    this.canvasW = kCanvasW0,
+  }) : sheets = sheets ?? [],
+       sections = sections == null || sections.isEmpty ? [Section(kGeneralSection, 'General')] : sections,
+       active = active ?? (sections == null || sections.isEmpty ? kGeneralSection : sections.first.id),
+       spacing = spacing ?? defaultSpacing(bg);
 
   /// Cuaderno nuevo con una hoja en blanco.
   factory Notebook.create(String name, {bool canvas = false}) {
@@ -180,9 +186,15 @@ class Notebook {
   }
 
   /// Hoja nueva con el estilo del cuaderno, de la sección [section] (o la activa). No la agrega.
-  SheetMeta newSheet({String? section}) =>
-      SheetMeta(newId('h'),
-          bg: canvas ? 'blank' : bg, image: canvas ? null : image, paper: paper, spacing: spacing, size: size, section: section ?? active);
+  SheetMeta newSheet({String? section}) => SheetMeta(
+    newId('h'),
+    bg: canvas ? 'blank' : bg,
+    image: canvas ? null : image,
+    paper: paper,
+    spacing: spacing,
+    size: size,
+    section: section ?? active,
+  );
 
   // ---------- secciones ----------
   Section get activeSection => sectionById(active) ?? sections.first;
@@ -197,19 +209,25 @@ class Notebook {
   int get totalSheets => sheets.length + otherSheets.length;
 
   /// Cantidad de hojas de la sección [id].
-  int sheetCountOf(String id) => id == activeSection.id ? sheets.length : otherSheets.where((m) => m.section == id).length;
+  int sheetCountOf(String id) =>
+      id == activeSection.id ? sheets.length : otherSheets.where((m) => m.section == id).length;
 
   /// Todas las hojas del cuaderno, agrupadas en el orden de las secciones (lo que se escribe en `notebook.json`).
   List<SheetMeta> get allSheets {
     final act = activeSection.id;
     return [
       for (final s in sections)
-        if (s.id == act) ...sheets else ...otherSheets.where((m) => m.section == s.id)
+        if (s.id == act) ...sheets else ...otherSheets.where((m) => m.section == s.id),
     ];
   }
 
   /// Las hojas de la sección [id] (si es la activa, las mismas de [sheets]).
-  List<SheetMeta> sheetsOf(String id) => id == activeSection.id ? sheets : [for (final m in otherSheets) if (m.section == id) m];
+  List<SheetMeta> sheetsOf(String id) => id == activeSection.id
+      ? sheets
+      : [
+          for (final m in otherSheets)
+            if (m.section == id) m,
+        ];
 
   /// Reparte [all] entre [sheets] (las de la sección activa) y [otherSheets], agrupadas por el orden de las secciones.
   /// Es estable: dentro de cada sección las hojas quedan en el orden en que venían (la fusión de la sync las puede
@@ -231,11 +249,16 @@ class Notebook {
   void loadSheetsJson(Map j) {
     final secs = <Section>[];
     for (final e in (j['sections'] as List? ?? const [])) {
-      if (e is Map && e['id'] is String && (e['id'] as String).isNotEmpty && !secs.any((s) => s.id == e['id'])) secs.add(Section.fromJson(e));
+      if (e is Map && e['id'] is String && (e['id'] as String).isNotEmpty && !secs.any((s) => s.id == e['id'])) {
+        secs.add(Section.fromJson(e));
+      }
     }
     if (secs.isEmpty) secs.add(Section(kGeneralSection, 'General'));
     // las hojas con un id que no sirve de nombre de archivo se ignoran (el id viene de disco o de la nube)
-    final all = [for (final s in (j['sheets'] as List)) if (s is Map && isSafeId(s['id'])) SheetMeta.fromJson(s)];
+    final all = [
+      for (final s in (j['sheets'] as List))
+        if (s is Map && isSafeId(s['id'])) SheetMeta.fromJson(s),
+    ];
     sections
       ..clear()
       ..addAll(secs);
@@ -295,7 +318,10 @@ class Notebook {
   /// pasar a otra antes) ni la última que queda: en ese caso devuelve null.
   List<SheetMeta>? removeSection(String id) {
     if (sections.length < 2 || id == activeSection.id || sectionById(id) == null) return null;
-    final gone = [for (final m in otherSheets) if (m.section == id) m];
+    final gone = [
+      for (final m in otherSheets)
+        if (m.section == id) m,
+    ];
     otherSheets.removeWhere((m) => m.section == id);
     sections.removeWhere((s) => s.id == id);
     return gone;
@@ -320,47 +346,49 @@ class Notebook {
   void touch() => updated = DateTime.now().millisecondsSinceEpoch;
 
   factory Notebook.fromJson(Map n) => Notebook(
-        n['id'] as String,
-        n['name'] as String,
-        bg: (n['bg'] ?? 'lined') as String,
-        image: n['image'] as String?,
-        paper: (n['paper'] ?? '#fffefb') as String,
-        spacing: (n['spacing'] as num?)?.toDouble(),
-        size: validPaperSize(n['size']),
-        updated: jsonInt(n['updated']),
-        last: jsonInt(n['last']),
-        favorite: (n['favorite'] ?? false) as bool,
-        pin: n['pin'] as String?,
-        folder: n['folder'] as String?,
-        canvas: (n['canvas'] ?? false) as bool,
-        canvasW: ((n['canvasW'] as num?)?.toDouble() ?? kCanvasW0).clamp(kCanvasW0, 1e6).toDouble(),
-      );
+    n['id'] as String,
+    n['name'] as String,
+    bg: (n['bg'] ?? 'lined') as String,
+    image: n['image'] as String?,
+    paper: (n['paper'] ?? '#fffefb') as String,
+    spacing: (n['spacing'] as num?)?.toDouble(),
+    size: validPaperSize(n['size']),
+    updated: jsonInt(n['updated']),
+    last: jsonInt(n['last']),
+    favorite: (n['favorite'] ?? false) as bool,
+    pin: n['pin'] as String?,
+    folder: n['folder'] as String?,
+    canvas: (n['canvas'] ?? false) as bool,
+    canvasW: ((n['canvasW'] as num?)?.toDouble() ?? kCanvasW0).clamp(kCanvasW0, 1e6).toDouble(),
+  );
 
   /// Entrada del índice (sin las hojas).
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'updated': updated,
-        'bg': bg,
-        if (image != null) 'image': image,
-        'paper': paper,
-        'spacing': spacing,
-        if (size != 'a4') 'size': size,
-        'last': last,
-        if (favorite) 'favorite': true,
-        if (pin != null) 'pin': pin,
-        if (folder != null) 'folder': folder,
-        if (canvas) 'canvas': true,
-        if (canvas) 'canvasW': canvasW,
-      };
+    'id': id,
+    'name': name,
+    'updated': updated,
+    'bg': bg,
+    if (image != null) 'image': image,
+    'paper': paper,
+    'spacing': spacing,
+    if (size != 'a4') 'size': size,
+    'last': last,
+    if (favorite) 'favorite': true,
+    if (pin != null) 'pin': pin,
+    if (folder != null) 'folder': folder,
+    if (canvas) 'canvas': true,
+    if (canvas) 'canvasW': canvasW,
+  };
 
   /// Los datos del cuaderno que van TAMBIÉN dentro de su `notebook.json` (clave `meta`), como copia de recuperación por si
   /// el índice se pierde: todo lo de [toJson] menos el id (es el nombre de la carpeta) y `last` (propio de cada dispositivo),
   /// más [folderPath] (las carpetas donde está, desde el inicio hasta la propia: `{id, name}`) para poder recrearlas.
   Map<String, dynamic> metaJson(List<Map<String, String>> folderPath) => {
-        ...toJson()..remove('id')..remove('last'),
-        if (folderPath.isNotEmpty) 'folderPath': folderPath,
-      };
+    ...toJson()
+      ..remove('id')
+      ..remove('last'),
+    if (folderPath.isNotEmpty) 'folderPath': folderPath,
+  };
 
   /// El cuaderno [id] según su `meta` de notebook.json (ver [metaJson]); null si no trae un nombre o está mal formado.
   static Notebook? fromMeta(String id, Map meta) {
@@ -400,22 +428,23 @@ class NotesIndex {
   final List<Notebook> notebooks;
   final List<Folder> folders; // opcional en el archivo: los índices sin carpetas siguen cargando
   NotesIndex({this.rev = 0, this.last, List<Notebook>? notebooks, List<Folder>? folders})
-      : notebooks = notebooks ?? [],
-        folders = folders ?? [];
+    : notebooks = notebooks ?? [],
+      folders = folders ?? [];
 
   /// Lee el índice sin tirar por una entrada rara: los cuadernos con id inválido (es el nombre de su carpeta) o mal
   /// formados se ignoran, igual que las carpetas rotas. Sus archivos en disco no se tocan.
   factory NotesIndex.fromJson(Map j) => NotesIndex(
-        rev: j['rev'] is int ? j['rev'] as int : 0,
-        last: j['last'] is String ? j['last'] as String : null,
-        notebooks: [
-          for (final n in (j['notebooks'] is List ? j['notebooks'] as List : const []))
-            if (n is Map && isSafeId(n['id'])) ?_tryParse(() => Notebook.fromJson(n)),
-        ],
-        folders: [
-          for (final f in (j['folders'] is List ? j['folders'] as List : const [])) if (f is Map) ?_tryParse(() => Folder.fromJson(f)),
-        ],
-      )..repairFolders();
+    rev: j['rev'] is int ? j['rev'] as int : 0,
+    last: j['last'] is String ? j['last'] as String : null,
+    notebooks: [
+      for (final n in (j['notebooks'] is List ? j['notebooks'] as List : const []))
+        if (n is Map && isSafeId(n['id'])) ?_tryParse(() => Notebook.fromJson(n)),
+    ],
+    folders: [
+      for (final f in (j['folders'] is List ? j['folders'] as List : const []))
+        if (f is Map) ?_tryParse(() => Folder.fromJson(f)),
+    ],
+  )..repairFolders();
 
   static T? _tryParse<T>(T Function() f) {
     try {
@@ -424,13 +453,14 @@ class NotesIndex {
       return null;
     }
   }
+
   Map<String, dynamic> toJson() => {
-        'format': Notebook.kFormat,
-        'rev': rev,
-        'last': last,
-        'notebooks': notebooks.map((n) => n.toJson()).toList(),
-        if (folders.isNotEmpty) 'folders': folders.map((f) => f.toJson()).toList(),
-      };
+    'format': Notebook.kFormat,
+    'rev': rev,
+    'last': last,
+    'notebooks': notebooks.map((n) => n.toJson()).toList(),
+    if (folders.isNotEmpty) 'folders': folders.map((f) => f.toJson()).toList(),
+  };
 }
 
 /// PIN: se guarda solo su hash.

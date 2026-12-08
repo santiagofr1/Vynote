@@ -46,72 +46,124 @@ void main() {
   group('ids que vienen del índice (de la nube o de un backup)', () {
     test('un cuaderno con id "../../victima" no permite borrar carpetas ajenas', () async {
       final v = victim();
-      store.indexFile.writeAsStringSync(jsonEncode({
-        'format': 3,
-        'rev': 1,
-        'notebooks': [
-          {'id': '../../victima', 'name': 'trampa', ...noteRaw}
-        ]
-      }));
+      store.indexFile.writeAsStringSync(
+        jsonEncode({
+          'format': 3,
+          'rev': 1,
+          'notebooks': [
+            {'id': '../../victima', 'name': 'trampa', ...noteRaw},
+          ],
+        }),
+      );
       final idx = await store.loadIndex();
       for (final nb in List.of(idx.notebooks)) {
         await store.deleteNotebook(idx, nb);
       }
       await Storage.settleWrites();
-      expect(v.existsSync(), isTrue, reason: 'deleteNotebook borró una carpeta de afuera de los datos (removeNotebookFiles no valida el id)');
+      expect(
+        v.existsSync(),
+        isTrue,
+        reason: 'deleteNotebook borró una carpeta de afuera de los datos (removeNotebookFiles no valida el id)',
+      );
     });
 
-    test('guardar un cuaderno con id "../../victima" o hoja "../../../escape" no escribe fuera de la carpeta', () async {
-      final v = victim();
-      final nb = Notebook('../../victima', 'trampa', sheets: [SheetMeta('../../../../../escape')]);
-      final d = NotebookDoc(nb);
-      d.texts['t'] = TextBlock('t', 1, 44, 800, 'x');
-      try {
-        await store.saveNotebook(d);
-      } catch (_) {
-        // rechazarlo está bien
-      }
-      await Storage.settleWrites();
-      final afuera = sandbox.listSync(recursive: true).whereType<File>().where((f) => !f.path.startsWith(root.path)).map((f) => f.path).toList();
-      expect(afuera, [v.path], reason: 'se escribieron archivos fuera de la carpeta de datos: $afuera');
-    });
+    test(
+      'guardar un cuaderno con id "../../victima" o hoja "../../../escape" no escribe fuera de la carpeta',
+      () async {
+        final v = victim();
+        final nb = Notebook('../../victima', 'trampa', sheets: [SheetMeta('../../../../../escape')]);
+        final d = NotebookDoc(nb);
+        d.texts['t'] = TextBlock('t', 1, 44, 800, 'x');
+        try {
+          await store.saveNotebook(d);
+        } catch (_) {
+          // rechazarlo está bien
+        }
+        await Storage.settleWrites();
+        final afuera = sandbox
+            .listSync(recursive: true)
+            .whereType<File>()
+            .where((f) => !f.path.startsWith(root.path))
+            .map((f) => f.path)
+            .toList();
+        expect(afuera, [v.path], reason: 'se escribieron archivos fuera de la carpeta de datos: $afuera');
+      },
+    );
 
     test('el índice de la nube con ids de cuaderno con ".." no llega al disco local', () async {
       final v = victim();
       final remote = FakeRemoteStore();
       remote.put(
-          'index.json',
-          utf8.encode(jsonEncode({
+        'index.json',
+        utf8.encode(
+          jsonEncode({
             'format': 3,
             'rev': 1,
             'notebooks': [
               {'id': '../../victima', 'name': 'trampa', ...noteRaw},
               {'id': 'bueno', 'name': 'ok', ...noteRaw},
-            ]
-          })));
+            ],
+          }),
+        ),
+      );
       await SyncEngine(store, remote, account: 'a').sync();
       final idx = await store.loadIndex();
-      expect(idx.notebooks.where((n) => n.id.contains('..') || n.id.contains('/')), isEmpty,
-          reason: 'la sync acepta cualquier contenido de index.json mientras tenga format 3');
+      expect(
+        idx.notebooks.where((n) => n.id.contains('..') || n.id.contains('/')),
+        isEmpty,
+        reason: 'la sync acepta cualquier contenido de index.json mientras tenga format 3',
+      );
       expect(v.existsSync(), isTrue);
     });
 
-    test('item.file con ".." en una hoja no se exporta como "media/../index.json" (lee archivos de afuera de media/)', () async {
-      final nb = Notebook.create('Con link malo');
-      final d = NotebookDoc(nb);
-      d.items['i'] = Item('i', 'image', 10, 10, 100, 100, file: '../index.json');
-      await store.saveNotebook(d);
-      await store.saveIndex(NotesIndex(notebooks: [nb]));
-      final bytes = await exportNotebookBytes(store, nb);
-      final names = ZipDecoder().decodeBytes(bytes).map((f) => f.name).toList();
-      expect(names.where((n) => n.contains('..')), isEmpty, reason: 'el .vynote exportado se llevó un archivo de afuera de media/: $names');
-    });
+    test(
+      'item.file con ".." en una hoja no se exporta como "media/../index.json" (lee archivos de afuera de media/)',
+      () async {
+        final nb = Notebook.create('Con link malo');
+        final d = NotebookDoc(nb);
+        d.items['i'] = Item('i', 'image', 10, 10, 100, 100, file: '../index.json');
+        await store.saveNotebook(d);
+        await store.saveIndex(NotesIndex(notebooks: [nb]));
+        final bytes = await exportNotebookBytes(store, nb);
+        final names = ZipDecoder().decodeBytes(bytes).map((f) => f.name).toList();
+        expect(
+          names.where((n) => n.contains('..')),
+          isEmpty,
+          reason: 'el .vynote exportado se llevó un archivo de afuera de media/: $names',
+        );
+      },
+    );
   });
 
   group('rutas de sync (propiedad sobre cadenas al azar)', () {
     test('toda ruta aceptada por isSyncPath cae DENTRO de la carpeta de datos y no tiene segmentos raros', () {
       final r = Random(5);
-      const piezas = ['notebooks', 'sheets', 'media', 'templates', 'index.json', 'notebook.json', '..', '.', '', 'a', 'a.sheet', 'x.json', '%2e%2e', r'\', '..\\', 'é', '\n', ' ', 'a\u0000b', '😀', '-', '_x', '.hidden', 'a..b'];
+      const piezas = [
+        'notebooks',
+        'sheets',
+        'media',
+        'templates',
+        'index.json',
+        'notebook.json',
+        '..',
+        '.',
+        '',
+        'a',
+        'a.sheet',
+        'x.json',
+        '%2e%2e',
+        r'\',
+        '..\\',
+        'é',
+        '\n',
+        ' ',
+        'a\u0000b',
+        '😀',
+        '-',
+        '_x',
+        '.hidden',
+        'a..b',
+      ];
       var aceptadas = 0;
       for (var i = 0; i < 20000; i++) {
         final n = 1 + r.nextInt(5);
@@ -123,18 +175,35 @@ void main() {
         aceptadas++;
         final segs = p.split('/');
         expect(segs.any((s) => s.isEmpty || s == '.' || s == '..'), isFalse, reason: 'aceptó "$p"');
-        expect(p.contains(r'\') || p.contains('\n') || p.contains('\u0000') || p.startsWith('/'), isFalse, reason: 'aceptó "$p"');
+        expect(
+          p.contains(r'\') || p.contains('\n') || p.contains('\u0000') || p.startsWith('/'),
+          isFalse,
+          reason: 'aceptó "$p"',
+        );
         final resuelta = File('${root.path}/$p').absolute.uri.normalizePath().toFilePath();
         expect(resuelta.startsWith(root.absolute.uri.normalizePath().toFilePath()), isTrue, reason: 'escapa: "$p"');
       }
-      expect(aceptadas, greaterThan(100), reason: 'el generador casi no produjo rutas válidas: la propiedad sería vacía');
+      expect(
+        aceptadas,
+        greaterThan(100),
+        reason: 'el generador casi no produjo rutas válidas: la propiedad sería vacía',
+      );
     });
 
-    test('rutas válidas conocidas siguen siéndolo (para que la propiedad de arriba no sea vacía por un regex roto)', () {
-      for (final p in ['index.json', 'notebooks/n1/notebook.json', 'notebooks/n1/sheets/h1.sheet', 'media/m_ab12.png', 'templates/t1.json']) {
-        expect(isSyncPath(p), isTrue, reason: p);
-      }
-    });
+    test(
+      'rutas válidas conocidas siguen siéndolo (para que la propiedad de arriba no sea vacía por un regex roto)',
+      () {
+        for (final p in [
+          'index.json',
+          'notebooks/n1/notebook.json',
+          'notebooks/n1/sheets/h1.sheet',
+          'media/m_ab12.png',
+          'templates/t1.json',
+        ]) {
+          expect(isSyncPath(p), isTrue, reason: p);
+        }
+      },
+    );
   });
 
   group('.vynote roto o armado a mano', () {
@@ -202,12 +271,23 @@ void main() {
     test('entradas con "..", absolutas o con barras: no escriben fuera de la carpeta de datos', () async {
       final v = victim();
       final p = parts();
-      for (final name in ['media/../../../victima/precioso.txt', 'media/..', '../../victima/x', '/abs/x', 'media/a/b.png', 'sheets/../../x.sheet', 'media/..\\x.png']) {
+      for (final name in [
+        'media/../../../victima/precioso.txt',
+        'media/..',
+        '../../victima/x',
+        '/abs/x',
+        'media/a/b.png',
+        'sheets/../../x.sheet',
+        'media/..\\x.png',
+      ]) {
         final b = zipOf({...p, name: utf8.encode('PWNED')});
         await importa(b, name);
       }
       expect(v.readAsStringSync(), 'no me toques');
-      final afuera = sandbox.listSync(recursive: true).whereType<File>().where((f) => !f.path.startsWith(root.path) && f.path != v.path);
+      final afuera = sandbox
+          .listSync(recursive: true)
+          .whereType<File>()
+          .where((f) => !f.path.startsWith(root.path) && f.path != v.path);
       expect(afuera, isEmpty);
     });
 
@@ -234,7 +314,10 @@ void main() {
       final p = parts();
       final m = jsonDecode(utf8.decode(p['manifest.json']!)) as Map;
       for (final name in [...kNombresRaros, 5, null, [], {}]) {
-        final b = zipOf({...p, 'manifest.json': utf8.encode(jsonEncode({...m, 'name': name}))});
+        final b = zipOf({
+          ...p,
+          'manifest.json': utf8.encode(jsonEncode({...m, 'name': name})),
+        });
         await importa(b, 'nombre ${jsonEncode(name)}');
       }
     });

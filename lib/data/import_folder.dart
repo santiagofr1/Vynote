@@ -13,8 +13,14 @@ typedef FolderImportResult = ({Folder? folder, int imported, List<String> failed
 /// Importa el .zip que genera "Exportar carpeta" en formato Vynote: recrea las carpetas (bajo [parent]) y mete cada
 /// cuaderno en su lugar. Las carpetas de primer nivel que chocan de nombre con las que ya hay no se fusionan: se crean
 /// como "nombre (2)". NO guarda el índice (lo hace quien llama). Si [cancelled] da true entre cuadernos, deshace todo.
-Future<FolderImportResult> importFolderZip(Storage store, NotesIndex idx, Uint8List zipBytes,
-    {String? parent, void Function(int done, int total, String name)? onProgress, bool Function()? cancelled}) async {
+Future<FolderImportResult> importFolderZip(
+  Storage store,
+  NotesIndex idx,
+  Uint8List zipBytes, {
+  String? parent,
+  void Function(int done, int total, String name)? onProgress,
+  bool Function()? cancelled,
+}) async {
   final Archive zip;
   try {
     zip = ZipDecoder().decodeBytes(zipBytes);
@@ -27,14 +33,19 @@ Future<FolderImportResult> importFolderZip(Storage store, NotesIndex idx, Uint8L
     if (!f.isFile) continue;
     final lower = f.name.toLowerCase();
     final last = f.name.split('/').last;
-    if (lower.startsWith('__macosx/') || last.startsWith('.') || !(lower.endsWith('.vynote') || lower.endsWith('.opennote'))) {
+    if (lower.startsWith('__macosx/') ||
+        last.startsWith('.') ||
+        !(lower.endsWith('.vynote') || lower.endsWith('.opennote'))) {
       skipped++;
     } else {
       valid.add(f);
     }
   }
   if (valid.isEmpty) {
-    throw VynoteException('El .zip no tiene cuadernos de Vynote. ¿Lo exportaste en PDF o PNG?', kind: VynoteError.noNotebooks);
+    throw VynoteException(
+      'El .zip no tiene cuadernos de Vynote. ¿Lo exportaste en PDF o PNG?',
+      kind: VynoteError.noNotebooks,
+    );
   }
 
   final folders = <String, Folder>{}; // por ruta acumulada

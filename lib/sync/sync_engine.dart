@@ -1,5 +1,5 @@
-import 'dart:io';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' show Offset;
 
@@ -75,7 +75,7 @@ class _Skip implements Exception {
 /// se consulta en cada archivo, no al empezar.
 class SyncEngine {
   SyncEngine(this.store, this.remote, {Set<String> Function()? busy, this.account = '', this.live})
-      : openNotebooks = busy ?? (() => const {});
+    : openNotebooks = busy ?? (() => const {});
   final Storage store;
   final RemoteStore remote;
   final Set<String> Function() openNotebooks;
@@ -131,12 +131,12 @@ class SyncEngine {
 
       final paths = <String>{..._st.base.keys, ..._st.remote.keys, ...await _localPaths()}.where(isSyncPath).toList();
       int order(String p) => switch (syncKind(p)!) {
-            SyncKind.media => 0,
-            SyncKind.template => 1, // después de la media: la imagen llega antes que la plantilla que la usa
-            SyncKind.sheet => 2,
-            SyncKind.notebook => 3,
-            SyncKind.indexFile => 4,
-          };
+        SyncKind.media => 0,
+        SyncKind.template => 1, // después de la media: la imagen llega antes que la plantilla que la usa
+        SyncKind.sheet => 2,
+        SyncKind.notebook => 3,
+        SyncKind.indexFile => 4,
+      };
       paths.sort((a, b) => order(a) != order(b) ? order(a).compareTo(order(b)) : a.compareTo(b));
       for (final p in paths) {
         final nb = notebookIdOf(p);
@@ -149,7 +149,7 @@ class SyncEngine {
             case SyncKind.sheet:
               await _opaque(p);
             case SyncKind.notebook:
-              await _json(p, (b, l, r) => mergeNotebookJson(b, l, r), validNotebook);
+              await _json(p, mergeNotebookJson, validNotebook);
             case SyncKind.indexFile:
               await _json(p, (b, l, r) => mergeIndexJson(b, l, r, keep: _kept), validIndex);
           }
@@ -162,7 +162,9 @@ class SyncEngine {
           rethrow;
         } catch (e) {
           _rep.errors.add('$p: $e');
-          if (e is RemoteConflictException) _st.token = null; // lo que sabemos de la nube está desfasado: listado completo
+          if (e is RemoteConflictException) {
+            _st.token = null; // lo que sabemos de la nube está desfasado: listado completo
+          }
         }
         await _st.save(store);
       }
@@ -196,7 +198,12 @@ class SyncEngine {
       if (nbs is! List || nbs.length != 1 || (local['folders'] as List? ?? const []).isNotEmpty) return;
       final n = nbs.single as Map;
       final id = n['id'] as String;
-      if (!kSampleNotebookNames.contains(n['name']) || n['folder'] != null || n['pin'] != null || openNotebooks().contains(id)) return;
+      if (!kSampleNotebookNames.contains(n['name']) ||
+          n['folder'] != null ||
+          n['pin'] != null ||
+          openNotebooks().contains(id)) {
+        return;
+      }
       // la nube tiene que tener algún cuaderno
       final remoteIdx = jsonDecode(utf8.decode(await remote.download('index.json'))) as Map;
       if (remoteIdx['notebooks'] is! List || (remoteIdx['notebooks'] as List).isEmpty) return;
@@ -223,11 +230,17 @@ class SyncEngine {
 
   // Lo que viene de la nube se revisa a fondo antes de pisar lo local: cada entrada tiene que ser un mapa con un id que sirva
   // de nombre de archivo (los ids son nombres de carpeta y de archivo en disco).
-  static bool _entries(Object? l, {bool needId = true}) => l is List && l.every((e) => e is Map && (!needId || isSafeId(e['id'])));
+  static bool _entries(Object? l, {bool needId = true}) =>
+      l is List && l.every((e) => e is Map && (!needId || isSafeId(e['id'])));
   static bool validNotebook(Map j) =>
-      j['format'] == Notebook.kFormat && _entries(j['sheets']) && (j['sections'] == null || _entries(j['sections'], needId: false)) && (j['meta'] == null || j['meta'] is Map);
+      j['format'] == Notebook.kFormat &&
+      _entries(j['sheets']) &&
+      (j['sections'] == null || _entries(j['sections'], needId: false)) &&
+      (j['meta'] == null || j['meta'] is Map);
   static bool validIndex(Map j) =>
-      j['format'] == Notebook.kFormat && _entries(j['notebooks']) && (j['folders'] == null || _entries(j['folders'], needId: false));
+      j['format'] == Notebook.kFormat &&
+      _entries(j['notebooks']) &&
+      (j['folders'] == null || _entries(j['folders'], needId: false));
 
   // ---------- local ----------
   Future<Set<String>> _localPaths() async {
@@ -256,7 +269,9 @@ class SyncEngine {
     final siempreLee = kind == SyncKind.indexFile || kind == SyncKind.notebook;
     if (!siempreLee && b != null && b.size == s.size && b.mtime == mt) return b;
     final bytes = await f.readAsBytes();
-    final h = p == 'index.json' ? _md5(utf8.encode(normalizeIndex(utf8.decode(bytes, allowMalformed: true)))) : _md5(bytes);
+    final h = p == 'index.json'
+        ? _md5(utf8.encode(normalizeIndex(utf8.decode(bytes, allowMalformed: true))))
+        : _md5(bytes);
     return FileBase(h, s.size, mt);
   }
 
@@ -331,7 +346,9 @@ class SyncEngine {
     final before = await f.stat();
     final bytes = await f.readAsBytes();
     final after = await f.stat();
-    if (before.size != after.size || before.modified != after.modified || bytes.length != after.size) throw const _Skip();
+    if (before.size != after.size || before.modified != after.modified || bytes.length != after.size) {
+      throw const _Skip();
+    }
     return (bytes, _md5(bytes), after);
   }
 
@@ -438,11 +455,13 @@ class SyncEngine {
     if (_md5(remoteBytes) == L) return _markBase(p, L);
     // La copia "(conflicto)" tiene que tener ids NUEVOS en todos sus elementos: con los de la original, al abrir el cuaderno
     // las dos hojas se pisarían en los mapas por id y se perdería contenido al guardar.
-    final bytes = encodeSheet(SheetContent(
-      strokes: [for (final s in remoteContent.strokes) s.moved(Offset.zero, id: newId('s'))],
-      texts: [for (final t in remoteContent.texts) t.copy(id: newId('t'))],
-      items: [for (final i in remoteContent.items) i.copy(id: newId('i'))],
-    ));
+    final bytes = encodeSheet(
+      SheetContent(
+        strokes: [for (final s in remoteContent.strokes) s.moved(Offset.zero, id: newId('s'))],
+        texts: [for (final t in remoteContent.texts) t.copy(id: newId('t'))],
+        items: [for (final i in remoteContent.items) i.copy(id: newId('i'))],
+      ),
+    );
     final rMd5 = _md5(bytes);
     final njPath = notebookJsonPath(nbId);
     final njFile = store.syncFile(njPath);
@@ -454,18 +473,23 @@ class SyncEngine {
       final newSid = newId('h');
       final src = at >= 0 ? list[at] : <String, dynamic>{'bg': 'lined', 'paper': '#fffefb'};
       final title = (src['title'] ?? '') as String;
-      final copy = {
-        ...src,
-        'id': newSid,
-        'title': title.isEmpty ? '(conflicto)' : '$title (conflicto)',
-        'updated': DateTime.now().millisecondsSinceEpoch,
-      }
-        ..remove('bookmark')
-        ..remove('heads'); // los títulos del índice apuntan a elementos de la hoja original
+      final copy =
+          {
+              ...src,
+              'id': newSid,
+              'title': title.isEmpty ? '(conflicto)' : '$title (conflicto)',
+              'updated': DateTime.now().millisecondsSinceEpoch,
+            }
+            ..remove('bookmark')
+            ..remove('heads'); // los títulos del índice apuntan a elementos de la hoja original
       list.insert(at >= 0 ? at + 1 : list.length, copy);
       final np = sheetPath(nbId, newSid);
       await store.writeSyncFile(np, bytes);
-      await _writeLocal(njPath, Uint8List.fromList(utf8.encode(jsonEncode({...j, 'sheets': list}))), _md5(utf8.encode(localJson)));
+      await _writeLocal(
+        njPath,
+        Uint8List.fromList(utf8.encode(jsonEncode({...j, 'sheets': list}))),
+        _md5(utf8.encode(localJson)),
+      );
       await _upload(np, bytes);
       await _markBase(np, rMd5);
     }
@@ -476,7 +500,10 @@ class SyncEngine {
 
   // ---------- notebook.json e index.json ----------
   Future<void> _json(
-      String p, String Function(String base, String local, String remote) merge, bool Function(Map) valid) async {
+    String p,
+    String Function(String base, String local, String remote) merge,
+    bool Function(Map) valid,
+  ) async {
     final isIndex = p == 'index.json';
     final nb = notebookIdOf(p);
     final l = await _stat(p), L = l?.md5, R = _st.remote[p], B = _st.base[p]?.md5;

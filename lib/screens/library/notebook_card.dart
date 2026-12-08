@@ -3,8 +3,8 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../data/storage.dart';
 import '../../domain/domain.dart';
-import '../../widgets/sheet_thumb.dart';
 import '../../l10n/l10n.dart';
+import '../../widgets/sheet_thumb.dart';
 
 /// Tarjeta de un cuaderno en la biblioteca: miniatura de la primera hoja, nombre y fecha.
 /// Quien la arma le pone la key `nb-<nombre>` (la usan los tests).
@@ -16,15 +16,16 @@ class NotebookCard extends StatelessWidget {
   final String? location; // ruta de su carpeta (al buscar); reemplaza la fecha
   final VoidCallback onTap;
   final VoidCallback? onLongPress; // null: el menú lo abre quien arrastra (DragSource)
-  const NotebookCard(
-      {super.key,
-      required this.nb,
-      required this.store,
-      this.thumb,
-      this.pressed = false,
-      this.location,
-      required this.onTap,
-      this.onLongPress});
+  const NotebookCard({
+    super.key,
+    required this.nb,
+    required this.store,
+    this.thumb,
+    this.pressed = false,
+    this.location,
+    required this.onTap,
+    this.onLongPress,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -37,50 +38,63 @@ class NotebookCard extends StatelessWidget {
         scale: pressed ? .95 : 1,
         duration: const Duration(milliseconds: 160),
         curve: Curves.easeOutQuart,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 160),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                    color: pressed ? cs.primary : cs.outlineVariant.withValues(alpha: .7), width: pressed ? 2 : 1),
-                boxShadow: const [BoxShadow(color: Color(0x1A000000), blurRadius: 10, offset: Offset(0, 3))],
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(13),
-                child: AspectRatio(
-                  aspectRatio: kW / kSheetH,
-                  child: Stack(children: [
-                    Positioned.fill(child: _cover(cs)),
-                    if (nb.favorite)
-                      Positioned(
-                        top: 8,
-                        right: 8,
-                        child: Container(
-                          padding: const EdgeInsets.all(4),
-                          decoration: BoxDecoration(color: cs.surface.withValues(alpha: .9), shape: BoxShape.circle),
-                          child: Icon(Symbols.star, key: Key('fav-${nb.id}'), size: 16, fill: 1, color: cs.primary),
-                        ),
-                      ),
-                  ]),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: pressed ? cs.primary : cs.outlineVariant.withValues(alpha: .7),
+                    width: pressed ? 2 : 1,
+                  ),
+                  boxShadow: const [BoxShadow(color: Color(0x1A000000), blurRadius: 10, offset: Offset(0, 3))],
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(13),
+                  child: AspectRatio(
+                    aspectRatio: kW / kSheetH,
+                    child: Stack(
+                      children: [
+                        Positioned.fill(child: _cover(cs)),
+                        if (nb.favorite)
+                          Positioned(
+                            top: 8,
+                            right: 8,
+                            child: Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: BoxDecoration(
+                                color: cs.surface.withValues(alpha: .9),
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(Symbols.star, key: Key('fav-${nb.id}'), size: 16, fill: 1, color: cs.primary),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),
-          ),
-          const SizedBox(height: 10),
-          Text(nb.name,
+            const SizedBox(height: 10),
+            Text(
+              nb.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontWeight: FontWeight.w500, fontSize: 15, color: cs.onSurface)),
-          const SizedBox(height: 2),
-          Text(
-            location ?? '${context.l10n.librarySheetCount(n)}${nb.updated > 0 ? ' · ${fmtDate(context.l10n, nb.updated)}' : ''}',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant),
-          ),
-        ]),
+              style: TextStyle(fontWeight: FontWeight.w500, fontSize: 15, color: cs.onSurface),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              location ??
+                  '${context.l10n.librarySheetCount(n)}${nb.updated > 0 ? ' · ${fmtDate(context.l10n, nb.updated)}' : ''}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -95,6 +109,8 @@ class NotebookCard extends StatelessWidget {
     }
     final t = thumb;
     if (t == null) return Container(color: const Color(0xFFFFFEFB));
-    return RepaintBoundary(child: SheetThumb(doc: t, store: store));
+    return RepaintBoundary(
+      child: SheetThumb(doc: t, store: store),
+    );
   }
 }

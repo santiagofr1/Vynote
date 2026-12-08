@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
-import '../../sync/sync_controller.dart';
 import '../../l10n/l10n.dart';
+import '../../sync/sync_controller.dart';
 
 /// Indicador chico del estado de la sincronización para las barras de arriba: al día, sincronizando, pendiente, sin
 /// conexión o con error. Sin texto (solo el tooltip). Tocarlo abre la hoja de Sincronización ([onTap]). No se ve si no

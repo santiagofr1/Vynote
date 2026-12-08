@@ -155,7 +155,13 @@ MeshPart _buildPart(Stroke s, int a, int b, double feather) {
     case 'fine':
       final w = _W(feather > 0);
       final xs = <double>[], ys = <double>[];
-      _smoothCenterline([for (var i = 0; i < n; i++) ...[x(i), y(i)]], xs, ys);
+      _smoothCenterline(
+        [
+          for (var i = 0; i < n; i++) ...[x(i), y(i)],
+        ],
+        xs,
+        ys,
+      );
       if (xs.length < 2) {
         // un solo punto: el trazo viejo era una línea de .1 de largo
         xs.add(xs[0] + .1);
@@ -330,8 +336,8 @@ MeshPart _paintPart(Stroke s, int a, int b, double feather) {
     (double, double) endOf(int i) => i == n - 1
         ? (p[i * 3], p[i * 3 + 1])
         : i == 0
-            ? (p[0], p[1])
-            : ((p[i * 3] + p[i * 3 + 3]) / 2, (p[i * 3 + 1] + p[i * 3 + 4]) / 2);
+        ? (p[0], p[1])
+        : ((p[i * 3] + p[i * 3 + 3]) / 2, (p[i * 3 + 1] + p[i * 3 + 4]) / 2);
     final st = startOf(ea);
     xs.add(st.$1);
     ys.add(st.$2);
@@ -594,11 +600,11 @@ int _defaultShapeRgb(String id, int rgb) =>
 /// Color de las formas: [sc] es null (el de la forma por defecto, [def]), 'light' / 'dark' (el fondo [rgb] aclarado u
 /// oscurecido) o un hex '#rrggbb'.
 int _shapeRgb(String? sc, int rgb, int def) => switch (sc) {
-      null => def,
-      'light' => _mix(rgb, 0xFFFFFF, .6),
-      'dark' => _mix(rgb, 0, .35),
-      _ => parseColor(sc).toARGB32() & 0x00FFFFFF,
-    };
+  null => def,
+  'light' => _mix(rgb, 0xFFFFFF, .6),
+  'dark' => _mix(rgb, 0, .35),
+  _ => parseColor(sc).toARGB32() & 0x00FFFFFF,
+};
 
 /// Mezcla el color [rgb] hacia [to] (ambos 0xRRGGBB) una fracción [t].
 int _mix(int rgb, int to, double t) {
@@ -666,7 +672,8 @@ class _W implements ShapeSink {
     tri(a, c, d);
   }
 
-  MeshPart done() => MeshPart(Float32List.fromList(pos), Uint16List.fromList(idx), colored ? Int32List.fromList(cols) : null);
+  MeshPart done() =>
+      MeshPart(Float32List.fromList(pos), Uint16List.fromList(idx), colored ? Int32List.fromList(cols) : null);
 }
 
 const _capSteps = 8;
@@ -718,8 +725,15 @@ void _semi(_W w, double cx, double cy, double nx, double ny, double dx, double d
 }
 
 /// Como [_strip] pero sacando antes los puntos repetidos (el ancho de un repetido se pierde).
-void _stripDedupe(_W w, List<double> x, List<double> y, List<double> hw, List<int>? col,
-    {required bool round, required double feather}) {
+void _stripDedupe(
+  _W w,
+  List<double> x,
+  List<double> y,
+  List<double> hw,
+  List<int>? col, {
+  required bool round,
+  required double feather,
+}) {
   final xs = <double>[x[0]], ys = <double>[y[0]], hs = <double>[hw[0]];
   final cs = col == null ? null : <int>[col[0]];
   for (var i = 1; i < x.length; i++) {
@@ -744,8 +758,15 @@ void _stripDedupe(_W w, List<double> x, List<double> y, List<double> hw, List<in
 /// cada punto. Uniones suaves por bisectriz; en giros de más de 60° se corta la tira y se agrega un círculo
 /// chico en el punto. Tapas redondas (o rectas si [round] es false). Con [feather] > 0 cada borde lleva una
 /// franja exterior de alfa 0 (antialias barato; hace falta [col]).
-void _strip(_W w, List<double> x, List<double> y, List<double> hw, List<int>? col,
-    {required bool round, required double feather}) {
+void _strip(
+  _W w,
+  List<double> x,
+  List<double> y,
+  List<double> hw,
+  List<int>? col, {
+  required bool round,
+  required double feather,
+}) {
   final m = x.length;
   final dx = List<double>.filled(m - 1, 0), dy = List<double>.filled(m - 1, 0);
   for (var i = 0; i < m - 1; i++) {

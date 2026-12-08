@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../../l10n/l10n.dart';
 import '../../sync/sync_controller.dart';
 import '../../sync/sync_crypto.dart';
-import '../../l10n/l10n.dart';
 
 /// Frase mínima (el cifrado vale lo que vale la frase).
 const kMinPassphrase = 8;
@@ -40,77 +40,99 @@ class CryptoSection extends StatelessWidget {
         };
         return Padding(
           padding: const EdgeInsets.only(top: 18),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Divider(),
-            const SizedBox(height: 8),
-            Row(children: [
-              Icon(icon, weight: 300, color: crypto.state == CryptoState.on ? cs.primary : cs.onSurfaceVariant),
-              const SizedBox(width: 10),
-              Text(ctx.l10n.cryptoTitle, style: Theme.of(ctx).textTheme.titleMedium),
-            ]),
-            const SizedBox(height: 8),
-            Text(status, key: const Key('cryptoStatus'), style: TextStyle(color: cs.onSurfaceVariant)),
-            if (crypto.progress != null) ...[
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Divider(),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Icon(icon, weight: 300, color: crypto.state == CryptoState.on ? cs.primary : cs.onSurfaceVariant),
+                  const SizedBox(width: 10),
+                  Text(ctx.l10n.cryptoTitle, style: Theme.of(ctx).textTheme.titleMedium),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                status,
+                key: const Key('cryptoStatus'),
+                style: TextStyle(color: cs.onSurfaceVariant),
+              ),
+              if (crypto.progress != null) ...[
+                const SizedBox(height: 6),
+                Text(
+                  cryptoStepText(ctx.l10n, crypto),
+                  key: const Key('cryptoProgress'),
+                  style: TextStyle(color: cs.primary),
+                ),
+              ],
               const SizedBox(height: 6),
-              Text(cryptoStepText(ctx.l10n, crypto), key: const Key('cryptoProgress'), style: TextStyle(color: cs.primary)),
+              Text(ctx.l10n.cryptoWarning, style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12)),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 10,
+                runSpacing: 8,
+                children: [
+                  if (crypto.state == CryptoState.off || crypto.state == CryptoState.unknown)
+                    OutlinedButton.icon(
+                      key: const Key('cryptoEnable'),
+                      onPressed: busy
+                          ? null
+                          : () async {
+                              final pass = await askPassphrase(context, confirm: true);
+                              if (pass != null && context.mounted) {
+                                await _run(context, () => sync.enableEncryption(pass));
+                              }
+                            },
+                      icon: const Icon(Symbols.lock, weight: 400),
+                      label: Text(ctx.l10n.cryptoEnable),
+                    ),
+                  if (crypto.state == CryptoState.locked)
+                    FilledButton.icon(
+                      key: const Key('cryptoUnlock'),
+                      onPressed: busy
+                          ? null
+                          : () async {
+                              final pass = await askPassphrase(context, confirm: false);
+                              if (pass != null && context.mounted) {
+                                await _run(context, () => sync.unlockEncryption(pass));
+                              }
+                            },
+                      icon: const Icon(Symbols.key, weight: 400),
+                      label: Text(ctx.l10n.cryptoEnterPass),
+                    ),
+                  if (crypto.state == CryptoState.on)
+                    OutlinedButton(
+                      key: const Key('cryptoDisable'),
+                      onPressed: busy
+                          ? null
+                          : () async {
+                              final ok = await showDialog<bool>(
+                                context: context,
+                                builder: (dctx) => AlertDialog(
+                                  title: Text(dctx.l10n.cryptoDisableTitle),
+                                  content: Text(dctx.l10n.cryptoDisableBody),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(dctx, false),
+                                      child: Text(dctx.l10n.commonCancel),
+                                    ),
+                                    FilledButton(
+                                      key: const Key('cryptoDisableOk'),
+                                      onPressed: () => Navigator.pop(dctx, true),
+                                      child: Text(dctx.l10n.cryptoDisableConfirm),
+                                    ),
+                                  ],
+                                ),
+                              );
+                              if (ok == true && context.mounted) await _run(context, sync.disableEncryption);
+                            },
+                      child: Text(ctx.l10n.cryptoDisable),
+                    ),
+                ],
+              ),
             ],
-            const SizedBox(height: 6),
-            Text(
-              ctx.l10n.cryptoWarning,
-              style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12),
-            ),
-            const SizedBox(height: 10),
-            Wrap(spacing: 10, runSpacing: 8, children: [
-              if (crypto.state == CryptoState.off || crypto.state == CryptoState.unknown)
-                OutlinedButton.icon(
-                  key: const Key('cryptoEnable'),
-                  onPressed: busy
-                      ? null
-                      : () async {
-                          final pass = await askPassphrase(context, confirm: true);
-                          if (pass != null && context.mounted) await _run(context, () => sync.enableEncryption(pass));
-                        },
-                  icon: const Icon(Symbols.lock, weight: 400),
-                  label: Text(ctx.l10n.cryptoEnable),
-                ),
-              if (crypto.state == CryptoState.locked)
-                FilledButton.icon(
-                  key: const Key('cryptoUnlock'),
-                  onPressed: busy
-                      ? null
-                      : () async {
-                          final pass = await askPassphrase(context, confirm: false);
-                          if (pass != null && context.mounted) await _run(context, () => sync.unlockEncryption(pass));
-                        },
-                  icon: const Icon(Symbols.key, weight: 400),
-                  label: Text(ctx.l10n.cryptoEnterPass),
-                ),
-              if (crypto.state == CryptoState.on)
-                OutlinedButton(
-                  key: const Key('cryptoDisable'),
-                  onPressed: busy
-                      ? null
-                      : () async {
-                          final ok = await showDialog<bool>(
-                            context: context,
-                            builder: (dctx) => AlertDialog(
-                              title: Text(dctx.l10n.cryptoDisableTitle),
-                              content: Text(dctx.l10n.cryptoDisableBody),
-                              actions: [
-                                TextButton(onPressed: () => Navigator.pop(dctx, false), child: Text(dctx.l10n.commonCancel)),
-                                FilledButton(
-                                    key: const Key('cryptoDisableOk'),
-                                    onPressed: () => Navigator.pop(dctx, true),
-                                    child: Text(dctx.l10n.cryptoDisableConfirm)),
-                              ],
-                            ),
-                          );
-                          if (ok == true && context.mounted) await _run(context, sync.disableEncryption);
-                        },
-                  child: Text(ctx.l10n.cryptoDisable),
-                ),
-            ]),
-          ]),
+          ),
         );
       },
     );
@@ -141,43 +163,52 @@ Future<String?> askPassphrase(BuildContext context, {required bool confirm}) {
           title: Text(confirm ? ctx.l10n.cryptoEnable : ctx.l10n.cryptoPassTitle),
           content: SizedBox(
             width: 360,
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              if (confirm)
-                Text(ctx.l10n.cryptoPassIntro),
-              if (confirm) const SizedBox(height: 12),
-              TextField(
-                key: const Key('cryptoPass1'),
-                controller: c1,
-                autofocus: true,
-                obscureText: true,
-                decoration: InputDecoration(labelText: ctx.l10n.cryptoPassLabel),
-                onSubmitted: (_) => confirm ? null : submit(),
-              ),
-              if (confirm)
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (confirm) Text(ctx.l10n.cryptoPassIntro),
+                if (confirm) const SizedBox(height: 12),
                 TextField(
-                  key: const Key('cryptoPass2'),
-                  controller: c2,
+                  key: const Key('cryptoPass1'),
+                  controller: c1,
+                  autofocus: true,
                   obscureText: true,
-                  decoration: InputDecoration(labelText: ctx.l10n.cryptoPassRepeat),
-                  onSubmitted: (_) => submit(),
+                  decoration: InputDecoration(labelText: ctx.l10n.cryptoPassLabel),
+                  onSubmitted: (_) => confirm ? null : submit(),
                 ),
-              // el error tiene su lugar reservado (dos renglones): al aparecer el diálogo no crece
-              const SizedBox(height: 10),
-              SizedBox(
-                height: 44,
-                child: error == null
-                    ? null
-                    : Text(error!,
-                        key: const Key('cryptoDialogError'),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: Theme.of(ctx).colorScheme.error)),
-              ),
-            ]),
+                if (confirm)
+                  TextField(
+                    key: const Key('cryptoPass2'),
+                    controller: c2,
+                    obscureText: true,
+                    decoration: InputDecoration(labelText: ctx.l10n.cryptoPassRepeat),
+                    onSubmitted: (_) => submit(),
+                  ),
+                // el error tiene su lugar reservado (dos renglones): al aparecer el diálogo no crece
+                const SizedBox(height: 10),
+                SizedBox(
+                  height: 44,
+                  child: error == null
+                      ? null
+                      : Text(
+                          error!,
+                          key: const Key('cryptoDialogError'),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: Theme.of(ctx).colorScheme.error),
+                        ),
+                ),
+              ],
+            ),
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx), child: Text(ctx.l10n.commonCancel)),
-            FilledButton(key: const Key('cryptoDialogOk'), onPressed: submit, child: Text(confirm ? ctx.l10n.cryptoActivate : ctx.l10n.cryptoUnlock)),
+            FilledButton(
+              key: const Key('cryptoDialogOk'),
+              onPressed: submit,
+              child: Text(confirm ? ctx.l10n.cryptoActivate : ctx.l10n.cryptoUnlock),
+            ),
           ],
         );
       },

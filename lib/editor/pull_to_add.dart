@@ -3,12 +3,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:material_symbols_icons/symbols.dart';
+
 import '../l10n/l10n.dart';
 
 /// Hoja nueva: al final de la página, tirar hacia arriba y mantener hasta que se llene el círculo.
 class PullToAddSheet {
   PullToAddSheet({required TickerProvider vsync, required this.onComplete})
-      : progress = AnimationController(vsync: vsync, duration: const Duration(milliseconds: 750)) {
+    : progress = AnimationController(vsync: vsync, duration: const Duration(milliseconds: 750)) {
     progress.addStatusListener((s) {
       if (s == AnimationStatus.completed) _completed();
     });
@@ -101,27 +102,33 @@ class PullIndicator extends StatelessWidget {
                 shape: const StadiumBorder(),
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(10, 8, 18, 8),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    SizedBox(
-                      width: 36,
-                      height: 36,
-                      child: Stack(alignment: Alignment.center, children: [
-                        CircularProgressIndicator(
-                          value: done ? 1 : pull.progress.value,
-                          strokeWidth: 3,
-                          strokeCap: StrokeCap.round,
-                          backgroundColor: cs.outlineVariant.withValues(alpha: .5),
-                          color: cs.primary,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox(
+                        width: 36,
+                        height: 36,
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            CircularProgressIndicator(
+                              value: done ? 1 : pull.progress.value,
+                              strokeWidth: 3,
+                              strokeCap: StrokeCap.round,
+                              backgroundColor: cs.outlineVariant.withValues(alpha: .5),
+                              color: cs.primary,
+                            ),
+                            Icon(done ? Symbols.check : Symbols.note_add, size: 18, weight: 400, color: cs.primary),
+                          ],
                         ),
-                        Icon(done ? Symbols.check : Symbols.note_add, size: 18, weight: 400, color: cs.primary),
-                      ]),
-                    ),
-                    const SizedBox(width: 10),
-                    Text(
-                      done ? context.l10n.pullDone : context.l10n.pullHold,
-                      style: TextStyle(color: cs.onSurface, fontSize: 14),
-                    ),
-                  ]),
+                      ),
+                      const SizedBox(width: 10),
+                      Text(
+                        done ? context.l10n.pullDone : context.l10n.pullHold,
+                        style: TextStyle(color: cs.onSurface, fontSize: 14),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

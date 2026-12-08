@@ -1,4 +1,3 @@
-
 import 'dart:io';
 
 import 'package:apuntes/app.dart';
@@ -43,7 +42,14 @@ void main() {
     final d = NotebookDoc(nb);
     for (var k = 0; k < n; k++) {
       nb.sheets[k].title = 'H$k';
-      d.strokes['s$k'] = Stroke('s$k', 'pen', '#22211e', 2.6, [100, k * kSheetStep + 300, .5, 200, k * kSheetStep + 340, .5]);
+      d.strokes['s$k'] = Stroke('s$k', 'pen', '#22211e', 2.6, [
+        100,
+        k * kSheetStep + 300,
+        .5,
+        200,
+        k * kSheetStep + 340,
+        .5,
+      ]);
     }
     final s = Storage(root: root);
     await s.init();

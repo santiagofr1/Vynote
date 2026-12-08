@@ -26,7 +26,8 @@ String todayTitle({DateTime? now}) {
 
 /// Nombre de un cuaderno creado sin escribir uno: "Mi cuaderno 04/12/2026 15:30" (fecha y hora con el formato del idioma).
 String autoNotebookName(L l, {DateTime? now}) => l.newNotebookAutoName(
-    DateFormat('${l.datePatternDayMonthYear} ${l.datePatternTime}', l.localeName).format(now ?? DateTime.now()));
+  DateFormat('${l.datePatternDayMonthYear} ${l.datePatternTime}', l.localeName).format(now ?? DateTime.now()),
+);
 
 /// Duración en ms → 'm:ss'.
 String fmtDuration(int ms) => '${ms ~/ 60000}:${_pad2((ms ~/ 1000) % 60)}';

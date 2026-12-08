@@ -182,46 +182,53 @@ class TextBlockView extends StatelessWidget {
       left: t.x * scale,
       top: t.y * scale,
       width: t.w * scale,
-      child: _transformed(IgnorePointer(
-        ignoring: !textMode,
-        child: Stack(clipBehavior: Clip.none, children: [
-          Container(
-            decoration: focused
-                ? BoxDecoration(
-                    color: const Color(0x082F5BD3),
-                    border: Border.all(color: const Color(0x552F5BD3)),
-                    borderRadius: BorderRadius.circular(3))
-                : selected
+      child: _transformed(
+        IgnorePointer(
+          ignoring: !textMode,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Container(
+                decoration: focused
+                    ? BoxDecoration(
+                        color: const Color(0x082F5BD3),
+                        border: Border.all(color: const Color(0x552F5BD3)),
+                        borderRadius: BorderRadius.circular(3),
+                      )
+                    : selected
                     ? BoxDecoration(color: const Color(0x1A2F5BD3), borderRadius: BorderRadius.circular(3))
                     : null,
-            // Listener (no entra a la arena de gestos): mira el dedo para la selección entre párrafos
-            child: Listener(
-              behavior: HitTestBehavior.translucent,
-              onPointerDown: editor.pointerDown,
-              onPointerMove: editor.pointerMove,
-              onPointerUp: editor.pointerUp,
-              onPointerCancel: editor.pointerUp,
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                for (var i = 0; i < editor.fields.length; i++) _paraRow(i),
-              ]),
-            ),
-          ),
-          if (textMode)
-            Positioned(
-              left: -30,
-              top: 0,
-              child: GestureDetector(
-                onPanUpdate: (d) => onHandleDrag(d.delta),
-                onPanEnd: (_) => onHandleDragEnd(),
-                child: SizedBox(
-                  width: 26,
-                  height: max(line * scale, 28),
-                  child: const Icon(Symbols.drag_indicator, size: 20, color: Color(0x99777777)),
+                // Listener (no entra a la arena de gestos): mira el dedo para la selección entre párrafos
+                child: Listener(
+                  behavior: HitTestBehavior.translucent,
+                  onPointerDown: editor.pointerDown,
+                  onPointerMove: editor.pointerMove,
+                  onPointerUp: editor.pointerUp,
+                  onPointerCancel: editor.pointerUp,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [for (var i = 0; i < editor.fields.length; i++) _paraRow(i)],
+                  ),
                 ),
               ),
-            ),
-        ]),
-      )),
+              if (textMode)
+                Positioned(
+                  left: -30,
+                  top: 0,
+                  child: GestureDetector(
+                    onPanUpdate: (d) => onHandleDrag(d.delta),
+                    onPanEnd: (_) => onHandleDragEnd(),
+                    child: SizedBox(
+                      width: 26,
+                      height: max(line * scale, 28),
+                      child: const Icon(Symbols.drag_indicator, size: 20, color: Color(0x99777777)),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
     );
     return view;
   }
@@ -256,31 +263,36 @@ class TextBlockView extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: () => editor.toggleChecked(i),
         child: Align(
-            alignment: Alignment.centerLeft,
-            child: CustomPaint(size: Size(side, side), painter: _CheckPainter(pl.para.checked))),
+          alignment: Alignment.centerLeft,
+          child: CustomPaint(size: Size(side, side), painter: _CheckPainter(pl.para.checked)),
+        ),
       );
     }
-    return Row(key: ValueKey(f.ctl), crossAxisAlignment: CrossAxisAlignment.start, children: [
-      SizedBox(width: pl.indent),
-      SizedBox(width: pl.markerWidth, height: pl.marker != null ? h * pl.lines : h, child: marker),
-      Expanded(
-        child: Focus(
-          canRequestFocus: false,
-          onKeyEvent: (_, e) => editor.handleKey(f.ctl.index, e) ? KeyEventResult.handled : KeyEventResult.ignored,
-          child: TextField(
-            key: Key('para-${block.id}-$i'),
-            controller: f.ctl,
-            focusNode: f.focus,
-            maxLines: null,
-            textAlign: pl.align,
-            style: pl.base,
-            strutStyle: pl.strut,
-            decoration: const InputDecoration.collapsed(hintText: ''),
-            cursorColor: kAccent,
+    return Row(
+      key: ValueKey(f.ctl),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(width: pl.indent),
+        SizedBox(width: pl.markerWidth, height: pl.marker != null ? h * pl.lines : h, child: marker),
+        Expanded(
+          child: Focus(
+            canRequestFocus: false,
+            onKeyEvent: (_, e) => editor.handleKey(f.ctl.index, e) ? KeyEventResult.handled : KeyEventResult.ignored,
+            child: TextField(
+              key: Key('para-${block.id}-$i'),
+              controller: f.ctl,
+              focusNode: f.focus,
+              maxLines: null,
+              textAlign: pl.align,
+              style: pl.base,
+              strutStyle: pl.strut,
+              decoration: const InputDecoration.collapsed(hintText: ''),
+              cursorColor: kAccent,
+            ),
           ),
         ),
-      ),
-    ]);
+      ],
+    );
   }
 }
 

@@ -90,7 +90,10 @@ Future<Uint8List> exportNotebookBytes(Storage store, Notebook nb) async {
 /// Nombres de archivo de media que usan las imágenes y audios de esta hoja.
 Set<String> _mediaOf(Uint8List sheet) {
   try {
-    return {for (final it in decodeSheet(sheet).items) if (it.file != null) it.file!};
+    return {
+      for (final it in decodeSheet(sheet).items)
+        if (it.file != null) it.file!,
+    };
   } on SheetFormatException {
     return {};
   }
@@ -100,19 +103,32 @@ Set<String> _mediaOf(Uint8List sheet) {
 /// pero sin agregarlo al índice (eso lo hace quien llama). [taken]: nombres de cuadernos que ya existen: si el del
 /// archivo choca se llama "X (importado)". Valida todo antes de escribir; si el archivo está roto lanza [VynoteException]
 /// y no deja nada en disco.
-Future<Notebook> importNotebookBytes(Storage store, Uint8List bytes,
-    {required Set<String> taken, String? folder}) async {
+Future<Notebook> importNotebookBytes(
+  Storage store,
+  Uint8List bytes, {
+  required Set<String> taken,
+  String? folder,
+}) async {
   final Archive zip;
   try {
     zip = ZipDecoder().decodeBytes(bytes);
   } catch (_) {
     throw VynoteException('El archivo no es un cuaderno de Vynote (no se puede leer).', kind: VynoteError.notReadable);
   }
-  final files = <String, ArchiveFile>{for (final f in zip) if (f.isFile) f.name: f};
+  final files = <String, ArchiveFile>{
+    for (final f in zip)
+      if (f.isFile) f.name: f,
+  };
 
   Map readJson(String name) {
     final f = files[name];
-    if (f == null) throw VynoteException('Al archivo le falta $name: está roto o no es de Vynote.', kind: VynoteError.missingFile, arg: name);
+    if (f == null) {
+      throw VynoteException(
+        'Al archivo le falta $name: está roto o no es de Vynote.',
+        kind: VynoteError.missingFile,
+        arg: name,
+      );
+    }
     try {
       return jsonDecode(utf8.decode(f.readBytes()!)) as Map;
     } catch (_) {
@@ -126,7 +142,10 @@ Future<Notebook> importNotebookBytes(Storage store, Uint8List bytes,
     throw VynoteException('El archivo no es un cuaderno de Vynote.', kind: VynoteError.notVynote);
   }
   if ((manifest['format'] as int) > kVynoteFormat) {
-    throw VynoteException('El archivo es de una versión más nueva de Vynote. Actualizá la app para abrirlo.', kind: VynoteError.newerVersion);
+    throw VynoteException(
+      'El archivo es de una versión más nueva de Vynote. Actualizá la app para abrirlo.',
+      kind: VynoteError.newerVersion,
+    );
   }
   final List<SheetMeta> sheets;
   final Map nbJson;
@@ -143,7 +162,9 @@ Future<Notebook> importNotebookBytes(Storage store, Uint8List bytes,
   final ids = <String>{};
   for (final m in sheets) {
     // los ids son nombres de archivo: nada de rutas ni repetidos
-    if (!isSafeId(m.id) || !ids.add(m.id)) throw VynoteException('La lista de hojas está rota.', kind: VynoteError.brokenSheetList);
+    if (!isSafeId(m.id) || !ids.add(m.id)) {
+      throw VynoteException('La lista de hojas está rota.', kind: VynoteError.brokenSheetList);
+    }
   }
 
   final sheetFiles = <String, Uint8List>{};
@@ -173,7 +194,9 @@ Future<Notebook> importNotebookBytes(Storage store, Uint8List bytes,
   for (final f in files.values) {
     if (!f.name.startsWith('media/')) continue;
     final name = f.name.substring(6);
-    if (!isSafeFileName(name)) throw VynoteException('El archivo tiene nombres no válidos.', kind: VynoteError.invalidNames);
+    if (!isSafeFileName(name)) {
+      throw VynoteException('El archivo tiene nombres no válidos.', kind: VynoteError.invalidNames);
+    }
     List<int>? d;
     try {
       d = f.readBytes();
@@ -183,18 +206,29 @@ Future<Notebook> importNotebookBytes(Storage store, Uint8List bytes,
     if (d != null) media[name] = Uint8List.fromList(d);
   }
 
-  final name = _uniqueName(manifest['name'] is String && (manifest['name'] as String).trim().isNotEmpty ? (manifest['name'] as String).trim() : 'Cuaderno', taken);
-  final nb = Notebook(newId('n'), name,
-      bg: manifest['bg'] is String ? manifest['bg'] as String : 'lined',
-      image: manifest['image'] is String ? manifest['image'] as String : null,
-      paper: manifest['paper'] is String ? manifest['paper'] as String : '#fffefb',
-      spacing: manifest['spacing'] is num ? (manifest['spacing'] as num).toDouble() : null,
-      size: validPaperSize(manifest['size']),
-      canvas: manifest['canvas'] == true,
-      canvasW: (manifest['canvasW'] is num ? (manifest['canvasW'] as num).toDouble() : kCanvasW0).clamp(kCanvasW0, 1e6).toDouble(),
-      folder: folder)
-    ..loadSheetsJson(nbJson) // secciones y hojas (las secciones se conservan al importar)
-    ..touch();
+  final name = _uniqueName(
+    manifest['name'] is String && (manifest['name'] as String).trim().isNotEmpty
+        ? (manifest['name'] as String).trim()
+        : 'Cuaderno',
+    taken,
+  );
+  final nb =
+      Notebook(
+          newId('n'),
+          name,
+          bg: manifest['bg'] is String ? manifest['bg'] as String : 'lined',
+          image: manifest['image'] is String ? manifest['image'] as String : null,
+          paper: manifest['paper'] is String ? manifest['paper'] as String : '#fffefb',
+          spacing: manifest['spacing'] is num ? (manifest['spacing'] as num).toDouble() : null,
+          size: validPaperSize(manifest['size']),
+          canvas: manifest['canvas'] == true,
+          canvasW: (manifest['canvasW'] is num ? (manifest['canvasW'] as num).toDouble() : kCanvasW0)
+              .clamp(kCanvasW0, 1e6)
+              .toDouble(),
+          folder: folder,
+        )
+        ..loadSheetsJson(nbJson) // secciones y hojas (las secciones se conservan al importar)
+        ..touch();
   // la media es compartida: lo que ya está no se pisa
   for (final e in media.entries) {
     final f = store.media(e.key);

@@ -15,6 +15,7 @@ class EditorToolbar extends StatelessWidget {
   final Widget grip; // agarradera para mover la barra (la pone DockLayout)
   final bool canUndo, canRedo;
   final ValueChanged<Tool> onToolTap, onToolLongPress;
+
   /// Tocar un favorito: lo elige (su color pasa a ser el de la herramienta).
   final ValueChanged<int> onUseFavorite;
   final VoidCallback onOpenPanel, onUndo, onRedo, onToggleZoomLock;
@@ -41,61 +42,70 @@ class EditorToolbar extends StatelessWidget {
     final drawing = ts.drawing;
     final cur = ts.current;
     final axis = vertical ? Axis.vertical : Axis.horizontal;
-    return LayoutBuilder(builder: (context, box) {
-      final room = vertical ? box.maxHeight : box.maxWidth;
-      // Los favoritos (hasta 8): arriba se muestran tantos como entren; al costado (con scroll), todos.
-      final nColors = vertical ? ts.favorites.length : ((room - _fixedWidth) / _slot.width).floor().clamp(0, ts.favorites.length);
-      final side = BorderSide(color: cs.outlineVariant.withValues(alpha: .6));
-      final children = <Widget>[
-        grip,
-        if (vertical) const SizedBox(height: 4),
-        _toolBtn(cs, Tool.pen, Symbols.stylus, context.l10n.toolPen, ts.pen),
-        _toolBtn(cs, Tool.hl, Symbols.ink_highlighter, context.l10n.toolHighlighter, ts.hl),
-        _toolBtn(cs, Tool.paint, Symbols.brush, context.l10n.toolPaint, ts.paint),
-        _toolBtn(cs, Tool.shape, Symbols.shapes, context.l10n.toolShapes, ts.pen),
-        _toolBtn(cs, Tool.text, Symbols.keyboard, context.l10n.toolText, null),
-        _toolBtn(cs, Tool.select, Symbols.highlight_alt, context.l10n.toolSelect, null),
-        _toolBtn(cs, Tool.title, Symbols.format_list_numbered, context.l10n.toolTitle, null),
-        _divider(cs),
-        AnimatedOpacity(
-          opacity: drawing ? 1 : .38,
-          duration: const Duration(milliseconds: 160),
-          child: Flex(direction: axis, mainAxisSize: MainAxisSize.min, children: [
-            for (final (i, c) in ts.favorites.take(nColors).indexed) _swatch(cs, c, drawing && ts.favSel == i, slot: i),
-            _moreColors(context, cs, drawing && ts.favSel < 0, cur.color),
-            _widthBtn(context, cs, cur),
-          ]),
-        ),
-        _divider(cs),
-        _icon(cs, Symbols.undo, context.l10n.toolUndo, canUndo ? onUndo : null),
-        _icon(cs, Symbols.redo, context.l10n.toolRedo, canRedo ? onRedo : null),
-        _lockBtn(context, cs),
-      ];
-      return Container(
-        width: vertical ? 60 : null,
-        height: vertical ? null : 56,
-        decoration: BoxDecoration(
-          color: cs.surfaceContainer,
-          border: Border(
-            bottom: ts.dock == 'top' ? side : BorderSide.none,
-            right: ts.dock == 'left' ? side : BorderSide.none,
-            left: ts.dock == 'right' ? side : BorderSide.none,
+    return LayoutBuilder(
+      builder: (context, box) {
+        final room = vertical ? box.maxHeight : box.maxWidth;
+        // Los favoritos (hasta 8): arriba se muestran tantos como entren; al costado (con scroll), todos.
+        final nColors = vertical
+            ? ts.favorites.length
+            : ((room - _fixedWidth) / _slot.width).floor().clamp(0, ts.favorites.length);
+        final side = BorderSide(color: cs.outlineVariant.withValues(alpha: .6));
+        final children = <Widget>[
+          grip,
+          if (vertical) const SizedBox(height: 4),
+          _toolBtn(cs, Tool.pen, Symbols.stylus, context.l10n.toolPen, ts.pen),
+          _toolBtn(cs, Tool.hl, Symbols.ink_highlighter, context.l10n.toolHighlighter, ts.hl),
+          _toolBtn(cs, Tool.paint, Symbols.brush, context.l10n.toolPaint, ts.paint),
+          _toolBtn(cs, Tool.shape, Symbols.shapes, context.l10n.toolShapes, ts.pen),
+          _toolBtn(cs, Tool.text, Symbols.keyboard, context.l10n.toolText, null),
+          _toolBtn(cs, Tool.select, Symbols.highlight_alt, context.l10n.toolSelect, null),
+          _toolBtn(cs, Tool.title, Symbols.format_list_numbered, context.l10n.toolTitle, null),
+          _divider(cs),
+          AnimatedOpacity(
+            opacity: drawing ? 1 : .38,
+            duration: const Duration(milliseconds: 160),
+            child: Flex(
+              direction: axis,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final (i, c) in ts.favorites.take(nColors).indexed)
+                  _swatch(cs, c, drawing && ts.favSel == i, slot: i),
+                _moreColors(context, cs, drawing && ts.favSel < 0, cur.color),
+                _widthBtn(context, cs, cur),
+              ],
+            ),
           ),
-        ),
-        padding: vertical ? const EdgeInsets.symmetric(vertical: 6) : const EdgeInsets.symmetric(horizontal: 6),
-        child: vertical
-            ? SingleChildScrollView(child: Column(children: children))
-            // Centrada si sobra lugar; si no entra (pantalla muy angosta) se desplaza en vez de desbordar.
-            : SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Container(
-                  constraints: BoxConstraints(minWidth: max(0, box.maxWidth - 12)),
-                  alignment: Alignment.center,
-                  child: Row(mainAxisSize: MainAxisSize.min, children: children),
+          _divider(cs),
+          _icon(cs, Symbols.undo, context.l10n.toolUndo, canUndo ? onUndo : null),
+          _icon(cs, Symbols.redo, context.l10n.toolRedo, canRedo ? onRedo : null),
+          _lockBtn(context, cs),
+        ];
+        return Container(
+          width: vertical ? 60 : null,
+          height: vertical ? null : 56,
+          decoration: BoxDecoration(
+            color: cs.surfaceContainer,
+            border: Border(
+              bottom: ts.dock == 'top' ? side : BorderSide.none,
+              right: ts.dock == 'left' ? side : BorderSide.none,
+              left: ts.dock == 'right' ? side : BorderSide.none,
+            ),
+          ),
+          padding: vertical ? const EdgeInsets.symmetric(vertical: 6) : const EdgeInsets.symmetric(horizontal: 6),
+          child: vertical
+              ? SingleChildScrollView(child: Column(children: children))
+              // Centrada si sobra lugar; si no entra (pantalla muy angosta) se desplaza en vez de desbordar.
+              : SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Container(
+                    constraints: BoxConstraints(minWidth: max(0, box.maxWidth - 12)),
+                    alignment: Alignment.center,
+                    child: Row(mainAxisSize: MainAxisSize.min, children: children),
+                  ),
                 ),
-              ),
-      );
-    });
+        );
+      },
+    );
   }
 
   /// Ancho (dp) de la barra horizontal sin los colores favoritos. Medido: 676 con fondo y pegar, menos 44 de Pegar y 48 del fondo, más 46 de Formas.
@@ -113,32 +123,38 @@ class EditorToolbar extends StatelessWidget {
           width: 44,
           height: 44,
           decoration: BoxDecoration(
-              color: on ? cs.secondaryContainer : Colors.transparent, borderRadius: BorderRadius.circular(12)),
-          child: Icon(on ? Symbols.lock : Symbols.lock_open,
-              size: 21, weight: on ? 400 : 300, color: on ? cs.onSecondaryContainer : cs.onSurfaceVariant),
+            color: on ? cs.secondaryContainer : Colors.transparent,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(
+            on ? Symbols.lock : Symbols.lock_open,
+            size: 21,
+            weight: on ? 400 : 300,
+            color: on ? cs.onSecondaryContainer : cs.onSurfaceVariant,
+          ),
         ),
       ),
     );
   }
 
   Widget _divider(ColorScheme cs) => Container(
-        width: vertical ? 22 : 1,
-        height: vertical ? 1 : 22,
-        margin: vertical ? const EdgeInsets.symmetric(vertical: 8) : const EdgeInsets.symmetric(horizontal: 8),
-        color: cs.outlineVariant,
-      );
+    width: vertical ? 22 : 1,
+    height: vertical ? 1 : 22,
+    margin: vertical ? const EdgeInsets.symmetric(vertical: 8) : const EdgeInsets.symmetric(horizontal: 8),
+    color: cs.outlineVariant,
+  );
 
   Widget _icon(ColorScheme cs, IconData icon, String tip, VoidCallback? onTap) => IconButton(
-        onPressed: onTap,
-        tooltip: tip,
-        icon: Icon(icon, size: 22, weight: 300, opticalSize: 24),
-        color: cs.onSurfaceVariant,
-        disabledColor: cs.onSurface.withValues(alpha: .28),
-        style: IconButton.styleFrom(
-          minimumSize: const Size(44, 44),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        ),
-      );
+    onPressed: onTap,
+    tooltip: tip,
+    icon: Icon(icon, size: 22, weight: 300, opticalSize: 24),
+    color: cs.onSurfaceVariant,
+    disabledColor: cs.onSurface.withValues(alpha: .28),
+    style: IconButton.styleFrom(
+      minimumSize: const Size(44, 44),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+    ),
+  );
 
   /// [preset]: lápiz o resaltador (muestra su color con un puntito y abre opciones al mantener).
   Widget _toolBtn(ColorScheme cs, Tool t, IconData icon, String tip, PenPreset? preset) {
@@ -161,23 +177,31 @@ class EditorToolbar extends StatelessWidget {
             color: on ? cs.secondaryContainer : Colors.transparent,
             borderRadius: BorderRadius.circular(12),
           ),
-          child: Stack(alignment: Alignment.center, children: [
-            Icon(icon,
-                size: 22, weight: on ? 400 : 300, opticalSize: 24, color: on ? cs.onSecondaryContainer : cs.onSurfaceVariant),
-            if (preset != null)
-              Positioned(
-                bottom: 5,
-                child: Container(
-                  width: 5,
-                  height: 5,
-                  decoration: BoxDecoration(
-                    color: parseColor(preset.color).withValues(alpha: max(preset.opacity, .45)),
-                    shape: BoxShape.circle,
-                    border: Border.all(color: cs.outlineVariant.withValues(alpha: .6), width: .5),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Icon(
+                icon,
+                size: 22,
+                weight: on ? 400 : 300,
+                opticalSize: 24,
+                color: on ? cs.onSecondaryContainer : cs.onSurfaceVariant,
+              ),
+              if (preset != null)
+                Positioned(
+                  bottom: 5,
+                  child: Container(
+                    width: 5,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: parseColor(preset.color).withValues(alpha: max(preset.opacity, .45)),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: cs.outlineVariant.withValues(alpha: .6), width: .5),
+                    ),
                   ),
                 ),
-              ),
-          ]),
+            ],
+          ),
         ),
       ),
     );
@@ -186,64 +210,80 @@ class EditorToolbar extends StatelessWidget {
   Size get _slot => vertical ? const Size(48, 34) : const Size(32, 44);
 
   Widget _swatch(ColorScheme cs, String c, bool on, {int? slot}) => InkWell(
-      key: slot == null ? null : ValueKey('fav-$slot'),
-      customBorder: const CircleBorder(),
-      onTap: slot == null ? null : () => onUseFavorite(slot),
-      child: SizedBox.fromSize(
-        size: _slot,
-        child: Center(
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 140),
-            width: on ? 21 : 16,
-            height: on ? 21 : 16,
-            padding: EdgeInsets.all(on ? 2.5 : 0),
+    key: slot == null ? null : ValueKey('fav-$slot'),
+    customBorder: const CircleBorder(),
+    onTap: slot == null ? null : () => onUseFavorite(slot),
+    child: SizedBox.fromSize(
+      size: _slot,
+      child: Center(
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 140),
+          width: on ? 21 : 16,
+          height: on ? 21 : 16,
+          padding: EdgeInsets.all(on ? 2.5 : 0),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: on ? Border.all(color: cs.primary, width: 1.5) : null,
+          ),
+          child: Container(
             decoration: BoxDecoration(
+              color: parseColor(c),
               shape: BoxShape.circle,
-              border: on ? Border.all(color: cs.primary, width: 1.5) : null,
-            ),
-            child: Container(
-              decoration: BoxDecoration(
-                color: parseColor(c),
-                shape: BoxShape.circle,
-                border: Border.all(color: cs.outline.withValues(alpha: .6), width: .8),
-              ),
+              border: Border.all(color: cs.outline.withValues(alpha: .6), width: .8),
             ),
           ),
         ),
       ),
-      );
+    ),
+  );
 
   Widget _moreColors(BuildContext context, ColorScheme cs, bool on, String color) => Tooltip(
-        message: context.l10n.toolMoreColors,
-        child: InkWell(
-          key: const ValueKey('moreColors'),
-          customBorder: const CircleBorder(),
-          onTap: onOpenPanel,
-          child: SizedBox.fromSize(
-            size: _slot,
-            child: Center(
-              // Con un color que no es favorito: anillo de selección y el color actual adentro, rodeado por la ruleta.
-              child: on
-                  ? Container(
-                      width: 21,
-                      height: 21,
-                      padding: const EdgeInsets.all(2.5),
-                      decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: cs.primary, width: 1.5)),
-                      child: Container(
-                        padding: const EdgeInsets.all(2),
-                        decoration: const BoxDecoration(shape: BoxShape.circle, gradient: _wheel),
-                        child: DecoratedBox(decoration: BoxDecoration(color: parseColor(color), shape: BoxShape.circle)),
-                      ),
-                    )
-                  : Container(width: 16, height: 16, decoration: const BoxDecoration(shape: BoxShape.circle, gradient: _wheel)),
-            ),
-          ),
+    message: context.l10n.toolMoreColors,
+    child: InkWell(
+      key: const ValueKey('moreColors'),
+      customBorder: const CircleBorder(),
+      onTap: onOpenPanel,
+      child: SizedBox.fromSize(
+        size: _slot,
+        child: Center(
+          // Con un color que no es favorito: anillo de selección y el color actual adentro, rodeado por la ruleta.
+          child: on
+              ? Container(
+                  width: 21,
+                  height: 21,
+                  padding: const EdgeInsets.all(2.5),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: cs.primary, width: 1.5),
+                  ),
+                  child: Container(
+                    padding: const EdgeInsets.all(2),
+                    decoration: const BoxDecoration(shape: BoxShape.circle, gradient: _wheel),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(color: parseColor(color), shape: BoxShape.circle),
+                    ),
+                  ),
+                )
+              : Container(
+                  width: 16,
+                  height: 16,
+                  decoration: const BoxDecoration(shape: BoxShape.circle, gradient: _wheel),
+                ),
         ),
-      );
+      ),
+    ),
+  );
 
-  static const _wheel = SweepGradient(colors: [
-    Color(0xFFD9625B), Color(0xFFDDB24A), Color(0xFF5FAE78), Color(0xFF5B8FD9), Color(0xFF9B78D0), Color(0xFFD9625B),
-  ]);
+  static const _wheel = SweepGradient(
+    colors: [
+      Color(0xFFD9625B),
+      Color(0xFFDDB24A),
+      Color(0xFF5FAE78),
+      Color(0xFF5B8FD9),
+      Color(0xFF9B78D0),
+      Color(0xFFD9625B),
+    ],
+  );
 
   /// Muestra el grosor actual: punto para el lápiz, barrita para el resaltador.
   Widget _widthBtn(BuildContext context, ColorScheme cs, PenPreset p) {

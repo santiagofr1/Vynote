@@ -4,9 +4,9 @@ import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter/scheduler.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:pdfrx/pdfrx.dart' show PdfLink;
 
@@ -15,6 +15,7 @@ import '../data/storage.dart';
 import '../data/system_clipboard.dart';
 import '../data/updates.dart' show CancelFlag;
 import '../domain/domain.dart';
+import '../l10n/l10n.dart';
 import '../rendering/ink_layers.dart';
 import '../rendering/paper.dart';
 import '../rendering/pdf_cover.dart';
@@ -24,15 +25,14 @@ import '../rendering/text_layout.dart';
 import '../theme/colors.dart';
 import '../widgets/auto_scroller.dart';
 import '../widgets/dialogs.dart';
-import '../l10n/l10n.dart';
 import 'context_menu.dart';
 import 'dock_layout.dart';
+import 'eyedropper.dart';
 import 'fast_scroller.dart';
 import 'format_bar.dart';
 import 'handwriting.dart';
 import 'heading_dialog.dart';
 import 'history.dart';
-import 'eyedropper.dart';
 import 'ink.dart';
 import 'items_layer.dart';
 import 'link_dialog.dart';
@@ -45,9 +45,9 @@ import 'selection_menu.dart';
 import 'slop_drag.dart';
 import 'text_blocks.dart';
 import 'toolbar.dart';
-import 'voice_recorder.dart';
 import 'touch_gestures.dart';
 import 'viewport.dart';
+import 'voice_recorder.dart';
 import 'wheel_zoom.dart';
 import 'zoom_indicator.dart';
 
@@ -230,7 +230,13 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
     scroll.addListener(_onScroll);
     hscroll.addListener(_onHScroll);
     _imgs.still = true; // abierto y sin mover: lo que falte de las visibles se genera ya
-    _imgs.busy = () => pointer != null || live != null || _shapeEdit != null || _cover != null || erased != null || touch.pinching; // no generar con el lápiz en uso
+    _imgs.busy = () =>
+        pointer != null ||
+        live != null ||
+        _shapeEdit != null ||
+        _cover != null ||
+        erased != null ||
+        touch.pinching; // no generar con el lápiz en uso
     WidgetsBinding.instance.addPostFrameCallback((_) => scrollToSheet(widget.initialSheet, animate: false));
   }
 
@@ -461,7 +467,9 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
   ({int first, int last}) _calcRange() {
     final off = scroll.hasClients && scroll.position.hasPixels ? scroll.offset : 0.0;
     // sin scroll todavía (primer cuadro): se mira desde la hoja inicial, que es adonde se va a saltar
-    final top = scroll.hasClients && scroll.position.hasPixels ? (off - kTopPad) / scale : widget.initialSheet * kSheetStep;
+    final top = scroll.hasClients && scroll.position.hasPixels
+        ? (off - kTopPad) / scale
+        : widget.initialSheet * kSheetStep;
     final span = _viewH / scale;
     var first = doc.sheetOfY(top - span), last = doc.sheetOfY(top + 2 * span);
     // al menos una hoja más en el sentido del scroll: hace falta armada para generarle la imagen por adelantado
@@ -475,14 +483,18 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
 
   /// La hoja con más área visible en la vista (en un empate, la de arriba): donde entra lo que se importa.
   int get mostVisibleSheet {
-    final off = scroll.hasClients && scroll.position.hasPixels ? scroll.offset : widget.initialSheet * kSheetStep * scale;
+    final off = scroll.hasClients && scroll.position.hasPixels
+        ? scroll.offset
+        : widget.initialSheet * kSheetStep * scale;
     final top = (off - kTopPad) / scale;
     return mostVisibleSheetFor(top, top + _viewH / scale, doc.sheetCount);
   }
 
   /// Hojas que se ven ahora (índices, de la primera a la última).
   ({int first, int last}) _visibleSheets() {
-    final off = scroll.hasClients && scroll.position.hasPixels ? scroll.offset : widget.initialSheet * kSheetStep * scale;
+    final off = scroll.hasClients && scroll.position.hasPixels
+        ? scroll.offset
+        : widget.initialSheet * kSheetStep * scale;
     final top = (off - kTopPad) / scale;
     return (first: doc.sheetOfY(top), last: doc.sheetOfY(top + _viewH / scale));
   }
@@ -498,7 +510,13 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
     if ((off - _lastOff).abs() > .5) _scrollDir = off > _lastOff ? 1 : -1;
     _lastOff = off;
     final v = _visibleSheets();
-    var key = (v.first * 100003 + v.last) * 4 + _scrollDir + 1 + doc.sheetCount * 7919 + doc.sheets[v.first].id.hashCode + doc.sheets[v.last].id.hashCode * 31;
+    var key =
+        (v.first * 100003 + v.last) * 4 +
+        _scrollDir +
+        1 +
+        doc.sheetCount * 7919 +
+        doc.sheets[v.first].id.hashCode +
+        doc.sheets[v.last].id.hashCode * 31;
     final cv = doc.nb.canvas;
     final cols = cv ? _visibleCols() : (c0: 0, c1: 0, n: 1);
     if (cv) {
@@ -528,18 +546,25 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
         for (var i = 1; i <= 2; i++) ...[
           if (_hDir >= 0 && cols.c1 + i < cols.n) cols.c1 + i,
           if (_hDir <= 0 && cols.c0 - i >= 0) cols.c0 - i,
-        ]
+        ],
       ];
       final back = _hDir == 0 ? -1 : (_hDir > 0 ? cols.c0 - 1 : cols.c1 + 1);
-      vis = {for (var k = v.first; k <= v.last; k++) for (final c in cs) tileId(doc.sheets[k].id, c)};
+      vis = {
+        for (var k = v.first; k <= v.last; k++)
+          for (final c in cs) tileId(doc.sheets[k].id, c),
+      };
       ids = [
-        for (final k in plan) for (final c in cs) tileId(doc.sheets[k].id, c),
-        for (var k = v.first; k <= v.last; k++) for (final c in ahead) tileId(doc.sheets[k].id, c),
+        for (final k in plan)
+          for (final c in cs) tileId(doc.sheets[k].id, c),
+        for (var k = v.first; k <= v.last; k++)
+          for (final c in ahead) tileId(doc.sheets[k].id, c),
       ];
       protect = {
         ...ids,
-        if (back >= 0 && back < cols.n) for (var k = v.first; k <= v.last; k++) tileId(doc.sheets[k].id, back),
-        if (behind >= 0 && behind < doc.sheetCount) for (final c in cs) tileId(doc.sheets[behind].id, c),
+        if (back >= 0 && back < cols.n)
+          for (var k = v.first; k <= v.last; k++) tileId(doc.sheets[k].id, back),
+        if (behind >= 0 && behind < doc.sheetCount)
+          for (final c in cs) tileId(doc.sheets[behind].id, c),
       };
     }
     _imgs.protectedSheets = protect;
@@ -550,7 +575,10 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
     final top = (off - kTopPad) / scale, bottom = top + _viewH / scale;
     final fr = <String, (double, double)>{};
     for (var k = v.first; k <= v.last; k++) {
-      final f = (((top - k * kSheetStep) / kSheetH).clamp(0.0, 1.0), ((bottom - k * kSheetStep) / kSheetH).clamp(0.0, 1.0));
+      final f = (
+        ((top - k * kSheetStep) / kSheetH).clamp(0.0, 1.0),
+        ((bottom - k * kSheetStep) / kSheetH).clamp(0.0, 1.0),
+      );
       if (!cv) {
         fr[doc.sheets[k].id] = f;
       } else {
@@ -685,30 +713,42 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
       if (doc.isLoadedAt(k)) continue;
       (k >= _range.first && k <= _range.last ? inRange : margin).add(doc.sheets[k].id);
     }
-    for (final batch in [for (final id in inRange) [id], margin]) {
-      final ids = [for (final id in batch) if (!_loading.contains(id) && !doc.isLoaded(id)) id];
+    for (final batch in [
+      for (final id in inRange) [id],
+      margin,
+    ]) {
+      final ids = [
+        for (final id in batch)
+          if (!_loading.contains(id) && !doc.isLoaded(id)) id,
+      ];
       if (ids.isEmpty) continue;
       _loading.addAll(ids);
-      widget.store.loadSheets(doc, ids).then((_) {}, onError: (Object e) {
-        developer.log('no se pudieron cargar las hojas $ids: $e', name: 'editor', level: 900);
-        _retryTimer ??= Timer(const Duration(seconds: 2), () {
-          _retryTimer = null;
-          _syncedRange = null;
-          _requestSync();
-        });
-      }).whenComplete(() {
-        _loading.removeAll(ids);
-        if (mounted) _scheduleUnload();
-      });
+      widget.store
+          .loadSheets(doc, ids)
+          .then(
+            (_) {},
+            onError: (Object e) {
+              developer.log('no se pudieron cargar las hojas $ids: $e', name: 'editor', level: 900);
+              _retryTimer ??= Timer(const Duration(seconds: 2), () {
+                _retryTimer = null;
+                _syncedRange = null;
+                _requestSync();
+              });
+            },
+          )
+          .whenComplete(() {
+            _loading.removeAll(ids);
+            if (mounted) _scheduleUnload();
+          });
     }
     _scheduleUnload();
   }
 
   /// Hojas cargadas lejos del rango armado (más de [kKeepMargin] hojas).
   List<String> _farLoaded() => [
-        for (var k = 0; k < doc.sheetCount; k++)
-          if (doc.isLoadedAt(k) && (k < _range.first - kKeepMargin || k > _range.last + kKeepMargin)) doc.sheets[k].id
-      ];
+    for (var k = 0; k < doc.sheetCount; k++)
+      if (doc.isLoadedAt(k) && (k < _range.first - kKeepMargin || k > _range.last + kKeepMargin)) doc.sheets[k].id,
+  ];
 
   /// Un rato después de scrollear (y de que se guarde), suelta las hojas lejanas. Se reintenta unas veces si no se pudo.
   void _scheduleUnload({int tries = 0}) {
@@ -745,8 +785,20 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
   /// Algo se está haciendo a mano (trazo, borrador, forma, selección o campo de texto con foco): no es momento de mover hojas
   /// de lugar desde afuera (la sincronización en vivo lo deja para después).
   bool get busyEditing =>
-      pointer != null || live != null || _draft != null || _shape != null || _shapeDrag != null || _shapeEdit != null || _cover != null ||
-      erased != null || touch.pinching || !sel.isEmpty || sel.moving || texts.focused != null || _stickyFocus.isNotEmpty || _selectingAll;
+      pointer != null ||
+      live != null ||
+      _draft != null ||
+      _shape != null ||
+      _shapeDrag != null ||
+      _shapeEdit != null ||
+      _cover != null ||
+      erased != null ||
+      touch.pinching ||
+      !sel.isEmpty ||
+      sel.moving ||
+      texts.focused != null ||
+      _stickyFocus.isNotEmpty ||
+      _selectingAll;
 
   /// Vacía deshacer / rehacer (las acciones guardan índices de hoja: si las hojas cambiaron de lugar ya no valen).
   void clearHistory() {
@@ -794,7 +846,10 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
 
   /// Corre [then] cuando las hojas [ids] estén cargadas (las pide si hace falta).
   void _whenLoaded(Iterable<String> ids, VoidCallback then) {
-    final need = [for (final id in ids.toSet()) if (!doc.isLoaded(id)) id];
+    final need = [
+      for (final id in ids.toSet())
+        if (!doc.isLoaded(id)) id,
+    ];
     if (need.isEmpty) {
       then();
       return;
@@ -840,7 +895,9 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
 
   // ---------------- lápiz: dibujar, borrar, seleccionar ----------------
   void _down(PointerDownEvent e) {
-    _linkCand = e.kind == PointerDeviceKind.mouse && e.buttons == kPrimaryMouseButton ? (pointer: e.pointer, global: e.position, t: e.timeStamp) : _linkCand;
+    _linkCand = e.kind == PointerDeviceKind.mouse && e.buttons == kPrimaryMouseButton
+        ? (pointer: e.pointer, global: e.position, t: e.timeStamp)
+        : _linkCand;
     if (widget.readOnly || pointer != null || sel.moving) return;
     final action = penActionFor(e, ts.tool);
     if (action == null) return;
@@ -867,10 +924,15 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
           return;
         }
         final pr = ts.current;
-        live = Stroke(newId('s'), ts.tool == Tool.hl ? 'hl' : pr.tip, pr.color,
-            pr.width * kMm / unitsPerMm(doc.sizeAt(p.dy)), // mismo grosor en papel: en A3 las unidades son más chicas
-            [], pr.opacity,
-            ts.tool == Tool.paint ? ts.paintParams : null);
+        live = Stroke(
+          newId('s'),
+          ts.tool == Tool.hl ? 'hl' : pr.tip,
+          pr.color,
+          pr.width * kMm / unitsPerMm(doc.sizeAt(p.dy)), // mismo grosor en papel: en A3 las unidades son más chicas
+          [],
+          pr.opacity,
+          ts.tool == Tool.paint ? ts.paintParams : null,
+        );
         appendInkPoint(live!, p, pressureOf(e));
         _snapFit = _snapBase = _snapGrab = null;
         _shapeHold?.cancel();
@@ -1108,8 +1170,16 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
     final kind = ts.shapeKind, k = doc.sheetOfY(p.dy), a = _magnet(kind, null, p, k);
     _draft = _ShapeDraft(kind, k, a, e.kind == PointerDeviceKind.touch);
     final pr = ts.pen;
-    live = Stroke(newId('s'), 'fine', pr.color, pr.width * kMm / unitsPerMm(doc.sizeAt(p.dy)), [], pr.opacity, null,
-        shapeFillable(kind) && ts.shapeFill ? ts.shapeFillColor : null);
+    live = Stroke(
+      newId('s'),
+      'fine',
+      pr.color,
+      pr.width * kMm / unitsPerMm(doc.sizeAt(p.dy)),
+      [],
+      pr.opacity,
+      null,
+      shapeFillable(kind) && ts.shapeFill ? ts.shapeFillColor : null,
+    );
     liveTick.value++;
   }
 
@@ -1209,76 +1279,87 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
 
   /// Manijas y medidas de la forma en curso o activa, sobre la hoja (se redibujan con la capa en vivo, sin setState).
   Widget _shapeOverlay() => Positioned.fill(
-        child: ValueListenableBuilder<int>(
-          valueListenable: liveTick,
-          builder: (context, _, _) {
-            final dr = _draft, sh = _shape != null && doc.strokes[_shape!.id] != null ? _shape : null;
-            final String kind;
-            final Offset a, b;
-            if (dr != null) {
-              (kind, a, b) = (dr.kind, dr.a, dr.b);
-              if (live?.pts.isEmpty ?? true) return const SizedBox.shrink();
-            } else if (sh != null) {
-              (kind, a, b) = (sh.kind, sh.a, sh.b);
-            } else {
-              return const SizedBox.shrink();
-            }
-            final k = doc.sheetOfY(a.dy), top = k * kSheetStep * scale, width = kW * scale;
-            final box = shapeBox(kind, a, b);
-            final text = shapeMeasure(kind, a, b, unitsPerMm(doc.sizeAt(a.dy)), l: context.l10n);
-            const bw = 300.0, bh = 28.0;
-            final left = (box.center.dx * scale - bw / 2).clamp(0.0, max(0.0, width - bw)).toDouble();
-            final above = box.top * scale - 8 - bh >= top;
-            final bubble = Positioned(
-              left: left,
-              width: bw,
-              top: above ? box.top * scale - 8 - bh : box.bottom * scale + 8,
-              height: bh,
-              child: IgnorePointer(
-                child: Center(
-                  child: Container(
-                    key: const Key('shapeMeasure'),
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(color: const Color(0xE6222222), borderRadius: BorderRadius.circular(12)),
-                    child: Text(text,
-                        style: const TextStyle(
-                            color: Colors.white, fontSize: 12, fontFeatures: [FontFeature.tabularFigures()])),
+    child: ValueListenableBuilder<int>(
+      valueListenable: liveTick,
+      builder: (context, _, _) {
+        final dr = _draft, sh = _shape != null && doc.strokes[_shape!.id] != null ? _shape : null;
+        final String kind;
+        final Offset a, b;
+        if (dr != null) {
+          (kind, a, b) = (dr.kind, dr.a, dr.b);
+          if (live?.pts.isEmpty ?? true) return const SizedBox.shrink();
+        } else if (sh != null) {
+          (kind, a, b) = (sh.kind, sh.a, sh.b);
+        } else {
+          return const SizedBox.shrink();
+        }
+        final k = doc.sheetOfY(a.dy), top = k * kSheetStep * scale, width = kW * scale;
+        final box = shapeBox(kind, a, b);
+        final text = shapeMeasure(kind, a, b, unitsPerMm(doc.sizeAt(a.dy)), l: context.l10n);
+        const bw = 300.0, bh = 28.0;
+        final left = (box.center.dx * scale - bw / 2).clamp(0.0, max(0.0, width - bw)).toDouble();
+        final above = box.top * scale - 8 - bh >= top;
+        final bubble = Positioned(
+          left: left,
+          width: bw,
+          top: above ? box.top * scale - 8 - bh : box.bottom * scale + 8,
+          height: bh,
+          child: IgnorePointer(
+            child: Center(
+              child: Container(
+                key: const Key('shapeMeasure'),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(color: const Color(0xE6222222), borderRadius: BorderRadius.circular(12)),
+                child: Text(
+                  text,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontFeatures: [FontFeature.tabularFigures()],
                   ),
                 ),
               ),
-            );
-            return Stack(clipBehavior: Clip.none, children: [
-              bubble,
-              if (dr == null)
-                for (final (i, h) in shapeHandlePoints(kind, a, b).indexed)
-                  Positioned(
-                    left: h.dx * scale - 22,
-                    top: h.dy * scale - 22,
-                    width: 44,
-                    height: 44,
-                    child: Listener(
-                      key: ValueKey('shapeHandle-$i'),
-                      behavior: HitTestBehavior.opaque,
-                      onPointerDown: (e) => _handleDown(i, e),
-                      onPointerMove: (e) {
-                        if (e.pointer == pointer && _shapeDrag != null) _shapeDragMove(_pageOfGlobal(e.position));
-                      },
-                      onPointerUp: _handleUp,
-                      onPointerCancel: _handleUp,
-                      child: Center(
-                        child: Container(
-                          width: 22,
-                          height: 22,
-                          decoration: BoxDecoration(
-                              color: Colors.white, shape: BoxShape.circle, border: Border.all(color: kAccent, width: 2)),
+            ),
+          ),
+        );
+        return Stack(
+          clipBehavior: Clip.none,
+          children: [
+            bubble,
+            if (dr == null)
+              for (final (i, h) in shapeHandlePoints(kind, a, b).indexed)
+                Positioned(
+                  left: h.dx * scale - 22,
+                  top: h.dy * scale - 22,
+                  width: 44,
+                  height: 44,
+                  child: Listener(
+                    key: ValueKey('shapeHandle-$i'),
+                    behavior: HitTestBehavior.opaque,
+                    onPointerDown: (e) => _handleDown(i, e),
+                    onPointerMove: (e) {
+                      if (e.pointer == pointer && _shapeDrag != null) _shapeDragMove(_pageOfGlobal(e.position));
+                    },
+                    onPointerUp: _handleUp,
+                    onPointerCancel: _handleUp,
+                    child: Center(
+                      child: Container(
+                        width: 22,
+                        height: 22,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: kAccent, width: 2),
                         ),
                       ),
                     ),
                   ),
-            ]);
-          },
-        ),
-      );
+                ),
+          ],
+        );
+      },
+    ),
+  );
 
   void _handleDown(int i, PointerDownEvent e) {
     if (widget.readOnly || pointer != null || _shape == null) return;
@@ -1514,7 +1595,8 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
   }
 
   // ---- manijas (escalar con las esquinas, rotar con la de arriba) ----
-  Offset _pageOfGlobal(Offset g) => _toPage((_sheetKey.currentContext!.findRenderObject() as RenderBox).globalToLocal(g));
+  Offset _pageOfGlobal(Offset g) =>
+      _toPage((_sheetKey.currentContext!.findRenderObject() as RenderBox).globalToLocal(g));
 
   void _handleStart(Handle h, Offset global) {
     if (sel.isEmpty || sel.moving) return;
@@ -1542,7 +1624,11 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
       sel.drag = null;
       _touchStrokes(sel.strokesOf(doc));
       if (move) {
-        _tapSelect(drag.from, sel.allIds, keepIfEmpty: true); // fue un toque: elige (o alterna) lo que haya bajo el lápiz
+        _tapSelect(
+          drag.from,
+          sel.allIds,
+          keepIfEmpty: true,
+        ); // fue un toque: elige (o alterna) lo que haya bajo el lápiz
       } else {
         setState(() {});
         liveTick.value++;
@@ -1604,17 +1690,22 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
     drag.itemOrig.forEach((id, o) {
       final it = doc.items[id];
       if (it == null) return;
-      itemBefore[id] = it.copy(d: o.topLeft - Offset(it.x, it.y))..w = o.width..h = o.height;
+      itemBefore[id] = it.copy(d: o.topLeft - Offset(it.x, it.y))
+        ..w = o.width
+        ..h = o.height;
       itemAfter[id] = it.copy();
     });
-    _pushUndo(EditAction(
+    _pushUndo(
+      EditAction(
         doc,
         removed: removed,
         added: added,
         textBefore: textBefore,
         textAfter: textAfter,
         itemBefore: itemBefore,
-        itemAfter: itemAfter));
+        itemAfter: itemAfter,
+      ),
+    );
     final r = sel.bounds(doc);
     if (r != null) _growIfNeeded(r.bottom, right: r.right);
     _changed();
@@ -1666,14 +1757,16 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
     for (final id in itemBefore.keys) {
       doc.items.remove(id);
     }
-    _pushUndo(EditAction(
-      doc,
-      removed: removed,
-      textBefore: textBefore,
-      textAfter: absent(textBefore.keys),
-      itemBefore: itemBefore,
-      itemAfter: absent(itemBefore.keys),
-    ));
+    _pushUndo(
+      EditAction(
+        doc,
+        removed: removed,
+        textBefore: textBefore,
+        textAfter: absent(textBefore.keys),
+        itemBefore: itemBefore,
+        itemAfter: absent(itemBefore.keys),
+      ),
+    );
     _clearSel();
     _changed();
   }
@@ -1687,14 +1780,21 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
   }
 
   List<({String id, String label})> get _sheetChoices => [
-        for (var k = 0; k < doc.sheetCount; k++)
-          (id: doc.sheets[k].id, label: doc.sheets[k].title.isEmpty ? context.l10n.sheetLabel(k + 1) : context.l10n.sheetLabelTitled(k + 1, doc.sheets[k].title))
-      ];
+    for (var k = 0; k < doc.sheetCount; k++)
+      (
+        id: doc.sheets[k].id,
+        label: doc.sheets[k].title.isEmpty
+            ? context.l10n.sheetLabel(k + 1)
+            : context.l10n.sheetLabelTitled(k + 1, doc.sheets[k].title),
+      ),
+  ];
 
-  Future<String?> _askLink([String initial = '']) => showLinkDialog(context,
-      initial: initial,
-      sheets: _sheetChoices,
-      notebooks: [for (final n in widget.linkNotebooks) (id: n.id, label: n.name)]);
+  Future<String?> _askLink([String initial = '']) => showLinkDialog(
+    context,
+    initial: initial,
+    sheets: _sheetChoices,
+    notebooks: [for (final n in widget.linkNotebooks) (id: n.id, label: n.name)],
+  );
 
   /// "Link" del menú de la selección: una zona de link sobre lo elegido (arriba de todo, con deshacer).
   Future<void> _linkSel() async {
@@ -1704,7 +1804,8 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
     final r = sel.contentRect(doc) ?? r0;
     if (dest == null || !mounted) return;
     final pad = _loadedAt(r.top - 4) && _loadedAt(r.bottom + 4) ? 4.0 : 0.0;
-    final it = Item(newId('i'), 'link', r.left - pad, r.top - pad, r.width + 2 * pad, r.height + 2 * pad, text: dest)..z = doc.nextZ();
+    final it = Item(newId('i'), 'link', r.left - pad, r.top - pad, r.width + 2 * pad, r.height + 2 * pad, text: dest)
+      ..z = doc.nextZ();
     doc.items[it.id] = it;
     _pushUndo(EditAction(doc, itemBefore: absent([it.id]), itemAfter: {it.id: it.copy()}));
     _changed();
@@ -1849,7 +1950,8 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
     final newStrokes = [for (final s in strokes) s.moved(d, id: newId('s'))];
     final newItems = [for (final it in items) it.copy(id: newId('i'), d: d)];
     final newTexts = [
-      for (final t in textBlocks) t.copy(id: newId('t'), d: Offset((t.x + d.dx).clamp(0.0, doc.width - 60) - t.x, max(0.0, t.y + d.dy) - t.y))
+      for (final t in textBlocks)
+        t.copy(id: newId('t'), d: Offset((t.x + d.dx).clamp(0.0, doc.width - 60) - t.x, max(0.0, t.y + d.dy) - t.y)),
     ];
     // las copias quedan arriba de todo, en el mismo orden que tenían entre sí
     doc.stackOnTop([...newStrokes, ...newTexts, ...newItems]);
@@ -1862,14 +1964,16 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
     for (final t in newTexts) {
       texts.put(t.id, t);
     }
-    _pushUndo(EditAction(
-      doc,
-      added: newStrokes,
-      textBefore: absent(newTexts.map((t) => t.id)),
-      textAfter: {for (final t in newTexts) t.id: t.copy()},
-      itemBefore: absent(newItems.map((it) => it.id)),
-      itemAfter: {for (final it in newItems) it.id: it.copy()},
-    ));
+    _pushUndo(
+      EditAction(
+        doc,
+        added: newStrokes,
+        textBefore: absent(newTexts.map((t) => t.id)),
+        textAfter: {for (final t in newTexts) t.id: t.copy()},
+        itemBefore: absent(newItems.map((it) => it.id)),
+        itemAfter: {for (final it in newItems) it.id: it.copy()},
+      ),
+    );
     if (ts.tool != Tool.select) _setTool(Tool.select);
     sel.replace(
       strokes: newStrokes.map((s) => s.id),
@@ -1892,11 +1996,11 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
   }
 
   Rect _rectOf(Layered e) => switch (e) {
-        Stroke s => s.bounds,
-        Item it => it.rect,
-        TextBlock t => textRect(t, doc.lineAt(t.y)),
-        _ => Rect.zero,
-      };
+    Stroke s => s.bounds,
+    Item it => it.rect,
+    TextBlock t => textRect(t, doc.lineAt(t.y)),
+    _ => Rect.zero,
+  };
 
   void _duplicateSel() => _insert(sel.strokesOf(doc), sel.textsOf(doc), const Offset(30, 30), sel.itemsOf(doc));
 
@@ -1971,7 +2075,9 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
       FocusScope.of(context).unfocus(); // primer toque afuera: solo cierra el texto
       return;
     }
-    if (d.kind != PointerDeviceKind.stylus && _linkItemAt(_toPage(d.localPosition)) != null) return; // eso abrió el link
+    if (d.kind != PointerDeviceKind.stylus && _linkItemAt(_toPage(d.localPosition)) != null) {
+      return; // eso abrió el link
+    }
     _createTextAt(_toPage(d.localPosition));
   }
 
@@ -2021,7 +2127,13 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
 
   /// Un bloque nuevo y vacío en ([x], [y]) (y ya sobre el renglón), con el foco y el teclado.
   void _placeText(double x, double y) {
-    final t = TextBlock(newId('t'), x.roundToDouble(), y, (doc.nb.canvas ? min(doc.width - x - 30, kW - 60) : kW - x - 30).roundToDouble(), '')..z = doc.nextZ();
+    final t = TextBlock(
+      newId('t'),
+      x.roundToDouble(),
+      y,
+      (doc.nb.canvas ? min(doc.width - x - 30, kW - 60) : kW - x - 30).roundToDouble(),
+      '',
+    )..z = doc.nextZ();
     setState(() => texts.put(t.id, t));
     texts.editor(t.id)?.focusAt(0, 0);
     showKeyboard();
@@ -2039,7 +2151,12 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
     }
     final vh = scroll.hasClients ? scroll.position.viewportDimension / scale : 600 / scale;
     final top = scroll.hasClients ? max(0.0, (scroll.offset - kTopPad) / scale) : sheetTop;
-    final region = Rect.fromLTRB(0, max(top, sheetTop), doc.width, min(top + vh, sheetTop + (doc.nb.canvas ? kSheetStep : kSheetH)));
+    final region = Rect.fromLTRB(
+      0,
+      max(top, sheetTop),
+      doc.width,
+      min(top + vh, sheetTop + (doc.nb.canvas ? kSheetStep : kSheetH)),
+    );
     double? bottom;
     void see(Rect r) {
       if (r.overlaps(region)) bottom = max(bottom ?? r.bottom, r.bottom);
@@ -2057,13 +2174,19 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
     // el renglón de abajo de lo último (se sube un renglón menos un pelo: queda en el más cercano hacia abajo)
     var y = bottom != null
         ? doc.snapTextY(bottom! + line - 0.01, floor: true)
-        : doc.snapTextY(max(region.top + line * .5, sheetTop + topMarginUnits(doc.sheets[k].size) - line) + line - 0.01, floor: true);
+        : doc.snapTextY(
+            max(region.top + line * .5, sheetTop + topMarginUnits(doc.sheets[k].size) - line) + line - 0.01,
+            floor: true,
+          );
     if (!doc.nb.canvas && y - sheetTop > kSheetH - line && k < doc.sheetCount - 1) {
       y = doc.snapTextY((k + 1) * kSheetStep + 1, floor: false); // no entra: a la hoja siguiente
     }
     _placeText(marginUnits(doc.sheets[k].size) + 10, y);
     if (scroll.hasClients && y + line > region.bottom) {
-      final to = (y * scale + kTopPad - scroll.position.viewportDimension * .4).clamp(0.0, scroll.position.maxScrollExtent);
+      final to = (y * scale + kTopPad - scroll.position.viewportDimension * .4).clamp(
+        0.0,
+        scroll.position.maxScrollExtent,
+      );
       scroll.animateTo(to, duration: const Duration(milliseconds: 300), curve: Curves.easeOutQuart);
     }
   }
@@ -2135,7 +2258,7 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
     final align = switch (ts.dock) {
       'left' => Alignment.centerLeft,
       'right' => Alignment.centerRight,
-      _ => Alignment.topCenter
+      _ => Alignment.topCenter,
     };
     final eye = await showPenPanel(context, ts, () {
       if (!mounted) return; // el panel se cierra (dispose) después del editor: ya no hay a quién avisar
@@ -2215,8 +2338,11 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
     _changed();
     // lleva a la hoja nueva
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      scroll.animateTo(min(scroll.position.maxScrollExtent, (oldH + kGap) * scale),
-          duration: const Duration(milliseconds: 420), curve: Curves.easeOutQuart);
+      scroll.animateTo(
+        min(scroll.position.maxScrollExtent, (oldH + kGap) * scale),
+        duration: const Duration(milliseconds: 420),
+        curve: Curves.easeOutQuart,
+      );
     });
   }
 
@@ -2248,9 +2374,12 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
   void _setZoom(double z, [Offset? focal]) {
     z = z.clamp(.5, 4.0);
     if ((z - ts.zoom).abs() < .001) return;
-    final f = focal ??
-        Offset(hscroll.hasClients ? hscroll.position.viewportDimension / 2 : 0,
-            scroll.hasClients ? scroll.position.viewportDimension / 2 : 0);
+    final f =
+        focal ??
+        Offset(
+          hscroll.hasClients ? hscroll.position.viewportDimension / 2 : 0,
+          scroll.hasClients ? scroll.position.viewportDimension / 2 : 0,
+        );
     final anchor = layout.toPage(f, _scrollOffset);
     setState(() => ts.zoom = z);
     _flashZoom();
@@ -2264,12 +2393,16 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
   /// Ctrl + ruedita del mouse = zoom (la ruedita sola scrollea; ver [NoCtrlWheelPhysics]).
   void _wheelSignal(PointerSignalEvent e) {
     if (e is PointerScrollEvent && ctrlHeld()) {
-      GestureBinding.instance.pointerSignalResolver
-          .register(e, (ev) => _wheelZoom((ev as PointerScrollEvent).scrollDelta.dy, ev.position));
+      GestureBinding.instance.pointerSignalResolver.register(
+        e,
+        (ev) => _wheelZoom((ev as PointerScrollEvent).scrollDelta.dy, ev.position),
+      );
     } else if (e is PointerScaleEvent) {
       // algunas plataformas mandan Ctrl+rueda / pellizco del touchpad como escala
-      GestureBinding.instance.pointerSignalResolver
-          .register(e, (ev) => _wheelZoomBy((ev as PointerScaleEvent).scale, ev.position));
+      GestureBinding.instance.pointerSignalResolver.register(
+        e,
+        (ev) => _wheelZoomBy((ev as PointerScaleEvent).scale, ev.position),
+      );
     }
   }
 
@@ -2369,7 +2502,9 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
     touch.down(e.pointer, e.position);
     if (touch.length == 2) _cancelTouchShape();
     final onSelUi = _selUiPointers.remove(e.pointer);
-    _linkCand = touch.length == 1 && pointer == null && !onSelUi ? (pointer: e.pointer, global: e.position, t: e.timeStamp) : null;
+    _linkCand = touch.length == 1 && pointer == null && !onSelUi
+        ? (pointer: e.pointer, global: e.position, t: e.timeStamp)
+        : null;
     if (touch.length == 1 && pointer == null) {
       stillPress.start(e.position);
       _pressScrollY = scroll.hasClients ? scroll.offset : 0;
@@ -2401,7 +2536,9 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
     touch.move(e.pointer, e.position);
     stillPress.moved(e.position);
     final c = _tapCand;
-    if (c != null && c.pointer == e.pointer && (e.position - c.global).distance > 10) _tapCand = null; // arrastra: no es un toque
+    if (c != null && c.pointer == e.pointer && (e.position - c.global).distance > 10) {
+      _tapCand = null; // arrastra: no es un toque
+    }
     final lc = _linkCand;
     if (lc != null && lc.pointer == e.pointer && (e.position - lc.global).distance > kTouchSlop) _linkCand = null;
     if (touch.panning) {
@@ -2435,11 +2572,20 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
     stillPress.cancel();
     // un toque corto y quieto sobre un link lo abre; si no, es el toque de siempre (elegir un elemento)
     var opened = false;
-    if (lcand != null && lcand.pointer == e.pointer && e is PointerUpEvent && wasAlone && e.timeStamp - lcand.t < kLinkTapMax &&
+    if (lcand != null &&
+        lcand.pointer == e.pointer &&
+        e is PointerUpEvent &&
+        wasAlone &&
+        e.timeStamp - lcand.t < kLinkTapMax &&
         (!scroll.hasClients || (scroll.offset - _pressScrollY).abs() < 1)) {
       opened = _linkTapGlobal(lcand.global, fallback: cand == null ? null : () => _fingerTap(cand.global));
     }
-    if (!opened && cand != null && cand.pointer == e.pointer && e is PointerUpEvent && wasAlone && (!scroll.hasClients || (scroll.offset - cand.scrollY).abs() < 1)) {
+    if (!opened &&
+        cand != null &&
+        cand.pointer == e.pointer &&
+        e is PointerUpEvent &&
+        wasAlone &&
+        (!scroll.hasClients || (scroll.offset - cand.scrollY).abs() < 1)) {
       _fingerTap(cand.global);
     }
     if (touch.pinching && touch.length < 2) {
@@ -2568,7 +2714,7 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
     final img = await SystemClipboard.hasImage();
     if (!mounted) return;
     if (ts.clipboard.isEmpty && !img) return; // sin nada copiado no hay menú (ni vibra)
-    HapticFeedback.mediumImpact();
+    unawaited(HapticFeedback.mediumImpact());
     final v = await showSheetMenu(context, global);
     if (!mounted) return;
     if (v == SheetMenuAction.paste) img ? unawaited(_pasteImageAt(p)) : _pasteAt(p);
@@ -2584,7 +2730,10 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
     if (_selectingAll) return false;
     _selectingAll = true;
     try {
-      final missing = [for (final m in doc.sheets) if (!doc.isLoaded(m.id)) m.id];
+      final missing = [
+        for (final m in doc.sheets)
+          if (!doc.isLoaded(m.id)) m.id,
+      ];
       for (var i = 0; i < missing.length; i += kSelectAllBatch) {
         if (cancel?.cancelled ?? false) return false;
         await widget.store.loadSheets(doc, missing.sublist(i, min(i + kSelectAllBatch, missing.length)));
@@ -2654,7 +2803,10 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
     }
     final y = (k.clamp(0, doc.sheetCount - 1) * kSheetStep * scale).clamp(0.0, scroll.position.maxScrollExtent);
     if (animate) {
-      _animateToTarget((docY: k.clamp(0, doc.sheetCount - 1) * kSheetStep, px: -kTopPad), const Duration(milliseconds: 380));
+      _animateToTarget((
+        docY: k.clamp(0, doc.sheetCount - 1) * kSheetStep,
+        px: -kTopPad,
+      ), const Duration(milliseconds: 380));
     } else {
       scroll.jumpTo(y);
     }
@@ -2765,7 +2917,13 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
     final it = sel.itemsOf(doc).singleOrNull;
     if (it == null || it.type != 'audio') return;
     // askText: el diálogo de siempre (no libera el controlador mientras se anima al cerrarse)
-    final name = await askText(context, context.l10n.editorRenameAudio, initial: it.text, hint: context.l10n.audioPrefix, ok: context.l10n.commonSave);
+    final name = await askText(
+      context,
+      context.l10n.editorRenameAudio,
+      initial: it.text,
+      hint: context.l10n.audioPrefix,
+      ok: context.l10n.commonSave,
+    );
     if (!mounted) return;
     if (name != null) renameItem(it.id, name);
   }
@@ -2816,8 +2974,13 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
       if (!mounted) return;
       recognizing = hw.recognize(strokes);
     }
-    await _addHeading(tops.reduce(min), [for (final s in strokes) s.id, for (final t in texts) t.id, for (final it in items) it.id],
-        initial: initial, recognizing: recognizing, downloading: downloading);
+    await _addHeading(
+      tops.reduce(min),
+      [for (final s in strokes) s.id, for (final t in texts) t.id, for (final it in items) it.id],
+      initial: initial,
+      recognizing: recognizing,
+      downloading: downloading,
+    );
   }
 
   /// Marca un renglón impreso de la página de PDF [it] (el recuadro [band]): el título sugerido es el texto del PDF ahí.
@@ -2841,8 +3004,14 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
   }
 
   /// Pregunta nombre y nivel de un título cuyo borde de arriba está en [top] (global) y lo agrega a su hoja.
-  Future<void> _addHeading(double top, List<String> ids,
-      {String initial = '', Future<String?>? recognizing, bool downloading = false, Rect? box}) async {
+  Future<void> _addHeading(
+    double top,
+    List<String> ids, {
+    String initial = '',
+    Future<String?>? recognizing,
+    bool downloading = false,
+    Rect? box,
+  }) async {
     final k = doc.sheetOfY(top);
     if (!doc.isLoadedAt(k)) return;
     final sheetId = doc.sheets[k].id, local = top - k * kSheetStep;
@@ -2852,8 +3021,13 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
       if (e.sectionId != doc.nb.activeSection.id) continue;
       if (e.sheet < k || (e.sheet == k && e.y < local)) level = e.level;
     }
-    final r = await showHeadingDialog(context,
-        initialTitle: initial, initialLevel: level, recognizing: recognizing, downloading: downloading);
+    final r = await showHeadingDialog(
+      context,
+      initialTitle: initial,
+      initialLevel: level,
+      recognizing: recognizing,
+      downloading: downloading,
+    );
     if (r == null || !mounted) return;
     final i = doc.indexOfSheet(sheetId); // pudo moverse mientras se escribía
     if (i < 0) return;
@@ -2891,150 +3065,167 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
   // ---------------- armado ----------------
   @override
   Widget build(BuildContext context) => DockLayout(
-        dock: ts.dock,
-        hideToolbar: widget.readOnly,
-        canvas: _canvasArea(),
-        toolbar: (vertical, grip) => EditorToolbar(
-          ts: ts,
-          vertical: vertical,
-          grip: grip,
-          canUndo: history.canUndo,
-          canRedo: history.canRedo,
-          onToolTap: _toolTap,
-          onToolLongPress: (t) {
-            _setTool(t);
-            _openPanel();
-          },
-          onUseFavorite: _useFavorite,
-          onOpenPanel: _openPanelForDrawing,
-          onUndo: () => _undoRedo(undo: true),
-          onRedo: () => _undoRedo(undo: false),
-          onToggleZoomLock: _toggleZoomLock,
-        ),
-        onDock: (d) {
-          setState(() => ts.dock = d);
-          widget.onPrefsChanged();
-        },
-      );
+    dock: ts.dock,
+    hideToolbar: widget.readOnly,
+    canvas: _canvasArea(),
+    toolbar: (vertical, grip) => EditorToolbar(
+      ts: ts,
+      vertical: vertical,
+      grip: grip,
+      canUndo: history.canUndo,
+      canRedo: history.canRedo,
+      onToolTap: _toolTap,
+      onToolLongPress: (t) {
+        _setTool(t);
+        _openPanel();
+      },
+      onUseFavorite: _useFavorite,
+      onOpenPanel: _openPanelForDrawing,
+      onUndo: () => _undoRedo(undo: true),
+      onRedo: () => _undoRedo(undo: false),
+      onToggleZoomLock: _toggleZoomLock,
+    ),
+    onDock: (d) {
+      setState(() => ts.dock = d);
+      widget.onPrefsChanged();
+    },
+  );
 
   /// Visor: scroll vertical y horizontal con la página centrada, y los avisos flotantes.
   Widget _canvasArea() {
     final cs = Theme.of(context).colorScheme;
     return Container(
       color: cs.surfaceContainerLow,
-      child: LayoutBuilder(builder: (context, box) {
-        layout = SheetLayout(box.maxWidth, ts.zoom, units: doc.width);
-        _viewH = box.maxHeight;
-        _viewW = box.maxWidth;
-        _applyZoomScroll();
-        _keepPlaceOnResize();
-        _dpr = View.of(context).devicePixelRatio;
-        _syncMeshFeather();
-        developer.Timeline.timeSync('ON canvas range+sync', () {
-          _range = _calcRange();
-          _colRange = _calcColRange();
-          _kickWarm();
-          _requestSync();
-        });
-        final sheetSize = Size(layout.sheetWidth, doc.h * scale);
-        // durante el pellizco no scrollea: si no, el zoom tironea
-        final physics = touch.pinching
-            ? const NeverScrollableScrollPhysics()
-            : const NoCtrlWheelPhysics(parent: ClampingScrollPhysics());
-        return Stack(children: [
-          RepaintBoundary(
-            key: _eyeKey,
-            child: Listener(
-            key: _viewportKey,
-            onPointerDown: _touchDown,
-            onPointerMove: _touchMove,
-            onPointerUp: _touchUp,
-            onPointerCancel: _touchUp,
-            onPointerSignal: _wheelSignal,
-            child: NotificationListener<ScrollNotification>(
-              onNotification: (n) => doc.nb.canvas ? false : pull.onScroll(n, touching: touch.count > 0),
-              child: ScrollConfiguration(
-                // el lápiz NO scrollea: solo dedo y touchpad
-                // con el zoom fijado el dedo solo NO mueve la hoja (así la palma no la corre al escribir): se mueve con
-                // dos dedos; la rueda del mouse y el trackpad siguen andando
-                // (la barra vertical la reemplaza el scroll rápido; la horizontal tiene la suya más abajo)
-                behavior: ScrollConfiguration.of(context).copyWith(
-                  dragDevices: {if (!ts.zoomLocked) PointerDeviceKind.touch, PointerDeviceKind.trackpad},
-                  scrollbars: false,
-                ),
-                child: SingleChildScrollView(
-                  controller: scroll,
-                  physics: physics,
-                  keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.manual,
-                  child: ScrollConfiguration(
-                    behavior: ScrollConfiguration.of(context).copyWith(
-                      dragDevices: {if (!ts.zoomLocked) PointerDeviceKind.touch, PointerDeviceKind.trackpad},
-                      scrollbars: true,
-                    ),
-                    child: SingleChildScrollView(
-                    controller: hscroll,
-                    scrollDirection: Axis.horizontal,
-                    physics: physics,
-                    child: SizedBox(
-                      width: layout.contentWidth,
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        const SizedBox(height: kTopPad),
-                        Padding(
-                          padding: EdgeInsets.only(left: layout.sheetLeft),
-                          child: SizedBox.fromSize(key: _sheetKey, size: sheetSize, child: _sheet()),
-                        ),
-                        if (doc.nb.canvas)
-                          const SizedBox(height: 70) // el lienzo crece solo: no hay que agregar hojas
-                        else
-                          SizedBox(
-                            width: layout.contentWidth,
-                            child: Padding(
-                              padding: const EdgeInsets.fromLTRB(16, 22, 16, 70),
-                              child: Text(
-                                context.l10n.editorPullHint,
-                                textAlign: TextAlign.center,
-                                style: TextStyle(color: cs.onSurfaceVariant.withValues(alpha: .7), fontSize: 13),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          layout = SheetLayout(box.maxWidth, ts.zoom, units: doc.width);
+          _viewH = box.maxHeight;
+          _viewW = box.maxWidth;
+          _applyZoomScroll();
+          _keepPlaceOnResize();
+          _dpr = View.of(context).devicePixelRatio;
+          _syncMeshFeather();
+          developer.Timeline.timeSync('ON canvas range+sync', () {
+            _range = _calcRange();
+            _colRange = _calcColRange();
+            _kickWarm();
+            _requestSync();
+          });
+          final sheetSize = Size(layout.sheetWidth, doc.h * scale);
+          // durante el pellizco no scrollea: si no, el zoom tironea
+          final physics = touch.pinching
+              ? const NeverScrollableScrollPhysics()
+              : const NoCtrlWheelPhysics(parent: ClampingScrollPhysics());
+          return Stack(
+            children: [
+              RepaintBoundary(
+                key: _eyeKey,
+                child: Listener(
+                  key: _viewportKey,
+                  onPointerDown: _touchDown,
+                  onPointerMove: _touchMove,
+                  onPointerUp: _touchUp,
+                  onPointerCancel: _touchUp,
+                  onPointerSignal: _wheelSignal,
+                  child: NotificationListener<ScrollNotification>(
+                    onNotification: (n) => doc.nb.canvas ? false : pull.onScroll(n, touching: touch.count > 0),
+                    child: ScrollConfiguration(
+                      // el lápiz NO scrollea: solo dedo y touchpad
+                      // con el zoom fijado el dedo solo NO mueve la hoja (así la palma no la corre al escribir): se mueve con
+                      // dos dedos; la rueda del mouse y el trackpad siguen andando
+                      // (la barra vertical la reemplaza el scroll rápido; la horizontal tiene la suya más abajo)
+                      behavior: ScrollConfiguration.of(context).copyWith(
+                        dragDevices: {if (!ts.zoomLocked) PointerDeviceKind.touch, PointerDeviceKind.trackpad},
+                        scrollbars: false,
+                      ),
+                      child: SingleChildScrollView(
+                        controller: scroll,
+                        physics: physics,
+                        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.manual,
+                        child: ScrollConfiguration(
+                          behavior: ScrollConfiguration.of(context).copyWith(
+                            dragDevices: {if (!ts.zoomLocked) PointerDeviceKind.touch, PointerDeviceKind.trackpad},
+                            scrollbars: true,
+                          ),
+                          child: SingleChildScrollView(
+                            controller: hscroll,
+                            scrollDirection: Axis.horizontal,
+                            physics: physics,
+                            child: SizedBox(
+                              width: layout.contentWidth,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const SizedBox(height: kTopPad),
+                                  Padding(
+                                    padding: EdgeInsets.only(left: layout.sheetLeft),
+                                    child: SizedBox.fromSize(key: _sheetKey, size: sheetSize, child: _sheet()),
+                                  ),
+                                  if (doc.nb.canvas)
+                                    const SizedBox(height: 70) // el lienzo crece solo: no hay que agregar hojas
+                                  else
+                                    SizedBox(
+                                      width: layout.contentWidth,
+                                      child: Padding(
+                                        padding: const EdgeInsets.fromLTRB(16, 22, 16, 70),
+                                        child: Text(
+                                          context.l10n.editorPullHint,
+                                          textAlign: TextAlign.center,
+                                          style: TextStyle(
+                                            color: cs.onSurfaceVariant.withValues(alpha: .7),
+                                            fontSize: 13,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                ],
                               ),
                             ),
                           ),
-                      ]),
-                    ),
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ),
-          ),
-          // hermano del visor: el dedo sobre el pulgar no llega a los manejadores de toque del visor
-          Positioned(
-            top: 0,
-            bottom: 0,
-            right: 0,
-            width: 200,
-            child: FastScroller(
-              controller: scroll,
-              label: doc.nb.canvas ? null : () => context.l10n.editorScrollerLabel(visibleSheet + 1, doc.sheetCount),
-            ),
-          ),
-          Positioned(left: 0, right: 0, bottom: 28, child: Center(child: PullIndicator(pull))),
-          if (ts.tool == Tool.text && texts.anyFocused)
-            Positioned(left: 0, right: 0, bottom: 0, child: FormatBar(fields: texts)),
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 14,
-            child: Center(
-              child: ZoomIndicator(visible: _zoomPill || touch.pinching, zoom: ts.zoom, locked: ts.zoomLocked),
-            ),
-          ),
-          // cuentagotas: encima de todo, se come los toques
-          if (_eye case final e?)
-            Positioned.fill(
-              child: EyedropperOverlay(image: e.image, pixels: e.pixels, onPick: _eyedropperPicked, onCancel: cancelEyedropper),
-            ),
-        ]);
-      }),
+              // hermano del visor: el dedo sobre el pulgar no llega a los manejadores de toque del visor
+              Positioned(
+                top: 0,
+                bottom: 0,
+                right: 0,
+                width: 200,
+                child: FastScroller(
+                  controller: scroll,
+                  label: doc.nb.canvas
+                      ? null
+                      : () => context.l10n.editorScrollerLabel(visibleSheet + 1, doc.sheetCount),
+                ),
+              ),
+              Positioned(left: 0, right: 0, bottom: 28, child: Center(child: PullIndicator(pull))),
+              if (ts.tool == Tool.text && texts.anyFocused)
+                Positioned(left: 0, right: 0, bottom: 0, child: FormatBar(fields: texts)),
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 14,
+                child: Center(
+                  child: ZoomIndicator(visible: _zoomPill || touch.pinching, zoom: ts.zoom, locked: ts.zoomLocked),
+                ),
+              ),
+              // cuentagotas: encima de todo, se come los toques
+              if (_eye case final e?)
+                Positioned.fill(
+                  child: EyedropperOverlay(
+                    image: e.image,
+                    pixels: e.pixels,
+                    onPick: _eyedropperPicked,
+                    onCancel: cancelEyedropper,
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
     );
   }
 
@@ -3054,7 +3245,8 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
     final topMid = box == null ? null : px(box.topCenter);
     // manijas de los lados: solo si el lado en pantalla es largo (que no se encimen con las esquinas)
     // (además, el centro del recuadro queda libre de manijas: un toque ahí sigue siendo un toque sobre la tinta)
-    final wpx = box == null ? 0.0 : box.width * scale * xf.scale * xf.kx, hpx = box == null ? 0.0 : box.height * scale * xf.scale * xf.ky;
+    final wpx = box == null ? 0.0 : box.width * scale * xf.scale * xf.kx,
+        hpx = box == null ? 0.0 : box.height * scale * xf.scale * xf.ky;
     final wide = wpx >= 3 * SelectionHandles.hit && hpx >= 2 * SelectionHandles.hit;
     final tall = hpx >= 3 * SelectionHandles.hit && wpx >= 2 * SelectionHandles.hit;
     final sides = box == null
@@ -3066,97 +3258,129 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
             tall ? px(box.centerLeft) : null,
           ];
     // dedo sobre lo seleccionado: lo mueve (la zona queda montada mientras se arrastra, o el gesto se perdería)
-    final body = !widget.readOnly && !sel.isEmpty && (idle || (drag != null && drag.handle == Handle.move)) ? sel.bounds(doc) : null;
-    return Stack(clipBehavior: Clip.none, children: [
-      _layers(textMode),
-      if (ts.tool == Tool.shape && !widget.readOnly) _shapeOverlay(),
-      if (body != null)
-        Positioned.fromRect(
-          key: const ValueKey('selBody'),
-          rect: Rect.fromLTWH(body.left * scale, body.top * scale, body.width * scale, body.height * scale).inflate(12),
-          child: SlopDrag(
-            devices: const {PointerDeviceKind.touch},
-            canStart: () => touch.length == 1 && !touch.pinching && !sel.moving,
-            onStart: _fingerMoveStart,
-            onUpdate: _fingerMoveUpdate,
-            onEnd: _fingerMoveEnd,
+    final body = !widget.readOnly && !sel.isEmpty && (idle || (drag != null && drag.handle == Handle.move))
+        ? sel.bounds(doc)
+        : null;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        _layers(textMode),
+        if (ts.tool == Tool.shape && !widget.readOnly) _shapeOverlay(),
+        if (body != null)
+          Positioned.fromRect(
+            key: const ValueKey('selBody'),
+            rect: Rect.fromLTWH(
+              body.left * scale,
+              body.top * scale,
+              body.width * scale,
+              body.height * scale,
+            ).inflate(12),
+            child: SlopDrag(
+              devices: const {PointerDeviceKind.touch},
+              canStart: () => touch.length == 1 && !touch.pinching && !sel.moving,
+              onStart: _fingerMoveStart,
+              onUpdate: _fingerMoveUpdate,
+              onEnd: _fingerMoveEnd,
+            ),
           ),
-        ),
-      if (r != null)
-        Positioned.fill(
+        if (r != null)
+          Positioned.fill(
             key: const ValueKey('selMenu'),
             child: CustomSingleChildLayout(
-          // con la manija de rotar arriba, la barrita se sube para no taparla
-          delegate: _MenuLayout(max(0.0, r.left * scale), r.top * scale - 8 - (canRotate ? 40 : 0), r.bottom * scale + 8),
-          child: Listener(
-            behavior: HitTestBehavior.translucent,
-            onPointerDown: _selUiDown,
-            child: FittedBox(fit: BoxFit.scaleDown, child: SelectionMenu(
-            onCopy: () {
-              _copySel();
-              snack(context, context.l10n.editorCopied, duration: const Duration(milliseconds: 1200), width: 260);
-            },
-            onCut: () {
-              _copySel();
-              _deleteSel();
-            },
-            onDuplicate: _duplicateSel,
-            onDelete: _deleteSel,
-            onRename: sel.strokes.isEmpty &&
-                    sel.texts.isEmpty &&
-                    sel.items.length == 1 &&
-                    sel.itemsOf(doc).any((i) => i.type == 'audio')
-                ? _renameSel
-                : null,
-            onStraighten: sel.textsOf(doc).any((t) => t.transformed) ? _straightenSel : null,
-            onLink: sel.itemsOf(doc).any((i) => i.type == 'link') ? null : _linkSel,
-            onEditLink: _singleLink != null ? _editLinkSel : null,
-            onRemoveLink: _singleLink != null ? _deleteSel : null,
-            onClose: _clearSel,
-            onOrder: _reorderSel,
-          ))),
-        )),
-      if (box != null)
-        SelectionHandles(
-          key: const ValueKey('selHandles'), // la misma al pasar de quieta a arrastrada: no pierde el gesto
-          corners: [for (final c in [box.topLeft, box.topRight, box.bottomRight, box.bottomLeft]) px(c)],
-          sides: sides,
-          topMid: canRotate ? topMid : null,
-          rotateAt: canRotate ? topMid! + up * 34 : null,
-          onPointerDown: _selUiDown,
-          onStart: _handleStart,
-          onUpdate: (_, g) => _handleUpdate(g),
-          onEnd: _handleEnd,
-        ),
-      // los grados del giro, solo mientras se rota (sobre la manija, siguiendo el giro)
-      if (drag != null && drag.handle == Handle.rotate && canRotate && box != null)
-        Builder(builder: (context) {
-          final cs = Theme.of(context).colorScheme;
-          final at = topMid! + up * 64;
-          return Positioned(
-            key: const ValueKey('rotateAngle'),
-            left: at.dx - 40,
-            top: at.dy - 14,
-            width: 80,
-            height: 28,
-            child: IgnorePointer(
-              child: Center(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(color: cs.inverseSurface, borderRadius: BorderRadius.circular(14)),
-                  child: Text(angleLabel(xf.angle),
-                      key: const Key('rotateAngleText'),
-                      style: TextStyle(
-                          color: cs.onInverseSurface,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          fontFeatures: const [FontFeature.tabularFigures()])),
+              // con la manija de rotar arriba, la barrita se sube para no taparla
+              delegate: _MenuLayout(
+                max(0.0, r.left * scale),
+                r.top * scale - 8 - (canRotate ? 40 : 0),
+                r.bottom * scale + 8,
+              ),
+              child: Listener(
+                behavior: HitTestBehavior.translucent,
+                onPointerDown: _selUiDown,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: SelectionMenu(
+                    onCopy: () {
+                      _copySel();
+                      snack(
+                        context,
+                        context.l10n.editorCopied,
+                        duration: const Duration(milliseconds: 1200),
+                        width: 260,
+                      );
+                    },
+                    onCut: () {
+                      _copySel();
+                      _deleteSel();
+                    },
+                    onDuplicate: _duplicateSel,
+                    onDelete: _deleteSel,
+                    onRename:
+                        sel.strokes.isEmpty &&
+                            sel.texts.isEmpty &&
+                            sel.items.length == 1 &&
+                            sel.itemsOf(doc).any((i) => i.type == 'audio')
+                        ? _renameSel
+                        : null,
+                    onStraighten: sel.textsOf(doc).any((t) => t.transformed) ? _straightenSel : null,
+                    onLink: sel.itemsOf(doc).any((i) => i.type == 'link') ? null : _linkSel,
+                    onEditLink: _singleLink != null ? _editLinkSel : null,
+                    onRemoveLink: _singleLink != null ? _deleteSel : null,
+                    onClose: _clearSel,
+                    onOrder: _reorderSel,
+                  ),
                 ),
               ),
             ),
-          );
-        }),
-    ]);
+          ),
+        if (box != null)
+          SelectionHandles(
+            key: const ValueKey('selHandles'), // la misma al pasar de quieta a arrastrada: no pierde el gesto
+            corners: [
+              for (final c in [box.topLeft, box.topRight, box.bottomRight, box.bottomLeft]) px(c),
+            ],
+            sides: sides,
+            topMid: canRotate ? topMid : null,
+            rotateAt: canRotate ? topMid! + up * 34 : null,
+            onPointerDown: _selUiDown,
+            onStart: _handleStart,
+            onUpdate: (_, g) => _handleUpdate(g),
+            onEnd: _handleEnd,
+          ),
+        // los grados del giro, solo mientras se rota (sobre la manija, siguiendo el giro)
+        if (drag != null && drag.handle == Handle.rotate && canRotate && box != null)
+          Builder(
+            builder: (context) {
+              final cs = Theme.of(context).colorScheme;
+              final at = topMid! + up * 64;
+              return Positioned(
+                key: const ValueKey('rotateAngle'),
+                left: at.dx - 40,
+                top: at.dy - 14,
+                width: 80,
+                height: 28,
+                child: IgnorePointer(
+                  child: Center(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(color: cs.inverseSurface, borderRadius: BorderRadius.circular(14)),
+                      child: Text(
+                        angleLabel(xf.angle),
+                        key: const Key('rotateAngleText'),
+                        style: TextStyle(
+                          color: cs.onInverseSurface,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+      ],
+    );
   }
 
   /// De abajo hacia arriba: papel, y después todo en el orden de dibujo (un solo orden para trazos,
@@ -3202,47 +3426,55 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTapUp: textMode ? _tapPage : null,
-        child: Stack(clipBehavior: Clip.none, children: [
-          Positioned.fill(
-            child: RepaintBoundary(child: CustomPaint(
-                painter: doc.nb.canvas
-                    ? CanvasPainter(doc.sheets.isEmpty ? '#fffefb' : doc.sheets.first.paper, doc.h, doc.width, scale)
-                    : SheetPainter(doc.sheets, scale, first, last))),
-          ),
-          // fondos de imagen: la imagen que no está todavía (sin sincronizar) no muestra nada
-          for (var k = first; k <= last; k++)
-            if (!doc.nb.canvas && doc.sheets[k].bg == 'image' && doc.sheets[k].image != null)
-              Positioned(
-                key: ValueKey('bgImage-${doc.sheets[k].id}'),
-                left: 0,
-                top: k * kSheetStep * scale,
-                width: kW * scale,
-                height: kSheetH * scale,
-                child: IgnorePointer(
-                  child: Image.file(widget.store.media(doc.sheets[k].image!),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned.fill(
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  painter: doc.nb.canvas
+                      ? CanvasPainter(doc.sheets.isEmpty ? '#fffefb' : doc.sheets.first.paper, doc.h, doc.width, scale)
+                      : SheetPainter(doc.sheets, scale, first, last),
+                ),
+              ),
+            ),
+            // fondos de imagen: la imagen que no está todavía (sin sincronizar) no muestra nada
+            for (var k = first; k <= last; k++)
+              if (!doc.nb.canvas && doc.sheets[k].bg == 'image' && doc.sheets[k].image != null)
+                Positioned(
+                  key: ValueKey('bgImage-${doc.sheets[k].id}'),
+                  left: 0,
+                  top: k * kSheetStep * scale,
+                  width: kW * scale,
+                  height: kSheetH * scale,
+                  child: IgnorePointer(
+                    child: Image.file(
+                      widget.store.media(doc.sheets[k].image!),
                       fit: BoxFit.contain,
                       cacheWidth: 1600,
                       gaplessPlayback: true,
                       filterQuality: FilterQuality.medium,
-                      errorBuilder: (_, _, _) => const SizedBox()),
+                      errorBuilder: (_, _, _) => const SizedBox(),
+                    ),
+                  ),
                 ),
-              ),
-          for (var k = first; k <= last; k++) ...[
-            if (!doc.isLoadedAt(k)) _loadingMark(k),
-            for (final (i, run) in _sheetRuns[doc.sheets[k].id]!.indexed) ..._runWidgets(run, i, textMode, k),
-          ],
-          for (final (i, run) in splitHighlighters(zRuns(sortByZ(extras))).indexed) _run(run, i, textMode, -1),
-          Positioned.fill(
-            child: IgnorePointer(
-              child: RepaintBoundary(
-                child: CustomPaint(
-                  // método y no closure: tiene que leer el trazo en curso al pintar, no al armar
-                  painter: LivePainter(_paintLive, scale, liveTick),
+            for (var k = first; k <= last; k++) ...[
+              if (!doc.isLoadedAt(k)) _loadingMark(k),
+              for (final (i, run) in _sheetRuns[doc.sheets[k].id]!.indexed) ..._runWidgets(run, i, textMode, k),
+            ],
+            for (final (i, run) in splitHighlighters(zRuns(sortByZ(extras))).indexed) _run(run, i, textMode, -1),
+            Positioned.fill(
+              child: IgnorePointer(
+                child: RepaintBoundary(
+                  child: CustomPaint(
+                    // método y no closure: tiene que leer el trazo en curso al pintar, no al armar
+                    painter: LivePainter(_paintLive, scale, liveTick),
+                  ),
                 ),
               ),
             ),
-          ),
-        ]),
+          ],
+        ),
       ),
     );
   }
@@ -3256,7 +3488,10 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
       _sheetTiles.clear();
       _runsCount = doc.sheetCount;
     }
-    final missing = [for (var k = first; k <= last; k++) if (!_sheetRuns.containsKey(doc.sheets[k].id)) k];
+    final missing = [
+      for (var k = first; k <= last; k++)
+        if (!_sheetRuns.containsKey(doc.sheets[k].id)) k,
+    ];
     if (missing.isEmpty) return;
     final lo = missing.first, hi = missing.last;
     final buckets = {for (final k in missing) k: <Layered>[]};
@@ -3277,18 +3512,20 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
 
   /// Aviso (sin animación) en una hoja visible que todavía no se leyó de disco: se ve el papel y nada más.
   Widget _loadingMark(int k) => Positioned(
-        key: ValueKey('loading-${doc.sheets[k].id}'),
-        left: 0,
-        top: k * kSheetStep * scale,
-        width: doc.width * scale,
-        height: 120 * scale,
-        child: IgnorePointer(
-          child: Center(
-            child: Text(context.l10n.editorLoadingSheet(k + 1),
-                style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: .55), fontSize: 14)),
-          ),
+    key: ValueKey('loading-${doc.sheets[k].id}'),
+    left: 0,
+    top: k * kSheetStep * scale,
+    width: doc.width * scale,
+    height: 120 * scale,
+    child: IgnorePointer(
+      child: Center(
+        child: Text(
+          context.l10n.editorLoadingSheet(k + 1),
+          style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: .55), fontSize: 14),
         ),
-      );
+      ),
+    ),
+  );
 
   /// Alto de más para un texto (unidades), sin medirlo: sirve para saber si un texto de una hoja de arriba
   /// llega hasta las hojas armadas. Pasarse solo arma un texto de más.
@@ -3305,7 +3542,7 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
     final strokes = run.strokes;
     if (strokes == null || !doc.nb.canvas) return [_run(run, i, textMode, sheet)];
     final id = doc.sheets[sheet].id;
-    final tiles = (_sheetTiles.putIfAbsent(id, () => {}).putIfAbsent(i, () {
+    final tiles = _sheetTiles.putIfAbsent(id, () => {}).putIfAbsent(i, () {
       final m = <int, List<Stroke>>{};
       for (final s in strokes) {
         final b = s.bounds;
@@ -3314,13 +3551,27 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
         }
       }
       return m;
-    }));
+    });
     final r = doc.bandRect(sheet);
     return [
       for (final j in (tiles.keys.toList()..sort()))
         if (j >= _colRange.first && j <= _colRange.last) // solo las columnas cerca del visor (ver [_calcColRange])
-          _inkTile(run, i, id, Rect.fromLTRB(j * kCanvasTileW, r.top, j * kCanvasTileW + kCanvasTileW > r.right && j * kCanvasTileW < r.right ? r.right : j * kCanvasTileW + kCanvasTileW, r.bottom),
-            tiles[j]!, tileId(id, j), 'ink-$id-$i-c$j'),
+          _inkTile(
+            run,
+            i,
+            id,
+            Rect.fromLTRB(
+              j * kCanvasTileW,
+              r.top,
+              j * kCanvasTileW + kCanvasTileW > r.right && j * kCanvasTileW < r.right
+                  ? r.right
+                  : j * kCanvasTileW + kCanvasTileW,
+              r.bottom,
+            ),
+            tiles[j]!,
+            tileId(id, j),
+            'ink-$id-$i-c$j',
+          ),
     ];
   }
 
@@ -3334,11 +3585,24 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
       child: IgnorePointer(
         child: RepaintBoundary(
           child: CustomPaint(
-              painter: InkPainter(doc, strokes, r, scale, _verOf(id), () => sel.moving ? sel.strokes : (_shapeEdit != null ? {_shapeEdit!.id} : const {}),
-                  cache: _imgs, cacheKey: key, sheetId: sheetId, dpr: _dpr, maxPx: 2 * _viewW * _dpr, multiply: run.multiply),
-              // la tanda multiplicada no se rasteriza aparte: perdería la mezcla con el PDF de abajo
-              isComplex: !run.multiply,
-              willChange: run.multiply),
+            painter: InkPainter(
+              doc,
+              strokes,
+              r,
+              scale,
+              _verOf(id),
+              () => sel.moving ? sel.strokes : (_shapeEdit != null ? {_shapeEdit!.id} : const {}),
+              cache: _imgs,
+              cacheKey: key,
+              sheetId: sheetId,
+              dpr: _dpr,
+              maxPx: 2 * _viewW * _dpr,
+              multiply: run.multiply,
+            ),
+            // la tanda multiplicada no se rasteriza aparte: perdería la mezcla con el PDF de abajo
+            isComplex: !run.multiply,
+            willChange: run.multiply,
+          ),
         ),
       ),
     );
@@ -3373,15 +3637,17 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
     return _textBlock(e as TextBlock, textMode);
   }
 
-  void _paintLive(Canvas c) => paintLiveLayer(c,
-      doc: doc,
-      scale: scale,
-      sel: sel,
-      live: _cover ?? live ?? _shapeEdit,
-      eraserAt: eraserAt,
-      eraserRadius: ts.eraserRadius,
-      visible: _visiblePage(),
-      outline: _outline ??= buildOutline(doc.nb));
+  void _paintLive(Canvas c) => paintLiveLayer(
+    c,
+    doc: doc,
+    scale: scale,
+    sel: sel,
+    live: _cover ?? live ?? _shapeEdit,
+    eraserAt: eraserAt,
+    eraserRadius: ts.eraserRadius,
+    visible: _visiblePage(),
+    outline: _outline ??= buildOutline(doc.nb),
+  );
 
   Widget _textBlock(TextBlock t, bool textMode) {
     final ed = texts.editor(t.id);
@@ -3420,7 +3686,8 @@ class _MenuLayout extends SingleChildLayoutDelegate {
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints c) => BoxConstraints.loose(c.biggest);
   @override
-  Offset getPositionForChild(Size size, Size child) => Offset(x.clamp(0.0, max(0.0, size.width - child.width)), top - child.height >= 0 ? top - child.height : bottom);
+  Offset getPositionForChild(Size size, Size child) =>
+      Offset(x.clamp(0.0, max(0.0, size.width - child.width)), top - child.height >= 0 ? top - child.height : bottom);
   @override
   bool shouldRelayout(_MenuLayout o) => o.x != x || o.top != top || o.bottom != bottom;
 }

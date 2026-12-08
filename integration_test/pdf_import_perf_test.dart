@@ -21,7 +21,8 @@ import 'package:printing/printing.dart';
 
 void p(String s) => debugPrint('PDFPERF $s');
 
-const _lorem = 'La integral definida de una funcion continua sobre un intervalo cerrado se interpreta como el area bajo la curva. '
+const _lorem =
+    'La integral definida de una funcion continua sobre un intervalo cerrado se interpreta como el area bajo la curva. '
     'Si f es positiva, el resultado coincide con el area; si cambia de signo, las zonas negativas restan. '
     'El teorema fundamental del calculo conecta la derivada con la integral: la derivada de la integral de f es f misma. '
     'Para calcular areas complejas se parte el intervalo en subintervalos y se suman rectangulos cada vez mas finos.';
@@ -30,44 +31,52 @@ Future<Uint8List> buildPdf(int pages) async {
   final doc = pw.Document();
   final rnd = Random(7);
   for (var i = 1; i <= pages; i++) {
-    doc.addPage(pw.Page(
-      pageFormat: pd.PdfPageFormat.a4,
-      margin: const pw.EdgeInsets.all(40),
-      build: (c) => pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-        pw.Text('Tema $i - Integrales y areas', style: pw.TextStyle(fontSize: 22, fontWeight: pw.FontWeight.bold)),
-        pw.SizedBox(height: 10),
-        for (var k = 0; k < 4; k++) pw.Paragraph(text: _lorem, style: const pw.TextStyle(fontSize: 11)),
-        pw.SizedBox(height: 10),
-        pw.Container(
-          height: 150,
-          decoration: pw.BoxDecoration(border: pw.Border.all(), color: pd.PdfColors.grey200),
-          child: pw.CustomPaint(
-            size: const pd.PdfPoint(500, 150),
-            painter: (canvas, size) {
-              canvas.setStrokeColor(pd.PdfColors.blue800);
-              canvas.setLineWidth(1.5);
-              canvas.moveTo(0, 20);
-              for (var x = 0; x <= 500; x += 10) {
-                canvas.lineTo(x.toDouble(), 20 + 100 * (0.5 + 0.5 * sin(x / 40 + i)) + rnd.nextDouble() * 4);
-              }
-              canvas.strokePath();
-              canvas.setStrokeColor(pd.PdfColors.red600);
-              for (var x = 0; x < 500; x += 25) {
-                canvas.drawRect(x.toDouble(), 0, 20, 10 + rnd.nextDouble() * 80);
-              }
-              canvas.strokePath();
-            },
-          ),
+    doc.addPage(
+      pw.Page(
+        pageFormat: pd.PdfPageFormat.a4,
+        margin: const pw.EdgeInsets.all(40),
+        build: (c) => pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          children: [
+            pw.Text(
+              'Tema $i - Integrales y areas',
+              style: const pw.TextStyle(fontSize: 22, fontWeight: pw.FontWeight.bold),
+            ),
+            pw.SizedBox(height: 10),
+            for (var k = 0; k < 4; k++) pw.Paragraph(text: _lorem, style: const pw.TextStyle(fontSize: 11)),
+            pw.SizedBox(height: 10),
+            pw.Container(
+              height: 150,
+              decoration: pw.BoxDecoration(border: pw.Border.all(), color: pd.PdfColors.grey200),
+              child: pw.CustomPaint(
+                size: const pd.PdfPoint(500, 150),
+                painter: (canvas, size) {
+                  canvas.setStrokeColor(pd.PdfColors.blue800);
+                  canvas.setLineWidth(1.5);
+                  canvas.moveTo(0, 20);
+                  for (var x = 0; x <= 500; x += 10) {
+                    canvas.lineTo(x.toDouble(), 20 + 100 * (0.5 + 0.5 * sin(x / 40 + i)) + rnd.nextDouble() * 4);
+                  }
+                  canvas.strokePath();
+                  canvas.setStrokeColor(pd.PdfColors.red600);
+                  for (var x = 0; x < 500; x += 25) {
+                    canvas.drawRect(x.toDouble(), 0, 20, 10 + rnd.nextDouble() * 80);
+                  }
+                  canvas.strokePath();
+                },
+              ),
+            ),
+            pw.SizedBox(height: 10),
+            pw.Text('Figura $i: aproximacion por rectangulos', style: const pw.TextStyle(fontSize: 9)),
+            pw.SizedBox(height: 10),
+            for (var k = 0; k < 3; k++) pw.Paragraph(text: _lorem, style: const pw.TextStyle(fontSize: 11)),
+            pw.Divider(),
+            pw.Bullet(text: 'Definicion de integral de Riemann', style: const pw.TextStyle(fontSize: 11)),
+            pw.Bullet(text: 'Teorema fundamental del calculo', style: const pw.TextStyle(fontSize: 11)),
+          ],
         ),
-        pw.SizedBox(height: 10),
-        pw.Text('Figura $i: aproximacion por rectangulos', style: const pw.TextStyle(fontSize: 9)),
-        pw.SizedBox(height: 10),
-        for (var k = 0; k < 3; k++) pw.Paragraph(text: _lorem, style: const pw.TextStyle(fontSize: 11)),
-        pw.Divider(),
-        pw.Bullet(text: 'Definicion de integral de Riemann', style: const pw.TextStyle(fontSize: 11)),
-        pw.Bullet(text: 'Teorema fundamental del calculo', style: const pw.TextStyle(fontSize: 11)),
-      ]),
-    ));
+      ),
+    );
   }
   return doc.save();
 }
@@ -84,7 +93,9 @@ void main() {
     await t.runAsync(() async {
       final sw = Stopwatch()..start();
       final bytes = await buildPdf(50);
-      p('gen-pdf 50 pags: ${sw.elapsedMilliseconds} ms, tamano pdf ${bytes.length} bytes (${(bytes.length / 1024).toStringAsFixed(0)} KB)');
+      p(
+        'gen-pdf 50 pags: ${sw.elapsedMilliseconds} ms, tamano pdf ${bytes.length} bytes (${(bytes.length / 1024).toStringAsFixed(0)} KB)',
+      );
       final store = Storage(root: root);
       await store.init();
       final old = Pickers.pdf;
@@ -103,7 +114,9 @@ void main() {
         }
       }
       p('importPdf total: $total ms para ${res.length} hojas (${(total / res.length).toStringAsFixed(0)} ms/pag)');
-      p('PNG guardados: $n archivos, ${(png / 1048576).toStringAsFixed(1)} MB vs PDF ${(bytes.length / 1048576).toStringAsFixed(2)} MB (x${(png / bytes.length).toStringAsFixed(0)})');
+      p(
+        'PNG guardados: $n archivos, ${(png / 1048576).toStringAsFixed(1)} MB vs PDF ${(bytes.length / 1048576).toStringAsFixed(2)} MB (x${(png / bytes.length).toStringAsFixed(0)})',
+      );
 
       // desglose por pagina (primeras 5), misma secuencia que importPdf
       final s2 = Stopwatch()..start();
@@ -118,7 +131,9 @@ void main() {
         await store.addMedia(b, 'png');
         final tWrite = s2.elapsedMilliseconds - c;
         i++;
-        p('pag $i: ${r.width}x${r.height} raster=$tRaster ms toPng=$tPng ms write=$tWrite ms png=${(b.length / 1024).toStringAsFixed(0)} KB');
+        p(
+          'pag $i: ${r.width}x${r.height} raster=$tRaster ms toPng=$tPng ms write=$tWrite ms png=${(b.length / 1024).toStringAsFixed(0)} KB',
+        );
         last = s2.elapsedMilliseconds;
       }
     });
@@ -145,7 +160,9 @@ void main() {
         ..reset()
         ..start();
       var im = await render(0, 1200);
-      p('pdfrx render pag1 1200px (primera, en frio): ${sw.elapsedMilliseconds} ms ${im.width}x${im.height} bytes=${im.pixels.length} (${(im.pixels.length / 1048576).toStringAsFixed(1)} MB)');
+      p(
+        'pdfrx render pag1 1200px (primera, en frio): ${sw.elapsedMilliseconds} ms ${im.width}x${im.height} bytes=${im.pixels.length} (${(im.pixels.length / 1048576).toStringAsFixed(1)} MB)',
+      );
       im.dispose();
       for (final w in [1200.0, 2400.0]) {
         final times = <int>[];
@@ -159,7 +176,9 @@ void main() {
           bytesN = im.pixels.length;
           im.dispose();
         }
-        p('pdfrx render ${w.toInt()}px (5 paginas distintas): $times ms, bitmap $bytesN bytes (${(bytesN / 1048576).toStringAsFixed(1)} MB)');
+        p(
+          'pdfrx render ${w.toInt()}px (5 paginas distintas): $times ms, bitmap $bytesN bytes (${(bytesN / 1048576).toStringAsFixed(1)} MB)',
+        );
       }
       sw
         ..reset()
@@ -220,7 +239,9 @@ void main() {
     expect(ed.doc.sheetCount, 5);
     final notifier = t.widget<PageEditor>(find.byType(PageEditor)).sheetNotifier!;
     final sz = t.view.physicalSize / t.view.devicePixelRatio;
-    p('pantalla ${sz.width.toStringAsFixed(0)}x${sz.height.toStringAsFixed(0)} dp (${sz.width > sz.height ? "horizontal" : "vertical"}), scale=${ed.scale.toStringAsFixed(3)}');
+    p(
+      'pantalla ${sz.width.toStringAsFixed(0)}x${sz.height.toStringAsFixed(0)} dp (${sz.width > sz.height ? "horizontal" : "vertical"}), scale=${ed.scale.toStringAsFixed(3)}',
+    );
 
     final vh = ed.scroll.position.viewportDimension / ed.scale; // alto visible en coords de pagina
     p('viewport alto en pagina=${vh.toStringAsFixed(0)} (kSheetH=$kSheetH, gap=$kGap, step=$kSheetStep)');
@@ -242,11 +263,13 @@ void main() {
         }
       }
       final cur = notifier.value;
-      p('pos $name: top=${top.toStringAsFixed(0)} centro=${(top + vh / 2).toStringAsFixed(0)} visibleSheet=h${vis + 1} masArea=h${best + 1} '
-          '[${areas.join(' ')}] curSheet(notifier)=h${cur + 1} -> el PDF queda desde la posicion ${cur + 2} (despues de h${cur + 1})');
+      p(
+        'pos $name: top=${top.toStringAsFixed(0)} centro=${(top + vh / 2).toStringAsFixed(0)} visibleSheet=h${vis + 1} masArea=h${best + 1} '
+        '[${areas.join(' ')}] curSheet(notifier)=h${cur + 1} -> el PDF queda desde la posicion ${cur + 2} (despues de h${cur + 1})',
+      );
     }
 
-    final s2 = kSheetStep; // tope de la hoja 2
+    const s2 = kSheetStep; // tope de la hoja 2
     await probe('(i) hoja 2 arriba de todo', s2);
     await probe('(ii) mitad de la hoja 2', s2 + kSheetH / 2 - vh / 2);
     await probe('(iii) final de h2 asomando h3 (borde de h2 al 70% de pantalla)', s2 + kSheetH - 0.7 * vh);

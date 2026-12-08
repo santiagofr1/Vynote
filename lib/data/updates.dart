@@ -101,10 +101,10 @@ class UpdatePrefs {
   String? skipped; // versión que el usuario eligió omitir
 
   factory UpdatePrefs.from(Map? j) => UpdatePrefs(
-        auto: j?['updAuto'] != false,
-        lastCheck: j?['updLastCheck'] is int ? j!['updLastCheck'] as int : 0,
-        skipped: j?['updSkipped'] is String ? j!['updSkipped'] as String : null,
-      );
+    auto: j?['updAuto'] != false,
+    lastCheck: j?['updLastCheck'] is int ? j!['updLastCheck'] as int : 0,
+    skipped: j?['updSkipped'] is String ? j!['updSkipped'] as String : null,
+  );
 
   Map<String, dynamic> toJson() => {'updAuto': auto, 'updLastCheck': lastCheck, 'updSkipped': skipped};
 
@@ -220,8 +220,11 @@ Future<InstallResult> _installLinux(File f) async {
 
 Future<InstallResult> _installWindows(File f) async {
   try {
-    await Process.start(f.path, ['/SILENT', '/CLOSEAPPLICATIONS', '/RESTARTAPPLICATIONS'],
-        mode: ProcessStartMode.detached);
+    await Process.start(f.path, [
+      '/SILENT',
+      '/CLOSEAPPLICATIONS',
+      '/RESTARTAPPLICATIONS',
+    ], mode: ProcessStartMode.detached);
     return InstallResult.launched; // el instalador cierra la app solo
   } catch (_) {
     return InstallResult.failed;

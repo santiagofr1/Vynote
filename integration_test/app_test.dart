@@ -14,35 +14,35 @@ import 'package:apuntes/data/export_folder.dart';
 import 'package:apuntes/data/media_import.dart';
 import 'package:apuntes/data/sheet_codec.dart';
 import 'package:apuntes/data/storage.dart';
+import 'package:apuntes/data/system_clipboard.dart';
 import 'package:apuntes/data/templates.dart';
 import 'package:apuntes/data/vynote_file.dart';
-import 'package:apuntes/data/system_clipboard.dart';
 import 'package:apuntes/domain/domain.dart';
-import 'package:apuntes/l10n/l10n.dart';
 import 'package:apuntes/editor/fake_audio_source.dart';
 import 'package:apuntes/editor/handwriting.dart';
 import 'package:apuntes/editor/handwriting_mlkit.dart';
 import 'package:apuntes/editor/link_open.dart';
 import 'package:apuntes/editor/page_editor.dart';
 import 'package:apuntes/editor/pdf_page_image.dart';
-import 'package:apuntes/editor/voice_recorder.dart';
 import 'package:apuntes/editor/selection.dart';
 import 'package:apuntes/editor/selection_menu.dart';
 import 'package:apuntes/editor/viewport.dart' show kTopPad;
+import 'package:apuntes/editor/voice_recorder.dart';
+import 'package:apuntes/l10n/l10n.dart';
 import 'package:apuntes/rendering/ink_layers.dart';
 import 'package:apuntes/rendering/sheet_image_cache.dart';
 import 'package:apuntes/rendering/text_layout.dart';
 import 'package:apuntes/sync/fake_backend.dart';
-import 'package:apuntes/widgets/backgrounds.dart';
 import 'package:apuntes/sync/fake_remote_store.dart';
 import 'package:apuntes/sync/sync_engine.dart';
+import 'package:apuntes/widgets/backgrounds.dart';
 import 'package:archive/archive.dart';
-import 'package:image/image.dart' as img;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart' hide testWidgets;
+import 'package:image/image.dart' as img;
 import 'package:image/image.dart' as pimg;
 import 'package:integration_test/integration_test.dart';
 import 'package:intl/intl.dart';
@@ -225,26 +225,31 @@ void main() {
     expect((await s.loadNotebook(nb)).strokes.length, 1, reason: 'el trazo quedó guardado en disco');
   });
 
-  testWidgets('biblioteca: crear cuaderno sin nombre entra igual con "Mi cuaderno <fecha y hora>" (y no repite nombre)', (t) async {
-    await start(t);
-    final hoy = DateFormat('dd/MM/yyyy').format(DateTime.now());
-    final nombres = <String>[];
-    for (final field in ['', '   ']) {
-      await createNotebook(t, field);
-      expect(find.byType(PageEditor), findsOneWidget, reason: 'entró al cuaderno');
-      final name = (t.widget(find.byKey(const Key('nbTitle'))) as Text).data!;
-      expect(name, startsWith('Mi cuaderno '));
-      // la fecha de hoy (si la prueba cruza la medianoche entre los dos, no se comprueba)
-      if (name.contains(hoy)) expect(name, matches(RegExp(r'^Mi cuaderno \d\d/\d\d/\d{4} \d\d:\d\d( 2)?$')));
-      nombres.add(name);
-      await t.tap(find.byKey(const Key('back')));
-      await settle(t, 1200);
-      expect(find.byKey(Key('nb-$name')), findsOneWidget);
-    }
-    expect(nombres[1], isNot(nombres[0]), reason: 'dos creados en el mismo minuto no se llaman igual');
-  });
+  testWidgets(
+    'biblioteca: crear cuaderno sin nombre entra igual con "Mi cuaderno <fecha y hora>" (y no repite nombre)',
+    (t) async {
+      await start(t);
+      final hoy = DateFormat('dd/MM/yyyy').format(DateTime.now());
+      final nombres = <String>[];
+      for (final field in ['', '   ']) {
+        await createNotebook(t, field);
+        expect(find.byType(PageEditor), findsOneWidget, reason: 'entró al cuaderno');
+        final name = (t.widget(find.byKey(const Key('nbTitle'))) as Text).data!;
+        expect(name, startsWith('Mi cuaderno '));
+        // la fecha de hoy (si la prueba cruza la medianoche entre los dos, no se comprueba)
+        if (name.contains(hoy)) expect(name, matches(RegExp(r'^Mi cuaderno \d\d/\d\d/\d{4} \d\d:\d\d( 2)?$')));
+        nombres.add(name);
+        await t.tap(find.byKey(const Key('back')));
+        await settle(t, 1200);
+        expect(find.byKey(Key('nb-$name')), findsOneWidget);
+      }
+      expect(nombres[1], isNot(nombres[0]), reason: 'dos creados en el mismo minuto no se llaman igual');
+    },
+  );
 
-  testWidgets('cuaderno: se renombra desde adentro, tocando el título y desde el menú ⋮, y la biblioteca lo muestra', (t) async {
+  testWidgets('cuaderno: se renombra desde adentro, tocando el título y desde el menú ⋮, y la biblioteca lo muestra', (
+    t,
+  ) async {
     await start(t);
     await createNotebook(t, 'Original');
     expect((t.widget(find.byKey(const Key('nbTitle'))) as Text).data, 'Original');
@@ -288,114 +293,123 @@ void main() {
     await settle(t, 1200);
   });
 
-  testWidgets('barra: tocar un favorito lo elige (sin reordenar) y el color que se cambie edita ese favorito (issue #23)', (t) async {
-    await start(t);
-    await createNotebook(t, 'Favoritos');
-    final ts = editor(t).ts;
-    final antes = List<String>.from(ts.favorites);
-    await t.tap(find.byKey(const ValueKey('fav-2')));
-    await settle(t);
-    expect(ts.pen.color, antes[2]);
-    expect(ts.favSel, 2);
-    expect(ts.favorites, antes, reason: 'elegir un favorito no los reordena');
-    const nuevo = '#7b3a43';
-    ts.setColor(nuevo); // lo que hacen la rueda, el hex y el cuentagotas
-    editor(t).widget.onPrefsChanged();
-    await t.tap(find.byKey(const ValueKey('fav-0')));
-    await settle(t);
-    expect(ts.pen.color, antes[0]);
-    expect(ts.favorites, [antes[0], antes[1], nuevo, antes[3]]);
-    await t.longPress(find.byKey(const ValueKey('fav-0')));
-    await settle(t);
-    expect(find.byKey(const Key('eyedropper')), findsNothing, reason: 'mantener apretado en la barra no hace nada');
-    expect(ts.favorites.length, 4);
-    await t.tap(find.byKey(const Key('back')));
-    await settle(t, 1200);
-  });
+  testWidgets(
+    'barra: tocar un favorito lo elige (sin reordenar) y el color que se cambie edita ese favorito (issue #23)',
+    (t) async {
+      await start(t);
+      await createNotebook(t, 'Favoritos');
+      final ts = editor(t).ts;
+      final antes = List<String>.from(ts.favorites);
+      await t.tap(find.byKey(const ValueKey('fav-2')));
+      await settle(t);
+      expect(ts.pen.color, antes[2]);
+      expect(ts.favSel, 2);
+      expect(ts.favorites, antes, reason: 'elegir un favorito no los reordena');
+      const nuevo = '#7b3a43';
+      ts.setColor(nuevo); // lo que hacen la rueda, el hex y el cuentagotas
+      editor(t).widget.onPrefsChanged();
+      await t.tap(find.byKey(const ValueKey('fav-0')));
+      await settle(t);
+      expect(ts.pen.color, antes[0]);
+      expect(ts.favorites, [antes[0], antes[1], nuevo, antes[3]]);
+      await t.longPress(find.byKey(const ValueKey('fav-0')));
+      await settle(t);
+      expect(find.byKey(const Key('eyedropper')), findsNothing, reason: 'mantener apretado en la barra no hace nada');
+      expect(ts.favorites.length, 4);
+      await t.tap(find.byKey(const Key('back')));
+      await settle(t, 1200);
+    },
+  );
 
-  testWidgets('decorador: su botón abre el panel, elige forma, tipo de trazo y fondo (y lo apaga una vez), y cada franja deja su trazo con su malla (issue #6)', (t) async {
-    await start(t);
-    await createNotebook(t, 'Franjas');
-    final c = sheetCenter(t);
-    expect(find.byTooltip('Decorador · tocá de nuevo para opciones'), findsOneWidget);
-    await t.tap(find.byTooltip('Decorador · tocá de nuevo para opciones'));
-    await settle(t);
-    expect(editor(t).ts.tool, Tool.paint);
-    var y = -150.0;
-    final fondos = ['8fd8e0', 'e3cfa0', 'c9b3ec', 'f8c4a0', 'a8e2c4'];
-    final estilos = ['brush', 'hl', 'marker', 'brush'];
-    var i = 0;
-    for (final id in ['paint-stars', 'paint-hearts', 'paint-moons', 'paint-clouds']) {
+  testWidgets(
+    'decorador: su botón abre el panel, elige forma, tipo de trazo y fondo (y lo apaga una vez), y cada franja deja su trazo con su malla (issue #6)',
+    (t) async {
+      await start(t);
+      await createNotebook(t, 'Franjas');
+      final c = sheetCenter(t);
+      expect(find.byTooltip('Decorador · tocá de nuevo para opciones'), findsOneWidget);
       await t.tap(find.byTooltip('Decorador · tocá de nuevo para opciones'));
       await settle(t);
-      expect(find.byKey(const Key('paintPreview')), findsOneWidget);
-      await t.ensureVisible(find.byKey(Key('paintShape-$id')));
-      await t.tap(find.byKey(Key('paintShape-$id')));
-      await settle(t);
-      expect(editor(t).ts.paint.tip, id);
-      await t.ensureVisible(find.byKey(Key('paintSt-${estilos[i]}')));
-      await t.tap(find.byKey(Key('paintSt-${estilos[i]}')));
-      await settle(t);
-      expect(editor(t).ts.paintParams.style, estilos[i]);
-      final hexFondo = find.byKey(const Key('colorHex')).first; // el del fondo (el de las formitas va después)
-      await t.ensureVisible(hexFondo);
-      await t.enterText(hexFondo, fondos[i]);
-      await settle(t);
-      expect(editor(t).ts.paint.color, '#${fondos[i]}');
-      if (i == 3) {
-        await t.ensureVisible(find.byKey(const Key('paintBgSwitch')));
-        await t.tap(find.byKey(const Key('paintBgSwitch'))); // apaga el fondo: quedan formas y brillo
+      expect(editor(t).ts.tool, Tool.paint);
+      var y = -150.0;
+      final fondos = ['8fd8e0', 'e3cfa0', 'c9b3ec', 'f8c4a0', 'a8e2c4'];
+      final estilos = ['brush', 'hl', 'marker', 'brush'];
+      var i = 0;
+      for (final id in ['paint-stars', 'paint-hearts', 'paint-moons', 'paint-clouds']) {
+        await t.tap(find.byTooltip('Decorador · tocá de nuevo para opciones'));
         await settle(t);
-        expect(editor(t).ts.paintParams.bg, false);
+        expect(find.byKey(const Key('paintPreview')), findsOneWidget);
+        await t.ensureVisible(find.byKey(Key('paintShape-$id')));
+        await t.tap(find.byKey(Key('paintShape-$id')));
+        await settle(t);
+        expect(editor(t).ts.paint.tip, id);
+        await t.ensureVisible(find.byKey(Key('paintSt-${estilos[i]}')));
+        await t.tap(find.byKey(Key('paintSt-${estilos[i]}')));
+        await settle(t);
+        expect(editor(t).ts.paintParams.style, estilos[i]);
+        final hexFondo = find.byKey(const Key('colorHex')).first; // el del fondo (el de las formitas va después)
+        await t.ensureVisible(hexFondo);
+        await t.enterText(hexFondo, fondos[i]);
+        await settle(t);
+        expect(editor(t).ts.paint.color, '#${fondos[i]}');
+        if (i == 3) {
+          await t.ensureVisible(find.byKey(const Key('paintBgSwitch')));
+          await t.tap(find.byKey(const Key('paintBgSwitch'))); // apaga el fondo: quedan formas y brillo
+          await settle(t);
+          expect(editor(t).ts.paintParams.bg, false);
+        }
+        // cierra el panel desde adentro (no a ciegas sobre la cortina)
+        Navigator.of(t.element(find.byKey(const Key('paintPreview')))).pop();
+        await settle(t);
+        expect(find.byKey(const Key('paintPreview')), findsNothing);
+        final before = editor(t).doc.strokes.length;
+        await stylusLine(t, c + Offset(-100, y), c + Offset(100, y));
+        y += 70;
+        expect(editor(t).doc.strokes.length, before + 1, reason: id);
+        final s = editor(t).doc.strokes.values.last;
+        expect(s.k, id);
+        expect(s.c, '#${fondos[i]}');
+        expect(s.pp, isNotNull);
+        expect(s.pp!.style, estilos[i]);
+        expect(s.ensureMesh()!.vertexCount, greaterThan(0));
+        i++;
       }
-      // cierra el panel desde adentro (no a ciegas sobre la cortina)
-      Navigator.of(t.element(find.byKey(const Key('paintPreview')))).pop();
-      await settle(t);
-      expect(find.byKey(const Key('paintPreview')), findsNothing);
-      final before = editor(t).doc.strokes.length;
-      await stylusLine(t, c + Offset(-100, y), c + Offset(100, y));
-      y += 70;
-      expect(editor(t).doc.strokes.length, before + 1, reason: id);
-      final s = editor(t).doc.strokes.values.last;
-      expect(s.k, id);
-      expect(s.c, '#${fondos[i]}');
-      expect(s.pp, isNotNull);
-      expect(s.pp!.style, estilos[i]);
-      expect(s.ensureMesh()!.vertexCount, greaterThan(0));
-      i++;
-    }
-    expect(editor(t).doc.strokes.values.last.pp!.bg, false);
-    await t.tap(find.byKey(const Key('back')));
-    await settle(t, 1200);
-  });
+      expect(editor(t).doc.strokes.values.last.pp!.bg, false);
+      await t.tap(find.byKey(const Key('back')));
+      await settle(t, 1200);
+    },
+  );
 
-  testWidgets('lápiz: elige cada punta nueva desde el panel (punteado, discontinuo, tiza, biselado, neón, doble línea), dibuja y el trazo queda con su punta y su malla (issue #26)', (t) async {
-    await start(t);
-    await createNotebook(t, 'Puntas');
-    final c = sheetCenter(t);
-    var y = -170.0;
-    for (final id in ['dotted', 'dashed', 'chalk', 'chisel', 'neon', 'double']) {
-      await t.tap(find.byTooltip('Lápiz · tocá de nuevo para opciones'));
-      await settle(t);
-      await t.ensureVisible(find.byKey(Key('tip-$id')));
-      await t.tap(find.byKey(Key('tip-$id')));
-      await settle(t);
-      expect(editor(t).ts.pen.tip, id);
-      // cierra el panel desde adentro (no a ciegas sobre la cortina)
-      Navigator.of(t.element(find.byKey(Key('tip-$id')))).pop();
-      await settle(t);
-      expect(find.byKey(Key('tip-$id')), findsNothing);
-      final before = editor(t).doc.strokes.length;
-      await stylusLine(t, c + Offset(-100, y), c + Offset(100, y));
-      y += 60;
-      expect(editor(t).doc.strokes.length, before + 1, reason: id);
-      final s = editor(t).doc.strokes.values.last;
-      expect(s.k, id);
-      expect(s.ensureMesh()!.vertexCount, greaterThan(0), reason: id);
-    }
-    await t.tap(find.byKey(const Key('back')));
-    await settle(t, 1200);
-  });
+  testWidgets(
+    'lápiz: elige cada punta nueva desde el panel (punteado, discontinuo, tiza, biselado, neón, doble línea), dibuja y el trazo queda con su punta y su malla (issue #26)',
+    (t) async {
+      await start(t);
+      await createNotebook(t, 'Puntas');
+      final c = sheetCenter(t);
+      var y = -170.0;
+      for (final id in ['dotted', 'dashed', 'chalk', 'chisel', 'neon', 'double']) {
+        await t.tap(find.byTooltip('Lápiz · tocá de nuevo para opciones'));
+        await settle(t);
+        await t.ensureVisible(find.byKey(Key('tip-$id')));
+        await t.tap(find.byKey(Key('tip-$id')));
+        await settle(t);
+        expect(editor(t).ts.pen.tip, id);
+        // cierra el panel desde adentro (no a ciegas sobre la cortina)
+        Navigator.of(t.element(find.byKey(Key('tip-$id')))).pop();
+        await settle(t);
+        expect(find.byKey(Key('tip-$id')), findsNothing);
+        final before = editor(t).doc.strokes.length;
+        await stylusLine(t, c + Offset(-100, y), c + Offset(100, y));
+        y += 60;
+        expect(editor(t).doc.strokes.length, before + 1, reason: id);
+        final s = editor(t).doc.strokes.values.last;
+        expect(s.k, id);
+        expect(s.ensureMesh()!.vertexCount, greaterThan(0), reason: id);
+      }
+      await t.tap(find.byKey(const Key('back')));
+      await settle(t, 1200);
+    },
+  );
 
   testWidgets('panel de páginas: contador, agregar hoja y marcador', (t) async {
     await start(t);
@@ -425,7 +439,9 @@ void main() {
     expect((await savedNotebook('Panel')).sheets[1].bookmark, isTrue);
   });
 
-  testWidgets('secciones: crear una, escribir en ella, volver a la otra (no se ve), cerrar y reabrir el cuaderno', (t) async {
+  testWidgets('secciones: crear una, escribir en ella, volver a la otra (no se ve), cerrar y reabrir el cuaderno', (
+    t,
+  ) async {
     await start(t);
     await createNotebook(t, 'Secciones');
     await t.tap(find.byKey(const Key('pagesBtn')));
@@ -559,7 +575,9 @@ void main() {
     await settle(t, 1200);
     final nb = await savedNotebook('Hojas');
     expect(nb.sheets.length, 1);
-    final sheets = Directory('${root.path}/notebooks/${nb.id}/sheets').listSync().where((e) => e.path.endsWith('.sheet'));
+    final sheets = Directory('${root.path}/notebooks/${nb.id}/sheets')
+        .listSync()
+        .where((e) => e.path.endsWith('.sheet'));
     expect(sheets.length, 1);
   });
 
@@ -675,7 +693,10 @@ void main() {
     // escribir en la nota (modo texto)
     await t.tap(find.byTooltip('Texto con teclado'));
     await settle(t);
-    final field = find.descendant(of: find.byKey(ValueKey('sticky-${items.first.id}')), matching: find.byType(TextField));
+    final field = find.descendant(
+      of: find.byKey(ValueKey('sticky-${items.first.id}')),
+      matching: find.byType(TextField),
+    );
     await t.enterText(field, 'Ley de Ohm: V = I·R');
     await settle(t, 600);
     expect(items.first.text, 'Ley de Ohm: V = I·R');
@@ -722,47 +743,50 @@ void main() {
     expect(saved.body.paras[0].runs.first.style.bold, isTrue);
   });
 
-  testWidgets('texto con teclado como en Word: va donde se toca, tocar debajo sigue el bloque y Ctrl+Shift+H resalta (issue #16)', (t) async {
-    await start(t);
-    await createNotebook(t, 'Word');
-    final ed = editor(t);
-    await t.tap(find.byTooltip('Texto con teclado'));
-    await settle(t, 600);
-    FocusManager.instance.primaryFocus?.unfocus(); // el bloque vacío del botón se borra solo
-    await settle(t, 300);
-    expect(ed.doc.texts, isEmpty);
+  testWidgets(
+    'texto con teclado como en Word: va donde se toca, tocar debajo sigue el bloque y Ctrl+Shift+H resalta (issue #16)',
+    (t) async {
+      await start(t);
+      await createNotebook(t, 'Word');
+      final ed = editor(t);
+      await t.tap(find.byTooltip('Texto con teclado'));
+      await settle(t, 600);
+      FocusManager.instance.primaryFocus?.unfocus(); // el bloque vacío del botón se borra solo
+      await settle(t, 300);
+      expect(ed.doc.texts, isEmpty);
 
-    // en el margen de arriba, antes de la primera línea del rayado
-    ed.tapTextAt(const Offset(150, 20));
-    await settle(t, 400);
-    var b = ed.doc.texts.values.single;
-    expect(b.y, lessThan(mmToUnits(24)), reason: 'queda arriba de la primera línea');
-    await t.enterText(find.byKey(Key('para-${b.id}-0')), 'hola');
-    await settle(t, 300);
-    FocusManager.instance.primaryFocus?.unfocus();
-    await settle(t, 300);
+      // en el margen de arriba, antes de la primera línea del rayado
+      ed.tapTextAt(const Offset(150, 20));
+      await settle(t, 400);
+      var b = ed.doc.texts.values.single;
+      expect(b.y, lessThan(mmToUnits(24)), reason: 'queda arriba de la primera línea');
+      await t.enterText(find.byKey(Key('para-${b.id}-0')), 'hola');
+      await settle(t, 300);
+      FocusManager.instance.primaryFocus?.unfocus();
+      await settle(t, 300);
 
-    // justo debajo: sigue el mismo bloque
-    final rect = textRect(b, ed.doc.lineAt(b.y));
-    ed.tapTextAt(Offset(170, rect.bottom + 3));
-    await settle(t, 400);
-    expect(ed.doc.texts.length, 1);
-    b = ed.doc.texts.values.single;
-    expect(b.body.paras.length, 2);
-    await t.enterText(find.byKey(Key('para-${b.id}-1')), 'chau');
-    await settle(t, 300);
+      // justo debajo: sigue el mismo bloque
+      final rect = textRect(b, ed.doc.lineAt(b.y));
+      ed.tapTextAt(Offset(170, rect.bottom + 3));
+      await settle(t, 400);
+      expect(ed.doc.texts.length, 1);
+      b = ed.doc.texts.values.single;
+      expect(b.body.paras.length, 2);
+      await t.enterText(find.byKey(Key('para-${b.id}-1')), 'chau');
+      await settle(t, 300);
 
-    // Ctrl+A y Ctrl+Shift+H: el párrafo queda resaltado
-    await t.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
-    await t.sendKeyEvent(LogicalKeyboardKey.keyA);
-    await t.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-    await t.sendKeyEvent(LogicalKeyboardKey.keyH);
-    await t.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
-    await t.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
-    await settle(t, 300);
-    expect(b.body.paras[1].runs.every((r) => r.style.highlight != null), isTrue);
-    expect(b.body.paras[1].text, 'chau');
-  });
+      // Ctrl+A y Ctrl+Shift+H: el párrafo queda resaltado
+      await t.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await t.sendKeyEvent(LogicalKeyboardKey.keyA);
+      await t.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await t.sendKeyEvent(LogicalKeyboardKey.keyH);
+      await t.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await t.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await settle(t, 300);
+      expect(b.body.paras[1].runs.every((r) => r.style.highlight != null), isTrue);
+      expect(b.body.paras[1].text, 'chau');
+    },
+  );
 
   testWidgets('texto: tamaño en puntos desde la barra, A+ / A- y queda guardado', (t) async {
     await start(t);
@@ -860,7 +884,11 @@ void main() {
     final it = editor(t).doc.items.values.single;
     expect(it.type, 'image');
     expect(it.h / it.w, closeTo(.75, .01));
-    expect(await File('${root.path}/media/${it.file}').exists(), isTrue, reason: 'la imagen se copió a la carpeta del cuaderno');
+    expect(
+      await File('${root.path}/media/${it.file}').exists(),
+      isTrue,
+      reason: 'la imagen se copió a la carpeta del cuaderno',
+    );
   });
 
   testWidgets('estilo de hoja: esta hoja y todo el cuaderno', (t) async {
@@ -890,7 +918,11 @@ void main() {
     expect([nb.sheets[1].bg, nb.sheets[1].paper, nb.sheets[1].spacing], ['grid', '#fbf3e0', 7.0]);
     expect([nb.bg, nb.spacing], ['lined', 8.0], reason: 'las hojas nuevas siguen igual');
     expect([nb.sheets[0].size, nb.sheets[1].size, nb.size], ['a4', 'a3', 'a4'], reason: 'el tamaño es por hoja');
-    expect(textLine('grid', 7, size: 'a3'), lessThan(textLine('grid', 7)), reason: 'en A3 el renglón es más chico en unidades');
+    expect(
+      textLine('grid', 7, size: 'a3'),
+      lessThan(textLine('grid', 7)),
+      reason: 'en A3 el renglón es más chico en unidades',
+    );
 
     // todo el cuaderno (es lo que viene marcado), y también las hojas nuevas
     await tapV(t, find.byKey(const Key('nb-Estilo')));
@@ -934,9 +966,14 @@ void main() {
     final screen = Offset.zero & (t.view.physicalSize / t.view.devicePixelRatio);
     for (final k in ['applyAll', 'styleOk']) {
       final r = t.getRect(find.byKey(Key(k)));
-      expect(screen.contains(r.topLeft) && screen.contains(r.bottomRight), isTrue, reason: '$k dentro de la pantalla: $r');
+      expect(
+        screen.contains(r.topLeft) && screen.contains(r.bottomRight),
+        isTrue,
+        reason: '$k dentro de la pantalla: $r',
+      );
     }
-    final dx = (t.getCenter(find.byKey(const Key('size-a4'))).dx - t.getCenter(find.byKey(const Key('applyAll'))).dx).abs();
+    final dx = (t.getCenter(find.byKey(const Key('size-a4'))).dx - t.getCenter(find.byKey(const Key('applyAll'))).dx)
+        .abs();
     expect(dx, greaterThan(200), reason: 'tamaño y "Aplicar a" van en columnas distintas');
 
     await t.tap(find.text('Cancelar'));
@@ -1087,7 +1124,9 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('panel del lápiz: con todas las puntas entra entero en horizontal, en los tres lados de la barra', (t) async {
+  testWidgets('panel del lápiz: con todas las puntas entra entero en horizontal, en los tres lados de la barra', (
+    t,
+  ) async {
     await start(t);
     t.view.physicalSize = const Size(1333.4, 752) * t.view.devicePixelRatio;
     t.platformDispatcher.textScaleFactorTestValue = 1.1;
@@ -1112,7 +1151,11 @@ void main() {
         final r = t.getRect(find.byKey(k));
         expect(screen.contains(r.topLeft) && screen.contains(r.bottomRight), isTrue, reason: '$dock: $k en $r');
       }
-      expect(t.state<ScrollableState>(scroll.first).position.maxScrollExtent, 0, reason: '$dock: el panel entra sin scroll');
+      expect(
+        t.state<ScrollableState>(scroll.first).position.maxScrollExtent,
+        0,
+        reason: '$dock: el panel entra sin scroll',
+      );
       await t.tapAt(const Offset(4, 600)); // cierra el panel
       await settle(t);
     }
@@ -1295,7 +1338,9 @@ void main() {
     Offset off() => Offset(ed.hscroll.hasClients ? ed.hscroll.offset : 0, ed.scroll.offset);
 
     Future<void> wheel(double dy, Offset at) async {
-      await t.sendEventToBinding(PointerScrollEvent(kind: PointerDeviceKind.mouse, position: at, scrollDelta: Offset(0, dy)));
+      await t.sendEventToBinding(
+        PointerScrollEvent(kind: PointerDeviceKind.mouse, position: at, scrollDelta: Offset(0, dy)),
+      );
       await settle(t, 300);
     }
 
@@ -1331,7 +1376,9 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('pellizco después de poner y sacar el candado: el zoom crece parejo y la hoja no tiembla (#27)', (t) async {
+  testWidgets('pellizco después de poner y sacar el candado: el zoom crece parejo y la hoja no tiembla (#27)', (
+    t,
+  ) async {
     await start(t);
     await createNotebook(t, 'Pellizco');
     final ed = editor(t);
@@ -1390,105 +1437,117 @@ void main() {
     expect(pages.first.width / pages.first.height, closeTo(210 / 297, .02), reason: 'tamaño A4');
   });
 
-  testWidgets('PDF importado: 50 páginas en menos de 2 s, entran en la hoja que se ve, se dibujan y se exportan (rápido, sin imágenes)',
-      (t) async {
+  testWidgets(
+    'PDF importado: 50 páginas en menos de 2 s, entran en la hoja que se ve, se dibujan y se exportan (rápido, sin imágenes)',
+    (t) async {
+      final pdfBytes = (await t.runAsync(() async {
+        final d = pw.Document();
+        for (var i = 1; i <= 50; i++) {
+          d.addPage(
+            pw.Page(
+              margin: const pw.EdgeInsets.all(40),
+              build: (_) => pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.Text('Tema $i', style: const pw.TextStyle(fontSize: 40, fontWeight: pw.FontWeight.bold)),
+                  for (var k = 0; k < 20; k++)
+                    pw.Paragraph(text: 'Linea $k de la pagina $i, con bastante texto para que se note.'),
+                ],
+              ),
+            ),
+          );
+        }
+        return Uint8List.fromList(await d.save());
+      }))!;
+      final savedPick = Pickers.pdf;
+      addTearDown(() => Pickers.pdf = savedPick);
+      Pickers.pdf = () async => (pdfBytes, 'Apuntes');
+      await start(t);
+      await createNotebook(t, 'PDF importado');
+      final ed = editor(t);
+      ed.doc.addSheet();
+      ed.doc.addSheet();
+      // un trazo en la hoja 2 (índice 1) para saber adónde va a parar
+      final mark = Stroke('marca', 'pen', '#22211e', 2.6, [100, kSheetStep + 200, .5, 500, kSheetStep + 200, .5]);
+      ed.doc.strokes[mark.id] = mark;
+      ed.doc.markDirtyElement(mark);
+      // ignore: invalid_use_of_protected_member
+      ed.setState(() {});
+      await settle(t, 600);
+      ed.scrollToSheet(1, animate: false);
+      await settle(t, 800);
+      expect(ed.mostVisibleSheet, 1);
+      final oldSheetId = ed.doc.sheets[1].id;
+      expect(ed.doc.sheetCount, 3);
+
+      final sw = Stopwatch()..start();
+      await t.tap(find.byKey(const Key('insert')));
+      await settle(t);
+      await t.tap(find.text('PDF'));
+      while (ed.doc.sheetCount < 53 && sw.elapsedMilliseconds < 10000) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        await t.pump();
+      }
+      final ms = sw.elapsedMilliseconds;
+      debugPrint('PDFIMPORT 50 paginas: $ms ms');
+      expect(ed.doc.sheetCount, 3 + 50);
+      expect(ms, lessThan(2000), reason: 'importar no rasteriza nada');
+      await settle(t, 600);
+
+      // la primera página quedó EN la hoja que se veía; la que se veía (y la marca) se corrió al final del PDF
+      final first = ed.doc.items.values.where((i) => ed.doc.sheetOfY(i.y) == 1).single;
+      expect([first.type, first.page], ['pdf', 0]);
+      expect(ed.doc.sheets[51].id, oldSheetId, reason: 'la hoja que se veía quedó después del PDF');
+      expect(ed.doc.sheetOfY(ed.doc.strokes['marca']!.bounds.top), 51);
+      final media = Directory('${root.path}/media').listSync().map((e) => e.path.split('/').last).toList();
+      expect(media.where((n) => n.endsWith('.pdf')).length, 1, reason: 'un solo PDF para las 50 páginas');
+      expect(media.where((n) => n.endsWith('.png')), isEmpty);
+
+      // la página visible termina mostrando imagen
+      final shown = find.descendant(of: find.byType(PdfPageImage), matching: find.byType(RawImage));
+      final sw2 = Stopwatch()..start();
+      while (shown.evaluate().isEmpty && sw2.elapsedMilliseconds < 3000) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        await t.pump();
+      }
+      expect(shown, findsAtLeastNWidgets(1), reason: 'la página se dibuja a demanda');
+
+      // exportar la hoja: la página sale dibujada (no todo blanco)
+      final s = Storage(root: root);
+      await s.init();
+      final dark = await t.runAsync(() async {
+        final images = await loadImages(s, ed.doc, sheet: 1);
+        final png = await renderSheetPng(ed.doc, 1, images: images);
+        for (final im in images.values) {
+          im.dispose();
+        }
+        final img = await decodeImage(png);
+        final px = (await img.toByteData())!.buffer.asUint8List();
+        img.dispose();
+        for (var i = 0; i < px.length; i += 4) {
+          if (px[i] < 100 && px[i + 1] < 100 && px[i + 2] < 100) return true;
+        }
+        return false;
+      });
+      expect(dark, isTrue, reason: 'la hoja exportada trae el texto del PDF');
+
+      await t.tap(find.byTooltip('Deshacer'));
+      await settle(t, 800);
+      expect(ed.doc.sheetCount, 3, reason: 'importar es un solo paso de deshacer');
+    },
+  );
+
+  testWidgets('PDF importado: la miniatura del cuaderno en la biblioteca muestra la página (no queda en blanco)', (
+    t,
+  ) async {
     final pdfBytes = (await t.runAsync(() async {
       final d = pw.Document();
-      for (var i = 1; i <= 50; i++) {
-        d.addPage(pw.Page(
+      d.addPage(
+        pw.Page(
           margin: const pw.EdgeInsets.all(40),
-          build: (_) => pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-            pw.Text('Tema $i', style: pw.TextStyle(fontSize: 40, fontWeight: pw.FontWeight.bold)),
-            for (var k = 0; k < 20; k++) pw.Paragraph(text: 'Linea $k de la pagina $i, con bastante texto para que se note.'),
-          ]),
-        ));
-      }
-      return Uint8List.fromList(await d.save());
-    }))!;
-    final savedPick = Pickers.pdf;
-    addTearDown(() => Pickers.pdf = savedPick);
-    Pickers.pdf = () async => (pdfBytes, 'Apuntes');
-    await start(t);
-    await createNotebook(t, 'PDF importado');
-    final ed = editor(t);
-    ed.doc.addSheet();
-    ed.doc.addSheet();
-    // un trazo en la hoja 2 (índice 1) para saber adónde va a parar
-    final mark = Stroke('marca', 'pen', '#22211e', 2.6, [100, kSheetStep + 200, .5, 500, kSheetStep + 200, .5]);
-    ed.doc.strokes[mark.id] = mark;
-    ed.doc.markDirtyElement(mark);
-    // ignore: invalid_use_of_protected_member
-    ed.setState(() {});
-    await settle(t, 600);
-    ed.scrollToSheet(1, animate: false);
-    await settle(t, 800);
-    expect(ed.mostVisibleSheet, 1);
-    final oldSheetId = ed.doc.sheets[1].id;
-    expect(ed.doc.sheetCount, 3);
-
-    final sw = Stopwatch()..start();
-    await t.tap(find.byKey(const Key('insert')));
-    await settle(t);
-    await t.tap(find.text('PDF'));
-    while (ed.doc.sheetCount < 53 && sw.elapsedMilliseconds < 10000) {
-      await Future<void>.delayed(const Duration(milliseconds: 20));
-      await t.pump();
-    }
-    final ms = sw.elapsedMilliseconds;
-    debugPrint('PDFIMPORT 50 paginas: $ms ms');
-    expect(ed.doc.sheetCount, 3 + 50);
-    expect(ms, lessThan(2000), reason: 'importar no rasteriza nada');
-    await settle(t, 600);
-
-    // la primera página quedó EN la hoja que se veía; la que se veía (y la marca) se corrió al final del PDF
-    final first = ed.doc.items.values.where((i) => ed.doc.sheetOfY(i.y) == 1).single;
-    expect([first.type, first.page], ['pdf', 0]);
-    expect(ed.doc.sheets[51].id, oldSheetId, reason: 'la hoja que se veía quedó después del PDF');
-    expect(ed.doc.sheetOfY(ed.doc.strokes['marca']!.bounds.top), 51);
-    final media = Directory('${root.path}/media').listSync().map((e) => e.path.split('/').last).toList();
-    expect(media.where((n) => n.endsWith('.pdf')).length, 1, reason: 'un solo PDF para las 50 páginas');
-    expect(media.where((n) => n.endsWith('.png')), isEmpty);
-
-    // la página visible termina mostrando imagen
-    final shown = find.descendant(of: find.byType(PdfPageImage), matching: find.byType(RawImage));
-    final sw2 = Stopwatch()..start();
-    while (shown.evaluate().isEmpty && sw2.elapsedMilliseconds < 3000) {
-      await Future<void>.delayed(const Duration(milliseconds: 50));
-      await t.pump();
-    }
-    expect(shown, findsAtLeastNWidgets(1), reason: 'la página se dibuja a demanda');
-
-    // exportar la hoja: la página sale dibujada (no todo blanco)
-    final s = Storage(root: root);
-    await s.init();
-    final dark = await t.runAsync(() async {
-      final images = await loadImages(s, ed.doc, sheet: 1);
-      final png = await renderSheetPng(ed.doc, 1, images: images);
-      for (final im in images.values) {
-        im.dispose();
-      }
-      final img = await decodeImage(png);
-      final px = (await img.toByteData())!.buffer.asUint8List();
-      img.dispose();
-      for (var i = 0; i < px.length; i += 4) {
-        if (px[i] < 100 && px[i + 1] < 100 && px[i + 2] < 100) return true;
-      }
-      return false;
-    });
-    expect(dark, isTrue, reason: 'la hoja exportada trae el texto del PDF');
-
-    await t.tap(find.byTooltip('Deshacer'));
-    await settle(t, 800);
-    expect(ed.doc.sheetCount, 3, reason: 'importar es un solo paso de deshacer');
-  });
-
-  testWidgets('PDF importado: la miniatura del cuaderno en la biblioteca muestra la página (no queda en blanco)', (t) async {
-    final pdfBytes = (await t.runAsync(() async {
-      final d = pw.Document();
-      d.addPage(pw.Page(
-        margin: const pw.EdgeInsets.all(40),
-        build: (_) => pw.Container(color: const PdfColor.fromInt(0xFF3B82F6), width: 400, height: 600),
-      ));
+          build: (_) => pw.Container(color: const PdfColor.fromInt(0xFF3B82F6), width: 400, height: 600),
+        ),
+      );
       return Uint8List.fromList(await d.save());
     }))!;
     final savedPick = Pickers.pdf;
@@ -1533,13 +1592,16 @@ void main() {
   testWidgets('PDF importado: la goma sobre la página pinta un corrector del color del fondo', (t) async {
     final pdfBytes = (await t.runAsync(() async {
       final d = pw.Document();
-      d.addPage(pw.Page(
-        pageTheme: pw.PageTheme(
-          margin: const pw.EdgeInsets.all(40),
-          buildBackground: (_) => pw.FullPage(ignoreMargins: true, child: pw.Container(color: const PdfColor.fromInt(0xFFFFF0C0))),
+      d.addPage(
+        pw.Page(
+          pageTheme: pw.PageTheme(
+            margin: const pw.EdgeInsets.all(40),
+            buildBackground: (_) =>
+                pw.FullPage(ignoreMargins: true, child: pw.Container(color: const PdfColor.fromInt(0xFFFFF0C0))),
+          ),
+          build: (_) => pw.Text('Tema 1', style: const pw.TextStyle(fontSize: 40)),
         ),
-        build: (_) => pw.Text('Tema 1', style: pw.TextStyle(fontSize: 40)),
-      ));
+      );
       return Uint8List.fromList(await d.save());
     }))!;
     final savedPick = Pickers.pdf;
@@ -1559,7 +1621,8 @@ void main() {
     final toScreen = docToScreen(t);
     // a la altura del centro de lo que se ve (en horizontal la hoja A4 no entra entera en la pantalla)
     final cy = sheetCenter(t).dy;
-    final a = Offset(toScreen(Offset(pdf.x + pdf.w * .2, 0)).dx, cy), b = Offset(toScreen(Offset(pdf.x + pdf.w * .8, 0)).dx, cy);
+    final a = Offset(toScreen(Offset(pdf.x + pdf.w * .2, 0)).dx, cy),
+        b = Offset(toScreen(Offset(pdf.x + pdf.w * .8, 0)).dx, cy);
     final g = await t.startGesture(a, kind: PointerDeviceKind.invertedStylus);
     for (var i = 1; i <= 10; i++) {
       await g.moveTo(Offset.lerp(a, b, i / 10)!);
@@ -1567,7 +1630,10 @@ void main() {
     }
     await g.up();
     await settle(t, 300);
-    final covers = [for (final s in ed.doc.strokes.values) if (s.k == kCoverTip) s];
+    final covers = [
+      for (final s in ed.doc.strokes.values)
+        if (s.k == kCoverTip) s,
+    ];
     expect(covers, hasLength(1), reason: 'la goma sobre el PDF deja un corrector');
 
     // el color real llega (primero es blanco) y es el del fondo
@@ -1605,55 +1671,66 @@ void main() {
     expect((px[0] - 0xFF).abs() + (px[2] - 0xFF).abs(), greaterThan(30), reason: 'no es blanco: es el fondo del PDF');
   });
 
-  testWidgets('índice: la herramienta Título marca un renglón impreso de una página de PDF y lo sugiere del texto (issue #41)', (t) async {
-    final pdfBytes = (await t.runAsync(() async {
-      final d = pw.Document();
-      d.addPage(pw.Page(
-        margin: const pw.EdgeInsets.all(40),
-        build: (_) => pw.Text('Capitulo Uno', style: pw.TextStyle(fontSize: 40)),
-      ));
-      return Uint8List.fromList(await d.save());
-    }))!;
-    final savedPick = Pickers.pdf;
-    addTearDown(() => Pickers.pdf = savedPick);
-    Pickers.pdf = () async => (pdfBytes, 'Libro');
-    await start(t);
-    await createNotebook(t, 'Indice PDF');
-    final ed = editor(t);
-    await t.tap(find.byKey(const Key('insert')));
-    await settle(t);
-    await t.tap(find.text('PDF'));
-    await settle(t, 1500);
-    final pdf = ed.doc.items.values.firstWhere((i) => i.type == 'pdf');
-    await settle(t, 800);
+  testWidgets(
+    'índice: la herramienta Título marca un renglón impreso de una página de PDF y lo sugiere del texto (issue #41)',
+    (t) async {
+      final pdfBytes = (await t.runAsync(() async {
+        final d = pw.Document();
+        d.addPage(
+          pw.Page(
+            margin: const pw.EdgeInsets.all(40),
+            build: (_) => pw.Text('Capitulo Uno', style: const pw.TextStyle(fontSize: 40)),
+          ),
+        );
+        return Uint8List.fromList(await d.save());
+      }))!;
+      final savedPick = Pickers.pdf;
+      addTearDown(() => Pickers.pdf = savedPick);
+      Pickers.pdf = () async => (pdfBytes, 'Libro');
+      await start(t);
+      await createNotebook(t, 'Indice PDF');
+      final ed = editor(t);
+      await t.tap(find.byKey(const Key('insert')));
+      await settle(t);
+      await t.tap(find.text('PDF'));
+      await settle(t, 1500);
+      final pdf = ed.doc.items.values.firstWhere((i) => i.type == 'pdf');
+      await settle(t, 800);
 
-    // recuadro sobre el renglón impreso (arriba de la página A4: 595 x 842 pt, texto entre los 40 y los 90 pt)
-    await t.tap(find.byTooltip('Título para el índice'));
-    await settle(t);
-    final toScreen = docToScreen(t);
-    await stylusDrag(t, toScreen(Offset(pdf.x + pdf.w * .03, pdf.y + pdf.h * .03)),
-        toScreen(Offset(pdf.x + pdf.w * .9, pdf.y + pdf.h * .12)));
-    await settle(t, 800);
-    expect(find.byKey(const Key('headingName')), findsOneWidget);
-    expect(t.widget<TextField>(find.byKey(const Key('headingName'))).controller!.text, 'Capitulo Uno');
-    await t.tap(find.byKey(const Key('headingOk')));
-    await settle(t, 600);
+      // recuadro sobre el renglón impreso (arriba de la página A4: 595 x 842 pt, texto entre los 40 y los 90 pt)
+      await t.tap(find.byTooltip('Título para el índice'));
+      await settle(t);
+      final toScreen = docToScreen(t);
+      await stylusDrag(
+        t,
+        toScreen(Offset(pdf.x + pdf.w * .03, pdf.y + pdf.h * .03)),
+        toScreen(Offset(pdf.x + pdf.w * .9, pdf.y + pdf.h * .12)),
+      );
+      await settle(t, 800);
+      expect(find.byKey(const Key('headingName')), findsOneWidget);
+      expect(t.widget<TextField>(find.byKey(const Key('headingName'))).controller!.text, 'Capitulo Uno');
+      await t.tap(find.byKey(const Key('headingOk')));
+      await settle(t, 600);
 
-    final h = ed.doc.sheets[ed.doc.sheetOfY(pdf.y)].heads.single;
-    expect(h.ids, [pdf.id]);
-    expect(h.box, isNotNull);
-    expect(h.y, lessThan(pdf.h * .12), reason: 'la marca queda en el renglón, no arriba de toda la página');
+      final h = ed.doc.sheets[ed.doc.sheetOfY(pdf.y)].heads.single;
+      expect(h.ids, [pdf.id]);
+      expect(h.box, isNotNull);
+      expect(h.y, lessThan(pdf.h * .12), reason: 'la marca queda en el renglón, no arriba de toda la página');
 
-    await t.tap(find.byKey(const Key('indexBtn')));
-    await settle(t, 600);
-    expect(find.byKey(Key('indexEntry-${h.id}')), findsOneWidget);
-    expect(find.descendant(of: find.byKey(Key('indexEntry-${h.id}')), matching: find.text('Capitulo Uno')), findsOneWidget);
-  });
+      await t.tap(find.byKey(const Key('indexBtn')));
+      await settle(t, 600);
+      expect(find.byKey(Key('indexEntry-${h.id}')), findsOneWidget);
+      expect(
+        find.descendant(of: find.byKey(Key('indexEntry-${h.id}')), matching: find.text('Capitulo Uno')),
+        findsOneWidget,
+      );
+    },
+  );
 
   testWidgets('la página de un PDF no se selecciona ni se mueve con el dedo (issue #42)', (t) async {
     final pdfBytes = (await t.runAsync(() async {
       final d = pw.Document();
-      d.addPage(pw.Page(build: (_) => pw.Text('Hola', style: pw.TextStyle(fontSize: 40))));
+      d.addPage(pw.Page(build: (_) => pw.Text('Hola', style: const pw.TextStyle(fontSize: 40))));
       return Uint8List.fromList(await d.save());
     }))!;
     final savedPick = Pickers.pdf;
@@ -1967,10 +2044,15 @@ void main() {
 
     // izquierda -> derecha: ventana
     var duringCapture = true, duringBand = false;
-    await stylusDrag(t, p(zone.topLeft), p(zone.bottomRight), during: () {
-      duringCapture = ed.sel.capture;
-      duringBand = ed.sel.band != null;
-    });
+    await stylusDrag(
+      t,
+      p(zone.topLeft),
+      p(zone.bottomRight),
+      during: () {
+        duringCapture = ed.sel.capture;
+        duringBand = ed.sel.band != null;
+      },
+    );
     expect(duringBand, isTrue);
     expect(duringCapture, isFalse);
     expect(ed.sel.strokes, {a});
@@ -2027,7 +2109,9 @@ void main() {
     expect(ed.doc.drawOrder().last.id, low);
   });
 
-  testWidgets('selección: un toque elige la tinta, otro el resaltador (se mueve solo) y tocar afuera deselecciona', (t) async {
+  testWidgets('selección: un toque elige la tinta, otro el resaltador (se mueve solo) y tocar afuera deselecciona', (
+    t,
+  ) async {
     await start(t);
     await createNotebook(t, 'Toque');
     final p = docToScreen(t);
@@ -2068,7 +2152,9 @@ void main() {
     expect(find.byType(SelectionMenu), findsNothing);
   });
 
-  testWidgets('selección: el resaltador sobre un texto queda seleccionado con él (sin filtros) y se mueven juntos', (t) async {
+  testWidgets('selección: el resaltador sobre un texto queda seleccionado con él (sin filtros) y se mueven juntos', (
+    t,
+  ) async {
     await start(t);
     await createNotebook(t, 'HlTexto');
     final ed = editor(t);
@@ -2085,7 +2171,10 @@ void main() {
     await t.tap(find.byTooltip('Resaltador · tocá de nuevo para opciones'));
     await settle(t, 600);
     await stylusLine(t, p(Offset(tb.x + 10, y)), p(Offset(tb.x + 220, y)));
-    final hl = ed.doc.strokes.values.firstWhere((s) => s.k == 'hl', orElse: () => throw StateError('el resaltador no dibujó sobre el texto'));
+    final hl = ed.doc.strokes.values.firstWhere(
+      (s) => s.k == 'hl',
+      orElse: () => throw StateError('el resaltador no dibujó sobre el texto'),
+    );
     final hlBefore = hl.bounds;
 
     await t.tap(find.byTooltip('Seleccionar'));
@@ -2134,7 +2223,8 @@ void main() {
     }
 
     // escalar: la esquina de abajo-derecha se aleja el 50 % de la diagonal respecto de la de arriba-izquierda
-    final tl = t.getCenter(find.byKey(const Key('selHandle-tl'))), br = t.getCenter(find.byKey(const Key('selHandle-br')));
+    final tl = t.getCenter(find.byKey(const Key('selHandle-tl'))),
+        br = t.getCenter(find.byKey(const Key('selHandle-br')));
     var live = 0.0;
     await stylusDrag(t, br, tl + (br - tl) * 1.5, during: () => live = ed.sel.drag!.xf.scale);
     expect(live, greaterThan(1.3));
@@ -2147,13 +2237,19 @@ void main() {
 
     // rotar ~90° con la manija de arriba (pantalla: del centro hacia arriba -> hacia la derecha)
     final rot = t.getCenter(find.byKey(const Key('selHandle-rotate')));
-    final c = (t.getCenter(find.byKey(const Key('selHandle-tl'))) + t.getCenter(find.byKey(const Key('selHandle-br')))) / 2;
+    final c =
+        (t.getCenter(find.byKey(const Key('selHandle-tl'))) + t.getCenter(find.byKey(const Key('selHandle-br')))) / 2;
     final r = (rot - c).distance;
     final lenBefore = ed.doc.strokes[ids.first]!.bounds;
-    await stylusDrag(t, rot, c + Offset(r, 0), during: () {
-      expect(find.byKey(const Key('rotateAngleText')), findsOneWidget, reason: 'mientras se rota se ven los grados');
-      expect((t.widget(find.byKey(const Key('rotateAngleText'))) as Text).data, endsWith('°'));
-    });
+    await stylusDrag(
+      t,
+      rot,
+      c + Offset(r, 0),
+      during: () {
+        expect(find.byKey(const Key('rotateAngleText')), findsOneWidget, reason: 'mientras se rota se ven los grados');
+        expect((t.widget(find.byKey(const Key('rotateAngleText'))) as Text).data, endsWith('°'));
+      },
+    );
     expect(find.byKey(const Key('rotateAngleText')), findsNothing, reason: 'al soltar desaparece la etiqueta');
     final after = ed.doc.strokes[ids.first]!.bounds;
     expect(after.height, greaterThan(lenBefore.height), reason: 'giró: lo que era ancho ahora es más alto');
@@ -2336,7 +2432,9 @@ void main() {
     // se ven menos de 800 unidades de alto y un audio más abajo quedaba fuera de pantalla
     for (final (it, x, y) in [(image, 40.0, 150.0), (audio, 620.0, 250.0)]) {
       ed.doc.markDirtyElement(it);
-      it..x = x..y = y;
+      it
+        ..x = x
+        ..y = y;
       ed.doc.markDirtyElement(it);
     }
     ed.refresh();
@@ -2532,11 +2630,16 @@ void main() {
     // ventana alrededor del texto
     await stylusDrag(t, p(r.topLeft - const Offset(25, 25)), p(r.bottomRight + const Offset(25, 25)));
     expect(ed.sel.texts, {b0.id});
-    expect(find.byKey(const Key('selHandle-rotate')), findsOneWidget, reason: 'la manija de rotar también con solo texto');
+    expect(
+      find.byKey(const Key('selHandle-rotate')),
+      findsOneWidget,
+      reason: 'la manija de rotar también con solo texto',
+    );
     final x0 = b0.x, y0 = b0.y;
 
     // escalar con la esquina de abajo a la derecha
-    final tl = t.getCenter(find.byKey(const Key('selHandle-tl'))), br = t.getCenter(find.byKey(const Key('selHandle-br')));
+    final tl = t.getCenter(find.byKey(const Key('selHandle-tl'))),
+        br = t.getCenter(find.byKey(const Key('selHandle-br')));
     await stylusDrag(t, br, tl + (br - tl) * 1.5);
     var tx = ed.doc.texts.values.single;
     expect(tx.scale, closeTo(1.5, .15));
@@ -2544,7 +2647,8 @@ void main() {
 
     // rotar ~90° con la manija de arriba
     final rot = t.getCenter(find.byKey(const Key('selHandle-rotate')));
-    final c = (t.getCenter(find.byKey(const Key('selHandle-tl'))) + t.getCenter(find.byKey(const Key('selHandle-br')))) / 2;
+    final c =
+        (t.getCenter(find.byKey(const Key('selHandle-tl'))) + t.getCenter(find.byKey(const Key('selHandle-br')))) / 2;
     await stylusDrag(t, rot, c + Offset((rot - c).distance, 0));
     tx = ed.doc.texts.values.single;
     expect(tx.angle, closeTo(pi / 2, .2));
@@ -2571,7 +2675,9 @@ void main() {
     expect(tx.y, closeTo(y0, .01));
   });
 
-  testWidgets('scroll rápido de punta a punta: sin errores; quieto usa imágenes; un trazo nuevo se ve y se guarda', (t) async {
+  testWidgets('scroll rápido de punta a punta: sin errores; quieto usa imágenes; un trazo nuevo se ve y se guarda', (
+    t,
+  ) async {
     // cuaderno de 6 hojas con bastante tinta por hoja (más de SheetImageCache.defaultMinPoints: vale una imagen)
     final perStroke = SheetImageCache.defaultMinPoints ~/ 40 + 20;
     final s = Storage(root: root);
@@ -2585,7 +2691,7 @@ void main() {
       for (var j = 0; j < 40; j++) {
         final y = k * kSheetStep + 80 + j * 32.0;
         doc.strokes['s$k-$j'] = Stroke('s$k-$j', 'pen', '#000000', 3, [
-          for (var i = 0; i < perStroke; i++) ...[100 + i * 800 / perStroke, y + (i.isEven ? 0 : 6), .6]
+          for (var i = 0; i < perStroke; i++) ...[100 + i * 800 / perStroke, y + (i.isEven ? 0 : 6), .6],
         ]);
       }
     }
@@ -2637,7 +2743,11 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 50));
       await t.pump(const Duration(milliseconds: 30));
     }
-    expect(visiblesListas(), isTrue, reason: 'quieto, en 1,5 s las hojas visibles quedan con todas las franjas (modo image)');
+    expect(
+      visiblesListas(),
+      isTrue,
+      reason: 'quieto, en 1,5 s las hojas visibles quedan con todas las franjas (modo image)',
+    );
 
     // escribir un trazo en una hoja después del scroll: se ve (vectorial al instante) y se guarda
     ed.scrollToSheet(2, animate: false);
@@ -2645,7 +2755,7 @@ void main() {
     final id = ed.doc.sheets[2].id;
     final ver = ed.inkVersionOf(id).value;
     final p = docToScreen(t);
-    await stylusLine(t, p(Offset(300, 2 * kSheetStep + 250)), p(Offset(700, 2 * kSheetStep + 250)));
+    await stylusLine(t, p(const Offset(300, 2 * kSheetStep + 250)), p(const Offset(700, 2 * kSheetStep + 250)));
     expect(ed.doc.strokes.length, total + 1);
     expect(ed.inkVersionOf(id).value, greaterThan(ver), reason: 'la hoja se repintó con el trazo nuevo');
     expect(ed.sheetUsesImage(id), isFalse, reason: 'recién escrito: vectorial, no una imagen vieja sin el trazo');
@@ -2663,7 +2773,9 @@ void main() {
     expect((await s2.loadNotebook(saved)).strokes.length, total + 1, reason: 'el trazo nuevo quedó en disco');
   });
 
-  testWidgets('hojas con lápiz y bolígrafo: abrir, desplazar, descargar y volver; las hojas se ven con malla', (t) async {
+  testWidgets('hojas con lápiz y bolígrafo: abrir, desplazar, descargar y volver; las hojas se ven con malla', (
+    t,
+  ) async {
     // 12 hojas, cada una con trazos de lápiz y de bolígrafo (las mallas se arman al cargar y se sueltan al descargar)
     final s = Storage(root: root);
     await s.init();
@@ -2677,7 +2789,7 @@ void main() {
         final y = k * kSheetStep + 80 + j * 40.0;
         final kind = j.isEven ? 'pencil' : 'pen';
         doc.strokes['m$k-$j'] = Stroke('m$k-$j', kind, '#22211e', 3, [
-          for (var i = 0; i < 120; i++) ...[100 + i * 6.0, y + (i % 5) * 3, .3 + (i % 7) * .08]
+          for (var i = 0; i < 120; i++) ...[100 + i * 6.0, y + (i % 5) * 3, .3 + (i % 7) * .08],
         ]);
       }
     }
@@ -2693,7 +2805,10 @@ void main() {
     bool conMalla(int k) {
       final id = ed.doc.sheets[k].id;
       if (!ed.doc.isLoaded(id)) return false;
-      final mine = [for (final st in ed.doc.strokes.values) if (ed.doc.sheetOfElement(st) == k) st];
+      final mine = [
+        for (final st in ed.doc.strokes.values)
+          if (ed.doc.sheetOfElement(st) == k) st,
+      ];
       return mine.length == 20 && mine.every((st) => st.mesh != null);
     }
 
@@ -2715,7 +2830,10 @@ void main() {
     // descargar una hoja lejana a mano (suelta mallas y lotes) y volver a ella: se recarga y se ve con malla
     final far = ed.doc.sheetCount - 1;
     final farId = ed.doc.sheets[far].id;
-    final farStrokes = [for (final st in ed.doc.strokes.values) if (ed.doc.sheetOfElement(st) == far) st];
+    final farStrokes = [
+      for (final st in ed.doc.strokes.values)
+        if (ed.doc.sheetOfElement(st) == far) st,
+    ];
     final r = await t.runAsync(() => ed.widget.store.unloadSheets(ed.doc, [farId]));
     if (r != null && r.unloaded.contains(farId)) {
       for (final st in farStrokes) {
@@ -2771,7 +2889,13 @@ void main() {
     ed.ts.clipboard.strokes = [st];
     await mantener();
     expect(find.text('Pegar acá'), findsOneWidget);
-    for (final x in ['Escribir acá', 'Seleccionar todo', 'Seleccionar todo el cuaderno', 'Agregar hoja al final', 'Zoom al ancho de la hoja']) {
+    for (final x in [
+      'Escribir acá',
+      'Seleccionar todo',
+      'Seleccionar todo el cuaderno',
+      'Agregar hoja al final',
+      'Zoom al ancho de la hoja',
+    ]) {
       expect(find.text(x), findsNothing, reason: '"$x" ya no está en el menú');
     }
     await t.tap(find.text('Pegar acá'));
@@ -2847,7 +2971,9 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('sincronización: "Sincronizar ahora" sube un cuaderno y otro dispositivo lo baja (remoto falso)', (t) async {
+  testWidgets('sincronización: "Sincronizar ahora" sube un cuaderno y otro dispositivo lo baja (remoto falso)', (
+    t,
+  ) async {
     final remote = FakeRemoteStore();
     sim(t);
     await t.pumpWidget(ApuntesApp(root: root, backend: FakeBackend(remote)));
@@ -2922,100 +3048,130 @@ void main() {
     await settle(t, 800);
     expect(find.byKey(const Key('nb-Para borrar')), findsNothing);
     await syncNow();
-    expect(utf8.decode(remote.bytesOf('index.json')!), isNot(contains('Para borrar')), reason: 'el índice de la nube ya no lo tiene');
-    expect(remote.paths.where((p) => p.endsWith('/notebook.json')).length, before - 1, reason: 'sus archivos se borraron de la nube');
+    expect(
+      utf8.decode(remote.bytesOf('index.json')!),
+      isNot(contains('Para borrar')),
+      reason: 'el índice de la nube ya no lo tiene',
+    );
+    expect(
+      remote.paths.where((p) => p.endsWith('/notebook.json')).length,
+      before - 1,
+      reason: 'sus archivos se borraron de la nube',
+    );
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('sincronización en segundo plano: el interruptor aparece (solo en Android), viene encendido y se guarda', (t) async {
-    sim(t);
-    await t.pumpWidget(ApuntesApp(root: root, backend: FakeBackend(FakeRemoteStore())));
-    await settle(t, 1500);
-    await t.tap(find.byKey(const Key('libraryMenu')));
-    await settle(t);
-    await t.tap(find.byKey(const Key('syncMenu')));
-    await settle(t, 600);
-    if (!Platform.isAndroid) {
-      expect(find.byKey(const Key('syncBackground')), findsNothing, reason: 'fuera de Android no hay interruptor');
-      return;
-    }
-    expect(t.widget<SwitchListTile>(find.byKey(const Key('syncBackground'))).value, isTrue, reason: 'por defecto encendido');
-    await t.tap(find.byKey(const Key('syncBackground')));
-    await settle(t, 600);
-    expect(t.widget<SwitchListTile>(find.byKey(const Key('syncBackground'))).value, isFalse);
-    expect(File('${root.path}/prefs.json').readAsStringSync(), matches(RegExp(r'"bgSync"\s*:\s*false')), reason: 'se guarda en prefs.json');
-    await t.tap(find.byKey(const Key('syncBackground')));
-    await settle(t, 600);
-    expect(t.widget<SwitchListTile>(find.byKey(const Key('syncBackground'))).value, isTrue);
-  });
-
-  testWidgets('sincronización automática: lo escrito en un cuaderno abierto llega a la nube solo, y un cambio de la nube avisa', (t) async {
-    final remote = FakeRemoteStore();
-    final backend = FakeBackend(remote);
-    await backend.signIn(); // ya conectado: la app retoma la sesión al abrir
-    sim(t);
-    await t.pumpWidget(ApuntesApp(
-        root: root, backend: backend, syncPoll: const Duration(seconds: 4), syncDebounce: const Duration(seconds: 2)));
-    await settle(t, 1500);
-    await createNotebook(t, 'Auto');
-    expect(find.byKey(const Key('syncIndicator')), findsOneWidget, reason: 'indicador en el editor');
-
-    // 1) un trazo con el cuaderno ABIERTO; sin tocar "Sincronizar ahora" llega a la nube en pocos segundos
-    final c = sheetCenter(t);
-    await stylusLine(t, c - const Offset(120, 40), c + const Offset(120, 40));
-    int strokesInRemote() {
-      var n = 0;
-      for (final p in remote.paths.where((p) => p.endsWith('.sheet'))) {
-        n += decodeSheet(remote.bytesOf(p)!).strokes.length;
+  testWidgets(
+    'sincronización en segundo plano: el interruptor aparece (solo en Android), viene encendido y se guarda',
+    (t) async {
+      sim(t);
+      await t.pumpWidget(ApuntesApp(root: root, backend: FakeBackend(FakeRemoteStore())));
+      await settle(t, 1500);
+      await t.tap(find.byKey(const Key('libraryMenu')));
+      await settle(t);
+      await t.tap(find.byKey(const Key('syncMenu')));
+      await settle(t, 600);
+      if (!Platform.isAndroid) {
+        expect(find.byKey(const Key('syncBackground')), findsNothing, reason: 'fuera de Android no hay interruptor');
+        return;
       }
-      return n;
-    }
+      expect(
+        t.widget<SwitchListTile>(find.byKey(const Key('syncBackground'))).value,
+        isTrue,
+        reason: 'por defecto encendido',
+      );
+      await t.tap(find.byKey(const Key('syncBackground')));
+      await settle(t, 600);
+      expect(t.widget<SwitchListTile>(find.byKey(const Key('syncBackground'))).value, isFalse);
+      expect(
+        File('${root.path}/prefs.json').readAsStringSync(),
+        matches(RegExp(r'"bgSync"\s*:\s*false')),
+        reason: 'se guarda en prefs.json',
+      );
+      await t.tap(find.byKey(const Key('syncBackground')));
+      await settle(t, 600);
+      expect(t.widget<SwitchListTile>(find.byKey(const Key('syncBackground'))).value, isTrue);
+    },
+  );
 
-    var waited = 0;
-    while (strokesInRemote() == 0 && waited < 20) {
-      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 250)));
-      await settle(t, 250);
-      waited++;
-    }
-    expect(strokesInRemote(), 1, reason: 'subido solo, con el cuaderno abierto (esperó ~${waited / 2} s)');
-    expect(find.byKey(const Key('remoteBanner')), findsNothing);
+  testWidgets(
+    'sincronización automática: lo escrito en un cuaderno abierto llega a la nube solo, y un cambio de la nube avisa',
+    (t) async {
+      final remote = FakeRemoteStore();
+      final backend = FakeBackend(remote);
+      await backend.signIn(); // ya conectado: la app retoma la sesión al abrir
+      sim(t);
+      await t.pumpWidget(
+        ApuntesApp(
+          root: root,
+          backend: backend,
+          syncPoll: const Duration(seconds: 4),
+          syncDebounce: const Duration(seconds: 2),
+        ),
+      );
+      await settle(t, 1500);
+      await createNotebook(t, 'Auto');
+      expect(find.byKey(const Key('syncIndicator')), findsOneWidget, reason: 'indicador en el editor');
 
-    // 2) otro dispositivo cambia la misma hoja: el cuaderno abierto no se pisa; aparece el aviso
-    final other = await Directory.systemTemp.createTemp('apuntes_test_otro2');
-    addTearDown(() => other.delete(recursive: true));
-    final s2 = Storage(root: other);
-    await s2.init();
-    await SyncEngine(s2, remote, account: 'otro').sync();
-    final idx2 = await s2.loadIndex();
-    final d2 = await s2.loadNotebook(idx2.notebooks.firstWhere((n) => n.name == 'Auto'));
-    d2.texts['t'] = TextBlock('t', 90, 44, 800, 'desde la otra tablet');
-    d2.markDirtyAt(44);
-    await s2.saveNotebook(d2);
-    await s2.saveIndex(idx2);
-    await SyncEngine(s2, remote, account: 'otro').sync();
-    waited = 0;
-    while (find.byKey(const Key('remoteBanner')).evaluate().isEmpty && waited < 40) {
-      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 250)));
-      await settle(t, 250);
-      waited++;
-    }
-    expect(find.byKey(const Key('remoteBanner')), findsOneWidget);
-    expect(editor(t).doc.strokes, hasLength(1), reason: 'lo local sigue intacto');
+      // 1) un trazo con el cuaderno ABIERTO; sin tocar "Sincronizar ahora" llega a la nube en pocos segundos
+      final c = sheetCenter(t);
+      await stylusLine(t, c - const Offset(120, 40), c + const Offset(120, 40));
+      int strokesInRemote() {
+        var n = 0;
+        for (final p in remote.paths.where((p) => p.endsWith('.sheet'))) {
+          n += decodeSheet(remote.bytesOf(p)!).strokes.length;
+        }
+        return n;
+      }
 
-    // 3) "Actualizar": se cierra, baja y se vuelve a abrir con el cambio y el trazo
-    await t.tap(find.byKey(const Key('remoteRefresh')));
-    waited = 0;
-    while ((find.byKey(const Key('remoteBanner')).evaluate().isNotEmpty || find.byType(PageEditor).evaluate().isEmpty) && waited < 60) {
-      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 250)));
-      await settle(t, 250);
-      waited++;
-    }
-    await settle(t, 1000);
-    expect(find.byKey(const Key('remoteBanner')), findsNothing);
-    expect(editor(t).doc.texts.values.map((x) => x.text), contains('desde la otra tablet'));
-    expect(editor(t).doc.strokes, hasLength(1));
-    expect(t.takeException(), isNull);
-  });
+      var waited = 0;
+      while (strokesInRemote() == 0 && waited < 20) {
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 250)));
+        await settle(t, 250);
+        waited++;
+      }
+      expect(strokesInRemote(), 1, reason: 'subido solo, con el cuaderno abierto (esperó ~${waited / 2} s)');
+      expect(find.byKey(const Key('remoteBanner')), findsNothing);
+
+      // 2) otro dispositivo cambia la misma hoja: el cuaderno abierto no se pisa; aparece el aviso
+      final other = await Directory.systemTemp.createTemp('apuntes_test_otro2');
+      addTearDown(() => other.delete(recursive: true));
+      final s2 = Storage(root: other);
+      await s2.init();
+      await SyncEngine(s2, remote, account: 'otro').sync();
+      final idx2 = await s2.loadIndex();
+      final d2 = await s2.loadNotebook(idx2.notebooks.firstWhere((n) => n.name == 'Auto'));
+      d2.texts['t'] = TextBlock('t', 90, 44, 800, 'desde la otra tablet');
+      d2.markDirtyAt(44);
+      await s2.saveNotebook(d2);
+      await s2.saveIndex(idx2);
+      await SyncEngine(s2, remote, account: 'otro').sync();
+      waited = 0;
+      while (find.byKey(const Key('remoteBanner')).evaluate().isEmpty && waited < 40) {
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 250)));
+        await settle(t, 250);
+        waited++;
+      }
+      expect(find.byKey(const Key('remoteBanner')), findsOneWidget);
+      expect(editor(t).doc.strokes, hasLength(1), reason: 'lo local sigue intacto');
+
+      // 3) "Actualizar": se cierra, baja y se vuelve a abrir con el cambio y el trazo
+      await t.tap(find.byKey(const Key('remoteRefresh')));
+      waited = 0;
+      while ((find.byKey(const Key('remoteBanner')).evaluate().isNotEmpty ||
+              find.byType(PageEditor).evaluate().isEmpty) &&
+          waited < 60) {
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 250)));
+        await settle(t, 250);
+        waited++;
+      }
+      await settle(t, 1000);
+      expect(find.byKey(const Key('remoteBanner')), findsNothing);
+      expect(editor(t).doc.texts.values.map((x) => x.text), contains('desde la otra tablet'));
+      expect(editor(t).doc.strokes, hasLength(1));
+      expect(t.takeException(), isNull);
+    },
+  );
 
   testWidgets('sincronización: sección Cifrado y el diálogo de frase valida que coincidan', (t) async {
     final remote = FakeRemoteStore();
@@ -3035,7 +3191,10 @@ void main() {
     expect(find.byKey(const Key('cryptoStatus')), findsOneWidget);
     expect(find.textContaining('Si olvidás la frase'), findsOneWidget);
 
-    await tapV(t, find.byKey(const Key('cryptoEnable'))); // en horizontal queda abajo en la hoja: hay que llevarlo a la vista
+    await tapV(
+      t,
+      find.byKey(const Key('cryptoEnable')),
+    ); // en horizontal queda abajo en la hoja: hay que llevarlo a la vista
     await settle(t, 600);
     await t.enterText(find.byKey(const Key('cryptoPass1')), 'una frase larga');
     await t.enterText(find.byKey(const Key('cryptoPass2')), 'otra frase larga');
@@ -3047,170 +3206,179 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('figuras inteligentes: un círculo a mano con el lápiz quieto se convierte, se agranda arrastrando, el interruptor la apaga (issue #3)', (t) async {
-    await start(t);
-    await createNotebook(t, 'Figuras');
-    final p = docToScreen(t);
-    final ed = editor(t);
-    // todo dentro de la parte visible de la hoja (ver el test de la selección)
-    final view = t.getRect(find.byType(PageEditor)), origin = p(Offset.zero);
-    final visH = view.height / ed.scale;
-    final cy = (view.top - origin.dy) / ed.scale + visH * .4, r = min(90.0, visH * .22);
-    final center = Offset(400, cy);
-
-    /// círculo a mano (40 puntos, ruido determinístico) y se queda quieto ~800 ms reales; devuelve el lápiz apoyado
-    Future<TestGesture> circleAndHold() async {
-      Offset pt(int i) {
-        final a = 2 * pi * i / 40, k = 1 + .02 * sin(i * 2.3);
-        return p(center + Offset(cos(a), sin(a)) * r * k);
-      }
-
-      final g = await t.startGesture(pt(0), kind: PointerDeviceKind.stylus);
-      for (var i = 1; i <= 41; i++) {
-        await g.moveTo(pt(i % 40 == 0 ? 0 : i));
-        await t.pump(const Duration(milliseconds: 16));
-      }
-      final end = DateTime.now().add(const Duration(milliseconds: 800));
-      while (DateTime.now().isBefore(end)) {
-        await Future<void>.delayed(const Duration(milliseconds: 50));
-        await t.pump();
-      }
-      return g;
-    }
-
-    var g = await circleAndHold();
-    expect(ed.snappedKind, ShapeKind.circle);
-    final w0 = ed.live!.bounds.width;
-    // alejar el lápiz del centro agranda la figura
-    final from = p(center + Offset(r, 0));
-    for (var i = 1; i <= 5; i++) {
-      await g.moveTo(from + Offset(i * 12.0, 0));
-      await t.pump(const Duration(milliseconds: 16));
-    }
-    await g.up();
-    await settle(t);
-    expect(ed.snappedKind, isNull, reason: 'al soltar se limpia');
-    expect(ed.doc.strokes.length, 1);
-    expect(ed.doc.strokes.values.single.bounds.width, greaterThan(w0 + 5));
-
-    await t.tap(find.byTooltip('Deshacer'));
-    await settle(t);
-    expect(ed.doc.strokes, isEmpty);
-
-    // apagar el interruptor en el panel del lápiz
-    await t.tap(find.byTooltip('Lápiz · tocá de nuevo para opciones'));
-    await settle(t);
-    expect(ed.ts.shapeSnap, isTrue);
-    await t.ensureVisible(find.byKey(const Key('shapeSnapSwitch')));
-    await t.tap(find.byKey(const Key('shapeSnapSwitch')));
-    await settle(t);
-    expect(ed.ts.shapeSnap, isFalse);
-    Navigator.of(t.element(find.byKey(const Key('shapeSnapSwitch')))).pop();
-    await settle(t);
-    expect(find.byKey(const Key('shapeSnapSwitch')), findsNothing);
-
-    g = await circleAndHold();
-    expect(ed.snappedKind, isNull);
-    await g.up();
-    await settle(t);
-    expect(ed.doc.strokes.length, 1);
-    final s = ed.doc.strokes.values.single;
-    // a mano quedan los ~42 puntos del gesto; la figura limpia tiene uno cada 2 unidades (más de 100 con este radio)
-    expect(s.n, inInclusiveRange(30, 60), reason: 'sigue siendo el trazo a mano');
-  });
-
-  testWidgets('índice: la herramienta Título marca tinta (letra reconocida) y texto, el panel numera por niveles y lleva a la hoja (issue #13)', (t) async {
-    final saved = handwriting;
-    handwriting = _FakeHandwriting('Introducción');
-    addTearDown(() => handwriting = saved);
-    await start(t);
-    await createNotebook(t, 'Indice');
-    final ed = editor(t);
-    // Todo se acomoda en lo que se ve (como en 'selección: escalar con la esquina...'); se recalcula en cada paso
-    // porque el scroll y el ancho del editor (con los paneles abiertos) cambian.
-    Offset Function(double, double) mk() {
+  testWidgets(
+    'figuras inteligentes: un círculo a mano con el lápiz quieto se convierte, se agranda arrastrando, el interruptor la apaga (issue #3)',
+    (t) async {
+      await start(t);
+      await createNotebook(t, 'Figuras');
       final p = docToScreen(t);
+      final ed = editor(t);
+      // todo dentro de la parte visible de la hoja (ver el test de la selección)
       final view = t.getRect(find.byType(PageEditor)), origin = p(Offset.zero);
       final visH = view.height / ed.scale;
-      // bien adentro de la hoja que se ve (no en el borde de abajo de la anterior ni en el hueco entre hojas)
-      final top = max((view.top - origin.dy) / ed.scale + visH * .22, ed.visibleSheet * kSheetStep + 60.0),
-          ky = (visH * .5 / 600).clamp(0.2, 1.0);
-      return (x, y) => p(Offset(x, top + (y - 100) * ky));
-    }
+      final cy = (view.top - origin.dy) / ed.scale + visH * .4, r = min(90.0, visH * .22);
+      final center = Offset(400, cy);
 
-    String fieldText() => t.widget<TextField>(find.byKey(const Key('headingName'))).controller!.text;
-    List<String?> entry(String id) => [
-          for (final w in t.widgetList<Text>(find.descendant(of: find.byKey(Key('indexEntry-$id')), matching: find.byType(Text)))) w.data
-        ];
+      /// círculo a mano (40 puntos, ruido determinístico) y se queda quieto ~800 ms reales; devuelve el lápiz apoyado
+      Future<TestGesture> circleAndHold() async {
+        Offset pt(int i) {
+          final a = 2 * pi * i / 40, k = 1 + .02 * sin(i * 2.3);
+          return p(center + Offset(cos(a), sin(a)) * r * k);
+        }
 
-    // hoja 1: un trazo marcado con la letra reconocida
-    var q = mk();
-    await stylusLine(t, q(200, 200), q(400, 200));
-    expect(ed.doc.strokes.length, 1);
-    final id1 = ed.doc.strokes.keys.single;
-    await t.tap(find.byTooltip('Título para el índice'));
-    await settle(t);
-    await stylusDrag(t, q(150, 150), q(450, 260));
-    await settle(t, 600);
-    expect(find.byKey(const Key('headingName')), findsOneWidget);
-    expect(fieldText(), 'Introducción');
-    await t.tap(find.byKey(const Key('headingOk')));
-    await settle(t, 600);
-    final h1 = ed.doc.sheets[0].heads.single;
-    expect(h1.ids, [id1]);
+        final g = await t.startGesture(pt(0), kind: PointerDeviceKind.stylus);
+        for (var i = 1; i <= 41; i++) {
+          await g.moveTo(pt(i % 40 == 0 ? 0 : i));
+          await t.pump(const Duration(milliseconds: 16));
+        }
+        final end = DateTime.now().add(const Duration(milliseconds: 800));
+        while (DateTime.now().isBefore(end)) {
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+          await t.pump();
+        }
+        return g;
+      }
 
-    // hoja 2: otro trazo, con nombre escrito y un nivel más
-    await t.tap(find.byKey(const Key('pagesBtn')));
-    await settle(t, 600);
-    await t.tap(find.byKey(const Key('addPage')));
-    await settle(t, 800);
-    await t.tap(find.byKey(const Key('pagesBtn'))); // cierra el panel
-    await settle(t, 600);
-    expect(ed.visibleSheet, 1);
-    await t.tap(find.byTooltip('Lápiz · tocá de nuevo para opciones'));
-    await settle(t);
-    q = mk();
-    await stylusLine(t, q(200, 200), q(400, 200));
-    expect(ed.doc.strokes.length, 2);
-    await t.tap(find.byTooltip('Título para el índice'));
-    await settle(t);
-    await stylusDrag(t, q(150, 150), q(450, 260));
-    await settle(t, 600);
-    await t.enterText(find.byKey(const Key('headingName')), 'Objetivos');
-    await t.tap(find.byKey(const Key('headingLevelUp')));
-    await t.pump();
-    await t.tap(find.text('Agregar'));
-    await settle(t, 600);
-    final h2 = ed.doc.sheets[1].heads.single;
+      var g = await circleAndHold();
+      expect(ed.snappedKind, ShapeKind.circle);
+      final w0 = ed.live!.bounds.width;
+      // alejar el lápiz del centro agranda la figura
+      final from = p(center + Offset(r, 0));
+      for (var i = 1; i <= 5; i++) {
+        await g.moveTo(from + Offset(i * 12.0, 0));
+        await t.pump(const Duration(milliseconds: 16));
+      }
+      await g.up();
+      await settle(t);
+      expect(ed.snappedKind, isNull, reason: 'al soltar se limpia');
+      expect(ed.doc.strokes.length, 1);
+      expect(ed.doc.strokes.values.single.bounds.width, greaterThan(w0 + 5));
 
-    // el panel: numerado por niveles, con la hoja a la derecha
-    await t.tap(find.byKey(const Key('indexBtn')));
-    await settle(t, 600);
-    expect(entry(h1.id), ['1', 'Introducción', '1']);
-    expect(entry(h2.id), ['1.1', 'Objetivos', '2']);
+      await t.tap(find.byTooltip('Deshacer'));
+      await settle(t);
+      expect(ed.doc.strokes, isEmpty);
 
-    // tocar una entrada lleva a su hoja
-    expect(ed.visibleSheet, 1);
-    await t.tap(find.byKey(Key('indexEntry-${h1.id}')));
-    await settle(t, 1000);
-    expect(ed.visibleSheet, 0);
-    expect(t.widget<Text>(find.byKey(const Key('sheetCounter'))).data, '1 / 2');
+      // apagar el interruptor en el panel del lápiz
+      await t.tap(find.byTooltip('Lápiz · tocá de nuevo para opciones'));
+      await settle(t);
+      expect(ed.ts.shapeSnap, isTrue);
+      await t.ensureVisible(find.byKey(const Key('shapeSnapSwitch')));
+      await t.tap(find.byKey(const Key('shapeSnapSwitch')));
+      await settle(t);
+      expect(ed.ts.shapeSnap, isFalse);
+      Navigator.of(t.element(find.byKey(const Key('shapeSnapSwitch')))).pop();
+      await settle(t);
+      expect(find.byKey(const Key('shapeSnapSwitch')), findsNothing);
 
-    // borrar el primer trazo: su entrada desaparece (y Objetivos pasa a ser el 1)
-    await t.tap(find.byTooltip('Seleccionar'));
-    await settle(t);
-    final p = docToScreen(t), r = ed.doc.strokes[id1]!.bounds;
-    await stylusDrag(t, p(r.topLeft - const Offset(25, 25)), p(r.bottomRight + const Offset(25, 25)));
-    expect(ed.sel.strokes, {id1});
-    await t.tap(find.descendant(of: find.byType(SelectionMenu), matching: find.text('Eliminar')));
-    await settle(t, 600);
-    expect(ed.doc.strokes.length, 1);
-    expect(find.byKey(Key('indexEntry-${h1.id}')), findsNothing);
-    expect(entry(h2.id), ['1', 'Objetivos', '2']);
+      g = await circleAndHold();
+      expect(ed.snappedKind, isNull);
+      await g.up();
+      await settle(t);
+      expect(ed.doc.strokes.length, 1);
+      final s = ed.doc.strokes.values.single;
+      // a mano quedan los ~42 puntos del gesto; la figura limpia tiene uno cada 2 unidades (más de 100 con este radio)
+      expect(s.n, inInclusiveRange(30, 60), reason: 'sigue siendo el trazo a mano');
+    },
+  );
 
-    await t.tap(find.byKey(const Key('back')));
-    await settle(t, 1200);
-  });
+  testWidgets(
+    'índice: la herramienta Título marca tinta (letra reconocida) y texto, el panel numera por niveles y lleva a la hoja (issue #13)',
+    (t) async {
+      final saved = handwriting;
+      handwriting = _FakeHandwriting('Introducción');
+      addTearDown(() => handwriting = saved);
+      await start(t);
+      await createNotebook(t, 'Indice');
+      final ed = editor(t);
+      // Todo se acomoda en lo que se ve (como en 'selección: escalar con la esquina...'); se recalcula en cada paso
+      // porque el scroll y el ancho del editor (con los paneles abiertos) cambian.
+      Offset Function(double, double) mk() {
+        final p = docToScreen(t);
+        final view = t.getRect(find.byType(PageEditor)), origin = p(Offset.zero);
+        final visH = view.height / ed.scale;
+        // bien adentro de la hoja que se ve (no en el borde de abajo de la anterior ni en el hueco entre hojas)
+        final top = max((view.top - origin.dy) / ed.scale + visH * .22, ed.visibleSheet * kSheetStep + 60.0),
+            ky = (visH * .5 / 600).clamp(0.2, 1.0);
+        return (x, y) => p(Offset(x, top + (y - 100) * ky));
+      }
+
+      String fieldText() => t.widget<TextField>(find.byKey(const Key('headingName'))).controller!.text;
+      List<String?> entry(String id) => [
+        for (final w in t.widgetList<Text>(
+          find.descendant(of: find.byKey(Key('indexEntry-$id')), matching: find.byType(Text)),
+        ))
+          w.data,
+      ];
+
+      // hoja 1: un trazo marcado con la letra reconocida
+      var q = mk();
+      await stylusLine(t, q(200, 200), q(400, 200));
+      expect(ed.doc.strokes.length, 1);
+      final id1 = ed.doc.strokes.keys.single;
+      await t.tap(find.byTooltip('Título para el índice'));
+      await settle(t);
+      await stylusDrag(t, q(150, 150), q(450, 260));
+      await settle(t, 600);
+      expect(find.byKey(const Key('headingName')), findsOneWidget);
+      expect(fieldText(), 'Introducción');
+      await t.tap(find.byKey(const Key('headingOk')));
+      await settle(t, 600);
+      final h1 = ed.doc.sheets[0].heads.single;
+      expect(h1.ids, [id1]);
+
+      // hoja 2: otro trazo, con nombre escrito y un nivel más
+      await t.tap(find.byKey(const Key('pagesBtn')));
+      await settle(t, 600);
+      await t.tap(find.byKey(const Key('addPage')));
+      await settle(t, 800);
+      await t.tap(find.byKey(const Key('pagesBtn'))); // cierra el panel
+      await settle(t, 600);
+      expect(ed.visibleSheet, 1);
+      await t.tap(find.byTooltip('Lápiz · tocá de nuevo para opciones'));
+      await settle(t);
+      q = mk();
+      await stylusLine(t, q(200, 200), q(400, 200));
+      expect(ed.doc.strokes.length, 2);
+      await t.tap(find.byTooltip('Título para el índice'));
+      await settle(t);
+      await stylusDrag(t, q(150, 150), q(450, 260));
+      await settle(t, 600);
+      await t.enterText(find.byKey(const Key('headingName')), 'Objetivos');
+      await t.tap(find.byKey(const Key('headingLevelUp')));
+      await t.pump();
+      await t.tap(find.text('Agregar'));
+      await settle(t, 600);
+      final h2 = ed.doc.sheets[1].heads.single;
+
+      // el panel: numerado por niveles, con la hoja a la derecha
+      await t.tap(find.byKey(const Key('indexBtn')));
+      await settle(t, 600);
+      expect(entry(h1.id), ['1', 'Introducción', '1']);
+      expect(entry(h2.id), ['1.1', 'Objetivos', '2']);
+
+      // tocar una entrada lleva a su hoja
+      expect(ed.visibleSheet, 1);
+      await t.tap(find.byKey(Key('indexEntry-${h1.id}')));
+      await settle(t, 1000);
+      expect(ed.visibleSheet, 0);
+      expect(t.widget<Text>(find.byKey(const Key('sheetCounter'))).data, '1 / 2');
+
+      // borrar el primer trazo: su entrada desaparece (y Objetivos pasa a ser el 1)
+      await t.tap(find.byTooltip('Seleccionar'));
+      await settle(t);
+      final p = docToScreen(t), r = ed.doc.strokes[id1]!.bounds;
+      await stylusDrag(t, p(r.topLeft - const Offset(25, 25)), p(r.bottomRight + const Offset(25, 25)));
+      expect(ed.sel.strokes, {id1});
+      await t.tap(find.descendant(of: find.byType(SelectionMenu), matching: find.text('Eliminar')));
+      await settle(t, 600);
+      expect(ed.doc.strokes.length, 1);
+      expect(find.byKey(Key('indexEntry-${h1.id}')), findsNothing);
+      expect(entry(h2.id), ['1', 'Objetivos', '2']);
+
+      await t.tap(find.byKey(const Key('back')));
+      await settle(t, 1200);
+    },
+  );
   testWidgets('índice: exportar el mapa conceptual como imagen y como archivo .mm (issue #17)', (t) async {
     await start(t);
     await createNotebook(t, 'Mapa & Co');
@@ -3295,47 +3463,53 @@ void main() {
     expect([editor(t).doc.sheets[0].bg, editor(t).doc.sheets[0].spacing], ['axes', 7.0]);
   });
 
-  testWidgets('estilo de hoja: los fondos menos usados van en el desplegable "Más" y el diálogo no cambia de tamaño al elegirlos', (t) async {
-    await start(t);
-    await createNotebook(t, 'Desplegable');
-    await openMore(t, 'Estilo de hoja');
-    expect(find.byKey(const Key('bg-lined')), findsOneWidget);
-    expect(find.byKey(const Key('bgMore')), findsOneWidget);
-    expect(find.byKey(const Key('bg-iso')), findsNothing, reason: 'los menos usados están dentro del desplegable');
-    final antes = t.getSize(find.byType(AlertDialog));
-
-    await pickBg(t, 'iso');
-    await settle(t);
-    expect(t.widget<ChoiceChip>(find.byKey(const Key('bgMore'))).selected, isTrue);
-    expect(find.descendant(of: find.byKey(const Key('bgMore')), matching: find.text('Isométrico')), findsWidgets);
-    expect(t.getSize(find.byType(AlertDialog)), antes, reason: 'el chip mide siempre lo mismo');
-
-    await tapV(t, find.byKey(const Key('applySheet')));
-    await settle(t);
-    await tapV(t, find.byKey(const Key('styleOk')));
-    await settle(t, 800);
-    expect(editor(t).doc.sheets[0].bg, 'iso');
-  });
-
-  testWidgets('fondos y plantillas nuevos: isométrico, hexagonal, polar, semilog, caligrafía, storyboard, tablatura y diario (issue #25)', (t) async {
-    await start(t);
-    await createNotebook(t, 'Fondos nuevos');
-    for (final bg in ['iso', 'hex', 'polar', 'semilog', 'calli', 'storyboard', 'guitartab', 'daily']) {
+  testWidgets(
+    'estilo de hoja: los fondos menos usados van en el desplegable "Más" y el diálogo no cambia de tamaño al elegirlos',
+    (t) async {
+      await start(t);
+      await createNotebook(t, 'Desplegable');
       await openMore(t, 'Estilo de hoja');
-      await pickBg(t, bg);
+      expect(find.byKey(const Key('bg-lined')), findsOneWidget);
+      expect(find.byKey(const Key('bgMore')), findsOneWidget);
+      expect(find.byKey(const Key('bg-iso')), findsNothing, reason: 'los menos usados están dentro del desplegable');
+      final antes = t.getSize(find.byType(AlertDialog));
+
+      await pickBg(t, 'iso');
+      await settle(t);
+      expect(t.widget<ChoiceChip>(find.byKey(const Key('bgMore'))).selected, isTrue);
+      expect(find.descendant(of: find.byKey(const Key('bgMore')), matching: find.text('Isométrico')), findsWidgets);
+      expect(t.getSize(find.byType(AlertDialog)), antes, reason: 'el chip mide siempre lo mismo');
+
       await tapV(t, find.byKey(const Key('applySheet')));
       await settle(t);
-      if (bg == 'iso' || bg == 'hex') {
-        await tapV(t, find.byKey(const Key('spacing-7')));
-        await settle(t);
-      }
       await tapV(t, find.byKey(const Key('styleOk')));
       await settle(t, 800);
-      final m = editor(t).doc.sheets[0];
-      expect(m.bg, bg);
-      if (bg == 'iso' || bg == 'hex') expect(m.spacing, 7.0);
-    }
-  });
+      expect(editor(t).doc.sheets[0].bg, 'iso');
+    },
+  );
+
+  testWidgets(
+    'fondos y plantillas nuevos: isométrico, hexagonal, polar, semilog, caligrafía, storyboard, tablatura y diario (issue #25)',
+    (t) async {
+      await start(t);
+      await createNotebook(t, 'Fondos nuevos');
+      for (final bg in ['iso', 'hex', 'polar', 'semilog', 'calli', 'storyboard', 'guitartab', 'daily']) {
+        await openMore(t, 'Estilo de hoja');
+        await pickBg(t, bg);
+        await tapV(t, find.byKey(const Key('applySheet')));
+        await settle(t);
+        if (bg == 'iso' || bg == 'hex') {
+          await tapV(t, find.byKey(const Key('spacing-7')));
+          await settle(t);
+        }
+        await tapV(t, find.byKey(const Key('styleOk')));
+        await settle(t, 800);
+        final m = editor(t).doc.sheets[0];
+        expect(m.bg, bg);
+        if (bg == 'iso' || bg == 'hex') expect(m.spacing, 7.0);
+      }
+    },
+  );
 
   testWidgets('plantillas incluidas: aplicar una a la hoja y crear una hoja nueva con otra (issue #33)', (t) async {
     await start(t);
@@ -3457,7 +3631,11 @@ void main() {
     final antes = ed.doc.items.length;
 
     await mantenerVacio(t);
-    expect(find.text('Pegar acá'), findsOneWidget, reason: 'con una imagen en el sistema hay menú aunque no se copió nada');
+    expect(
+      find.text('Pegar acá'),
+      findsOneWidget,
+      reason: 'con una imagen en el sistema hay menú aunque no se copió nada',
+    );
     await t.tap(find.text('Pegar acá'));
     await settle(t, 1200);
     expect(ed.doc.items.length, antes + 1);
@@ -3500,54 +3678,62 @@ void main() {
     expect(ed.doc.items.values.where((i) => i.type == 'image'), isEmpty);
   });
 
-  testWidgets('rueda de color: tocar un favorito del panel y mover la rueda o el hex lo edita (se ve en la barra); + suma y mantener apretado borra', (t) async {
-    await start(t);
-    await createNotebook(t, 'Selector');
-    final ts = editor(t).ts;
-    final antes = List<String>.from(ts.favorites);
-    await t.tap(find.byTooltip('Lápiz · tocá de nuevo para opciones'));
-    await settle(t);
-    expect(find.byKey(const Key('favEdit')), findsNothing);
-    await t.ensureVisible(find.byKey(const ValueKey('panelFav-0')));
-    await t.tap(find.byKey(const ValueKey('panelFav-0')));
-    await settle(t);
-    final wheel = find.byKey(const Key('colorWheel'));
-    await t.ensureVisible(wheel);
-    await settle(t);
-    final c = t.getCenter(wheel);
-    final r = t.getSize(wheel).width / 2 - 11;
-    await t.dragFrom(c + Offset(r, 0), Offset(-r, r)); // por el anillo, de las 3 a las 6 en punto
-    await settle(t);
-    final nuevo = ts.pen.color;
-    expect(nuevo, isNot(antes[0]));
-    expect(ts.favorites[0], nuevo, reason: 'la rueda edita el favorito elegido');
-    await t.enterText(find.byKey(const Key('colorHex')), 'AB3C5D');
-    await settle(t);
-    expect(ts.favorites[0], '#ab3c5d');
-    expect(ts.favorites.sublist(1), antes.sublist(1));
-    // + suma un favorito con el color actual
-    await t.ensureVisible(find.byKey(const ValueKey('panelFavAdd')));
-    await t.tap(find.byKey(const ValueKey('panelFavAdd')));
-    await settle(t);
-    expect(ts.favorites.length, 5);
-    expect(ts.favSel, 4);
-    // mantener apretado el segundo: aparece Borrar color
-    await t.ensureVisible(find.byKey(const ValueKey('panelFav-1')));
-    await holdOn(t, find.byKey(const ValueKey('panelFav-1')));
-    await settle(t);
-    await t.tap(find.byKey(const ValueKey('panelFavDelete')));
-    await settle(t);
-    expect(ts.favorites.length, 4);
-    expect(ts.favorites, ['#ab3c5d', antes[2], antes[3], '#ab3c5d']);
-    expect(ts.favSel, 3, reason: 'el elegido corrió un lugar');
-    await t.tapAt(const Offset(4, 600)); // cierra el panel
-    await settle(t);
-    expect(find.byKey(const Key('colorWheel')), findsNothing);
-    final dot = find.descendant(of: find.byKey(const ValueKey('fav-0')), matching: find.byWidgetPredicate((w) => w is Container && (w.decoration as BoxDecoration?)?.color == parseColor('#ab3c5d')));
-    expect(dot, findsOneWidget, reason: 'la barra muestra el color nuevo');
-    await t.tap(find.byKey(const Key('back')));
-    await settle(t, 1200);
-  });
+  testWidgets(
+    'rueda de color: tocar un favorito del panel y mover la rueda o el hex lo edita (se ve en la barra); + suma y mantener apretado borra',
+    (t) async {
+      await start(t);
+      await createNotebook(t, 'Selector');
+      final ts = editor(t).ts;
+      final antes = List<String>.from(ts.favorites);
+      await t.tap(find.byTooltip('Lápiz · tocá de nuevo para opciones'));
+      await settle(t);
+      expect(find.byKey(const Key('favEdit')), findsNothing);
+      await t.ensureVisible(find.byKey(const ValueKey('panelFav-0')));
+      await t.tap(find.byKey(const ValueKey('panelFav-0')));
+      await settle(t);
+      final wheel = find.byKey(const Key('colorWheel'));
+      await t.ensureVisible(wheel);
+      await settle(t);
+      final c = t.getCenter(wheel);
+      final r = t.getSize(wheel).width / 2 - 11;
+      await t.dragFrom(c + Offset(r, 0), Offset(-r, r)); // por el anillo, de las 3 a las 6 en punto
+      await settle(t);
+      final nuevo = ts.pen.color;
+      expect(nuevo, isNot(antes[0]));
+      expect(ts.favorites[0], nuevo, reason: 'la rueda edita el favorito elegido');
+      await t.enterText(find.byKey(const Key('colorHex')), 'AB3C5D');
+      await settle(t);
+      expect(ts.favorites[0], '#ab3c5d');
+      expect(ts.favorites.sublist(1), antes.sublist(1));
+      // + suma un favorito con el color actual
+      await t.ensureVisible(find.byKey(const ValueKey('panelFavAdd')));
+      await t.tap(find.byKey(const ValueKey('panelFavAdd')));
+      await settle(t);
+      expect(ts.favorites.length, 5);
+      expect(ts.favSel, 4);
+      // mantener apretado el segundo: aparece Borrar color
+      await t.ensureVisible(find.byKey(const ValueKey('panelFav-1')));
+      await holdOn(t, find.byKey(const ValueKey('panelFav-1')));
+      await settle(t);
+      await t.tap(find.byKey(const ValueKey('panelFavDelete')));
+      await settle(t);
+      expect(ts.favorites.length, 4);
+      expect(ts.favorites, ['#ab3c5d', antes[2], antes[3], '#ab3c5d']);
+      expect(ts.favSel, 3, reason: 'el elegido corrió un lugar');
+      await t.tapAt(const Offset(4, 600)); // cierra el panel
+      await settle(t);
+      expect(find.byKey(const Key('colorWheel')), findsNothing);
+      final dot = find.descendant(
+        of: find.byKey(const ValueKey('fav-0')),
+        matching: find.byWidgetPredicate(
+          (w) => w is Container && (w.decoration as BoxDecoration?)?.color == parseColor('#ab3c5d'),
+        ),
+      );
+      expect(dot, findsOneWidget, reason: 'la barra muestra el color nuevo');
+      await t.tap(find.byKey(const Key('back')));
+      await settle(t, 1200);
+    },
+  );
 
   testWidgets('cuentagotas: toma el color de un trazo, lo deja en el lápiz y vuelve a abrir el panel', (t) async {
     await start(t);
@@ -3597,51 +3783,54 @@ void main() {
     return ink;
   }
 
-  testWidgets('link a una web: el dedo lo abre, el lápiz sigue escribiendo y deshacer saca el trazo y después el link (issue #34)', (t) async {
-    final opened = <Uri>[];
-    final prev = linkLauncher;
-    linkLauncher = (u) async {
-      opened.add(u);
-      return true;
-    };
-    addTearDown(() => linkLauncher = prev);
-    await start(t);
-    await createNotebook(t, 'Links');
-    final p = docToScreen(t);
-    final ed = editor(t);
-    await selectInkForLink(t, p);
-    await t.tap(find.byKey(const Key('linkKindWeb')));
-    await settle(t);
-    await t.enterText(find.byKey(const Key('linkUrl')), 'ejemplo.com');
-    await t.pump();
-    await t.tap(find.byKey(const Key('linkOk')));
-    await settle(t);
-    final link = ed.doc.items.values.singleWhere((i) => i.type == 'link');
-    expect(link.text, 'https://ejemplo.com');
-    expect(find.byKey(ValueKey('link-${link.id}')), findsOneWidget, reason: 'la zona se marca en el editor');
+  testWidgets(
+    'link a una web: el dedo lo abre, el lápiz sigue escribiendo y deshacer saca el trazo y después el link (issue #34)',
+    (t) async {
+      final opened = <Uri>[];
+      final prev = linkLauncher;
+      linkLauncher = (u) async {
+        opened.add(u);
+        return true;
+      };
+      addTearDown(() => linkLauncher = prev);
+      await start(t);
+      await createNotebook(t, 'Links');
+      final p = docToScreen(t);
+      final ed = editor(t);
+      await selectInkForLink(t, p);
+      await t.tap(find.byKey(const Key('linkKindWeb')));
+      await settle(t);
+      await t.enterText(find.byKey(const Key('linkUrl')), 'ejemplo.com');
+      await t.pump();
+      await t.tap(find.byKey(const Key('linkOk')));
+      await settle(t);
+      final link = ed.doc.items.values.singleWhere((i) => i.type == 'link');
+      expect(link.text, 'https://ejemplo.com');
+      expect(find.byKey(ValueKey('link-${link.id}')), findsOneWidget, reason: 'la zona se marca en el editor');
 
-    // con la herramienta del lápiz: el dedo abre
-    await t.tap(find.byTooltip('Lápiz · tocá de nuevo para opciones'));
-    await settle(t);
-    expect(ed.sel.isEmpty, isTrue);
-    await t.tapAt(p(link.rect.center));
-    await settle(t);
-    expect(opened, [Uri.parse('https://ejemplo.com')]);
+      // con la herramienta del lápiz: el dedo abre
+      await t.tap(find.byTooltip('Lápiz · tocá de nuevo para opciones'));
+      await settle(t);
+      expect(ed.sel.isEmpty, isTrue);
+      await t.tapAt(p(link.rect.center));
+      await settle(t);
+      expect(opened, [Uri.parse('https://ejemplo.com')]);
 
-    // el lápiz escribe encima y no abre
-    await stylusLine(t, p(link.rect.center + const Offset(-80, 6)), p(link.rect.center + const Offset(80, 6)));
-    expect(opened.length, 1);
-    expect(ed.doc.strokes.length, 2, reason: 'el lápiz dibujó un trazo sobre el link');
+      // el lápiz escribe encima y no abre
+      await stylusLine(t, p(link.rect.center + const Offset(-80, 6)), p(link.rect.center + const Offset(80, 6)));
+      expect(opened.length, 1);
+      expect(ed.doc.strokes.length, 2, reason: 'el lápiz dibujó un trazo sobre el link');
 
-    // deshacer: primero el trazo, después el link
-    await t.tap(find.byTooltip('Deshacer'));
-    await settle(t);
-    expect(ed.doc.strokes.length, 1);
-    expect(ed.doc.items.values.where((i) => i.type == 'link'), isNotEmpty);
-    await t.tap(find.byTooltip('Deshacer'));
-    await settle(t);
-    expect(ed.doc.items.values.where((i) => i.type == 'link'), isEmpty);
-  });
+      // deshacer: primero el trazo, después el link
+      await t.tap(find.byTooltip('Deshacer'));
+      await settle(t);
+      expect(ed.doc.strokes.length, 1);
+      expect(ed.doc.items.values.where((i) => i.type == 'link'), isNotEmpty);
+      await t.tap(find.byTooltip('Deshacer'));
+      await settle(t);
+      expect(ed.doc.items.values.where((i) => i.type == 'link'), isEmpty);
+    },
+  );
 
   testWidgets('link a otra hoja: tocarlo con el dedo lleva a esa hoja (issue #34)', (t) async {
     await start(t);
@@ -3717,7 +3906,9 @@ void main() {
   });
 
   // ---------------- formas exactas (#38) ----------------
-  testWidgets('formas: rectángulo con relleno pegado a la cuadrícula, con medida, manija y deshacer (issue #38)', (t) async {
+  testWidgets('formas: rectángulo con relleno pegado a la cuadrícula, con medida, manija y deshacer (issue #38)', (
+    t,
+  ) async {
     await start(t);
     await createNotebook(t, 'Formas');
     final ed = editor(t);
@@ -3753,10 +3944,14 @@ void main() {
     expect(find.textContaining('×'), findsOneWidget);
 
     // una manija cambia la medida
-    final texto = (t.widget(find.descendant(of: find.byKey(const Key('shapeMeasure')), matching: find.byType(Text))) as Text).data;
+    final texto = (t.widget(
+      find.descendant(of: find.byKey(const Key('shapeMeasure')), matching: find.byType(Text)),
+    ) as Text).data;
     final c = t.getCenter(find.byKey(const ValueKey('shapeHandle-2')));
     await stylusDrag(t, c, c + const Offset(90, 70));
-    final texto2 = (t.widget(find.descendant(of: find.byKey(const Key('shapeMeasure')), matching: find.byType(Text))) as Text).data;
+    final texto2 = (t.widget(
+      find.descendant(of: find.byKey(const Key('shapeMeasure')), matching: find.byType(Text)),
+    ) as Text).data;
     expect(texto2, isNot(texto));
     expect(ed.doc.strokes.length, 1);
 
@@ -3802,7 +3997,9 @@ void main() {
     await settle(t, 1200);
   });
 
-  testWidgets('marcadores: marcar la hoja que se ve con nombre, lista en el panel y volver a ella (issue #35)', (t) async {
+  testWidgets('marcadores: marcar la hoja que se ve con nombre, lista en el panel y volver a ella (issue #35)', (
+    t,
+  ) async {
     await start(t);
     await createNotebook(t, 'Marcadores');
     await t.tap(find.byKey(const Key('insert')));
@@ -3834,7 +4031,11 @@ void main() {
     await t.tap(find.byKey(Key('bookmarkItem-$id')));
     await settle(t, 800);
     expect(editor(t).visibleSheet, 1);
-    expect(t.widget<Text>(find.byKey(const Key('sheetCounter'))).data, '2 / 2', reason: 'la barra muestra solo la hoja actual y el total, sin el título');
+    expect(
+      t.widget<Text>(find.byKey(const Key('sheetCounter'))).data,
+      '2 / 2',
+      reason: 'la barra muestra solo la hoja actual y el total, sin el título',
+    );
     // desmarcar con el botón de arriba
     await t.tap(find.byKey(const Key('bookmarkSheet')));
     await settle(t, 600);
@@ -3845,7 +4046,9 @@ void main() {
     await settle(t, 1200);
   });
 
-  testWidgets('exportar sin el fondo de la hoja: PNG sobre blanco; con fondo, papel y cuadrícula (issue #39)', (t) async {
+  testWidgets('exportar sin el fondo de la hoja: PNG sobre blanco; con fondo, papel y cuadrícula (issue #39)', (
+    t,
+  ) async {
     await start(t);
     await createNotebook(t, 'SinFondo');
     final d = editor(t).doc;
@@ -3917,7 +4120,9 @@ void main() {
     await settle(t, 1500);
   }
 
-  testWidgets('lienzo infinito: crece a la derecha y hacia abajo, sin botón de hojas, y se conserva (issue #36)', (t) async {
+  testWidgets('lienzo infinito: crece a la derecha y hacia abajo, sin botón de hojas, y se conserva (issue #36)', (
+    t,
+  ) async {
     await start(t);
     await createKindNotebook(t, 'Mapa', canvas: true);
     expect(find.byKey(const Key('pagesBtn')), findsNothing);
@@ -3965,57 +4170,60 @@ void main() {
     expect(editor(t).doc.width, kW);
   });
 
-  testWidgets('scroll rápido: el pulgar del costado aparece al scrollear, lleva a la última hoja arrastrándolo y se esconde solo',
-      (t) async {
-    await start(t);
-    await createNotebook(t, 'Scroll rápido');
-    final ed = editor(t);
-    while (ed.doc.sheetCount < 12) {
-      ed.doc.addSheet();
-    }
-    // ignore: invalid_use_of_protected_member
-    ed.setState(() {});
-    await settle(t, 600);
-    final thumb = find.byKey(const Key('fastScrollThumb'));
-    bool tocable() => !t.widget<IgnorePointer>(find.ancestor(of: thumb, matching: find.byType(IgnorePointer)).first).ignoring;
+  testWidgets(
+    'scroll rápido: el pulgar del costado aparece al scrollear, lleva a la última hoja arrastrándolo y se esconde solo',
+    (t) async {
+      await start(t);
+      await createNotebook(t, 'Scroll rápido');
+      final ed = editor(t);
+      while (ed.doc.sheetCount < 12) {
+        ed.doc.addSheet();
+      }
+      // ignore: invalid_use_of_protected_member
+      ed.setState(() {});
+      await settle(t, 600);
+      final thumb = find.byKey(const Key('fastScrollThumb'));
+      bool tocable() =>
+          !t.widget<IgnorePointer>(find.ancestor(of: thumb, matching: find.byType(IgnorePointer)).first).ignoring;
 
-    // un fling con el dedo: el pulgar aparece
-    await t.fling(find.byType(PageEditor), const Offset(0, -400), 1500);
-    await settle(t, 200);
-    expect(thumb, findsOneWidget);
-    expect(tocable(), isTrue);
+      // un fling con el dedo: el pulgar aparece
+      await t.fling(find.byType(PageEditor), const Offset(0, -400), 1500);
+      await settle(t, 200);
+      expect(thumb, findsOneWidget);
+      expect(tocable(), isTrue);
 
-    // se arrastra hasta abajo: la burbuja dice en qué hoja va
-    final g = await t.startGesture(t.getCenter(thumb));
-    var vistaBurbuja = false;
-    // de sobra para cualquier alto de pantalla: el pulgar se frena al final del recorrido
-    for (var i = 0; i < 25; i++) {
-      await g.moveBy(const Offset(0, 80));
-      await t.pump(const Duration(milliseconds: 50));
-      if (find.textContaining('de 12').evaluate().isNotEmpty) vistaBurbuja = true;
-    }
-    expect(vistaBurbuja, isTrue);
-    await g.up();
-    await settle(t, 300);
-    expect(ed.mostVisibleSheet, anyOf(11, 10));
+      // se arrastra hasta abajo: la burbuja dice en qué hoja va
+      final g = await t.startGesture(t.getCenter(thumb));
+      var vistaBurbuja = false;
+      // de sobra para cualquier alto de pantalla: el pulgar se frena al final del recorrido
+      for (var i = 0; i < 25; i++) {
+        await g.moveBy(const Offset(0, 80));
+        await t.pump(const Duration(milliseconds: 50));
+        if (find.textContaining('de 12').evaluate().isNotEmpty) vistaBurbuja = true;
+      }
+      expect(vistaBurbuja, isTrue);
+      await g.up();
+      await settle(t, 300);
+      expect(ed.mostVisibleSheet, anyOf(11, 10));
 
-    // sin tocar nada, se esconde solo
-    await settle(t, 2000);
-    expect(tocable(), isFalse);
-  });
-
-
+      // sin tocar nada, se esconde solo
+      await settle(t, 2000);
+      expect(tocable(), isFalse);
+    },
+  );
 
   testWidgets('resaltador sobre un PDF: el texto queda por encima y en la hoja exportada sigue negro', (t) async {
     final pdfBytes = (await t.runAsync(() async {
       final d = pw.Document();
-      d.addPage(pw.Page(
-        margin: const pw.EdgeInsets.all(40),
-        build: (_) => pw.Align(
-          alignment: pw.Alignment.topLeft,
-          child: pw.Container(width: 400, height: 60, color: const PdfColor.fromInt(0xFF000000)),
+      d.addPage(
+        pw.Page(
+          margin: const pw.EdgeInsets.all(40),
+          build: (_) => pw.Align(
+            alignment: pw.Alignment.topLeft,
+            child: pw.Container(width: 400, height: 60, color: const PdfColor.fromInt(0xFF000000)),
+          ),
         ),
-      ));
+      );
       return Uint8List.fromList(await d.save());
     }))!;
     final savedPick = Pickers.pdf;
@@ -4049,7 +4257,8 @@ void main() {
     // lo que se ve en pantalla (el boundary que envuelve al editor, 1 px por px lógico) en un punto de la pantalla
     Future<List<int>> pantalla(Offset onBlack, Offset onWhite) async {
       final boundary = t.renderObject<RenderRepaintBoundary>(
-          find.ancestor(of: find.byType(PageEditor), matching: find.byType(RepaintBoundary)).first);
+        find.ancestor(of: find.byType(PageEditor), matching: find.byType(RepaintBoundary)).first,
+      );
       final res = await t.runAsync(() async {
         final image = await boundary.toImage();
         final data = (await image.toByteData())!;
@@ -4067,7 +4276,11 @@ void main() {
     }
 
     void amarilloSobreBlanco(List<int> p, String cuando) {
-      expect(p.sublist(0, 3), everyElement(lessThan(60)), reason: 'en pantalla $cuando: el negro del PDF queda por encima ($p)');
+      expect(
+        p.sublist(0, 3),
+        everyElement(lessThan(60)),
+        reason: 'en pantalla $cuando: el negro del PDF queda por encima ($p)',
+      );
       expect(p[3], greaterThan(170), reason: 'en pantalla $cuando: sobre el blanco se ve amarillo ($p)');
       expect(p[4], greaterThan(170), reason: '$p');
       expect(p[5], lessThan(p[3] - 40), reason: '$p');
@@ -4100,11 +4313,16 @@ void main() {
     amarilloSobreBlanco(await pantalla(mid - up, mid + up), 'con el trazo terminado');
 
     // (1) quedó un trazo de resaltador
-    final hls = [for (final s in ed.doc.strokes.values) if (s.k == 'hl') s];
+    final hls = [
+      for (final s in ed.doc.strokes.values)
+        if (s.k == 'hl') s,
+    ];
     expect(hls, hasLength(1), reason: 'el resaltador deja un trazo hl');
 
     // (2) la tanda de resaltadores se pinta multiplicando
-    final multiplied = find.byWidgetPredicate((w) => w is CustomPaint && w.painter is InkPainter && (w.painter! as InkPainter).multiply);
+    final multiplied = find.byWidgetPredicate(
+      (w) => w is CustomPaint && w.painter is InkPainter && (w.painter! as InkPainter).multiply,
+    );
     expect(multiplied, findsAtLeastNWidgets(1), reason: 'la tanda de resaltadores se compone multiplicando');
 
     // (3) exportada la hoja: sobre el negro sigue oscuro y sobre el blanco es amarillento
@@ -4137,7 +4355,6 @@ void main() {
     expect(onWhite[2], lessThan(onWhite[0] - 40), reason: 'sobre el blanco se ve amarillo');
   });
 
-
   testWidgets('índice: al cerrarlo la vista se queda en el título elegido', (t) async {
     // 1200 x 800 lógicos, sea cual sea la densidad: la escala depende del ancho (hasta 1100 de hoja) y el panel del
     // índice se come parte; más ancho que esto, con el panel abierto la hoja seguiría en su tope y no cambiaría nada
@@ -4147,7 +4364,7 @@ void main() {
     await t.pumpWidget(ApuntesApp(root: root));
     await settle(t, 1500);
     await createNotebook(t, 'IndiceSalto');
-    var ed = editor(t);
+    final ed = editor(t);
     while (ed.doc.sheetCount < 8) {
       ed.doc.addSheet();
     }
@@ -4164,7 +4381,11 @@ void main() {
     // abrir el índice y tocar el título
     await t.tap(find.byKey(const Key('indexBtn')));
     await settle(t, 800);
-    expect(ed.scale, isNot(closeTo(scale0, 1e-3)), reason: 'el panel tiene que cambiar la escala para que valga el caso');
+    expect(
+      ed.scale,
+      isNot(closeTo(scale0, 1e-3)),
+      reason: 'el panel tiene que cambiar la escala para que valga el caso',
+    );
     await t.tap(find.byKey(Key('indexEntry-${head.id}')));
     await settle(t, 800);
     expect(ed.visibleSheet, 5);
@@ -4193,51 +4414,57 @@ void main() {
     expect(ed.visibleSheet, 5);
   });
 
+  testWidgets(
+    'teléfono vertical: lectura, pantalla completa y marcador pasan al menú ⋮ y los paneles se abren encima',
+    (t) async {
+      await start(t);
+      t.view.physicalSize = const Size(411, 890) * t.view.devicePixelRatio;
+      addTearDown(t.view.resetPhysicalSize);
+      await settle(t);
+      await createNotebook(t, 'Telefono');
+      final screen = Offset.zero & (t.view.physicalSize / t.view.devicePixelRatio);
+      expect(find.byKey(const Key('reading')), findsNothing);
+      expect(find.byKey(const Key('bookmarkSheet')), findsNothing);
+      final title = t.getRect(find.byKey(const Key('nbTitle')));
+      expect(
+        screen.contains(title.topLeft) && screen.contains(title.bottomRight),
+        isTrue,
+        reason: 'el título se ve ($title)',
+      );
 
-  testWidgets('teléfono vertical: lectura, pantalla completa y marcador pasan al menú ⋮ y los paneles se abren encima', (t) async {
-    await start(t);
-    t.view.physicalSize = const Size(411, 890) * t.view.devicePixelRatio;
-    addTearDown(t.view.resetPhysicalSize);
-    await settle(t);
-    await createNotebook(t, 'Telefono');
-    final screen = Offset.zero & (t.view.physicalSize / t.view.devicePixelRatio);
-    expect(find.byKey(const Key('reading')), findsNothing);
-    expect(find.byKey(const Key('bookmarkSheet')), findsNothing);
-    final title = t.getRect(find.byKey(const Key('nbTitle')));
-    expect(screen.contains(title.topLeft) && screen.contains(title.bottomRight), isTrue, reason: 'el título se ve ($title)');
+      bool readOnly() => t.widget<PageEditor>(find.byType(PageEditor)).readOnly;
+      await t.tap(find.byKey(const Key('more')));
+      await settle(t);
+      await t.tap(find.byKey(const Key('more-reading')));
+      await settle(t);
+      expect(readOnly(), isTrue);
+      await t.tap(find.byKey(const Key('more')));
+      await settle(t);
+      await t.tap(find.byKey(const Key('more-reading')));
+      await settle(t);
+      expect(readOnly(), isFalse);
 
-    bool readOnly() => t.widget<PageEditor>(find.byType(PageEditor)).readOnly;
-    await t.tap(find.byKey(const Key('more')));
-    await settle(t);
-    await t.tap(find.byKey(const Key('more-reading')));
-    await settle(t);
-    expect(readOnly(), isTrue);
-    await t.tap(find.byKey(const Key('more')));
-    await settle(t);
-    await t.tap(find.byKey(const Key('more-reading')));
-    await settle(t);
-    expect(readOnly(), isFalse);
+      await t.tap(find.byKey(const Key('more')));
+      await settle(t);
+      await t.tap(find.byKey(const Key('more-bookmark')));
+      await settle(t);
+      await t.tap(find.byKey(const Key('bookmarkSave')));
+      await settle(t, 800);
+      expect(editor(t).doc.sheets[0].bookmark, isTrue);
 
-    await t.tap(find.byKey(const Key('more')));
-    await settle(t);
-    await t.tap(find.byKey(const Key('more-bookmark')));
-    await settle(t);
-    await t.tap(find.byKey(const Key('bookmarkSave')));
-    await settle(t, 800);
-    expect(editor(t).doc.sheets[0].bookmark, isTrue);
-
-    await t.tap(find.byKey(const Key('pagesBtn')));
-    await settle(t, 800);
-    expect(find.byKey(const Key('panelScrim')), findsOneWidget);
-    expect((t.getRect(find.byType(PageEditor)).width - screen.width).abs(), lessThanOrEqualTo(1));
-    // el panel tapa el centro del fondo: se toca el tramo que sobra a la derecha
-    await t.tapAt(Offset(screen.width - 20, screen.height / 2));
-    await settle(t, 800);
-    expect(find.byKey(const Key('panelScrim')), findsNothing);
-    expect(t.takeException(), isNull);
-    await t.tap(find.byKey(const Key('back')));
-    await settle(t, 1200);
-  });
+      await t.tap(find.byKey(const Key('pagesBtn')));
+      await settle(t, 800);
+      expect(find.byKey(const Key('panelScrim')), findsOneWidget);
+      expect((t.getRect(find.byType(PageEditor)).width - screen.width).abs(), lessThanOrEqualTo(1));
+      // el panel tapa el centro del fondo: se toca el tramo que sobra a la derecha
+      await t.tapAt(Offset(screen.width - 20, screen.height / 2));
+      await settle(t, 800);
+      expect(find.byKey(const Key('panelScrim')), findsNothing);
+      expect(t.takeException(), isNull);
+      await t.tap(find.byKey(const Key('back')));
+      await settle(t, 1200);
+    },
+  );
 
   // ---------------- ajustes: idiomas ----------------
   /// Abre Ajustes desde la biblioteca.
@@ -4331,32 +4558,37 @@ void main() {
     expect(t.takeException(), isNull);
   });
   // ---------------- casos agresivos (ver test/stress) ----------------
-  testWidgets('importar PDFs inválidos (0 bytes, truncado, basura, "encriptado" falso): no importa nada, no tira y no deja archivos huérfanos', (t) async {
-    final store = Storage(root: root);
-    await store.init();
-    final savedPick = Pickers.pdf;
-    addTearDown(() => Pickers.pdf = savedPick);
-    final good = Uint8List.fromList(await (pw.Document()..addPage(pw.Page(build: (_) => pw.Text('hola')))).save());
-    final malos = <String, Uint8List>{
-      '0 bytes': Uint8List(0),
-      'truncado': Uint8List.sublistView(good, 0, good.length ~/ 2),
-      'basura': Uint8List.fromList(List.generate(2000, (i) => (i * 31) & 0xFF)),
-      'cabecera sola': Uint8List.fromList(utf8.encode('%PDF-1.7\n')),
-      'encriptado falso': Uint8List.fromList(utf8.encode('%PDF-1.7\n1 0 obj<</Encrypt 2 0 R>>endobj\ntrailer<</Encrypt 2 0 R>>\n%%EOF')),
-    };
-    int mediaCount() => Directory('${root.path}/media').listSync().length;
-    for (final e in malos.entries) {
-      final antes = mediaCount();
-      Pickers.pdf = () async => (e.value, 'malo');
-      final hojas = await importPdf(store);
-      expect(hojas, isEmpty, reason: 'PDF ${e.key}: no tendría que importar hojas');
-      expect(mediaCount(), antes, reason: 'PDF ${e.key}: quedó el archivo en media/');
-    }
-    // y uno bueno después sigue andando (el lector no quedó trabado)
-    Pickers.pdf = () async => (good, 'bueno');
-    expect(await importPdf(store), hasLength(1));
-    expect(t.takeException(), isNull);
-  });
+  testWidgets(
+    'importar PDFs inválidos (0 bytes, truncado, basura, "encriptado" falso): no importa nada, no tira y no deja archivos huérfanos',
+    (t) async {
+      final store = Storage(root: root);
+      await store.init();
+      final savedPick = Pickers.pdf;
+      addTearDown(() => Pickers.pdf = savedPick);
+      final good = Uint8List.fromList(await (pw.Document()..addPage(pw.Page(build: (_) => pw.Text('hola')))).save());
+      final malos = <String, Uint8List>{
+        '0 bytes': Uint8List(0),
+        'truncado': Uint8List.sublistView(good, 0, good.length ~/ 2),
+        'basura': Uint8List.fromList(List.generate(2000, (i) => (i * 31) & 0xFF)),
+        'cabecera sola': Uint8List.fromList(utf8.encode('%PDF-1.7\n')),
+        'encriptado falso': Uint8List.fromList(
+          utf8.encode('%PDF-1.7\n1 0 obj<</Encrypt 2 0 R>>endobj\ntrailer<</Encrypt 2 0 R>>\n%%EOF'),
+        ),
+      };
+      int mediaCount() => Directory('${root.path}/media').listSync().length;
+      for (final e in malos.entries) {
+        final antes = mediaCount();
+        Pickers.pdf = () async => (e.value, 'malo');
+        final hojas = await importPdf(store);
+        expect(hojas, isEmpty, reason: 'PDF ${e.key}: no tendría que importar hojas');
+        expect(mediaCount(), antes, reason: 'PDF ${e.key}: quedó el archivo en media/');
+      }
+      // y uno bueno después sigue andando (el lector no quedó trabado)
+      Pickers.pdf = () async => (good, 'bueno');
+      expect(await importPdf(store), hasLength(1));
+      expect(t.takeException(), isNull);
+    },
+  );
 
   testWidgets('un .vynote cortado o con bytes pisados se rechaza y la biblioteca sigue andando', (t) async {
     final store = Storage(root: root);
@@ -4383,182 +4615,204 @@ void main() {
   });
 
   // ---------------- cobertura de funciones básicas: caminata al azar y letra real ----------------
-  testWidgets('cuaderno: 30 acciones al azar con el lápiz (trazo, agregar, mover, borrar hoja, deshacer, rehacer): el documento es siempre lo esperado, deshacer vuelve a cada foto y lo guardado es lo que se ve', (t) async {
-    await start(t);
-    await createNotebook(t, 'Azar');
-    final ed = editor(t);
-    await t.tap(find.byKey(const Key('pagesBtn')));
-    await settle(t, 600);
+  testWidgets(
+    'cuaderno: 30 acciones al azar con el lápiz (trazo, agregar, mover, borrar hoja, deshacer, rehacer): el documento es siempre lo esperado, deshacer vuelve a cada foto y lo guardado es lo que se ve',
+    (t) async {
+      await start(t);
+      await createNotebook(t, 'Azar');
+      final ed = editor(t);
+      await t.tap(find.byKey(const Key('pagesBtn')));
+      await settle(t, 600);
 
-    /// Foto: orden de hojas y, por hoja, los ids de sus trazos (ordenados).
-    String foto() => [
-          for (var k = 0; k < ed.doc.sheetCount; k++)
-            '${ed.doc.sheets[k].id}:${([for (final s in ed.doc.strokes.values) if (ed.doc.sheetOfElement(s) == k) s.id]..sort()).join(',')}'
-        ].join(' | ');
-    int trazosEn(int k) => ed.doc.strokes.values.where((s) => ed.doc.sheetOfElement(s) == k).length;
+      /// Foto: orden de hojas y, por hoja, los ids de sus trazos (ordenados).
+      String foto() => [
+        for (var k = 0; k < ed.doc.sheetCount; k++)
+          '${ed.doc.sheets[k].id}:${([for (final s in ed.doc.strokes.values)
+            if (ed.doc.sheetOfElement(s) == k) s.id]..sort()).join(',')}',
+      ].join(' | ');
+      int trazosEn(int k) => ed.doc.strokes.values.where((s) => ed.doc.sheetOfElement(s) == k).length;
 
-    final deshacer = <String>[], rehacer = <String>[];
-    final r = Random(7);
-    final log = <String>[];
-    for (var paso = 0; paso < 30; paso++) {
-      final antes = foto();
-      final hojas = ed.doc.sheetCount;
-      final trazos = ed.doc.strokes.length;
-      switch (r.nextInt(6)) {
-        case 0 || 1: // un trazo con el lápiz
-          final c = sheetCenter(t) + Offset(r.nextInt(100) - 50.0, r.nextInt(100) - 50.0);
-          await stylusLine(t, c, c + Offset(80 + r.nextInt(100).toDouble(), r.nextInt(60) - 30.0));
-          log.add('$paso: trazo');
-          expect(ed.doc.strokes.length, trazos + 1, reason: log.join(' | '));
-          deshacer.add(antes);
-          rehacer.clear();
-        case 2: // agregar hoja
-          await t.tap(find.byKey(const Key('addPage')));
-          await settle(t, 900);
-          log.add('$paso: agregar');
-          expect(ed.doc.sheetCount, hojas + 1, reason: log.join(' | '));
-          expect(ed.doc.strokes.length, trazos);
-          deshacer.add(antes);
-          rehacer.clear();
-        case 3: // mover una hoja hacia abajo con el menú largo
-          final n = 1 + r.nextInt(hojas);
-          await holdOn(t, find.byKey(Key('thumb-$n')));
-          await settle(t, 500);
-          if (find.text('Mover después').evaluate().isEmpty) {
-            await t.tapAt(const Offset(5, 5));
-            await settle(t, 400);
-            break;
-          }
-          await t.tap(find.text('Mover después'));
-          await settle(t, 900);
-          log.add('$paso: mover $n');
-          expect(ed.doc.sheetCount, hojas, reason: log.join(' | '));
-          expect(ed.doc.strokes.length, trazos, reason: 'mover una hoja no pierde trazos: ${log.join(' | ')}');
-          deshacer.add(antes);
-          rehacer.clear();
-        case 4: // borrar una hoja (si hay más de una)
-          if (hojas < 2) break;
-          final n = 1 + r.nextInt(hojas);
-          final seVan = trazosEn(n - 1);
-          await holdOn(t, find.byKey(Key('thumb-$n')));
-          await settle(t, 500);
-          await t.tap(find.text('Borrar'));
-          await settle(t, 500);
-          await t.tap(find.byKey(const Key('confirmDelete')));
-          await settle(t, 900);
-          log.add('$paso: borrar $n');
-          expect(ed.doc.sheetCount, hojas - 1, reason: log.join(' | '));
-          expect(ed.doc.strokes.length, trazos - seVan, reason: 'se va solo lo de esa hoja: ${log.join(' | ')}');
-          deshacer.add(antes);
-          rehacer.clear();
-        default: // deshacer y a veces rehacer
-          if (deshacer.isEmpty) break;
-          await t.tap(find.byTooltip('Deshacer'));
-          await settle(t, 800);
-          log.add('$paso: deshacer');
-          final esperado = deshacer.removeLast();
-          expect(foto(), esperado, reason: 'deshacer vuelve a la foto de antes de la acción: ${log.join(' | ')}');
-          rehacer.add(antes);
-          if (r.nextBool()) {
-            await t.tap(find.byTooltip('Rehacer'));
+      final deshacer = <String>[], rehacer = <String>[];
+      final r = Random(7);
+      final log = <String>[];
+      for (var paso = 0; paso < 30; paso++) {
+        final antes = foto();
+        final hojas = ed.doc.sheetCount;
+        final trazos = ed.doc.strokes.length;
+        switch (r.nextInt(6)) {
+          case 0 || 1: // un trazo con el lápiz
+            final c = sheetCenter(t) + Offset(r.nextInt(100) - 50.0, r.nextInt(100) - 50.0);
+            await stylusLine(t, c, c + Offset(80 + r.nextInt(100).toDouble(), r.nextInt(60) - 30.0));
+            log.add('$paso: trazo');
+            expect(ed.doc.strokes.length, trazos + 1, reason: log.join(' | '));
+            deshacer.add(antes);
+            rehacer.clear();
+          case 2: // agregar hoja
+            await t.tap(find.byKey(const Key('addPage')));
+            await settle(t, 900);
+            log.add('$paso: agregar');
+            expect(ed.doc.sheetCount, hojas + 1, reason: log.join(' | '));
+            expect(ed.doc.strokes.length, trazos);
+            deshacer.add(antes);
+            rehacer.clear();
+          case 3: // mover una hoja hacia abajo con el menú largo
+            final n = 1 + r.nextInt(hojas);
+            await holdOn(t, find.byKey(Key('thumb-$n')));
+            await settle(t, 500);
+            if (find.text('Mover después').evaluate().isEmpty) {
+              await t.tapAt(const Offset(5, 5));
+              await settle(t, 400);
+              break;
+            }
+            await t.tap(find.text('Mover después'));
+            await settle(t, 900);
+            log.add('$paso: mover $n');
+            expect(ed.doc.sheetCount, hojas, reason: log.join(' | '));
+            expect(ed.doc.strokes.length, trazos, reason: 'mover una hoja no pierde trazos: ${log.join(' | ')}');
+            deshacer.add(antes);
+            rehacer.clear();
+          case 4: // borrar una hoja (si hay más de una)
+            if (hojas < 2) break;
+            final n = 1 + r.nextInt(hojas);
+            final seVan = trazosEn(n - 1);
+            await holdOn(t, find.byKey(Key('thumb-$n')));
+            await settle(t, 500);
+            await t.tap(find.text('Borrar'));
+            await settle(t, 500);
+            await t.tap(find.byKey(const Key('confirmDelete')));
+            await settle(t, 900);
+            log.add('$paso: borrar $n');
+            expect(ed.doc.sheetCount, hojas - 1, reason: log.join(' | '));
+            expect(ed.doc.strokes.length, trazos - seVan, reason: 'se va solo lo de esa hoja: ${log.join(' | ')}');
+            deshacer.add(antes);
+            rehacer.clear();
+          default: // deshacer y a veces rehacer
+            if (deshacer.isEmpty) break;
+            await t.tap(find.byTooltip('Deshacer'));
             await settle(t, 800);
-            log.add('$paso: rehacer');
-            expect(foto(), rehacer.last, reason: 'rehacer vuelve a donde estaba: ${log.join(' | ')}');
-            deshacer.add(esperado);
-            rehacer.removeLast();
-          }
+            log.add('$paso: deshacer');
+            final esperado = deshacer.removeLast();
+            expect(foto(), esperado, reason: 'deshacer vuelve a la foto de antes de la acción: ${log.join(' | ')}');
+            rehacer.add(antes);
+            if (r.nextBool()) {
+              await t.tap(find.byTooltip('Rehacer'));
+              await settle(t, 800);
+              log.add('$paso: rehacer');
+              expect(foto(), rehacer.last, reason: 'rehacer vuelve a donde estaba: ${log.join(' | ')}');
+              deshacer.add(esperado);
+              rehacer.removeLast();
+            }
+        }
+        expect(t.takeException(), isNull, reason: log.join(' | '));
+        expect(ed.doc.sheetCount, greaterThanOrEqualTo(1));
       }
-      expect(t.takeException(), isNull, reason: log.join(' | '));
-      expect(ed.doc.sheetCount, greaterThanOrEqualTo(1));
-    }
 
-    // lo que se ve es lo que se guarda
-    final ids = ed.doc.strokes.keys.toSet();
-    final hojasIds = [for (final m in ed.doc.sheets) m.id];
-    await t.tap(find.byKey(const Key('back')));
-    await settle(t, 1500);
-    final nb = await savedNotebook('Azar');
-    final s = Storage(root: root);
-    await s.init();
-    final doc = await s.loadNotebook(nb);
-    expect(doc.strokes.keys.toSet(), ids, reason: 'los trazos de disco son los de la pantalla: ${log.join(' | ')}');
-    expect([for (final m in doc.sheets) m.id], hojasIds, reason: 'mismo orden de hojas');
-  });
+      // lo que se ve es lo que se guarda
+      final ids = ed.doc.strokes.keys.toSet();
+      final hojasIds = [for (final m in ed.doc.sheets) m.id];
+      await t.tap(find.byKey(const Key('back')));
+      await settle(t, 1500);
+      final nb = await savedNotebook('Azar');
+      final s = Storage(root: root);
+      await s.init();
+      final doc = await s.loadNotebook(nb);
+      expect(doc.strokes.keys.toSet(), ids, reason: 'los trazos de disco son los de la pantalla: ${log.join(' | ')}');
+      expect([for (final m in doc.sheets) m.id], hojasIds, reason: 'mismo orden de hojas');
+    },
+  );
 
-  testWidgets('sincronización en vivo: otro dispositivo cambia una hoja con el cuaderno abierto y se ve sin salir ni aviso', (t) async {
-    // dos dispositivos con el mismo remoto falso; esta tablet (root) tiene el cuaderno "Vivo" abierto
-    final r = FakeRemoteStore();
-    final b = FakeBackend(r);
-    await b.signIn();
-    final mine = Storage(root: root);
-    await mine.init();
-    final nb = Notebook.create('Vivo');
-    final d0 = NotebookDoc(nb);
-    d0.texts['t'] = TextBlock('t', 90, 44, 800, 'texto original');
-    await mine.saveNotebook(d0);
-    await mine.saveIndex(NotesIndex(notebooks: [nb]));
-    final other = await Directory.systemTemp.createTemp('apuntes_test_otro');
-    addTearDown(() async {
-      await Storage.settleWrites();
-      if (await other.exists()) await other.delete(recursive: true);
-    });
-    final s2 = Storage(root: other);
-    await s2.init();
-    await SyncEngine(mine, r, account: b.account).sync();
-    await SyncEngine(s2, r, account: 'otro').sync();
+  testWidgets(
+    'sincronización en vivo: otro dispositivo cambia una hoja con el cuaderno abierto y se ve sin salir ni aviso',
+    (t) async {
+      // dos dispositivos con el mismo remoto falso; esta tablet (root) tiene el cuaderno "Vivo" abierto
+      final r = FakeRemoteStore();
+      final b = FakeBackend(r);
+      await b.signIn();
+      final mine = Storage(root: root);
+      await mine.init();
+      final nb = Notebook.create('Vivo');
+      final d0 = NotebookDoc(nb);
+      d0.texts['t'] = TextBlock('t', 90, 44, 800, 'texto original');
+      await mine.saveNotebook(d0);
+      await mine.saveIndex(NotesIndex(notebooks: [nb]));
+      final other = await Directory.systemTemp.createTemp('apuntes_test_otro');
+      addTearDown(() async {
+        await Storage.settleWrites();
+        if (await other.exists()) await other.delete(recursive: true);
+      });
+      final s2 = Storage(root: other);
+      await s2.init();
+      await SyncEngine(mine, r, account: b.account).sync();
+      await SyncEngine(s2, r, account: 'otro').sync();
 
-    sim(t);
-    await t.pumpWidget(ApuntesApp(
-        root: root, backend: b, syncPoll: const Duration(milliseconds: 500), syncDebounce: const Duration(milliseconds: 200)));
-    await settle(t, 1500);
-    await t.tap(find.byKey(const Key('nb-Vivo')));
-    await settle(t, 1500);
-    expect(find.byKey(const Key('nbTitle')), findsOneWidget);
-    expect(editor(t).doc.texts['t']!.text, 'texto original');
+      sim(t);
+      await t.pumpWidget(
+        ApuntesApp(
+          root: root,
+          backend: b,
+          syncPoll: const Duration(milliseconds: 500),
+          syncDebounce: const Duration(milliseconds: 200),
+        ),
+      );
+      await settle(t, 1500);
+      await t.tap(find.byKey(const Key('nb-Vivo')));
+      await settle(t, 1500);
+      expect(find.byKey(const Key('nbTitle')), findsOneWidget);
+      expect(editor(t).doc.texts['t']!.text, 'texto original');
 
-    // el otro dispositivo cambia el texto y lo sube
-    final idx2 = await s2.loadIndex();
-    final d2 = await s2.loadNotebook(idx2.notebooks.first);
-    d2.texts['t'] = TextBlock('t', 90, 44, 800, 'cambiado en la otra tablet');
-    d2.markDirtyAt(44);
-    await s2.saveNotebook(d2);
-    await SyncEngine(s2, r, account: 'otro').sync();
+      // el otro dispositivo cambia el texto y lo sube
+      final idx2 = await s2.loadIndex();
+      final d2 = await s2.loadNotebook(idx2.notebooks.first);
+      d2.texts['t'] = TextBlock('t', 90, 44, 800, 'cambiado en la otra tablet');
+      d2.markDirtyAt(44);
+      await s2.saveNotebook(d2);
+      await SyncEngine(s2, r, account: 'otro').sync();
 
-    // la consulta del cuaderno abierto baja la hoja y la aplica en vivo
-    for (var i = 0; i < 120 && editor(t).doc.texts['t']?.text != 'cambiado en la otra tablet'; i++) {
-      await t.pump(const Duration(milliseconds: 100));
-    }
-    expect(editor(t).doc.texts['t']!.text, 'cambiado en la otra tablet');
-    expect(find.byKey(const Key('nbTitle')), findsOneWidget, reason: 'el cuaderno sigue abierto');
-    expect(find.byKey(const Key('remoteBanner')), findsNothing, reason: 'sin aviso de cambios de otro dispositivo');
-    expect(t.takeException(), isNull);
-  });
+      // la consulta del cuaderno abierto baja la hoja y la aplica en vivo
+      for (var i = 0; i < 120 && editor(t).doc.texts['t']?.text != 'cambiado en la otra tablet'; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+      expect(editor(t).doc.texts['t']!.text, 'cambiado en la otra tablet');
+      expect(find.byKey(const Key('nbTitle')), findsOneWidget, reason: 'el cuaderno sigue abierto');
+      expect(find.byKey(const Key('remoteBanner')), findsNothing, reason: 'sin aviso de cambios de otro dispositivo');
+      expect(t.takeException(), isNull);
+    },
+  );
 
-  testWidgets('letra real (ML Kit, solo en la tablet con el modelo bajado): una palabra escrita a mano se lee, y los casos raros no cuelgan ni tiran', (t) async {
-    final ml = MlKitHandwriting();
-    ml.tag = 'es';
-    if (!await ml.ensureModel()) {
-      markTestSkipped('sin el modelo de letra (hace falta red la primera vez)');
-      return;
-    }
-    // sin trazos y con trazos de 0 y 1 punto: no tira
-    expect(await ml.recognize([]), isNull);
-    expect(await ml.recognize([Stroke('a', 'pen', '#22211e', 2, const [], 1)]), isNull);
-    expect(await ml.recognize([Stroke('a', 'pen', '#22211e', 2, const [10, 10, .5], 1)]), anyOf(isNull, isA<String>()));
-    // una palabra de verdad
-    for (final palabra in ['hola', 'casa']) {
-      final texto = await ml.recognize(handwrite(palabra, const Offset(100, 200), size: 2.5));
-      expect(texto, isNotNull, reason: 'no leyó "$palabra"');
-      expect(texto!.toLowerCase().replaceAll(' ', ''), palabra, reason: 'leyó "$texto" en vez de "$palabra"');
-    }
-    // dos lecturas a la vez no se pisan
-    final rs = await Future.wait([
-      ml.recognize(handwrite('hola', const Offset(100, 200), size: 2.5)),
-      ml.recognize(handwrite('casa', const Offset(100, 200), size: 2.5)),
-    ]);
-    expect(rs[0]?.toLowerCase(), 'hola');
-    expect(rs[1]?.toLowerCase(), 'casa');
-  }, skip: !Platform.isAndroid);
+  testWidgets(
+    'letra real (ML Kit, solo en la tablet con el modelo bajado): una palabra escrita a mano se lee, y los casos raros no cuelgan ni tiran',
+    (t) async {
+      final ml = MlKitHandwriting();
+      ml.tag = 'es';
+      if (!await ml.ensureModel()) {
+        markTestSkipped('sin el modelo de letra (hace falta red la primera vez)');
+        return;
+      }
+      // sin trazos y con trazos de 0 y 1 punto: no tira
+      expect(await ml.recognize([]), isNull);
+      expect(await ml.recognize([Stroke('a', 'pen', '#22211e', 2, const [], 1)]), isNull);
+      expect(
+        await ml.recognize([
+          Stroke('a', 'pen', '#22211e', 2, const [10, 10, .5], 1),
+        ]),
+        anyOf(isNull, isA<String>()),
+      );
+      // una palabra de verdad
+      for (final palabra in ['hola', 'casa']) {
+        final texto = await ml.recognize(handwrite(palabra, const Offset(100, 200), size: 2.5));
+        expect(texto, isNotNull, reason: 'no leyó "$palabra"');
+        expect(texto!.toLowerCase().replaceAll(' ', ''), palabra, reason: 'leyó "$texto" en vez de "$palabra"');
+      }
+      // dos lecturas a la vez no se pisan
+      final rs = await Future.wait([
+        ml.recognize(handwrite('hola', const Offset(100, 200), size: 2.5)),
+        ml.recognize(handwrite('casa', const Offset(100, 200), size: 2.5)),
+      ]);
+      expect(rs[0]?.toLowerCase(), 'hola');
+      expect(rs[1]?.toLowerCase(), 'casa');
+    },
+    skip: !Platform.isAndroid,
+  );
 }
 
 /// Reconocimiento de letra de mentira: siempre lee [text].

@@ -17,18 +17,18 @@ class SheetContent {
   final List<TextBlock> texts;
   final List<Item> items;
   SheetContent({List<Stroke>? strokes, List<TextBlock>? texts, List<Item>? items})
-      : strokes = strokes ?? [],
-        texts = texts ?? [],
-        items = items ?? [];
+    : strokes = strokes ?? [],
+      texts = texts ?? [],
+      items = items ?? [];
 
   bool get isEmpty => strokes.isEmpty && texts.isEmpty && items.isEmpty;
 
   /// Copia independiente (mismos ids, mismas coordenadas locales).
   SheetContent copy() => SheetContent(
-        strokes: [for (final s in strokes) s.moved(Offset.zero)],
-        texts: [for (final t in texts) t.copy()],
-        items: [for (final i in items) i.copy()],
-      );
+    strokes: [for (final s in strokes) s.moved(Offset.zero)],
+    texts: [for (final t in texts) t.copy()],
+    items: [for (final i in items) i.copy()],
+  );
 }
 
 /// Mapa de elementos que avisa cada vez que se agrega, reemplaza o saca uno (para saber qué hoja cambió).
@@ -116,11 +116,15 @@ class NotebookDoc {
   final _loadListeners = <void Function(String id, bool loaded)>[];
 
   /// [lazy]: ninguna hoja empieza cargada (las carga la `Storage` con [attachSheet]).
-  NotebookDoc(this.nb,
-      {Map<String, Stroke>? strokes, Map<String, TextBlock>? texts, Map<String, Item>? items, bool lazy = false})
-      : _rawStrokes = strokes ?? {},
-        _rawTexts = texts ?? {},
-        _rawItems = items ?? {} {
+  NotebookDoc(
+    this.nb, {
+    Map<String, Stroke>? strokes,
+    Map<String, TextBlock>? texts,
+    Map<String, Item>? items,
+    bool lazy = false,
+  }) : _rawStrokes = strokes ?? {},
+       _rawTexts = texts ?? {},
+       _rawItems = items ?? {} {
     if (nb.sheets.isEmpty) {
       final m = nb.newSheet(); // un cuaderno siempre tiene al menos una hoja (nueva: no hay nada que cargar)
       nb.sheets.add(m);
@@ -185,7 +189,8 @@ class NotebookDoc {
   /// Pone en memoria el contenido [c] (coordenadas locales, sin copiar) de la hoja [id], que estaba sin cargar.
   /// Si ya está cargada no hace NADA (nunca pisa lo que hay en memoria). No marca nada sucio: es lo que dice el disco,
   /// salvo que haya elementos que cayeron en esta hoja antes de cargarla. Devuelve si la cargó.
-  bool attachSheet(String id, SheetContent c) => developer.Timeline.timeSync('ON attachSheet', () => _attachSheet(id, c));
+  bool attachSheet(String id, SheetContent c) =>
+      developer.Timeline.timeSync('ON attachSheet', () => _attachSheet(id, c));
 
   bool _attachSheet(String id, SheetContent c) {
     final k = indexOfSheet(id);
@@ -248,11 +253,11 @@ class NotebookDoc {
   // ================= hojas sucias =================
   /// Hoja (índice) a la que se guarda [e]: la de su borde de arriba, igual que en [splitBySheet].
   int sheetOfElement(Layered e) => switch (e) {
-        Stroke s => _sheetOfStroke(s),
-        TextBlock t => sheetOfY(t.y),
-        Item i => sheetOfY(i.y),
-        _ => 0,
-      };
+    Stroke s => _sheetOfStroke(s),
+    TextBlock t => sheetOfY(t.y),
+    Item i => sheetOfY(i.y),
+    _ => 0,
+  };
 
   // Avisos para el render (repintar solo la hoja que cambió). Es aparte de lo sucio: takeDirty (el guardado)
   // no los toca. id null = todas las hojas.
@@ -469,7 +474,9 @@ class NotebookDoc {
   /// pasaría a ser de la nueva.
   bool get hasOverflow {
     final end = sheets.length * kSheetStep;
-    return strokes.values.any((s) => s.bounds.top >= end) || texts.values.any((t) => t.y >= end) || items.values.any((i) => i.y >= end);
+    return strokes.values.any((s) => s.bounds.top >= end) ||
+        texts.values.any((t) => t.y >= end) ||
+        items.values.any((i) => i.y >= end);
   }
 
   /// Copia la hoja [i] justo después de ella (con ids nuevos). Devuelve la hoja nueva.
@@ -477,9 +484,15 @@ class NotebookDoc {
     if (!isLoadedAt(i)) throw StateError('la hoja $i no está cargada: cargala antes de duplicarla');
     final src = sheets[i];
     final copy = _contentOf(i, fresh: true);
-    return insertSheet(i + 1,
-        meta: src.copy(id: newId('h'), title: src.title.isEmpty ? '' : (copyTitle?.call(src.title) ?? '${src.title} (copia)'), bookmark: false),
-        content: copy);
+    return insertSheet(
+      i + 1,
+      meta: src.copy(
+        id: newId('h'),
+        title: src.title.isEmpty ? '' : (copyTitle?.call(src.title) ?? '${src.title} (copia)'),
+        bookmark: false,
+      ),
+      content: copy,
+    );
   }
 
   /// Borra la hoja [i] con todo lo que tiene; lo de abajo sube. No se puede borrar la última que queda.
@@ -542,15 +555,15 @@ class NotebookDoc {
     return SheetContent(
       strokes: [
         for (final s in strokes.values)
-          if (_sheetOfStroke(s) == i) s.moved(d, id: fresh ? newId('s') : null)
+          if (_sheetOfStroke(s) == i) s.moved(d, id: fresh ? newId('s') : null),
       ],
       texts: [
         for (final t in texts.values)
-          if (sheetOfY(t.y) == i) t.copy(id: fresh ? newId('t') : null, d: d)
+          if (sheetOfY(t.y) == i) t.copy(id: fresh ? newId('t') : null, d: d),
       ],
       items: [
         for (final it in items.values)
-          if (sheetOfY(it.y) == i) it.copy(id: fresh ? newId('i') : null, d: d)
+          if (sheetOfY(it.y) == i) it.copy(id: fresh ? newId('i') : null, d: d),
       ],
     );
   }

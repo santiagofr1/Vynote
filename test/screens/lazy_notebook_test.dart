@@ -3,10 +3,10 @@ import 'dart:io';
 import 'package:apuntes/app.dart';
 import 'package:apuntes/data/export.dart';
 import 'package:apuntes/data/sheet_codec.dart';
-import 'package:apuntes/data/updates.dart' show CancelFlag;
-import 'package:apuntes/editor/history.dart' show kHistoryMaxFarSheets;
 import 'package:apuntes/data/storage.dart';
+import 'package:apuntes/data/updates.dart' show CancelFlag;
 import 'package:apuntes/domain/domain.dart';
+import 'package:apuntes/editor/history.dart' show kHistoryMaxFarSheets;
 import 'package:apuntes/editor/page_editor.dart';
 import 'package:apuntes/rendering/sheet_render.dart';
 import 'package:apuntes/screens/notebook/notebook_screen.dart';
@@ -53,7 +53,17 @@ void main() {
     for (var k = 0; k < sheets; k++) {
       d.texts['t$k'] = TextBlock('t$k', 90, k * kSheetStep + 44, 800, 'hoja $k');
     }
-    d.strokes['s7'] = Stroke('s7', 'pen', '#22211e', 2.6, [100, 7 * kSheetStep + 300, .5, 200, 7 * kSheetStep + 340, .5, 300, 7 * kSheetStep + 300, .5]);
+    d.strokes['s7'] = Stroke('s7', 'pen', '#22211e', 2.6, [
+      100,
+      7 * kSheetStep + 300,
+      .5,
+      200,
+      7 * kSheetStep + 340,
+      .5,
+      300,
+      7 * kSheetStep + 300,
+      .5,
+    ]);
     await Future(() async {
       final s = Storage(root: root);
       await s.init();
@@ -83,68 +93,77 @@ void main() {
 
   /// Lo que hay en disco, leído con otra Storage y todo cargado.
   Future<NotebookDoc> fromDisk(WidgetTester t) async => (await t.runAsync(() async {
-        final s = Storage(root: root);
-        await s.init();
-        final nb = (await s.loadIndex()).notebooks.single;
-        return s.loadNotebook(nb);
-      }))!;
+    final s = Storage(root: root);
+    await s.init();
+    final nb = (await s.loadIndex()).notebooks.single;
+    return s.loadNotebook(nb);
+  }))!;
 
   Map<String, List<int>> sheetBytes() => {
-        for (final f in Directory('${root.path}/notebooks').listSync(recursive: true).whereType<File>())
-          if (f.path.endsWith('.sheet')) f.uri.pathSegments.last: f.readAsBytesSync()
-      };
+    for (final f in Directory('${root.path}/notebooks').listSync(recursive: true).whereType<File>())
+      if (f.path.endsWith('.sheet')) f.uri.pathSegments.last: f.readAsBytesSync(),
+  };
 
-  testWidgets('abrir carga solo lo cercano; scrollear al final carga esas hojas y suelta las del principio; nada se pierde', (t) async {
-    final ed = await open(t);
-    final doc = ed.doc;
-    expect(doc.sheetCount, sheets);
-    expect(doc.loadedSheets.length, lessThan(8), reason: 'no se leyó todo el cuaderno');
-    expect(doc.isLoadedAt(0), isTrue);
-    expect(doc.isLoadedAt(sheets - 1), isFalse);
-    final seeded = sheetBytes();
-    expect(seeded.length, sheets);
+  testWidgets(
+    'abrir carga solo lo cercano; scrollear al final carga esas hojas y suelta las del principio; nada se pierde',
+    (t) async {
+      final ed = await open(t);
+      final doc = ed.doc;
+      expect(doc.sheetCount, sheets);
+      expect(doc.loadedSheets.length, lessThan(8), reason: 'no se leyó todo el cuaderno');
+      expect(doc.isLoadedAt(0), isTrue);
+      expect(doc.isLoadedAt(sheets - 1), isFalse);
+      final seeded = sheetBytes();
+      expect(seeded.length, sheets);
 
-    // al final: se cargan las últimas y se sueltan las primeras
-    ed.scroll.jumpTo(ed.scroll.position.maxScrollExtent);
-    await until(t, () => doc.isLoadedAt(sheets - 1) && !doc.isLoadedAt(0));
-    await settle(t, 300);
-    expect(doc.isLoadedAt(sheets - 1), isTrue);
-    expect(doc.isLoadedAt(sheets - 2), isTrue);
-    expect(doc.isLoadedAt(0), isFalse, reason: 'la hoja 1 quedó lejos: se soltó');
-    expect(doc.texts.containsKey('t0'), isFalse);
-    expect(doc.texts['t${sheets - 1}']!.text, 'hoja ${sheets - 1}');
-    expect(doc.loadedSheets.length, lessThan(14), reason: 'no se acumulan las hojas cargadas');
+      // al final: se cargan las últimas y se sueltan las primeras
+      ed.scroll.jumpTo(ed.scroll.position.maxScrollExtent);
+      await until(t, () => doc.isLoadedAt(sheets - 1) && !doc.isLoadedAt(0));
+      await settle(t, 300);
+      expect(doc.isLoadedAt(sheets - 1), isTrue);
+      expect(doc.isLoadedAt(sheets - 2), isTrue);
+      expect(doc.isLoadedAt(0), isFalse, reason: 'la hoja 1 quedó lejos: se soltó');
+      expect(doc.texts.containsKey('t0'), isFalse);
+      expect(doc.texts['t${sheets - 1}']!.text, 'hoja ${sheets - 1}');
+      expect(doc.loadedSheets.length, lessThan(14), reason: 'no se acumulan las hojas cargadas');
 
-    // escribir ahí: una nota en el centro de lo que se ve
-    ed.insertItem(Item(newId('i'), 'sticky', 0, 0, 300, 200, text: 'apunte final'));
-    await settle(t, 1500); // se guarda solo (600 ms después del cambio)
-    final noteId = doc.items.keys.single;
+      // escribir ahí: una nota en el centro de lo que se ve
+      ed.insertItem(Item(newId('i'), 'sticky', 0, 0, 300, 200, text: 'apunte final'));
+      await settle(t, 1500); // se guarda solo (600 ms después del cambio)
+      final noteId = doc.items.keys.single;
 
-    // volver arriba: se carga la hoja 1 de nuevo y vuelve a verse lo que había
-    ed.scroll.jumpTo(0);
-    await until(t, () => doc.isLoadedAt(0));
-    await settle(t, 300);
-    expect(doc.texts['t0']!.text, 'hoja 0');
-    expect(doc.isLoadedAt(sheets - 1), isTrue, reason: 'la hoja de la nota está en el historial de deshacer: no se suelta');
+      // volver arriba: se carga la hoja 1 de nuevo y vuelve a verse lo que había
+      ed.scroll.jumpTo(0);
+      await until(t, () => doc.isLoadedAt(0));
+      await settle(t, 300);
+      expect(doc.texts['t0']!.text, 'hoja 0');
+      expect(
+        doc.isLoadedAt(sheets - 1),
+        isTrue,
+        reason: 'la hoja de la nota está en el historial de deshacer: no se suelta',
+      );
 
-    // en disco: todo está; las hojas que nadie tocó quedaron byte por byte como estaban
-    final disk = await fromDisk(t);
-    expect(disk.texts.length, sheets);
-    for (var k = 0; k < sheets; k++) {
-      expect(disk.texts['t$k']!.text, 'hoja $k');
-    }
-    expect(disk.items[noteId]!.text, 'apunte final');
-    expect(disk.strokes.keys, ['s7']);
-    final after = sheetBytes();
-    expect(after.length, sheets + 1, reason: 'la nota cerca del final hizo crecer el cuaderno una hoja');
-    var changed = 0;
-    for (final e in seeded.entries) {
-      if (after[e.key].toString() != e.value.toString()) changed++;
-    }
-    expect(changed, 1, reason: 'de las hojas que ya estaban, solo se reescribió la de la nota');
-  });
+      // en disco: todo está; las hojas que nadie tocó quedaron byte por byte como estaban
+      final disk = await fromDisk(t);
+      expect(disk.texts.length, sheets);
+      for (var k = 0; k < sheets; k++) {
+        expect(disk.texts['t$k']!.text, 'hoja $k');
+      }
+      expect(disk.items[noteId]!.text, 'apunte final');
+      expect(disk.strokes.keys, ['s7']);
+      final after = sheetBytes();
+      expect(after.length, sheets + 1, reason: 'la nota cerca del final hizo crecer el cuaderno una hoja');
+      var changed = 0;
+      for (final e in seeded.entries) {
+        if (after[e.key].toString() != e.value.toString()) changed++;
+      }
+      expect(changed, 1, reason: 'de las hojas que ya estaban, solo se reescribió la de la nota');
+    },
+  );
 
-  testWidgets('deshacer funciona aunque se haya scrolleado lejos (las hojas del historial siguen en memoria)', (t) async {
+  testWidgets('deshacer funciona aunque se haya scrolleado lejos (las hojas del historial siguen en memoria)', (
+    t,
+  ) async {
     final ed = await open(t);
     final doc = ed.doc;
     ed.scroll.jumpTo(ed.scroll.position.maxScrollExtent);
@@ -179,7 +198,11 @@ void main() {
       }
       await g.up();
       await t.pump();
-      expect(doc.strokes.keys.where((id) => id != 's7'), isEmpty, reason: 'el trazo sobre una hoja sin cargar se ignora');
+      expect(
+        doc.strokes.keys.where((id) => id != 's7'),
+        isEmpty,
+        reason: 'el trazo sobre una hoja sin cargar se ignora',
+      );
     }
     await until(t, () => doc.isLoadedAt(15));
     await settle(t, 300);
@@ -229,7 +252,9 @@ void main() {
     await until(t, () => s.thumbs.length > 0);
     // dibuja la hoja de disco (con su texto), no una hoja en blanco
     SheetThumbPainter? painter() {
-      for (final w in t.widgetList<CustomPaint>(find.descendant(of: find.byKey(const Key('thumb-8')), matching: find.byType(CustomPaint)))) {
+      for (final w in t.widgetList<CustomPaint>(
+        find.descendant(of: find.byKey(const Key('thumb-8')), matching: find.byType(CustomPaint)),
+      )) {
         final p = w.painter;
         if (p is SheetThumbPainter) return p;
       }
@@ -256,37 +281,53 @@ void main() {
     expect(progress.length, sheets);
     final text = String.fromCharCodes(bytes!);
     expect(RegExp(r'/Type\s*/Page\b(?!s)').allMatches(text).length, sheets, reason: 'una página por hoja');
-    expect([for (final k in [7, 15, 20, 28]) doc.isLoadedAt(k)], everyElement(isFalse), reason: 'exportar no deja hojas cargadas');
+    expect(
+      [
+        for (final k in [7, 15, 20, 28]) doc.isLoadedAt(k),
+      ],
+      everyElement(isFalse),
+      reason: 'exportar no deja hojas cargadas',
+    );
     // y una hoja sin cargar se dibuja con su contenido de disco
     final (src, i) = (await t.runAsync(() => sheetSource(store, doc, 7)))!;
     expect(src.texts.values.any((x) => x.text == 'hoja 7'), isTrue);
     expect(src.strokes.length, 1);
     expect(src.sheets[i].id, doc.sheets[7].id);
-    expect(decodeSheet(File('${root.path}/notebooks/${doc.id}/sheets/${doc.sheets[7].id}.sheet').readAsBytesSync()).texts.length, 1);
+    expect(
+      decodeSheet(File('${root.path}/notebooks/${doc.id}/sheets/${doc.sheets[7].id}.sheet').readAsBytesSync())
+          .texts
+          .length,
+      1,
+    );
   });
 
-  testWidgets('seleccionar todo el cuaderno carga las hojas que faltan y selecciona todo (también las no cargadas al inicio)', (t) async {
-    final ed = await open(t);
-    final doc = ed.doc;
-    expect(doc.isLoadedAt(sheets - 1), isFalse);
-    expect(doc.loadedSheets.length, lessThan(8));
-    // "Seleccionar todo" a secas = la hoja visible
-    ed.sel.selectAll(doc, sheet: ed.visibleSheet);
-    expect(ed.sel.texts, {'t${ed.visibleSheet}'});
-    ed.sel.clear();
+  testWidgets(
+    'seleccionar todo el cuaderno carga las hojas que faltan y selecciona todo (también las no cargadas al inicio)',
+    (t) async {
+      final ed = await open(t);
+      final doc = ed.doc;
+      expect(doc.isLoadedAt(sheets - 1), isFalse);
+      expect(doc.loadedSheets.length, lessThan(8));
+      // "Seleccionar todo" a secas = la hoja visible
+      ed.sel.selectAll(doc, sheet: ed.visibleSheet);
+      expect(ed.sel.texts, {'t${ed.visibleSheet}'});
+      ed.sel.clear();
 
-    late bool ok;
-    await t.runAsync(() async => ok = await ed.selectAllNotebook());
-    await t.pump();
-    expect(ok, isTrue);
-    expect(doc.loadedSheets.length, sheets);
-    expect(ed.sel.texts.length, sheets, reason: 'un texto por hoja, también las que no estaban cargadas');
-    expect(ed.sel.strokes, {'s7'});
-    await settle(t, 3500); // tiempo de sobra para soltar hojas lejanas: la selección las fija
-    expect(doc.loadedSheets.length, sheets, reason: 'con selección sobre ellas no se sueltan');
-  });
+      late bool ok;
+      await t.runAsync(() async => ok = await ed.selectAllNotebook());
+      await t.pump();
+      expect(ok, isTrue);
+      expect(doc.loadedSheets.length, sheets);
+      expect(ed.sel.texts.length, sheets, reason: 'un texto por hoja, también las que no estaban cargadas');
+      expect(ed.sel.strokes, {'s7'});
+      await settle(t, 3500); // tiempo de sobra para soltar hojas lejanas: la selección las fija
+      expect(doc.loadedSheets.length, sheets, reason: 'con selección sobre ellas no se sueltan');
+    },
+  );
 
-  testWidgets('seleccionar todo el cuaderno se puede cancelar a mitad: no selecciona y lo cargado se suelta solo', (t) async {
+  testWidgets('seleccionar todo el cuaderno se puede cancelar a mitad: no selecciona y lo cargado se suelta solo', (
+    t,
+  ) async {
     final ed = await open(t);
     final doc = ed.doc;
     final cancel = CancelFlag(), progress = ValueNotifier<double>(0);
@@ -301,7 +342,9 @@ void main() {
     expect(doc.loadedSheets.length, lessThan(14), reason: 'sin selección, las lejanas se sueltan');
   });
 
-  testWidgets('el historial largo se poda por el fondo: se sueltan las hojas viejas y deshacer anda con lo que quedó', (t) async {
+  testWidgets('el historial largo se poda por el fondo: se sueltan las hojas viejas y deshacer anda con lo que quedó', (
+    t,
+  ) async {
     final ed = await open(t);
     final doc = ed.doc;
     // una nota en cada una de las hojas 5..29 (25 hojas distintas), scrolleando de a una
@@ -316,7 +359,11 @@ void main() {
     await settle(t, 1500);
     final far = {for (var k = 0; k < sheets - 8; k++) doc.sheets[k].id}; // lo que está lejos de la última hoja
     expect(ed.history.sheetIds(doc).intersection(far).length, lessThanOrEqualTo(kHistoryMaxFarSheets));
-    expect(ed.history.sheetIds(doc).contains(doc.sheets[sheets - 1].id), isTrue, reason: 'la hoja visible nunca se suelta');
+    expect(
+      ed.history.sheetIds(doc).contains(doc.sheets[sheets - 1].id),
+      isTrue,
+      reason: 'la hoja visible nunca se suelta',
+    );
     expect((await fromDisk(t)).items.length, 25, reason: 'podar el historial no borra contenido');
     // deshacer: la última nota se va, y el historial viejo que quedó sigue andando
     await t.tap(find.byTooltip('Deshacer'));

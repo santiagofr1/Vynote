@@ -14,15 +14,15 @@ const _closedFrac = .22; // cerrada si el hueco entre extremos < esta fracción 
 const _lineDevMin = 3.0; // desvío máximo de una recta: al menos esto...
 const _lineDevFrac = .06; // ...o esta fracción de la cuerda
 const _lineStraight = .85; // cuerda / largo mínimo para ser recta
-final _lineSnap = 5 * pi / 180; // imán de la recta a horizontal/vertical
+const _lineSnap = 5 * pi / 180; // imán de la recta a horizontal/vertical
 const _circleRatio = .75; // min(rx, ry) / max(rx, ry) mínimo para ser círculo
-final _ellipseSnap = 8 * pi / 180; // imán del eje de la elipse
+const _ellipseSnap = 8 * pi / 180; // imán del eje de la elipse
 const _ellipseSamples = 128; // puntos con los que se mide la distancia a la elipse
 const _rdpFrac = .025; // tolerancia de Ramer-Douglas-Peucker sobre el largo
 const _mergeFrac = .08; // vértices más cerca que esto (sobre el largo) se fusionan
-final _flatAngle = 155 * pi / 180; // ángulo interior mayor: vértice casi colineal
+const _flatAngle = 155 * pi / 180; // ángulo interior mayor: vértice casi colineal
 const _minVerts = 3, _maxVerts = 6;
-final _rectSnap = 8 * pi / 180; // imán de la orientación del rectángulo
+const _rectSnap = 8 * pi / 180; // imán de la orientación del rectángulo
 const _polyMaxErr = .045; // error máximo del polígono (sobre la diagonal)
 const _polyBeat = .5; // el polígono gana si su error < esto * min(elipse, rect)
 const _triMaxErr = .045; // error máximo del triángulo
@@ -52,8 +52,14 @@ class ShapeFit {
   bool get closed => kind != ShapeKind.line;
 
   /// Copia escalada [k] alrededor de [center] (vértices, rx, ry).
-  ShapeFit scaled(double k) => ShapeFit(kind, [for (final v in vertices) center + (v - center) * k], center,
-      rx: rx * k, ry: ry * k, angle: angle);
+  ShapeFit scaled(double k) => ShapeFit(
+    kind,
+    [for (final v in vertices) center + (v - center) * k],
+    center,
+    rx: rx * k,
+    ry: ry * k,
+    angle: angle,
+  );
 
   /// Copia de una recta con el extremo b movido a [b] (con imán de ángulo a horizontal/vertical).
   ShapeFit withLineEnd(Offset b) {
@@ -192,15 +198,25 @@ ShapeFit _fitEllipse(List<Offset> p) {
     final r = p.fold(0.0, (a, q) => a + (q - center).distance) / p.length;
     return ShapeFit(ShapeKind.circle, const [], center, rx: r, ry: r);
   }
-  return ShapeFit(ShapeKind.ellipse, const [], center, rx: rx, ry: ry, angle: snapAngle(th, tol: _ellipseSnap));
+  return ShapeFit(
+    ShapeKind.ellipse,
+    const [],
+    center,
+    rx: rx,
+    ry: ry,
+    angle: snapAngle(th, tol: _ellipseSnap),
+  );
 }
 
 List<Offset> _ellipsePoly(ShapeFit e) {
   final c = cos(e.angle), s = sin(e.angle);
   return [
     for (var i = 0; i < _ellipseSamples; i++)
-      e.center + Offset(e.rx * cos(2 * pi * i / _ellipseSamples) * c - e.ry * sin(2 * pi * i / _ellipseSamples) * s,
-          e.rx * cos(2 * pi * i / _ellipseSamples) * s + e.ry * sin(2 * pi * i / _ellipseSamples) * c),
+      e.center +
+          Offset(
+            e.rx * cos(2 * pi * i / _ellipseSamples) * c - e.ry * sin(2 * pi * i / _ellipseSamples) * s,
+            e.rx * cos(2 * pi * i / _ellipseSamples) * s + e.ry * sin(2 * pi * i / _ellipseSamples) * c,
+          ),
   ];
 }
 
@@ -261,7 +277,10 @@ ShapeFit? _fitPolygon(List<Offset> p, double len) {
       final j = (i + 1) % v.length;
       if ((v[i] - v[j]).distance < _mergeFrac * len) {
         final m = (v[i] + v[j]) / 2;
-        v = [for (var k = 0; k < v.length; k++) if (k == i) m else if (k != j) v[k]];
+        v = [
+          for (var k = 0; k < v.length; k++)
+            if (k == i) m else if (k != j) v[k],
+        ];
         changed = true;
         break;
       }

@@ -49,7 +49,12 @@ final _otherScheme = RegExp(r'^(mailto|javascript|data|file|tel|sms|intent):', c
 
 /// Caracteres de control o invisibles (NUL, escapes, cero ancho, inversión de texto): no van en una dirección.
 bool _invisible(int c) =>
-    c < 0x20 || (c >= 0x7f && c <= 0x9f) || (c >= 0x200b && c <= 0x200f) || (c >= 0x202a && c <= 0x202e) || (c >= 0x2066 && c <= 0x2069) || c == 0xfeff;
+    c < 0x20 ||
+    (c >= 0x7f && c <= 0x9f) ||
+    (c >= 0x200b && c <= 0x200f) ||
+    (c >= 0x202a && c <= 0x202e) ||
+    (c >= 0x2066 && c <= 0x2069) ||
+    c == 0xfeff;
 
 /// Lo que se escribió como dirección, listo para guardar: sin espacios de los bordes y con 'https://' si no traía
 /// esquema. Solo acepta http / https con un dominio (con punto, o localhost); si no, devuelve ''.
@@ -85,8 +90,12 @@ Offset? pdfPointFor(Item it, Offset p, Size pageSize) {
 /// está el elemento PDF [it].
 Rect itemRectForPdfRect(Item it, double left, double top, double right, double bottom, Size pageSize) {
   final kx = it.w / pageSize.width, ky = it.h / pageSize.height;
-  return Rect.fromLTRB(it.x + left * kx, it.y + (pageSize.height - top) * ky, it.x + right * kx,
-      it.y + (pageSize.height - bottom) * ky);
+  return Rect.fromLTRB(
+    it.x + left * kx,
+    it.y + (pageSize.height - top) * ky,
+    it.x + right * kx,
+    it.y + (pageSize.height - bottom) * ky,
+  );
 }
 
 /// Inversa de [itemRectForPdfRect]: el rectángulo [r] de la hoja (recortado al elemento PDF [it]) en puntos del PDF

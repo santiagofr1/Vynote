@@ -21,20 +21,20 @@ class Folder {
   void touch() => updated = DateTime.now().millisecondsSinceEpoch;
 
   factory Folder.fromJson(Map j) => Folder(
-        j['id'] as String,
-        (j['name'] ?? '') as String,
-        parent: j['parent'] as String?,
-        updated: jsonInt(j['updated']),
-        color: j['color'] as String?,
-      );
+    j['id'] as String,
+    (j['name'] ?? '') as String,
+    parent: j['parent'] as String?,
+    updated: jsonInt(j['updated']),
+    color: j['color'] as String?,
+  );
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        if (parent != null) 'parent': parent,
-        'updated': updated,
-        if (color != null) 'color': color,
-      };
+    'id': id,
+    'name': name,
+    if (parent != null) 'parent': parent,
+    'updated': updated,
+    if (color != null) 'color': color,
+  };
 }
 
 /// Minúsculas y sin tildes, para buscar sin importar cómo se escribió ("Análisis" = "analisis"). Saca las marcas
@@ -71,11 +71,16 @@ extension FolderOps on NotesIndex {
   }
 
   /// Subcarpetas directas de [parent] (null = inicio), por nombre.
-  List<Folder> childrenOf(String? parent) => [for (final f in folders) if (f.parent == parent) f]
-    ..sort((a, b) => normalizeSearch(a.name).compareTo(normalizeSearch(b.name)));
+  List<Folder> childrenOf(String? parent) => [
+    for (final f in folders)
+      if (f.parent == parent) f,
+  ]..sort((a, b) => normalizeSearch(a.name).compareTo(normalizeSearch(b.name)));
 
   /// Cuadernos que están directamente en [folder] (null = inicio), en el orden del índice.
-  List<Notebook> notebooksIn(String? folder) => [for (final n in notebooks) if (n.folder == folder) n];
+  List<Notebook> notebooksIn(String? folder) => [
+    for (final n in notebooks)
+      if (n.folder == folder) n,
+  ];
 
   /// Ids de todo lo que cuelga de [id] (hijos, nietos…), sin incluirlo.
   Set<String> descendantIds(String id) {
@@ -150,8 +155,14 @@ extension FolderOps on NotesIndex {
     if (q.isEmpty) return const LibraryHits([], []);
     bool hit(String name) => normalizeSearch(name).contains(q);
     return LibraryHits(
-      [for (final f in folders) if (hit(f.name)) f]..sort((a, b) => normalizeSearch(a.name).compareTo(normalizeSearch(b.name))),
-      [for (final n in notebooks) if (hit(n.name)) n],
+      [
+        for (final f in folders)
+          if (hit(f.name)) f,
+      ]..sort((a, b) => normalizeSearch(a.name).compareTo(normalizeSearch(b.name))),
+      [
+        for (final n in notebooks)
+          if (hit(n.name)) n,
+      ],
     );
   }
 

@@ -37,15 +37,21 @@ void main() {
       expect(penActionFor(down(PointerDeviceKind.mouse, kPrimaryMouseButton), Tool.pen), PenAction.draw);
       expect(penActionFor(down(PointerDeviceKind.mouse, kSecondaryMouseButton), Tool.pen), PenAction.erase);
       expect(penActionFor(down(PointerDeviceKind.mouse, kMiddleMouseButton), Tool.pen), isNull);
-      expect(penActionFor(down(PointerDeviceKind.mouse, kPrimaryMouseButton | kSecondaryMouseButton), Tool.pen), isNull);
+      expect(
+        penActionFor(down(PointerDeviceKind.mouse, kPrimaryMouseButton | kSecondaryMouseButton), Tool.pen),
+        isNull,
+      );
     });
   });
 
   test('presión: normalizada en el lápiz, media para el resto', () {
     expect(pressureOf(down(PointerDeviceKind.stylus)), closeTo(.8, 1e-9));
     expect(pressureOf(down(PointerDeviceKind.mouse)), .5);
-    expect(pressureOf(const PointerDownEvent(kind: PointerDeviceKind.stylus, pressure: 3, pressureMin: 1, pressureMax: 1)), .5,
-        reason: 'sin rango');
+    expect(
+      pressureOf(const PointerDownEvent(kind: PointerDeviceKind.stylus, pressure: 3, pressureMin: 1, pressureMax: 1)),
+      .5,
+      reason: 'sin rango',
+    );
   });
 
   test('appendInkPoint: descarta puntos casi iguales y suaviza la presión', () {

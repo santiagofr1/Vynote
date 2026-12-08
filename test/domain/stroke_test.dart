@@ -7,7 +7,10 @@ void main() {
   test('bounds incluye el grosor y se recalcula al invalidar', () {
     final s = line();
     final b = s.bounds;
-    expect([b.left, b.top, b.right, b.bottom], [closeTo(-3.2, 1e-9), closeTo(-3.2, 1e-9), closeTo(103.2, 1e-9), closeTo(3.2, 1e-9)]);
+    expect(
+      [b.left, b.top, b.right, b.bottom],
+      [closeTo(-3.2, 1e-9), closeTo(-3.2, 1e-9), closeTo(103.2, 1e-9), closeTo(3.2, 1e-9)],
+    );
     s.pts[3] = 200;
     expect(s.bounds.right, closeTo(103.2, 1e-9), reason: 'cacheado');
     s.invalidate();

@@ -82,9 +82,11 @@ void main() {
 
     test('insertSheet con contenido (importar un PDF): va en coordenadas locales', () {
       final d = docWith(2);
-      d.insertSheet(1,
-          meta: SheetMeta('x', title: 'pdf · 1', bg: 'blank'),
-          content: SheetContent(items: [Item('im', 'image', 10, 20, 100, 100, file: 'a.png')]));
+      d.insertSheet(
+        1,
+        meta: SheetMeta('x', title: 'pdf · 1', bg: 'blank'),
+        content: SheetContent(items: [Item('im', 'image', 10, 20, 100, 100, file: 'a.png')]),
+      );
       expect(d.items['im']!.y, kSheetStep + 20);
       expect(d.sheets[1].title, 'pdf · 1');
       expect(d.texts['t1']!.y, 2 * kSheetStep + 44);

@@ -10,15 +10,19 @@ import 'sync_paths.dart';
 /// `crypto.json` de la nube cambió (otro dispositivo activó, desactivó o rehízo el cifrado): hay que volver a leerlo.
 class VaultChangedException extends RemoteException {
   const VaultChangedException([String? message])
-      : super(message ?? 'Cambió la configuración de cifrado de la nube',
-            kind: message == null ? SyncError.vaultChanged : SyncError.other);
+    : super(
+        message ?? 'Cambió la configuración de cifrado de la nube',
+        kind: message == null ? SyncError.vaultChanged : SyncError.other,
+      );
 }
 
 /// La nube está cifrada y acá no hay una clave que sirva: falta la frase.
 class CryptoLockedException extends RemoteException {
   const CryptoLockedException([String? message])
-      : super(message ?? 'La nube está cifrada: ingresá la frase en Sincronización > Cifrado',
-            kind: message == null ? SyncError.cryptoLocked : SyncError.other);
+    : super(
+        message ?? 'La nube está cifrada: ingresá la frase en Sincronización > Cifrado',
+        kind: message == null ? SyncError.cryptoLocked : SyncError.other,
+      );
 }
 
 /// ruta → (hash del archivo CIFRADO que hay en la nube, hash del CLARO que contiene). Es lo que permite que el motor
@@ -66,7 +70,11 @@ class HashCache {
   Future<void> flush() async {
     if (!_dirty) return;
     _dirty = false;
-    await persist?.call(jsonEncode({for (final e in entries.entries) e.key: [e.value.cipher, e.value.plain]}));
+    await persist?.call(
+      jsonEncode({
+        for (final e in entries.entries) e.key: [e.value.cipher, e.value.plain],
+      }),
+    );
   }
 }
 
@@ -162,7 +170,8 @@ class EncryptedRemoteStore implements RemoteStore, PurgingRemoteStore {
     final f = mine.first;
     if (f.md5 == vaultMd5) return;
     final cur = VaultInfo.parse(await inner.download(kCryptoFile));
-    final same = base64Encode(cur.salt) == base64Encode(info.salt) &&
+    final same =
+        base64Encode(cur.salt) == base64Encode(info.salt) &&
         base64Encode(cur.verifier) == base64Encode(info.verifier) &&
         cur.migrating == info.migrating;
     if (!same) throw const VaultChangedException();
@@ -198,7 +207,15 @@ class EncryptedRemoteStore implements RemoteStore, PurgingRemoteStore {
       _prefetchedBytes -= _prefetched.remove(p)?.length ?? 0;
     }
     await cache.flush();
-    return RemoteChanges(files: out, removed: [for (final p in ch.removed) if (p != kCryptoFile) p], nextToken: ch.nextToken, full: ch.full);
+    return RemoteChanges(
+      files: out,
+      removed: [
+        for (final p in ch.removed)
+          if (p != kCryptoFile) p,
+      ],
+      nextToken: ch.nextToken,
+      full: ch.full,
+    );
   }
 
   @override

@@ -158,7 +158,13 @@ void main() {
         for (final st in [
           highlighter(84, 545, top + 7 * k),
           ...write(r, practiceTop[1]! * k + 62, 'lim (3x + 1) = 3.2 + 1 = 7', x0: 110, color: '#1d4ed8'),
-          ...write(r, top + 62, tr('lim sen(x)/x = 1   (límite notable)', 'lim sin(x)/x = 1   (standard limit)'), x0: 110, color: '#1d4ed8'),
+          ...write(
+            r,
+            top + 62,
+            tr('lim sen(x)/x = 1   (límite notable)', 'lim sin(x)/x = 1   (standard limit)'),
+            x0: 110,
+            color: '#1d4ed8',
+          ),
           ...write(r, practiceTop[3]! * k + 62, 'a = 2  =>  f(1) = 3', x0: 110, color: '#1d4ed8'),
         ]) {
           st.z = ed.doc.nextZ();
@@ -181,7 +187,13 @@ void main() {
       }
 
       // 07a: la hoja de sincronización con Google Drive (remoto y cuenta de mentira; nunca el Google real)
-      await t.pumpWidget(ApuntesApp(key: UniqueKey(), root: root, backend: FakeBackend(FakeRemoteStore(), account: 'ana@example.com')));
+      await t.pumpWidget(
+        ApuntesApp(
+          key: UniqueKey(),
+          root: root,
+          backend: FakeBackend(FakeRemoteStore(), account: 'ana@example.com'),
+        ),
+      );
       await settle(t, 2500);
       await t.tap(find.byKey(const Key('libraryMenu')));
       await settle(t);

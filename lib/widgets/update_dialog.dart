@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -63,10 +64,7 @@ Future<UpdateChoice?> showUpdateDialog(BuildContext context, UpdateInfo info, {A
               ),
             ),
             const SizedBox(height: 12),
-            Text(
-              ctx.l10n.updateSourceInfo,
-              style: small,
-            ),
+            Text(ctx.l10n.updateSourceInfo, style: small),
           ],
         ),
       ),
@@ -116,27 +114,31 @@ Future<void> offerUpdate(
 Future<void> _downloadAndInstall(BuildContext context, UpdateInfo info) async {
   final cancel = CancelFlag();
   final progress = ValueNotifier<double?>(null);
-  showDialog<void>(
-    context: context,
-    barrierDismissible: false,
-    builder: (ctx) => AlertDialog(
-      title: Text(ctx.l10n.updateDownloading),
-      content: SizedBox(
-        width: 360,
-        child: ValueListenableBuilder<double?>(
-          valueListenable: progress,
-          builder: (_, v, _) => Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              LinearProgressIndicator(key: const Key('updateProgress'), value: v),
-              const SizedBox(height: 8),
-              Text(v == null ? ctx.l10n.updateConnecting : '${(v * 100).round()} %'),
-            ],
+  unawaited(
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        title: Text(ctx.l10n.updateDownloading),
+        content: SizedBox(
+          width: 360,
+          child: ValueListenableBuilder<double?>(
+            valueListenable: progress,
+            builder: (_, v, _) => Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                LinearProgressIndicator(key: const Key('updateProgress'), value: v),
+                const SizedBox(height: 8),
+                Text(v == null ? ctx.l10n.updateConnecting : '${(v * 100).round()} %'),
+              ],
+            ),
           ),
         ),
+        actions: [
+          TextButton(key: const Key('updateCancel'), onPressed: cancel.cancel, child: Text(ctx.l10n.commonCancel)),
+        ],
       ),
-      actions: [TextButton(key: const Key('updateCancel'), onPressed: cancel.cancel, child: Text(ctx.l10n.commonCancel))],
     ),
   );
   final nav = Navigator.of(context, rootNavigator: true);
@@ -205,7 +207,11 @@ Future<void> _downloadAndInstall(BuildContext context, UpdateInfo info) async {
             children: [
               Text(ctx.l10n.updateManualBody),
               const SizedBox(height: 12),
-              SelectableText(cmd, key: const Key('updateManualCmd'), style: const TextStyle(fontFamily: 'monospace')),
+              SelectableText(
+                cmd,
+                key: const Key('updateManualCmd'),
+                style: const TextStyle(fontFamily: 'monospace'),
+              ),
             ],
           ),
           actions: [

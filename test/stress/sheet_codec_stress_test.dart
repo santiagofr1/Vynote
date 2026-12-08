@@ -1,5 +1,5 @@
-import 'dart:io';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -23,10 +23,16 @@ void main() {
   }
 
   String sig(SheetContent c) => jsonEncode({
-        'strokes': [for (final s in c.strokes) [s.id, s.k, s.c, s.w, s.o, s.z, s.pts]],
-        'texts': [for (final t in c.texts) {...t.toJson(), 'z': t.z}],
-        'items': [for (final i in c.items) {...i.toJson(), 'z': i.z}],
-      });
+    'strokes': [
+      for (final s in c.strokes) [s.id, s.k, s.c, s.w, s.o, s.z, s.pts],
+    ],
+    'texts': [
+      for (final t in c.texts) {...t.toJson(), 'z': t.z},
+    ],
+    'items': [
+      for (final i in c.items) {...i.toJson(), 'z': i.z},
+    ],
+  });
 
   group('propiedades (semilla fija)', () {
     for (final seed in kSeeds) {
@@ -58,7 +64,9 @@ void main() {
         }
         final order = [for (final e in sortByZ(all)) e.id];
         final back = decodeSheet(encodeSheet(c));
-        final order2 = [for (final e in sortByZ([...back.strokes, ...back.texts, ...back.items])) e.id];
+        final order2 = [
+          for (final e in sortByZ([...back.strokes, ...back.texts, ...back.items])) e.id,
+        ];
         // con z repetidos el desempate (tipo y orden de carga) puede variar: solo se exige cuando no hay repetidos
         if (all.map((e) => e.z).toSet().length == all.length) expect(order2, order, reason: 'iteración $it');
       }
@@ -78,12 +86,18 @@ void main() {
     };
     malos.forEach((nombre, pts) {
       test('$nombre: encodeSheet no explota y lo que se lee es finito', () {
-        final c = SheetContent(strokes: [
-          Stroke('sano', 'pen', '#000000', 2, [1, 2, .5, 3, 4, .5]),
-          Stroke('malo', 'pen', '#000000', 2, [...pts, 5, 5, .5]),
-        ]);
+        final c = SheetContent(
+          strokes: [
+            Stroke('sano', 'pen', '#000000', 2, [1, 2, .5, 3, 4, .5]),
+            Stroke('malo', 'pen', '#000000', 2, [...pts, 5, 5, .5]),
+          ],
+        );
         late Uint8List bytes;
-        expect(() => bytes = encodeSheet(c), returnsNormally, reason: 'un solo punto malo no puede romper todo el guardado');
+        expect(
+          () => bytes = encodeSheet(c),
+          returnsNormally,
+          reason: 'un solo punto malo no puede romper todo el guardado',
+        );
         final back = decodeSheet(bytes);
         expect(back.strokes.firstWhere((s) => s.id == 'sano').pts, [1, 2, 128 / 255, 3, 4, 128 / 255]);
         for (final s in back.strokes) {
@@ -94,9 +108,11 @@ void main() {
 
     test('coordenadas absurdas (1e15, 1e19, 1e300, -1e300): no explota y lo que vuelve es finito', () {
       for (final v in [1e15, 1e17, 1e19, 1e300, -1e15, -1e19, -1e300, 4.9e-324, double.maxFinite]) {
-        final c = SheetContent(strokes: [
-          Stroke('s', 'pen', '#000000', 2, [0, 0, .5, v, v, .5, 1, 1, .5])
-        ]);
+        final c = SheetContent(
+          strokes: [
+            Stroke('s', 'pen', '#000000', 2, [0, 0, .5, v, v, .5, 1, 1, .5]),
+          ],
+        );
         late SheetContent back;
         expect(() => back = decodeSheet(encodeSheet(c)), returnsNormally, reason: 'valor $v');
         expect(back.strokes.single.n, 3, reason: 'valor $v');
@@ -107,7 +123,11 @@ void main() {
     });
 
     test('ancho y opacidad no finitos en el trazo no rompen la hoja (el JSON no admite NaN)', () {
-      final c = SheetContent(strokes: [Stroke('s', 'pen', '#000000', double.nan, [1, 1, .5], double.infinity)]);
+      final c = SheetContent(
+        strokes: [
+          Stroke('s', 'pen', '#000000', double.nan, [1, 1, .5], double.infinity),
+        ],
+      );
       expect(() => decodeSheet(encodeSheet(c)), returnsNormally);
     });
   });
@@ -122,7 +142,11 @@ void main() {
         try {
           // sin los 4 bytes del checksum final de zlib el cuerpo está completo y se lee igual: está bien SI es idéntico
           final back = decodeSheet(Uint8List.sublistView(good, 0, len));
-          expect(len, greaterThanOrEqualTo(good.length - 4), reason: 'cortado a $len de ${good.length} bytes se leyó como válido (pérdida silenciosa)');
+          expect(
+            len,
+            greaterThanOrEqualTo(good.length - 4),
+            reason: 'cortado a $len de ${good.length} bytes se leyó como válido (pérdida silenciosa)',
+          );
           expect(sig(back), sig(c), reason: 'cortado a $len bytes: leyó OTRO contenido sin avisar');
         } on SheetFormatException {
           // bien
@@ -159,46 +183,46 @@ void main() {
       'texts es un mapa': {'texts': {}},
       'n fraccionario': {
         'strokes': [
-          {'id': 's', 'n': 2.5}
-        ]
+          {'id': 's', 'n': 2.5},
+        ],
       },
       'n es texto': {
         'strokes': [
-          {'id': 's', 'n': '3'}
-        ]
+          {'id': 's', 'n': '3'},
+        ],
       },
       'n negativo': {
         'strokes': [
-          {'id': 's', 'n': -1}
-        ]
+          {'id': 's', 'n': -1},
+        ],
       },
       'n gigante (2^62)': {
         'strokes': [
-          {'id': 's', 'n': 1 << 62}
-        ]
+          {'id': 's', 'n': 1 << 62},
+        ],
       },
       'id nulo': {
         'strokes': [
-          {'id': null, 'n': 0}
-        ]
+          {'id': null, 'n': 0},
+        ],
       },
       'trazo no es mapa': {
-        'strokes': [1, 2]
+        'strokes': [1, 2],
       },
       'texto sin id': {
         'texts': [
-          {'x': 1}
-        ]
+          {'x': 1},
+        ],
       },
       'item sin tipo': {
         'items': [
-          {'id': 'i'}
-        ]
+          {'id': 'i'},
+        ],
       },
       'color malformado en un trazo': {
         'strokes': [
-          {'id': 's', 'n': 0, 'c': 'rojo'}
-        ]
+          {'id': 's', 'n': 0, 'c': 'rojo'},
+        ],
       },
     };
     tipos.forEach((nombre, json) {
@@ -220,38 +244,45 @@ void main() {
       // reventaría el painter de toda la hoja. Tiene que rechazarse al leer o caer a un color por defecto.
       SheetContent? back;
       try {
-        back = decodeSheet(fileWith({
-          'strokes': [
-            {'id': 's', 'n': 0, 'c': 'rojo'}
-          ]
-        }));
+        back = decodeSheet(
+          fileWith({
+            'strokes': [
+              {'id': 's', 'n': 0, 'c': 'rojo'},
+            ],
+          }),
+        );
       } on SheetFormatException {
         return;
       }
       expect(() => back!.strokes.single.color, returnsNormally);
     });
 
-    test('bomba zlib: pocos KB que se inflan muchísimo se cortan en el tope sin reservarlo (tope bajado para el test)', () {
-      final tope = kMaxSheetInflated;
-      addTearDown(() => kMaxSheetInflated = tope);
-      kMaxSheetInflated = 64 * 1024; // el test no reserva memoria: 8 MB de ceros contra un tope de 64 KB
-      final body = BytesBuilder()
-        ..add((ByteData(4)..setUint32(0, 2, Endian.little)).buffer.asUint8List())
-        ..add(utf8.encode('{}'))
-        ..add(Uint8List(8 * 1024 * 1024));
-      final bomba = Uint8List.fromList([0x4F, 0x4E, 0x53, 1, ...ZLibCodec(level: 9).encode(body.takeBytes())]);
-      expect(bomba.length, lessThan(20 * 1024), reason: 'la bomba tiene que ser chica');
-      expect(() => decodeSheet(bomba), throwsA(isA<SheetFormatException>()));
-      // y con el tope normal la hoja legítima de siempre se lee
-      kMaxSheetInflated = tope;
-      expect(() => decodeSheet(encodeSheet(randomSheet(Random(1)))), returnsNormally);
-    });
+    test(
+      'bomba zlib: pocos KB que se inflan muchísimo se cortan en el tope sin reservarlo (tope bajado para el test)',
+      () {
+        final tope = kMaxSheetInflated;
+        addTearDown(() => kMaxSheetInflated = tope);
+        kMaxSheetInflated = 64 * 1024; // el test no reserva memoria: 8 MB de ceros contra un tope de 64 KB
+        final body = BytesBuilder()
+          ..add((ByteData(4)..setUint32(0, 2, Endian.little)).buffer.asUint8List())
+          ..add(utf8.encode('{}'))
+          ..add(Uint8List(8 * 1024 * 1024));
+        final bomba = Uint8List.fromList([0x4F, 0x4E, 0x53, 1, ...ZLibCodec(level: 9).encode(body.takeBytes())]);
+        expect(bomba.length, lessThan(20 * 1024), reason: 'la bomba tiene que ser chica');
+        expect(() => decodeSheet(bomba), throwsA(isA<SheetFormatException>()));
+        // y con el tope normal la hoja legítima de siempre se lee
+        kMaxSheetInflated = tope;
+        expect(() => decodeSheet(encodeSheet(randomSheet(Random(1)))), returnsNormally);
+      },
+    );
 
     test('mil trazos de un punto y mil de cero puntos: ida y vuelta', () {
-      final cc = SheetContent(strokes: [
-        for (var i = 0; i < 1000; i++) Stroke('p$i', 'pen', '#000000', 2, [i / 10, 0, 128 / 255])..z = i,
-        for (var i = 0; i < 1000; i++) Stroke('v$i', 'pen', '#000000', 2, [])..z = 1000 + i,
-      ]);
+      final cc = SheetContent(
+        strokes: [
+          for (var i = 0; i < 1000; i++) Stroke('p$i', 'pen', '#000000', 2, [i / 10, 0, 128 / 255])..z = i,
+          for (var i = 0; i < 1000; i++) Stroke('v$i', 'pen', '#000000', 2, [])..z = 1000 + i,
+        ],
+      );
       expect(sig(decodeSheet(encodeSheet(cc))), sig(cc));
     });
   });

@@ -13,22 +13,50 @@ abstract interface class ShapeSink {
 /// Formas de la pintura, en el orden del panel (el trazo guarda `paint-<id>`).
 const paintShapeIds = [
   'stars', 'hearts', 'sparkles', 'moons', 'dots', 'circles', 'bangs', 'bolts', 'ticks', 'crosses',
-  'clouds', 'bubbles', 'leaves', 'paws', 'triangles', 'squares', 'diamonds', 'flowers', 'notes', 'none', // 'none': trazos viejos (= formas apagadas)
+  'clouds',
+  'bubbles',
+  'leaves',
+  'paws',
+  'triangles',
+  'squares',
+  'diamonds',
+  'flowers',
+  'notes',
+  'none', // 'none': trazos viejos (= formas apagadas)
 ];
 
 /// Cómo se rota cada forma según el número [rot] (0..2π, pseudoaleatorio estable): 0 = derecha, 1 = unos ±15°,
 /// 2 = unos ±25°, 3 = cualquier ángulo.
 const _tilt = {
-  'stars': 3, 'sparkles': 3, 'moons': 3, 'squares': 3, 'diamonds': 3, 'triangles': 3, 'leaves': 3,
+  'stars': 3,
+  'sparkles': 3,
+  'moons': 3,
+  'squares': 3,
+  'diamonds': 3,
+  'triangles': 3,
+  'leaves': 3,
   'bolts': 2,
-  'hearts': 1, 'bangs': 1, 'notes': 1, 'bubbles': 1, 'paws': 1, 'clouds': 1, 'ticks': 1, 'crosses': 1, 'flowers': 3,
+  'hearts': 1,
+  'bangs': 1,
+  'notes': 1,
+  'bubbles': 1,
+  'paws': 1,
+  'clouds': 1,
+  'ticks': 1,
+  'crosses': 1,
+  'flowers': 3,
 };
 
 /// Agrega la forma [id] centrada en ([cx],[cy]) y toda dentro del radio [r], rotada según [rot] (ver [_tilt]),
 /// con el color ARGB [col] en todos sus vértices. 'none' (o un id que no existe) no agrega nada.
 void paintShape(ShapeSink w, String id, double cx, double cy, double r, double rot, int col) {
   final t = _tilt[id] ?? 0;
-  final ang = switch (t) { 3 => rot, 2 => (rot / (2 * pi) - .5) * .9, 1 => (rot / (2 * pi) - .5) * .52, _ => 0.0 };
+  final ang = switch (t) {
+    3 => rot,
+    2 => (rot / (2 * pi) - .5) * .9,
+    1 => (rot / (2 * pi) - .5) * .52,
+    _ => 0.0,
+  };
   final c = _Ctx(w, cx, cy, r, ang, col);
   switch (id) {
     case 'stars':
@@ -93,9 +121,7 @@ class _Ctx {
   final ShapeSink w;
   final double cx, cy, r, cs, sn;
   final int col;
-  _Ctx(this.w, this.cx, this.cy, this.r, double ang, this.col)
-      : cs = cos(ang),
-        sn = sin(ang);
+  _Ctx(this.w, this.cx, this.cy, this.r, double ang, this.col) : cs = cos(ang), sn = sin(ang);
 
   int v(double x, double y) => w.v(cx + (x * cs - y * sn) * r, cy + (x * sn + y * cs) * r, col);
 
@@ -119,7 +145,8 @@ class _Ctx {
     }
     final sign = area >= 0 ? 1.0 : -1.0;
     double cross(int a, int b, int c) =>
-        (pts[b * 2] - pts[a * 2]) * (pts[c * 2 + 1] - pts[a * 2 + 1]) - (pts[b * 2 + 1] - pts[a * 2 + 1]) * (pts[c * 2] - pts[a * 2]);
+        (pts[b * 2] - pts[a * 2]) * (pts[c * 2 + 1] - pts[a * 2 + 1]) -
+        (pts[b * 2 + 1] - pts[a * 2 + 1]) * (pts[c * 2] - pts[a * 2]);
     final rest = List<int>.generate(n, (i) => i);
     while (rest.length > 3) {
       var clipped = false;
@@ -155,7 +182,7 @@ class _Ctx {
       for (var k = 0; k < steps; k++) ...[
         x + rx * cos(2 * pi * k / steps) * ct - ry * sin(2 * pi * k / steps) * st,
         y + rx * cos(2 * pi * k / steps) * st + ry * sin(2 * pi * k / steps) * ct,
-      ]
+      ],
     ]);
   }
 
@@ -163,7 +190,9 @@ class _Ctx {
   void ring(double x, double y, double rad, double h, int steps) {
     final inner = rad - 2 * h;
     final o = [for (var k = 0; k < steps; k++) v(x + rad * cos(2 * pi * k / steps), y + rad * sin(2 * pi * k / steps))];
-    final i = [for (var k = 0; k < steps; k++) v(x + inner * cos(2 * pi * k / steps), y + inner * sin(2 * pi * k / steps))];
+    final i = [
+      for (var k = 0; k < steps; k++) v(x + inner * cos(2 * pi * k / steps), y + inner * sin(2 * pi * k / steps)),
+    ];
     for (var k = 0; k < steps; k++) {
       final n = (k + 1) % steps;
       w.tri(o[k], o[n], i[n]);
@@ -187,7 +216,7 @@ class _Ctx {
   /// Polígono regular de [n] vértices en el radio [scale], el primero en el ángulo [rot0] (abanico desde el centro).
   void regular(int n, double rot0, [double scale = 1]) {
     fan(0, 0, [
-      for (var k = 0; k < n; k++) ...[scale * cos(rot0 + k * 2 * pi / n), scale * sin(rot0 + k * 2 * pi / n)]
+      for (var k = 0; k < n; k++) ...[scale * cos(rot0 + k * 2 * pi / n), scale * sin(rot0 + k * 2 * pi / n)],
     ]);
   }
 
@@ -197,7 +226,7 @@ class _Ctx {
       for (var k = 0; k < points * 2; k++) ...[
         (k.isEven ? 1 : inner) * scale * cos(start + k * pi / points),
         (k.isEven ? 1 : inner) * scale * sin(start + k * pi / points),
-      ]
+      ],
     ]);
   }
 
@@ -207,8 +236,13 @@ class _Ctx {
     fan(0, -2.5 * sc, [
       for (var k = 0; k < 24; k++) ...[
         16 * pow(sin(2 * pi * k / 24), 3) * sc,
-        -(13 * cos(2 * pi * k / 24) - 5 * cos(4 * pi * k / 24) - 2 * cos(6 * pi * k / 24) - cos(8 * pi * k / 24) + 2.5) * sc,
-      ]
+        -(13 * cos(2 * pi * k / 24) -
+                5 * cos(4 * pi * k / 24) -
+                2 * cos(6 * pi * k / 24) -
+                cos(8 * pi * k / 24) +
+                2.5) *
+            sc,
+      ],
     ]);
   }
 
@@ -236,9 +270,16 @@ class _Ctx {
   void bubble() {
     const x = .75, y0 = -.6, y1 = .3, cr = .25;
     final pts = <double>[];
-    for (final (ox, oy, a0) in const [(x - cr, y0 + cr, -pi / 2), (x - cr, y1 - cr, 0.0), (-x + cr, y1 - cr, pi / 2), (-x + cr, y0 + cr, pi)]) {
+    for (final (ox, oy, a0) in const [
+      (x - cr, y0 + cr, -pi / 2),
+      (x - cr, y1 - cr, 0.0),
+      (-x + cr, y1 - cr, pi / 2),
+      (-x + cr, y0 + cr, pi),
+    ]) {
       for (var k = 0; k <= 4; k++) {
-        pts..add(ox + cr * cos(a0 + k * pi / 8))..add(oy + cr * sin(a0 + k * pi / 8));
+        pts
+          ..add(ox + cr * cos(a0 + k * pi / 8))
+          ..add(oy + cr * sin(a0 + k * pi / 8));
       }
     }
     fan(0, (y0 + y1) / 2, pts);

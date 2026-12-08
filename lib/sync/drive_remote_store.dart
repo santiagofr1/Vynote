@@ -12,6 +12,7 @@ import 'remote_store.dart';
 import 'sync_paths.dart';
 
 const _folderMime = 'application/vnd.google-apps.folder';
+
 /// Desde este tamaño se sube con la subida reanudable de Drive (por partes, con reintento de la parte que falle); más
 /// chico, en un solo pedido (multipart). Google recomienda multipart hasta 5 MB: con audios importados o fotos grandes el
 /// pedido único se corta con facilidad en una conexión de tablet.
@@ -32,14 +33,14 @@ class _Node {
   _Node(this.id, this.name, this.parent, this.folder, this.md5, this.modified, this.created);
 
   factory _Node.from(drive.File f) => _Node(
-        f.id!,
-        f.name ?? '',
-        (f.parents?.isNotEmpty ?? false) ? f.parents!.first : null,
-        f.mimeType == _folderMime,
-        f.md5Checksum,
-        f.modifiedTime?.millisecondsSinceEpoch ?? 0,
-        f.createdTime?.millisecondsSinceEpoch ?? 0,
-      );
+    f.id!,
+    f.name ?? '',
+    (f.parents?.isNotEmpty ?? false) ? f.parents!.first : null,
+    f.mimeType == _folderMime,
+    f.md5Checksum,
+    f.modifiedTime?.millisecondsSinceEpoch ?? 0,
+    f.createdTime?.millisecondsSinceEpoch ?? 0,
+  );
 }
 
 /// [RemoteStore] sobre Google Drive (API v3) con el permiso `drive.file`: la app solo ve lo que ella misma creó. Todo
@@ -59,6 +60,7 @@ class DriveRemoteStore implements RemoteStore, PurgingRemoteStore {
   final String rootName;
 
   final _nodes = <String, _Node>{};
+
   /// Si el mapa de Drive ya se cargó (para no recargarlo en download/upload/delete).
   bool _loaded = false;
 
@@ -78,7 +80,9 @@ class DriveRemoteStore implements RemoteStore, PurgingRemoteStore {
       final s = e.status ?? 0;
       if (s == 401) throw const RemoteAuthException();
       if (s == 404) throw const RemoteNotFoundException();
-      if (s == 403 && (e.message ?? '').toLowerCase().contains('rate')) throw const RemoteException('Google pide esperar un rato (límite de uso)');
+      if (s == 403 && (e.message ?? '').toLowerCase().contains('rate')) {
+        throw const RemoteException('Google pide esperar un rato (límite de uso)');
+      }
       if (s == 403) throw const RemoteAuthException('Google no dejó acceder a Drive. Volvé a conectar.');
       if (s == 429 || s >= 500) throw RemoteOfflineException('Drive no responde ($s)');
       throw RemoteException('Error de Drive ($s): ${e.message}');
@@ -125,7 +129,7 @@ class DriveRemoteStore implements RemoteStore, PurgingRemoteStore {
   void _pickRoot() {
     final c = [
       for (final n in _nodes.values)
-        if (n.folder && n.name == rootName && (n.parent == null || !_nodes.containsKey(n.parent))) n
+        if (n.folder && n.name == rootName && (n.parent == null || !_nodes.containsKey(n.parent))) n,
     ]..sort((a, b) => a.created.compareTo(b.created));
     _rootId = c.isEmpty ? null : c.first.id;
   }
@@ -165,144 +169,169 @@ class DriveRemoteStore implements RemoteStore, PurgingRemoteStore {
 
   @override
   Future<RemoteChanges> changes(String? token) => _g(() async {
-        // Sin token, o proceso nuevo (todavía no se le entregó un listado al motor): listado COMPLETO. Con un delta no
-        // alcanza: lo cambiado o borrado mientras la app no corría no figura en el mapa recién cargado y nunca saldría
-        // en el delta. Ojo: no vale mirar `_loaded`, el mapa ya puede estar cargado por un download previo (crypto.json).
-        if (token == null || !_listed) {
-          final start = (await _api.changes.getStartPageToken()).startPageToken!;
-          await _loadAll(); // el token se pide ANTES de listar: lo que cambie en el medio llega en el próximo delta
-          _listed = true;
-          return RemoteChanges(files: [for (final e in _snapshot().entries) _rf(e.key, e.value)], nextToken: start, full: true);
-        }
-        final before = {for (final e in _snapshot().entries) e.key: e.value.md5};
-        var page = token;
-        String? next;
-        try {
-          while (true) {
-            final r = await _api.changes.list(
-              page,
-              includeRemoved: true,
-              pageSize: 1000,
-              spaces: 'drive',
-              $fields: 'nextPageToken,newStartPageToken,changes(fileId,removed,file($_fields,trashed))',
-            );
-            for (final c in r.changes ?? <drive.Change>[]) {
-              final id = c.fileId;
-              if (id == null) continue;
-              final f = c.file;
-              if (c.removed == true || f == null || f.trashed == true) {
-                _nodes.remove(id);
-              } else {
-                _nodes[id] = _Node.from(f);
-              }
-            }
-            if (r.nextPageToken != null) {
-              page = r.nextPageToken!;
-            } else {
-              next = r.newStartPageToken;
-              break;
-            }
-          }
-        } on drive.DetailedApiRequestError catch (e) {
-          if (e.status == 410) {
-            // el token venció: se vuelve a listar todo
-            final start = (await _api.changes.getStartPageToken()).startPageToken!;
-            await _loadAll();
-            return RemoteChanges(files: [for (final e in _snapshot().entries) _rf(e.key, e.value)], nextToken: start, full: true);
-          }
-          rethrow;
-        }
-        final hadRoot = _rootId != null;
-        _pickRoot();
-        if (hadRoot && _rootId == null) {
-          // borraron la carpeta Vynote entera: se avisa como listado completo (y vacío), no como cientos de borrados
-          return RemoteChanges(files: const [], nextToken: next ?? token, full: true);
-        }
-        final after = _snapshot();
-        return RemoteChanges(
-          files: [for (final e in after.entries) if (before[e.key] != e.value.md5) _rf(e.key, e.value)],
-          removed: [for (final p in before.keys) if (!after.containsKey(p)) p],
-          nextToken: next ?? token,
+    // Sin token, o proceso nuevo (todavía no se le entregó un listado al motor): listado COMPLETO. Con un delta no
+    // alcanza: lo cambiado o borrado mientras la app no corría no figura en el mapa recién cargado y nunca saldría
+    // en el delta. Ojo: no vale mirar `_loaded`, el mapa ya puede estar cargado por un download previo (crypto.json).
+    if (token == null || !_listed) {
+      final start = (await _api.changes.getStartPageToken()).startPageToken!;
+      await _loadAll(); // el token se pide ANTES de listar: lo que cambie en el medio llega en el próximo delta
+      _listed = true;
+      return RemoteChanges(
+        files: [for (final e in _snapshot().entries) _rf(e.key, e.value)],
+        nextToken: start,
+        full: true,
+      );
+    }
+    final before = {for (final e in _snapshot().entries) e.key: e.value.md5};
+    var page = token;
+    String? next;
+    try {
+      while (true) {
+        final r = await _api.changes.list(
+          page,
+          includeRemoved: true,
+          pageSize: 1000,
+          spaces: 'drive',
+          $fields: 'nextPageToken,newStartPageToken,changes(fileId,removed,file($_fields,trashed))',
         );
-      });
+        for (final c in r.changes ?? <drive.Change>[]) {
+          final id = c.fileId;
+          if (id == null) continue;
+          final f = c.file;
+          if (c.removed == true || f == null || f.trashed == true) {
+            _nodes.remove(id);
+          } else {
+            _nodes[id] = _Node.from(f);
+          }
+        }
+        if (r.nextPageToken != null) {
+          page = r.nextPageToken!;
+        } else {
+          next = r.newStartPageToken;
+          break;
+        }
+      }
+    } on drive.DetailedApiRequestError catch (e) {
+      if (e.status == 410) {
+        // el token venció: se vuelve a listar todo
+        final start = (await _api.changes.getStartPageToken()).startPageToken!;
+        await _loadAll();
+        return RemoteChanges(
+          files: [for (final e in _snapshot().entries) _rf(e.key, e.value)],
+          nextToken: start,
+          full: true,
+        );
+      }
+      rethrow;
+    }
+    final hadRoot = _rootId != null;
+    _pickRoot();
+    if (hadRoot && _rootId == null) {
+      // borraron la carpeta Vynote entera: se avisa como listado completo (y vacío), no como cientos de borrados
+      return RemoteChanges(files: const [], nextToken: next ?? token, full: true);
+    }
+    final after = _snapshot();
+    return RemoteChanges(
+      files: [
+        for (final e in after.entries)
+          if (before[e.key] != e.value.md5) _rf(e.key, e.value),
+      ],
+      removed: [
+        for (final p in before.keys)
+          if (!after.containsKey(p)) p,
+      ],
+      nextToken: next ?? token,
+    );
+  });
 
   @override
   Future<Uint8List> download(String path) => _g(() async {
-        if (!_loaded) await _loadAll();
-        final n = _snapshot()[path];
-        if (n == null) throw const RemoteNotFoundException();
-        final media = await _api.files.get(n.id, downloadOptions: drive.DownloadOptions.fullMedia) as drive.Media;
-        final b = BytesBuilder(copy: false);
-        await for (final chunk in media.stream) {
-          b.add(chunk);
-        }
-        return b.takeBytes();
-      });
+    if (!_loaded) await _loadAll();
+    final n = _snapshot()[path];
+    if (n == null) throw const RemoteNotFoundException();
+    final media = await _api.files.get(n.id, downloadOptions: drive.DownloadOptions.fullMedia) as drive.Media;
+    final b = BytesBuilder(copy: false);
+    await for (final chunk in media.stream) {
+      b.add(chunk);
+    }
+    return b.takeBytes();
+  });
 
   @override
   Future<RemoteFile> upload(String path, Uint8List bytes, {String? ifRemoteMd5}) => _g(() async {
-        if (!_loaded) await _loadAll();
-        final existing = _snapshot()[path];
-        if (existing != null) {
-          // Drive no tiene escritura condicional: se mira el hash de ahora justo antes de escribir (queda una ventana
-          // chica; si dos dispositivos pisan a la vez, el próximo listado lo muestra y se resuelve como conflicto)
-          final cur = await _api.files.get(existing.id, $fields: 'md5Checksum,trashed') as drive.File;
-          if (cur.trashed == true || cur.md5Checksum != ifRemoteMd5) throw const RemoteConflictException();
-        } else if (ifRemoteMd5 != null) {
-          throw const RemoteConflictException();
-        }
-        final media = drive.Media(Stream.value(bytes), bytes.length);
-        final opts = bytes.length > kResumableFrom ? drive.ResumableUploadOptions(chunkSize: kUploadChunk) : drive.UploadOptions.defaultOptions;
-        final drive.File res;
-        if (existing != null) {
-          res = await _api.files.update(drive.File(), existing.id, uploadMedia: media, uploadOptions: opts, $fields: _fields);
-        } else {
-          final slash = path.lastIndexOf('/');
-          final parent = await _ensureFolders(slash < 0 ? '' : path.substring(0, slash));
-          res = await _api.files.create(
-            drive.File(name: path.substring(slash + 1), parents: [parent], mimeType: 'application/octet-stream'),
-            uploadMedia: media,
-            uploadOptions: opts,
-            $fields: _fields,
-          );
-        }
-        final node = _Node.from(res);
-        _nodes[node.id] = node;
-        final got = node.md5 ?? md5.convert(bytes).toString();
-        return RemoteFile(path, got, node.modified);
-      });
+    if (!_loaded) await _loadAll();
+    final existing = _snapshot()[path];
+    if (existing != null) {
+      // Drive no tiene escritura condicional: se mira el hash de ahora justo antes de escribir (queda una ventana
+      // chica; si dos dispositivos pisan a la vez, el próximo listado lo muestra y se resuelve como conflicto)
+      final cur = await _api.files.get(existing.id, $fields: 'md5Checksum,trashed') as drive.File;
+      if (cur.trashed == true || cur.md5Checksum != ifRemoteMd5) throw const RemoteConflictException();
+    } else if (ifRemoteMd5 != null) {
+      throw const RemoteConflictException();
+    }
+    final media = drive.Media(Stream.value(bytes), bytes.length);
+    final opts = bytes.length > kResumableFrom
+        ? drive.ResumableUploadOptions(chunkSize: kUploadChunk)
+        : drive.UploadOptions.defaultOptions;
+    final drive.File res;
+    if (existing != null) {
+      res = await _api.files.update(
+        drive.File(),
+        existing.id,
+        uploadMedia: media,
+        uploadOptions: opts,
+        $fields: _fields,
+      );
+    } else {
+      final slash = path.lastIndexOf('/');
+      final parent = await _ensureFolders(slash < 0 ? '' : path.substring(0, slash));
+      res = await _api.files.create(
+        drive.File(name: path.substring(slash + 1), parents: [parent], mimeType: 'application/octet-stream'),
+        uploadMedia: media,
+        uploadOptions: opts,
+        $fields: _fields,
+      );
+    }
+    final node = _Node.from(res);
+    _nodes[node.id] = node;
+    final got = node.md5 ?? md5.convert(bytes).toString();
+    return RemoteFile(path, got, node.modified);
+  });
 
   @override
   Future<void> delete(String path) => _g(() async {
-        if (!_loaded) await _loadAll();
-        final n = _snapshot()[path];
-        if (n == null) return;
-        // a la papelera (no borrado definitivo): se puede recuperar desde Drive
-        await _api.files.update(drive.File(trashed: true), n.id, $fields: 'id');
-        _nodes.remove(n.id);
-      });
+    if (!_loaded) await _loadAll();
+    final n = _snapshot()[path];
+    if (n == null) return;
+    // a la papelera (no borrado definitivo): se puede recuperar desde Drive
+    await _api.files.update(drive.File(trashed: true), n.id, $fields: 'id');
+    _nodes.remove(n.id);
+  });
 
   @override
   Future<void> purge(String path) => _g(() async {
-        if (!_loaded) await _loadAll();
-        final n = _snapshot()[path];
-        if (n == null) return;
-        // borrado definitivo (no pasa por la papelera): con el cifrado no debe quedar el archivo viejo en claro
-        await _api.files.delete(n.id);
-        _nodes.remove(n.id);
-      });
+    if (!_loaded) await _loadAll();
+    final n = _snapshot()[path];
+    if (n == null) return;
+    // borrado definitivo (no pasa por la papelera): con el cifrado no debe quedar el archivo viejo en claro
+    await _api.files.delete(n.id);
+    _nodes.remove(n.id);
+  });
 
   @override
   Future<void> createFolder(String path) => _g(() async {
-        if (!_loaded) await _loadAll();
-        await _ensureFolders(path);
-      });
+    if (!_loaded) await _loadAll();
+    await _ensureFolders(path);
+  });
 
   /// Crea (si faltan) la raíz y las carpetas de [path] ("a/b/c"; vacío = la raíz) y devuelve el id de la última.
   Future<String> _ensureFolders(String path) async {
     var cur = _rootId;
     if (cur == null) {
-      final f = await _api.files.create(drive.File(name: rootName, mimeType: _folderMime), $fields: _fields);
+      final f = await _api.files.create(
+        drive.File(name: rootName, mimeType: _folderMime),
+        $fields: _fields,
+      );
       final n = _Node.from(f);
       _nodes[n.id] = n;
       cur = _rootId = n.id;
@@ -316,7 +345,10 @@ class DriveRemoteStore implements RemoteStore, PurgingRemoteStore {
         }
       }
       if (hit == null) {
-        final f = await _api.files.create(drive.File(name: seg, mimeType: _folderMime, parents: [parent]), $fields: _fields);
+        final f = await _api.files.create(
+          drive.File(name: seg, mimeType: _folderMime, parents: [parent]),
+          $fields: _fields,
+        );
         hit = _Node.from(f);
         _nodes[hit.id] = hit;
       }

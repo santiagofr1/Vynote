@@ -25,30 +25,30 @@ const kIndentLines = 1.1, kMarkerLines = 1.1;
 
 /// Tamaño de letra relativo de cada estilo de párrafo.
 double paraFontFactor(ParaStyle s) => switch (s) {
-      ParaStyle.normal => 1,
-      ParaStyle.title => 1.6,
-      ParaStyle.subtitle => 1.25,
-    };
+  ParaStyle.normal => 1,
+  ParaStyle.title => 1.6,
+  ParaStyle.subtitle => 1.25,
+};
 
 TextAlign textAlignOf(ParaAlign a) => switch (a) {
-      ParaAlign.left => TextAlign.left,
-      ParaAlign.center => TextAlign.center,
-      ParaAlign.right => TextAlign.right,
-      ParaAlign.justify => TextAlign.justify,
-    };
+  ParaAlign.left => TextAlign.left,
+  ParaAlign.center => TextAlign.center,
+  ParaAlign.right => TextAlign.right,
+  ParaAlign.justify => TextAlign.justify,
+};
 
 /// Estilo de un tramo, para sumar al del párrafo. Un tramo con tamaño en pt usa ese tamaño real
 /// (absoluto, a [scale] píxeles por unidad); sin tamaño hereda el del párrafo.
 TextStyle runStyle(RunStyle r, {double scale = 1}) => TextStyle(
-      fontSize: r.size == null ? null : ptToUnits(r.size!) * scale,
-      fontWeight: r.bold ? FontWeight.bold : null,
-      fontStyle: r.italic ? FontStyle.italic : null,
-      decoration: r.underline || r.strike
-          ? TextDecoration.combine([if (r.underline) TextDecoration.underline, if (r.strike) TextDecoration.lineThrough])
-          : null,
-      color: r.color == null ? null : Color(r.color!),
-      backgroundColor: r.highlight == null ? null : Color(r.highlight!),
-    );
+  fontSize: r.size == null ? null : ptToUnits(r.size!) * scale,
+  fontWeight: r.bold ? FontWeight.bold : null,
+  fontStyle: r.italic ? FontStyle.italic : null,
+  decoration: r.underline || r.strike
+      ? TextDecoration.combine([if (r.underline) TextDecoration.underline, if (r.strike) TextDecoration.lineThrough])
+      : null,
+  color: r.color == null ? null : Color(r.color!),
+  backgroundColor: r.highlight == null ? null : Color(r.highlight!),
+);
 
 /// Color con el que se pinta la selección que cruza párrafos.
 const kSelectionPaint = Color(0x663B82F6);
@@ -62,8 +62,16 @@ class ParaLayout {
   final String? marker; // "•" o "1."; null en tareas y sin lista
   final int lines; // renglones enteros que ocupa cada línea del párrafo (más de 1 si tiene letra grande)
   final double scale;
-  const ParaLayout(this.para, this.base, this.strut, this.indent, this.markerWidth, this.marker,
-      {this.lines = 1, this.scale = 1});
+  const ParaLayout(
+    this.para,
+    this.base,
+    this.strut,
+    this.indent,
+    this.markerWidth,
+    this.marker, {
+    this.lines = 1,
+    this.scale = 1,
+  });
 
   /// Dónde empieza el texto del párrafo (sangría + marcador).
   double get textLeft => indent + markerWidth;
@@ -135,24 +143,26 @@ int paraLines(Para p, double line) {
 void paintCheckbox(Canvas c, Rect r, bool checked, Color color) {
   final box = RRect.fromRectAndRadius(r, Radius.circular(r.width * .18));
   c.drawRRect(
-      box,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = max(1.0, r.width * .1)
-        ..color = color);
+    box,
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = max(1.0, r.width * .1)
+      ..color = color,
+  );
   if (checked) {
     final path = Path()
       ..moveTo(r.left + r.width * .22, r.top + r.height * .52)
       ..lineTo(r.left + r.width * .44, r.top + r.height * .74)
       ..lineTo(r.left + r.width * .80, r.top + r.height * .26);
     c.drawPath(
-        path,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeCap = StrokeCap.round
-          ..strokeJoin = StrokeJoin.round
-          ..strokeWidth = max(1.2, r.width * .13)
-          ..color = color);
+      path,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..strokeWidth = max(1.2, r.width * .13)
+        ..color = color,
+    );
   }
 }
 
@@ -238,7 +248,9 @@ List<Offset> textCorners(TextBlock t, [double line = kLine]) {
     return c + Offset(v.dx * ca - v.dy * sa, v.dx * sa + v.dy * ca);
   }
 
-  return [for (final p in [r.topLeft, r.topRight, r.bottomRight, r.bottomLeft]) rot(p)];
+  return [
+    for (final p in [r.topLeft, r.topRight, r.bottomRight, r.bottomLeft]) rot(p),
+  ];
 }
 
 /// Rectángulo que envuelve al texto ya girado (lo que se ve ocupar en la hoja).

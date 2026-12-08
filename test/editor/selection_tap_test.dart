@@ -15,23 +15,32 @@ void main() {
   setUp(() => root = Directory.systemTemp.createTempSync('apuntes_seltap'));
   tearDown(() => root.deleteSync(recursive: true));
 
-  Stroke line(String id, Offset a, Offset b, {String k = 'pen', double w = 2}) =>
-      Stroke(id, k, '#000000', w, [for (var i = 0; i < 20; i++) ...[Offset.lerp(a, b, i / 19)!.dx, Offset.lerp(a, b, i / 19)!.dy, .5]]);
+  Stroke line(String id, Offset a, Offset b, {String k = 'pen', double w = 2}) => Stroke(id, k, '#000000', w, [
+    for (var i = 0; i < 20; i++) ...[Offset.lerp(a, b, i / 19)!.dx, Offset.lerp(a, b, i / 19)!.dy, .5],
+  ]);
 
   Future<({PageEditorState ed, Offset Function(double, double) at})> open(WidgetTester t, NotebookDoc doc) async {
     t.view.physicalSize = const Size(1600, 1000);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     final tools = ToolState()..tool = Tool.select;
-    await t.pumpWidget(MaterialApp(
-      localizationsDelegates: L.localizationsDelegates,
-      supportedLocales: L.supportedLocales,
-      locale: const Locale('es'),
-      
-      home: Scaffold(
-        body: PageEditor(doc: doc, tools: tools, store: Storage(root: root), onChanged: () {}, onPrefsChanged: () {}),
+    await t.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: L.localizationsDelegates,
+        supportedLocales: L.supportedLocales,
+        locale: const Locale('es'),
+
+        home: Scaffold(
+          body: PageEditor(
+            doc: doc,
+            tools: tools,
+            store: Storage(root: root),
+            onChanged: () {},
+            onPrefsChanged: () {},
+          ),
+        ),
       ),
-    ));
+    );
     await t.pump(const Duration(milliseconds: 300));
     final ed = t.state<PageEditorState>(find.byType(PageEditor));
     final layers = find
@@ -57,7 +66,9 @@ void main() {
     return doc;
   }
 
-  testWidgets('tocar una palabra resaltada elige la tinta (arriba); de nuevo, el resaltador; de nuevo, la tinta', (t) async {
+  testWidgets('tocar una palabra resaltada elige la tinta (arriba); de nuevo, el resaltador; de nuevo, la tinta', (
+    t,
+  ) async {
     final h = await open(t, palabra());
     await tap(t, h.at(300, 400));
     expect(h.ed.sel.strokes, {'ink'});

@@ -1,6 +1,5 @@
-import 'dart:typed_data';
-
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:apuntes/app.dart';
 import 'package:apuntes/data/sheet_codec.dart';
@@ -46,7 +45,14 @@ void main() {
     final d = NotebookDoc(nb);
     for (var k = 0; k < n; k++) {
       nb.sheets[k].title = 'H$k';
-      d.strokes['s$k'] = Stroke('s$k', 'pen', '#22211e', 2.6, [100, k * kSheetStep + 300, .5, 200, k * kSheetStep + 340, .5]);
+      d.strokes['s$k'] = Stroke('s$k', 'pen', '#22211e', 2.6, [
+        100,
+        k * kSheetStep + 300,
+        .5,
+        200,
+        k * kSheetStep + 340,
+        .5,
+      ]);
     }
     final s = Storage(root: root);
     await s.init();
@@ -82,7 +88,7 @@ void main() {
     final end = t.getCenter(find.byKey(Key('thumbDrop-$to')));
     final g = await t.startGesture(start, kind: kind);
     await t.pump(const Duration(milliseconds: 50));
-    final steps = 8;
+    const steps = 8;
     for (var i = 1; i <= steps; i++) {
       await g.moveTo(Offset.lerp(start, end, i / steps)!);
       await t.pump(const Duration(milliseconds: 30));
@@ -92,9 +98,9 @@ void main() {
   }
 
   Map<String, List<int>> sheetFiles() => {
-        for (final f in Directory('${root.path}/notebooks').listSync(recursive: true).whereType<File>())
-          if (f.path.endsWith('.sheet')) f.uri.pathSegments.last: f.readAsBytesSync()
-      };
+    for (final f in Directory('${root.path}/notebooks').listSync(recursive: true).whereType<File>())
+      if (f.path.endsWith('.sheet')) f.uri.pathSegments.last: f.readAsBytesSync(),
+  };
 
   for (final kind in [PointerDeviceKind.touch, PointerDeviceKind.stylus]) {
     testWidgets('arrastrar el asa de una miniatura mueve la hoja y se deshace ($kind)', (t) async {
@@ -165,8 +171,14 @@ void main() {
     final id = doc.sheets[20].id;
     final before = sheetFiles()['$id.sheet']!;
     // el panel es una grilla: se baja hasta la miniatura 21
-    await t.scrollUntilVisible(find.byKey(const Key('thumb-21')), 300, scrollable: find.descendant(of: find.byKey(const Key('pagesPanel')), matching: find.byType(Scrollable)));
-    await t.ensureVisible(find.byKey(const Key('thumb-21'))); // (con el botón de secciones arriba, la grilla es más baja)
+    await t.scrollUntilVisible(
+      find.byKey(const Key('thumb-21')),
+      300,
+      scrollable: find.descendant(of: find.byKey(const Key('pagesPanel')), matching: find.byType(Scrollable)),
+    );
+    await t.ensureVisible(
+      find.byKey(const Key('thumb-21')),
+    ); // (con el botón de secciones arriba, la grilla es más baja)
     await settle(t, 200);
     await t.longPress(find.byKey(const Key('thumb-21')));
     await settle(t, 600);
@@ -182,13 +194,16 @@ void main() {
     expect(doc.sheetCount, 30);
     expect(doc.sheets[20].id, id);
     expect(doc.strokes.containsKey('s20'), isTrue);
-    expect(sheetDigest(decodeSheet(Uint8List.fromList(sheetFiles()['$id.sheet']!))), sheetDigest(decodeSheet(Uint8List.fromList(before))));
+    expect(
+      sheetDigest(decodeSheet(Uint8List.fromList(sheetFiles()['$id.sheet']!))),
+      sheetDigest(decodeSheet(Uint8List.fromList(before))),
+    );
   });
 }
 
 Future<NotebookDoc> _fromDisk(WidgetTester t, Directory root) async => (await t.runAsync(() async {
-      final s = Storage(root: root);
-      await s.init();
-      final nb = (await s.loadIndex()).notebooks.single;
-      return s.loadNotebook(nb);
-    }))!;
+  final s = Storage(root: root);
+  await s.init();
+  final nb = (await s.loadIndex()).notebooks.single;
+  return s.loadNotebook(nb);
+}))!;

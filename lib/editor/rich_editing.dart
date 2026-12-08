@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
@@ -49,10 +49,15 @@ class RichController extends TextEditingController {
       return;
     }
     final len = want.length;
-    setSilently(TextEditingValue(
+    setSilently(
+      TextEditingValue(
         text: want,
         selection: TextSelection(
-            baseOffset: selection.baseOffset.clamp(1, len), extentOffset: selection.extentOffset.clamp(1, len))));
+          baseOffset: selection.baseOffset.clamp(1, len),
+          extentOffset: selection.extentOffset.clamp(1, len),
+        ),
+      ),
+    );
   }
 
   @override
@@ -74,8 +79,11 @@ class RichController extends TextEditingController {
     final len = nv.text.length;
     if (nv.selection.isValid && (nv.selection.start < 1 || nv.selection.end > len)) {
       nv = nv.copyWith(
-          selection: TextSelection(
-              baseOffset: nv.selection.baseOffset.clamp(1, len), extentOffset: nv.selection.extentOffset.clamp(1, len)));
+        selection: TextSelection(
+          baseOffset: nv.selection.baseOffset.clamp(1, len),
+          extentOffset: nv.selection.extentOffset.clamp(1, len),
+        ),
+      );
     }
     final selChanged = nv.selection != selection;
     super.value = nv;
@@ -208,7 +216,11 @@ class BlockEditor {
     if (n <= 0) return;
     final before = fields.length, end = body.globalOf(body.paras.length - 1, body.paras.last.length);
     var b = body.replaceRange(end, end, '\n' * n);
-    b = b.mapParas(end + 1, end + n, (q) => q.copyWith(style: ParaStyle.normal, list: ListKind.none, indent: 0, checked: false));
+    b = b.mapParas(
+      end + 1,
+      end + n,
+      (q) => q.copyWith(style: ParaStyle.normal, list: ListKind.none, indent: 0, checked: false),
+    );
     _setBody(b);
     pending = null;
     _afterStructure(before - 1, before, end + n);
@@ -383,7 +395,9 @@ class BlockEditor {
       }
       text = kGuide + text; // se borró junto con otra cosa (seleccionar todo y escribir)
       nv = TextEditingValue(
-          text: text, selection: TextSelection.collapsed(offset: (nv.selection.extentOffset + 1).clamp(1, text.length)));
+        text: text,
+        selection: TextSelection.collapsed(offset: (nv.selection.extentOffset + 1).clamp(1, text.length)),
+      );
     }
     final o = old.substring(1), n = text.substring(1);
     var p = 0;
@@ -586,10 +600,10 @@ class BlockEditor {
       final l = pk == PhysicalKeyboardKey.digit8
           ? ListKind.bullet
           : pk == PhysicalKeyboardKey.digit7
-              ? ListKind.numbered
-              : pk == PhysicalKeyboardKey.digit9
-                  ? ListKind.checklist
-                  : null;
+          ? ListKind.numbered
+          : pk == PhysicalKeyboardKey.digit9
+          ? ListKind.checklist
+          : null;
       if (l != null) {
         setList(l);
         return true;
@@ -600,12 +614,12 @@ class BlockEditor {
       final a = k == LogicalKeyboardKey.keyL
           ? ParaAlign.left
           : k == LogicalKeyboardKey.keyE
-              ? ParaAlign.center
-              : k == LogicalKeyboardKey.keyR
-                  ? ParaAlign.right
-                  : k == LogicalKeyboardKey.keyJ
-                      ? ParaAlign.justify
-                      : null;
+          ? ParaAlign.center
+          : k == LogicalKeyboardKey.keyR
+          ? ParaAlign.right
+          : k == LogicalKeyboardKey.keyJ
+          ? ParaAlign.justify
+          : null;
       if (a != null && !hw.isShiftPressed) {
         setAlign(a);
         return true;
@@ -615,10 +629,10 @@ class BlockEditor {
       final f = k == LogicalKeyboardKey.keyB
           ? Fmt.bold
           : k == LogicalKeyboardKey.keyI
-              ? Fmt.italic
-              : k == LogicalKeyboardKey.keyU
-                  ? Fmt.underline
-                  : null;
+          ? Fmt.italic
+          : k == LogicalKeyboardKey.keyU
+          ? Fmt.underline
+          : null;
       if (f == null) {
         // Ctrl+] / Ctrl+[ (y Ctrl+Shift+> / <): agrandar y achicar la letra, como Word
         final up = k == LogicalKeyboardKey.bracketRight || (hw.isShiftPressed && k == LogicalKeyboardKey.period);

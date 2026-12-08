@@ -107,19 +107,19 @@ class SlopDrag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => RawGestureDetector(
-        behavior: HitTestBehavior.translucent,
-        gestures: {
-          SlopDragRecognizer: GestureRecognizerFactoryWithHandlers<SlopDragRecognizer>(
-            () => SlopDragRecognizer(supportedDevices: devices),
-            (r) => r
-              ..supportedDevices = devices
-              ..slop = slop
-              ..canStart = canStart
-              ..onStart = onStart
-              ..onUpdate = onUpdate
-              ..onEnd = onEnd,
-          ),
-        },
-        child: child,
-      );
+    behavior: HitTestBehavior.translucent,
+    gestures: {
+      SlopDragRecognizer: GestureRecognizerFactoryWithHandlers<SlopDragRecognizer>(
+        () => SlopDragRecognizer(supportedDevices: devices),
+        (r) => r
+          ..supportedDevices = devices
+          ..slop = slop
+          ..canStart = canStart
+          ..onStart = onStart
+          ..onUpdate = onUpdate
+          ..onEnd = onEnd,
+      ),
+    },
+    child: child,
+  );
 }

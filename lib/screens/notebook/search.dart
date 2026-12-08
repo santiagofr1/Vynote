@@ -29,7 +29,9 @@ List<SearchHit> searchNotebook(NotebookDoc doc, String query) {
   for (final it in doc.items.values) {
     final i = it.text.toLowerCase().indexOf(q);
     final k = doc.sheetOfY(it.y);
-    if (it.type == 'sticky' && i >= 0) found.add((k, it.y, SearchHit(k, doc.sheets[k], it.id, snippet(it.text, i, q.length))));
+    if (it.type == 'sticky' && i >= 0) {
+      found.add((k, it.y, SearchHit(k, doc.sheets[k], it.id, snippet(it.text, i, q.length))));
+    }
   }
   for (var k = 0; k < doc.sheetCount; k++) {
     final m = doc.sheets[k];
@@ -67,10 +69,17 @@ Future<List<SearchHit>> searchNotebookAll(Storage store, NotebookDoc doc, String
   }
   found.sort((a, b) => a.$1 != b.$1 ? a.$1.compareTo(b.$1) : a.$2.compareTo(b.$2));
   // por hoja: primero lo de memoria (el título y, si está cargada, todo lo suyo) y después lo de disco
-  final all = <(int, int, int, SearchHit)>[
-    for (final (i, h) in inMemory.indexed) (h.sheet, 0, i, h),
-    for (final (i, f) in found.indexed) (f.$1, 1, i, f.$3),
-  ]..sort((a, b) => a.$1 != b.$1 ? a.$1.compareTo(b.$1) : a.$2 != b.$2 ? a.$2.compareTo(b.$2) : a.$3.compareTo(b.$3));
+  final all =
+      <(int, int, int, SearchHit)>[
+        for (final (i, h) in inMemory.indexed) (h.sheet, 0, i, h),
+        for (final (i, f) in found.indexed) (f.$1, 1, i, f.$3),
+      ]..sort(
+        (a, b) => a.$1 != b.$1
+            ? a.$1.compareTo(b.$1)
+            : a.$2 != b.$2
+            ? a.$2.compareTo(b.$2)
+            : a.$3.compareTo(b.$3),
+      );
   return [for (final h in all) h.$4];
 }
 
@@ -91,7 +100,10 @@ class SearchResults extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final q = query.trim();
-    Widget note(String t) => Padding(padding: const EdgeInsets.all(18), child: Text(t, style: TextStyle(color: cs.onSurfaceVariant)));
+    Widget note(String t) => Padding(
+      padding: const EdgeInsets.all(18),
+      child: Text(t, style: TextStyle(color: cs.onSurfaceVariant)),
+    );
     return Material(
       color: cs.surfaceContainerHigh,
       elevation: 6,
@@ -102,23 +114,31 @@ class SearchResults extends StatelessWidget {
         child: q.isEmpty
             ? note(context.l10n.searchHint)
             : hits.isEmpty
-                ? note(context.l10n.searchNone(q))
-                : ListView(
-                    shrinkWrap: true,
-                    padding: const EdgeInsets.all(6),
-                    children: [
-                      for (final h in hits)
-                        ListTile(
-                          key: Key('hit-${h.id ?? h.meta.id}'),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                          leading: Icon(Symbols.description, weight: 300, color: cs.onSurfaceVariant),
-                          title: Text(h.meta.title.isEmpty ? context.l10n.sheetLabel(h.sheet + 1) : context.l10n.sheetLabelTitled(h.sheet + 1, h.meta.title),
-              style: const TextStyle(fontWeight: FontWeight.w500)),
-                          subtitle: Text(h.id == null ? context.l10n.searchTitleSnippet(h.meta.title) : h.snippet, maxLines: 2, overflow: TextOverflow.ellipsis),
-                          onTap: () => onTap(h),
-                        ),
-                    ],
-                  ),
+            ? note(context.l10n.searchNone(q))
+            : ListView(
+                shrinkWrap: true,
+                padding: const EdgeInsets.all(6),
+                children: [
+                  for (final h in hits)
+                    ListTile(
+                      key: Key('hit-${h.id ?? h.meta.id}'),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      leading: Icon(Symbols.description, weight: 300, color: cs.onSurfaceVariant),
+                      title: Text(
+                        h.meta.title.isEmpty
+                            ? context.l10n.sheetLabel(h.sheet + 1)
+                            : context.l10n.sheetLabelTitled(h.sheet + 1, h.meta.title),
+                        style: const TextStyle(fontWeight: FontWeight.w500),
+                      ),
+                      subtitle: Text(
+                        h.id == null ? context.l10n.searchTitleSnippet(h.meta.title) : h.snippet,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      onTap: () => onTap(h),
+                    ),
+                ],
+              ),
       ),
     );
   }

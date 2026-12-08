@@ -6,8 +6,8 @@ import 'package:path_provider/path_provider.dart';
 
 import '../domain/domain.dart';
 import 'export.dart';
-import 'vynote_file.dart';
 import 'storage.dart';
+import 'vynote_file.dart';
 
 /// Cómo se exporta cada cuaderno de una carpeta.
 enum FolderExportFormat { pdf, png, vynote }
@@ -47,8 +47,15 @@ List<({Notebook nb, String path})> folderExportEntries(NotesIndex idx, Folder ro
 /// Arma el zip de [root] en un archivo temporal, cuaderno por cuaderno (no junta todo en memoria).
 /// [onProgress] recibe (hechos, total, nombre del cuaderno que empieza). Si [cancelled] da true devuelve null y no
 /// deja nada. [tmp]: carpeta temporal a usar (por defecto la del sistema).
-Future<File?> buildFolderZip(Storage store, NotesIndex idx, Folder root, FolderExportFormat fmt,
-    {void Function(int done, int total, String name)? onProgress, bool Function()? cancelled, Directory? tmp}) async {
+Future<File?> buildFolderZip(
+  Storage store,
+  NotesIndex idx,
+  Folder root,
+  FolderExportFormat fmt, {
+  void Function(int done, int total, String name)? onProgress,
+  bool Function()? cancelled,
+  Directory? tmp,
+}) async {
   final entries = folderExportEntries(idx, root);
   final bg = await exportBackgroundPref(store);
   final base = tmp ?? await getTemporaryDirectory();

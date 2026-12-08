@@ -16,7 +16,6 @@ class MindNode {
   int branch = -1; // número de la rama de primer nivel de la que cuelga (-1 la raíz): da el color
   Rect rect = Rect.zero;
   MindNode(this.text, this.kind, this.depth);
-
 }
 
 class MindEdge {
@@ -45,7 +44,10 @@ MindNode buildMindTree(Notebook nb, List<OutlineEntry> outline, String untitled)
   final root = MindNode(t(nb.name), MindKind.root, 0);
   final single = nb.sections.length == 1;
   for (final sec in nb.sections) {
-    final mine = [for (final e in outline) if (e.sectionId == sec.id) e];
+    final mine = [
+      for (final e in outline)
+        if (e.sectionId == sec.id) e,
+    ];
     if (mine.isEmpty) continue;
     final base = single ? root : MindNode(t(sec.name), MindKind.section, 1);
     if (!single) root.children.add(base);
@@ -79,8 +81,14 @@ void _tag(MindNode root) {
 /// columna, sus descendientes uno debajo del otro con sangría de [indent] por nivel. Todo el conjunto queda centrado
 /// bajo la raíz. [measure] da el tamaño de un nodo según su texto y su profundidad. [colGap] separa las columnas,
 /// [vGap] los nodos de una columna y [rootGap] la raíz de las cabezas de columna.
-MindMap layoutMindMap(MindNode root, Size Function(String text, int depth) measure,
-    {double indent = 22, double colGap = 40, double vGap = 10, double rootGap = 56}) {
+MindMap layoutMindMap(
+  MindNode root,
+  Size Function(String text, int depth) measure, {
+  double indent = 22,
+  double colGap = 40,
+  double vGap = 10,
+  double rootGap = 56,
+}) {
   Size sz(MindNode n) => measure(n.text, n.depth);
 
   // Coloca [n] con su esquina de arriba a la izquierda en (x, y) y sus hijos debajo, sangrados. Devuelve el borde de

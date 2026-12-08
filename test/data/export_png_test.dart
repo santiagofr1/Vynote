@@ -35,7 +35,11 @@ void main() {
     expect(r!.zip, isTrue);
     expect(progress, [0, 1, 2, 3]);
     final files = ZipDecoder().decodeBytes(r.bytes).where((f) => f.isFile).toList();
-    expect(files.map((f) => f.name), ['Mi- cuaderno - hoja 01.png', 'Mi- cuaderno - hoja 02.png', 'Mi- cuaderno - hoja 03.png']);
+    expect(files.map((f) => f.name), [
+      'Mi- cuaderno - hoja 01.png',
+      'Mi- cuaderno - hoja 02.png',
+      'Mi- cuaderno - hoja 03.png',
+    ]);
     expect(files.every((f) => isPng(f.content)), isTrue);
   });
 

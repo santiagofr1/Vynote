@@ -490,10 +490,16 @@ class SyncController extends ChangeNotifier {
   }
 
   Future<SyncReport> _enginePass(SyncSession s) async {
-    for (var tries = 0;; tries++) {
+    for (var tries = 0; ; tries++) {
       try {
         final remote = await (crypto?.wrap(s.store) ?? Future.value(s.store));
-        final rep = await SyncEngine(store, remote, busy: busyNotebooks, account: s.account, live: (id) => _live[id]).sync();
+        final rep = await SyncEngine(
+          store,
+          remote,
+          busy: busyNotebooks,
+          account: s.account,
+          live: (id) => _live[id],
+        ).sync();
         conflictCount = (await SyncState.load(store)).conflictCount;
         return rep;
       } on VaultChangedException {
@@ -515,7 +521,8 @@ class SyncController extends ChangeNotifier {
   /// Da la frase de una nube que ya estaba cifrada (otro dispositivo la activó).
   Future<String?> unlockEncryption(String passphrase) => _cryptoOp((c, s) => c.unlock(s.store, passphrase));
 
-  Future<void> _plainPass(SyncSession s, RemoteStore r) => SyncEngine(store, r, busy: busyNotebooks, account: s.account).sync();
+  Future<void> _plainPass(SyncSession s, RemoteStore r) =>
+      SyncEngine(store, r, busy: busyNotebooks, account: s.account).sync();
 
   Future<String?> _cryptoOp(Future<void> Function(SyncCrypto c, SyncSession s) op) async {
     final c = crypto;

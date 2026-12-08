@@ -12,11 +12,17 @@ class LegacyPage {
   final Map<String, TextBlock> texts;
   final Map<String, Item> items;
 
-  LegacyPage(this.id,
-      {this.h = kSheetH, this.bg = 'lined', this.paper = '#fffefb', Map<String, Stroke>? strokes, Map<String, TextBlock>? texts, Map<String, Item>? items})
-      : strokes = strokes ?? {},
-        texts = texts ?? {},
-        items = items ?? {};
+  LegacyPage(
+    this.id, {
+    this.h = kSheetH,
+    this.bg = 'lined',
+    this.paper = '#fffefb',
+    Map<String, Stroke>? strokes,
+    Map<String, TextBlock>? texts,
+    Map<String, Item>? items,
+  }) : strokes = strokes ?? {},
+       texts = texts ?? {},
+       items = items ?? {};
 
   factory LegacyPage.fromJson(Map j) {
     final p = LegacyPage(

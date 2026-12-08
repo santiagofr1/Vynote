@@ -67,7 +67,11 @@ List<double> _cleanPts(List<double> pts) {
   for (var i = 0; i + 2 < pts.length; i += 3) {
     final x = pts[i], y = pts[i + 1], p = pts[i + 2];
     if (!x.isFinite || !y.isFinite) continue;
-    out.addAll([x.clamp(-_kMaxCoord, _kMaxCoord).toDouble(), y.clamp(-_kMaxCoord, _kMaxCoord).toDouble(), p.isFinite ? p : .5]);
+    out.addAll([
+      x.clamp(-_kMaxCoord, _kMaxCoord).toDouble(),
+      y.clamp(-_kMaxCoord, _kMaxCoord).toDouble(),
+      p.isFinite ? p : .5,
+    ]);
   }
   return out;
 }
@@ -97,8 +101,12 @@ Uint8List encodeSheet(SheetContent c) {
   // los trazos se limpian una sola vez: lo que se cuenta en el JSON ('n') y lo que se escribe después son lo mismo
   final clean = [for (final s in c.strokes) _cleanPts(s.pts)];
   final meta = jsonEncode({
-    'texts': [for (final t in c.texts) {...t.toJson(), 'z': rank[t.id]}],
-    'items': [for (final i in c.items) {...i.toJson(), 'z': rank[i.id]}],
+    'texts': [
+      for (final t in c.texts) {...t.toJson(), 'z': rank[t.id]},
+    ],
+    'items': [
+      for (final i in c.items) {...i.toJson(), 'z': rank[i.id]},
+    ],
     'strokes': [
       for (var i = 0; i < c.strokes.length; i++)
         {
@@ -106,12 +114,13 @@ Uint8List encodeSheet(SheetContent c) {
           'k': c.strokes[i].k,
           'c': c.strokes[i].c,
           'w': c.strokes[i].w.isFinite ? c.strokes[i].w : 2.0,
-          if (c.strokes[i].o < 1 || !c.strokes[i].o.isFinite) 'o': c.strokes[i].o.isFinite ? round2(c.strokes[i].o) : 1.0,
+          if (c.strokes[i].o < 1 || !c.strokes[i].o.isFinite)
+            'o': c.strokes[i].o.isFinite ? round2(c.strokes[i].o) : 1.0,
           if (c.strokes[i].pp != null) 'pp': c.strokes[i].pp!.toJson(),
           if (c.strokes[i].fill != null) 'f': c.strokes[i].fill,
           'n': clean[i].length ~/ 3,
-          'z': rank[c.strokes[i].id]
-        }
+          'z': rank[c.strokes[i].id],
+        },
     ],
   });
   final json = utf8.encode(meta);
@@ -193,7 +202,9 @@ class _LimitSink extends ByteConversionSinkBase {
   final BytesBuilder _out;
   @override
   void add(List<int> chunk) {
-    if (_out.length + chunk.length > kMaxSheetInflated) throw SheetFormatException('la hoja descomprimida pasa el tope de $kMaxSheetInflated bytes');
+    if (_out.length + chunk.length > kMaxSheetInflated) {
+      throw SheetFormatException('la hoja descomprimida pasa el tope de $kMaxSheetInflated bytes');
+    }
     _out.add(chunk);
   }
 
@@ -228,9 +239,18 @@ SheetContent decodeSheet(Uint8List bytes) {
         pts[i * 3 + 1] = ys[i] / 10;
         pts[i * 3 + 2] = r.b[r.pos++] / 255;
       }
-      strokes.add(Stroke(s['id'] as String, (s['k'] ?? 'pen') as String, (s['c'] ?? '#22211e') as String,
-          jsonDouble(s['w'], 2), pts, jsonDouble(s['o'], 1), s['pp'] is Map ? PaintParams.fromJson(s['pp'] as Map) : null, s['f'] is String ? s['f'] as String : null)
-        ..z = (s['z'] as num? ?? 0).toInt());
+      strokes.add(
+        Stroke(
+          s['id'] as String,
+          (s['k'] ?? 'pen') as String,
+          (s['c'] ?? '#22211e') as String,
+          jsonDouble(s['w'], 2),
+          pts,
+          jsonDouble(s['o'], 1),
+          s['pp'] is Map ? PaintParams.fromJson(s['pp'] as Map) : null,
+          s['f'] is String ? s['f'] as String : null,
+        )..z = (s['z'] as num? ?? 0).toInt(),
+      );
     }
     return SheetContent(
       strokes: strokes,
@@ -247,11 +267,11 @@ SheetContent decodeSheet(Uint8List bytes) {
 
 // ---------------- huella del contenido ----------------
 Object? _round6(Object? v) => switch (v) {
-      double d => (d * 1e6).round() / 1e6,
-      Map m => {for (final e in m.entries) e.key: _round6(e.value)},
-      List l => [for (final e in l) _round6(e)],
-      _ => v,
-    };
+  double d => (d * 1e6).round() / 1e6,
+  Map m => {for (final e in m.entries) e.key: _round6(e.value)},
+  List l => [for (final e in l) _round6(e)],
+  _ => v,
+};
 
 /// Huella del CONTENIDO de una hoja (todo lo que se guarda en su archivo: elementos, orden de dibujo, puntos en
 /// décimas, presión en 1/255), insensible al ruido de 1e-13 que dejan las sumas y restas de `kSheetStep` al cargar y
@@ -261,17 +281,19 @@ String sheetDigest(SheetContent c) {
   final b = StringBuffer();
   for (final e in sortByZ([...c.items, ...c.strokes, ...c.texts])) {
     switch (e) {
-      case Stroke s:
+      case final Stroke s:
         final pts = _cleanPts(s.pts); // lo mismo que se guarda (ver encodeSheet)
-        b.write('S|${s.id}|${s.k}|${s.c}|${s.w.isFinite ? s.w : 2.0}|${s.o.isFinite && s.o < 1 ? round2(s.o) : 1}|${s.pp == null ? '' : jsonEncode(s.pp!.toJson())}${s.fill == null ? '' : '|f${s.fill}'}|${pts.length ~/ 3}|');
+        b.write(
+          'S|${s.id}|${s.k}|${s.c}|${s.w.isFinite ? s.w : 2.0}|${s.o.isFinite && s.o < 1 ? round2(s.o) : 1}|${s.pp == null ? '' : jsonEncode(s.pp!.toJson())}${s.fill == null ? '' : '|f${s.fill}'}|${pts.length ~/ 3}|',
+        );
         for (var i = 0; i < pts.length; i++) {
           b
             ..write(i % 3 == 2 ? (pts[i] * 255).round().clamp(0, 255) : (pts[i] * 10).round())
             ..write(',');
         }
-      case TextBlock t:
+      case final TextBlock t:
         b.write('T|${jsonEncode(_round6(t.toJson()..remove('z')))}');
-      case Item i:
+      case final Item i:
         b.write('I|${jsonEncode(_round6(i.toJson()..remove('z')))}');
       default:
     }

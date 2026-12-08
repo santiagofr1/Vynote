@@ -70,7 +70,7 @@ void main() {
     });
 
     test('retroceso al principio de una lista saca la lista; después une', () {
-      var r = b('a\nb').setList(2, 2, ListKind.numbered).indent(2, 2, 1);
+      final r = b('a\nb').setList(2, 2, ListKind.numbered).indent(2, 2, 1);
       var x = r.backspaceAtStart(1);
       expect(x.body.paras[1].list, ListKind.none);
       expect(x.body.paras[1].indent, 0);
@@ -81,8 +81,11 @@ void main() {
 
     test('atributos de párrafo en la selección y sangría acotada', () {
       final r = b('a\nb\nc').setList(0, 3, ListKind.bullet);
-      expect(r.paras.map((p) => p.list), [ListKind.bullet, ListKind.bullet, ListKind.none],
-          reason: 'un rango que termina al principio de un párrafo no lo toca');
+      expect(r.paras.map((p) => p.list), [
+        ListKind.bullet,
+        ListKind.bullet,
+        ListKind.none,
+      ], reason: 'un rango que termina al principio de un párrafo no lo toca');
       expect(r.setList(0, 3, ListKind.bullet).paras[0].list, ListKind.none, reason: 'repetir la saca');
       expect(r.indent(0, 0, 9).paras[0].indent, 4);
       expect(r.indent(0, 0, -1).paras[0].indent, 0);
@@ -117,7 +120,7 @@ void main() {
 
   group('JSON', () {
     test('ida y vuelta con todos los formatos', () {
-      var r = b('hola\nmundo')
+      final r = b('hola\nmundo')
           .toggle(0, 3, Fmt.bold)
           .toggle(1, 2, Fmt.italic)
           .toggle(0, 4, Fmt.underline)
@@ -152,7 +155,13 @@ void main() {
     });
 
     test('JSON tolera enums desconocidos', () {
-      final p = Para.fromJson({'style': 'raro', 'list': 'x', 'runs': [{'t': 'a'}]});
+      final p = Para.fromJson({
+        'style': 'raro',
+        'list': 'x',
+        'runs': [
+          {'t': 'a'},
+        ],
+      });
       expect(p.style, ParaStyle.normal);
       expect(p.list, ListKind.none);
     });

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../data/storage.dart';
 import '../../domain/domain.dart';
 
@@ -36,7 +38,7 @@ class SheetThumbCache {
         }
         return d;
       } finally {
-        _pending.remove(k);
+        unawaited(_pending.remove(k)); // ya terminó: solo se saca del mapa
       }
     }();
   }

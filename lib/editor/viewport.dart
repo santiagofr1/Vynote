@@ -31,8 +31,8 @@ class SheetLayout {
   }
 
   /// Punto del visor → coordenadas de la página, con el contenido scrolleado [scroll].
-  Offset toPage(Offset viewportPoint, Offset scroll) => Offset(
-      (scroll.dx + viewportPoint.dx - sheetLeft) / scale, (scroll.dy + viewportPoint.dy - kTopPad) / scale);
+  Offset toPage(Offset viewportPoint, Offset scroll) =>
+      Offset((scroll.dx + viewportPoint.dx - sheetLeft) / scale, (scroll.dy + viewportPoint.dy - kTopPad) / scale);
 
   /// Scroll que deja el punto de la página [pagePoint] debajo de [viewportPoint].
   Offset scrollFor(Offset pagePoint, Offset viewportPoint) =>

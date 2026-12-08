@@ -39,14 +39,14 @@ class PaintParams {
   });
 
   factory PaintParams.fromJson(Map j) => PaintParams(
-        glitter: jsonDouble(j['g'], .5).clamp(0.0, 1.0),
-        density: jsonDouble(j['sd'], .5).clamp(0.0, 1.0),
-        size: jsonDouble(j['ss'], .5).clamp(0.0, 1.0),
-        shapeColor: j['sc'] is String ? j['sc'] as String : null,
-        style: j['st'] is String && paintStyleIds.contains(j['st']) ? j['st'] as String : 'brush',
-        bg: j['bg'] is bool ? j['bg'] as bool : true,
-        shapes: j['sh'] is bool ? j['sh'] as bool : true,
-      );
+    glitter: jsonDouble(j['g'], .5).clamp(0.0, 1.0),
+    density: jsonDouble(j['sd'], .5).clamp(0.0, 1.0),
+    size: jsonDouble(j['ss'], .5).clamp(0.0, 1.0),
+    shapeColor: j['sc'] is String ? j['sc'] as String : null,
+    style: j['st'] is String && paintStyleIds.contains(j['st']) ? j['st'] as String : 'brush',
+    bg: j['bg'] is bool ? j['bg'] as bool : true,
+    shapes: j['sh'] is bool ? j['sh'] as bool : true,
+  );
 
   /// Copia con cambios; [autoColor] borra el color de las formas (null no alcanza para eso).
   PaintParams copyWith({
@@ -58,26 +58,25 @@ class PaintParams {
     String? style,
     bool? bg,
     bool? shapes,
-  }) =>
-      PaintParams(
-        glitter: glitter ?? this.glitter,
-        density: density ?? this.density,
-        size: size ?? this.size,
-        shapeColor: autoColor ? null : (shapeColor ?? this.shapeColor),
-        style: style ?? this.style,
-        bg: bg ?? this.bg,
-        shapes: shapes ?? this.shapes,
-      );
+  }) => PaintParams(
+    glitter: glitter ?? this.glitter,
+    density: density ?? this.density,
+    size: size ?? this.size,
+    shapeColor: autoColor ? null : (shapeColor ?? this.shapeColor),
+    style: style ?? this.style,
+    bg: bg ?? this.bg,
+    shapes: shapes ?? this.shapes,
+  );
 
   Map<String, dynamic> toJson() => {
-        'g': round2(glitter),
-        'sd': round2(density),
-        'ss': round2(size),
-        if (shapeColor != null) 'sc': shapeColor,
-        if (style != 'brush') 'st': style,
-        if (!bg) 'bg': false,
-        if (!shapes) 'sh': false,
-      };
+    'g': round2(glitter),
+    'sd': round2(density),
+    'ss': round2(size),
+    if (shapeColor != null) 'sc': shapeColor,
+    if (style != 'brush') 'st': style,
+    if (!bg) 'bg': false,
+    if (!shapes) 'sh': false,
+  };
 
   @override
   bool operator ==(Object other) =>
@@ -249,29 +248,32 @@ class Stroke extends Layered {
   }
 
   factory Stroke.fromJson(Map j) => Stroke(
-        j['id'] as String,
-        (j['k'] ?? 'pen') as String,
-        (j['c'] ?? '#22211e') as String,
-        jsonDouble(j['w'], 2),
-        [
-          for (final p in (j['pts'] as List))
-            ...[jsonDouble(p[0]), jsonDouble(p[1]), (p as List).length > 2 ? jsonDouble(p[2], .5) : .5]
-        ],
-        jsonDouble(j['o'], 1),
-        j['pp'] is Map ? PaintParams.fromJson(j['pp'] as Map) : null,
-        j['f'] is String ? j['f'] as String : null,
-      );
+    j['id'] as String,
+    (j['k'] ?? 'pen') as String,
+    (j['c'] ?? '#22211e') as String,
+    jsonDouble(j['w'], 2),
+    [
+      for (final p in (j['pts'] as List)) ...[
+        jsonDouble(p[0]),
+        jsonDouble(p[1]),
+        (p as List).length > 2 ? jsonDouble(p[2], .5) : .5,
+      ],
+    ],
+    jsonDouble(j['o'], 1),
+    j['pp'] is Map ? PaintParams.fromJson(j['pp'] as Map) : null,
+    j['f'] is String ? j['f'] as String : null,
+  );
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'k': k,
-        'c': c,
-        'w': w,
-        if (o < 1) 'o': round2(o),
-        if (pp != null) 'pp': pp!.toJson(),
-        if (fill != null) 'f': fill,
-        'pts': [
-          for (var i = 0; i < pts.length; i += 3) [round1(pts[i]), round1(pts[i + 1]), round2(pts[i + 2])]
-        ],
-      };
+    'id': id,
+    'k': k,
+    'c': c,
+    'w': w,
+    if (o < 1) 'o': round2(o),
+    if (pp != null) 'pp': pp!.toJson(),
+    if (fill != null) 'f': fill,
+    'pts': [
+      for (var i = 0; i < pts.length; i += 3) [round1(pts[i]), round1(pts[i + 1]), round2(pts[i + 2])],
+    ],
+  };
 }

@@ -19,34 +19,62 @@ class RunStyle {
   final bool bold, italic, underline, strike;
   final int? color, highlight;
   final double? size;
-  const RunStyle(
-      {this.bold = false, this.italic = false, this.underline = false, this.strike = false, this.color, this.highlight, this.size});
+  const RunStyle({
+    this.bold = false,
+    this.italic = false,
+    this.underline = false,
+    this.strike = false,
+    this.color,
+    this.highlight,
+    this.size,
+  });
 
   static const plain = RunStyle();
 
   bool has(Fmt f) => switch (f) {
-        Fmt.bold => bold,
-        Fmt.italic => italic,
-        Fmt.underline => underline,
-        Fmt.strike => strike,
-      };
+    Fmt.bold => bold,
+    Fmt.italic => italic,
+    Fmt.underline => underline,
+    Fmt.strike => strike,
+  };
 
   RunStyle withFmt(Fmt f, bool on) => RunStyle(
-        bold: f == Fmt.bold ? on : bold,
-        italic: f == Fmt.italic ? on : italic,
-        underline: f == Fmt.underline ? on : underline,
-        strike: f == Fmt.strike ? on : strike,
-        color: color,
-        highlight: highlight,
-        size: size,
-      );
+    bold: f == Fmt.bold ? on : bold,
+    italic: f == Fmt.italic ? on : italic,
+    underline: f == Fmt.underline ? on : underline,
+    strike: f == Fmt.strike ? on : strike,
+    color: color,
+    highlight: highlight,
+    size: size,
+  );
 
-  RunStyle withColor(int? c) =>
-      RunStyle(bold: bold, italic: italic, underline: underline, strike: strike, color: c, highlight: highlight, size: size);
-  RunStyle withHighlight(int? c) =>
-      RunStyle(bold: bold, italic: italic, underline: underline, strike: strike, color: color, highlight: c, size: size);
-  RunStyle withSize(double? pt) =>
-      RunStyle(bold: bold, italic: italic, underline: underline, strike: strike, color: color, highlight: highlight, size: pt);
+  RunStyle withColor(int? c) => RunStyle(
+    bold: bold,
+    italic: italic,
+    underline: underline,
+    strike: strike,
+    color: c,
+    highlight: highlight,
+    size: size,
+  );
+  RunStyle withHighlight(int? c) => RunStyle(
+    bold: bold,
+    italic: italic,
+    underline: underline,
+    strike: strike,
+    color: color,
+    highlight: c,
+    size: size,
+  );
+  RunStyle withSize(double? pt) => RunStyle(
+    bold: bold,
+    italic: italic,
+    underline: underline,
+    strike: strike,
+    color: color,
+    highlight: highlight,
+    size: pt,
+  );
 
   @override
   bool operator ==(Object other) =>
@@ -74,27 +102,28 @@ class Run {
   int get hashCode => Object.hash(text, style);
 
   Map<String, dynamic> toJson() => {
-        't': text,
-        if (style.bold) 'b': 1,
-        if (style.italic) 'i': 1,
-        if (style.underline) 'u': 1,
-        if (style.strike) 'k': 1,
-        if (style.color != null) 'c': style.color,
-        if (style.highlight != null) 'h': style.highlight,
-        if (style.size != null) 'size': style.size,
-      };
+    't': text,
+    if (style.bold) 'b': 1,
+    if (style.italic) 'i': 1,
+    if (style.underline) 'u': 1,
+    if (style.strike) 'k': 1,
+    if (style.color != null) 'c': style.color,
+    if (style.highlight != null) 'h': style.highlight,
+    if (style.size != null) 'size': style.size,
+  };
 
   factory Run.fromJson(Map j) => Run(
-      (j['t'] ?? '') as String,
-      RunStyle(
-        bold: j['b'] != null,
-        italic: j['i'] != null,
-        underline: j['u'] != null,
-        strike: j['k'] != null,
-        color: (j['c'] as num?)?.toInt(),
-        highlight: (j['h'] as num?)?.toInt(),
-        size: (j['size'] as num?)?.toDouble(),
-      ));
+    (j['t'] ?? '') as String,
+    RunStyle(
+      bold: j['b'] != null,
+      italic: j['i'] != null,
+      underline: j['u'] != null,
+      strike: j['k'] != null,
+      color: (j['c'] as num?)?.toInt(),
+      highlight: (j['h'] as num?)?.toInt(),
+      size: (j['size'] as num?)?.toDouble(),
+    ),
+  );
 }
 
 bool _listEq<T>(List<T> a, List<T> b) {
@@ -133,10 +162,15 @@ class Para {
   final bool checked; // solo en listas de tareas
   final int indent; // 0..kMaxIndent
   final ParaAlign align;
-  Para(Iterable<Run> runs,
-      {this.style = ParaStyle.normal, this.list = ListKind.none, this.checked = false, int indent = 0, this.align = ParaAlign.left})
-      : runs = List.unmodifiable(_normalize(runs)),
-        indent = indent.clamp(0, kMaxIndent);
+  Para(
+    Iterable<Run> runs, {
+    this.style = ParaStyle.normal,
+    this.list = ListKind.none,
+    this.checked = false,
+    int indent = 0,
+    this.align = ParaAlign.left,
+  }) : runs = List.unmodifiable(_normalize(runs)),
+       indent = indent.clamp(0, kMaxIndent);
 
   static const kMaxIndent = 4;
 
@@ -144,14 +178,21 @@ class Para {
   int get length => runs.fold(0, (n, r) => n + r.text.length);
   bool get isEmpty => length == 0;
 
-  Para copyWith({Iterable<Run>? runs, ParaStyle? style, ListKind? list, bool? checked, int? indent, ParaAlign? align}) => Para(
-        runs ?? this.runs,
-        style: style ?? this.style,
-        list: list ?? this.list,
-        checked: checked ?? this.checked,
-        indent: indent ?? this.indent,
-        align: align ?? this.align,
-      );
+  Para copyWith({
+    Iterable<Run>? runs,
+    ParaStyle? style,
+    ListKind? list,
+    bool? checked,
+    int? indent,
+    ParaAlign? align,
+  }) => Para(
+    runs ?? this.runs,
+    style: style ?? this.style,
+    list: list ?? this.list,
+    checked: checked ?? this.checked,
+    indent: indent ?? this.indent,
+    align: align ?? this.align,
+  );
 
   /// Tramos del rango local [s, e).
   List<Run> slice(int s, int e) {
@@ -193,22 +234,22 @@ class Para {
   bool get isDefault => style == ParaStyle.normal && list == ListKind.none && indent == 0 && align == ParaAlign.left;
 
   Map<String, dynamic> toJson() => {
-        if (style != ParaStyle.normal) 'style': style.name,
-        if (list != ListKind.none) 'list': list.name,
-        if (checked) 'checked': true,
-        if (indent > 0) 'indent': indent,
-        if (align != ParaAlign.left) 'align': align.name,
-        'runs': [for (final r in runs) r.toJson()],
-      };
+    if (style != ParaStyle.normal) 'style': style.name,
+    if (list != ListKind.none) 'list': list.name,
+    if (checked) 'checked': true,
+    if (indent > 0) 'indent': indent,
+    if (align != ParaAlign.left) 'align': align.name,
+    'runs': [for (final r in runs) r.toJson()],
+  };
 
   factory Para.fromJson(Map j) => Para(
-        [for (final r in (j['runs'] as List? ?? [])) Run.fromJson(r as Map)],
-        style: _enum(ParaStyle.values, j['style'], ParaStyle.normal),
-        list: _enum(ListKind.values, j['list'], ListKind.none),
-        checked: j['checked'] == true,
-        indent: (j['indent'] as num?)?.toInt() ?? 0,
-        align: _enum(ParaAlign.values, j['align'], ParaAlign.left),
-      );
+    [for (final r in (j['runs'] as List? ?? [])) Run.fromJson(r as Map)],
+    style: _enum(ParaStyle.values, j['style'], ParaStyle.normal),
+    list: _enum(ListKind.values, j['list'], ListKind.none),
+    checked: j['checked'] == true,
+    indent: (j['indent'] as num?)?.toInt() ?? 0,
+    align: _enum(ParaAlign.values, j['align'], ParaAlign.left),
+  );
 }
 
 T _enum<T extends Enum>(List<T> values, Object? name, T d) {
@@ -224,15 +265,16 @@ class RichBody {
   RichBody(Iterable<Para> paras) : paras = List.unmodifiable(paras.isEmpty ? [Para(const [])] : paras);
 
   /// Texto sin formato: un párrafo normal por cada línea (así se cargan los textos viejos).
-  factory RichBody.plain(String s) => RichBody([for (final l in s.split('\n')) Para(l.isEmpty ? const [] : [Run(l)])]);
+  factory RichBody.plain(String s) => RichBody([
+    for (final l in s.split('\n')) Para(l.isEmpty ? const [] : [Run(l)]),
+  ]);
 
   String get plainText => paras.map((p) => p.text).join('\n');
   int get length => paras.fold(0, (n, p) => n + p.length) + paras.length - 1;
   bool get isBlank => paras.every((p) => p.text.trim().isEmpty);
 
   /// Sin ningún formato (solo texto): se guarda como antes.
-  bool get isPlain =>
-      paras.every((p) => p.isDefault && p.runs.every((r) => r.style == RunStyle.plain));
+  bool get isPlain => paras.every((p) => p.isDefault && p.runs.every((r) => r.style == RunStyle.plain));
 
   @override
   bool operator ==(Object other) => other is RichBody && _listEq(other.paras, paras);
@@ -335,11 +377,15 @@ class RichBody {
       final len = p.length;
       final from = (s - base).clamp(0, len), to = (e - base).clamp(0, len);
       if (from < to) {
-        out.add(p.copyWith(runs: [
-          ...p.slice(0, from),
-          for (final r in p.slice(from, to)) Run(r.text, fn(r.style)),
-          ...p.slice(to, len),
-        ]));
+        out.add(
+          p.copyWith(
+            runs: [
+              ...p.slice(0, from),
+              for (final r in p.slice(from, to)) Run(r.text, fn(r.style)),
+              ...p.slice(to, len),
+            ],
+          ),
+        );
       } else {
         out.add(p);
       }
@@ -384,7 +430,10 @@ class RichBody {
     for (var i = 0; i < lines.length; i++) {
       final runs = <Run>[
         if (i == 0) ...head,
-        if (lines[i].isNotEmpty) Run(lines[i], st) else if (lines.length == 1 && head.isEmpty && tail.isEmpty) Run('', st),
+        if (lines[i].isNotEmpty)
+          Run(lines[i], st)
+        else if (lines.length == 1 && head.isEmpty && tail.isEmpty)
+          Run('', st),
         if (i == lines.length - 1) ...tail,
       ];
       out.add(i == 0 ? pa.copyWith(runs: runs) : pa.copyWith(runs: runs, checked: false));

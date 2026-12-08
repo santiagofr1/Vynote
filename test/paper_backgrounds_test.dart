@@ -95,7 +95,23 @@ void main() {
 
   test('paintPaperPattern no tira con ningún fondo nuevo', () {
     for (final size in ['a5', 'a4', 'a3']) {
-      for (final bg in ['mm', 'axes', 'cornell', 'todo', 'staff', 'weekly', 'monthly', 'iso', 'hex', 'polar', 'semilog', 'calli', 'storyboard', 'guitartab', 'daily']) {
+      for (final bg in [
+        'mm',
+        'axes',
+        'cornell',
+        'todo',
+        'staff',
+        'weekly',
+        'monthly',
+        'iso',
+        'hex',
+        'polar',
+        'semilog',
+        'calli',
+        'storyboard',
+        'guitartab',
+        'daily',
+      ]) {
         for (final sp in [...spacingsFor(bg), if (spacingsFor(bg).isEmpty) 8.0]) {
           final rec = ui.PictureRecorder();
           paintPaperPattern(ui.Canvas(rec), bg, sp, size: size, ruleWidth: 1, marginWidth: 1.2);
@@ -271,7 +287,10 @@ void main() {
       expect(await readTemplates(a), isEmpty);
       final file = await a.addMedia([1, 2, 3], 'png');
       await a.writeSyncFile(templatePath('t1'), '{"id":"t1","name":"Mia","file":"$file","created":5}'.codeUnits);
-      await a.writeSyncFile(templatePath('t2'), '{"id":"otro","name":"x","file":"$file"}'.codeUnits); // id distinto: se ignora
+      await a.writeSyncFile(
+        templatePath('t2'),
+        '{"id":"otro","name":"x","file":"$file"}'.codeUnits,
+      ); // id distinto: se ignora
       expect([for (final t in await readTemplates(a)) t.id], ['t1']);
       await SyncEngine(a, r, account: 'a@b.c').sync();
       await SyncEngine(b, r, account: 'a@b.c').sync();

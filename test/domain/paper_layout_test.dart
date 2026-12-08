@@ -70,7 +70,11 @@ void main() {
         expect((line / step).round() * step, closeTo(line, 1e-9));
         final r = snapTextY(300, 'grid', s), rule = r - textInset(line) - o;
         expect(rule / line, closeTo((rule / line).round(), 1e-9));
-        expect(snapTextY(-50, 'grid', s), closeTo(o + textInset(line), 1e-9), reason: 'nunca antes de la primera línea');
+        expect(
+          snapTextY(-50, 'grid', s),
+          closeTo(o + textInset(line), 1e-9),
+          reason: 'nunca antes de la primera línea',
+        );
       }
     });
 
@@ -135,7 +139,10 @@ void main() {
     });
 
     test('tamaños válidos', () {
-      expect([validPaperSize('a3'), validPaperSize('a5'), validPaperSize('b5'), validPaperSize(null)], ['a3', 'a5', 'a4', 'a4']);
+      expect(
+        [validPaperSize('a3'), validPaperSize('a5'), validPaperSize('b5'), validPaperSize(null)],
+        ['a3', 'a5', 'a4', 'a4'],
+      );
     });
   });
 

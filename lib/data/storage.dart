@@ -204,7 +204,9 @@ class Storage {
       await _readSheetList(nb);
     }
     _idx = idx;
-    if (!future) unawaited(_syncMetas(idx, onlyMissing: true)); // los cuadernos viejos (sin copia de sus datos) la reciben acá
+    if (!future) {
+      unawaited(_syncMetas(idx, onlyMissing: true)); // los cuadernos viejos (sin copia de sus datos) la reciben acá
+    }
     await archiveLegacyPages(this); // por si la migración se cortó justo antes de mover `pages/`
     return idx;
   }
@@ -225,13 +227,16 @@ class Storage {
     final changed = cloud != _lastIndexCloud;
     _lastIndexCloud = cloud;
     final w = _writeIndexBytes(utf8.encode(data));
-    unawaited(_track(w.then((_) => _syncMetas(idx), onError: (_) {}))); // la copia en cada notebook.json no hace esperar a quien guarda
+    unawaited(
+      _track(w.then((_) => _syncMetas(idx), onError: (_) {})),
+    ); // la copia en cada notebook.json no hace esperar a quien guarda
     return changed ? w.then((_) => onSaved?.call(null)) : w;
   }
 
   /// Escribe index.json; la versión buena que había pasa a `index.json.bak` justo antes (si la que había no sirve, el
   /// respaldo anterior se queda). Un solo archivo chico de más por guardado.
-  Future<void> _writeIndexBytes(List<int> data) => _track(_writeBytesRaw(indexFile, data, beforeRename: _rotateIndexBackup));
+  Future<void> _writeIndexBytes(List<int> data) =>
+      _track(_writeBytesRaw(indexFile, data, beforeRename: _rotateIndexBackup));
 
   Future<void> _rotateIndexBackup() async {
     // síncrono a propósito: es un archivo chico y así no suma esperas al guardado
@@ -321,7 +326,9 @@ class Storage {
       final st = _disk[nb.id];
       if (st != null && st.meta.isNotEmpty) {
         try {
-          st.meta = jsonEncode((jsonDecode(st.meta) as Map)..['meta'] = meta); // lo que se recuerda de disco sigue siendo cierto
+          st.meta = jsonEncode(
+            (jsonDecode(st.meta) as Map)..['meta'] = meta,
+          ); // lo que se recuerda de disco sigue siendo cierto
         } catch (_) {}
       }
       await write;
@@ -393,7 +400,9 @@ class Storage {
       }
       // las carpetas: el camino de la copia pisa lo que diga el respaldo (es más nuevo)
       final path = meta is Map ? meta['folderPath'] : null;
-      if (path is List && path.isNotEmpty && path.every((e) => e is Map && e['id'] is String && (e['id'] as String).isNotEmpty && e['name'] is String)) {
+      if (path is List &&
+          path.isNotEmpty &&
+          path.every((e) => e is Map && e['id'] is String && (e['id'] as String).isNotEmpty && e['name'] is String)) {
         String? parent;
         for (final e in path.cast<Map>()) {
           final fid = e['id'] as String;
@@ -492,7 +501,9 @@ class Storage {
     if (radius >= 0 && n > 0) {
       final from = (around - radius).clamp(0, n - 1), to = (around + radius).clamp(0, n - 1);
       // la hoja inicial llega con las mallas armadas; las vecinas se arman enseguida, en segundo plano
-      await loadSheets(doc, [for (var k = from; k <= to; k++) nb.sheets[k].id], meshFirst: meshAll ? null : {nb.sheets[around.clamp(0, n - 1)].id});
+      await loadSheets(doc, [
+        for (var k = from; k <= to; k++) nb.sheets[k].id,
+      ], meshFirst: meshAll ? null : {nb.sheets[around.clamp(0, n - 1)].id});
     }
     await _sweep(nb);
     return doc;
@@ -527,7 +538,7 @@ class Storage {
     final nb = doc.nb;
     final want = [
       for (final id in ids.toSet())
-        if (!doc.isLoaded(id) && doc.indexOfSheet(id) >= 0) id
+        if (!doc.isLoaded(id) && doc.indexOfSheet(id) >= 0) id,
     ];
     if (want.isEmpty) return [];
     final raw = <Uint8List?>[];
@@ -543,10 +554,13 @@ class Storage {
     } finally {
       tRead.finish();
     }
-    final tDec = developer.TimelineTask()..start('ON loadSheets decodificar (isolate)', arguments: {'hojas': want.length});
+    final tDec = developer.TimelineTask()
+      ..start('ON loadSheets decodificar (isolate)', arguments: {'hojas': want.length});
     final List<(SheetContent, String)?> decoded;
     try {
-      decoded = await _decodeDigestInIsolate(raw, [for (final id in want) Storage.meshesOnLoad && (meshFirst?.contains(id) ?? true)]);
+      decoded = await _decodeDigestInIsolate(raw, [
+        for (final id in want) Storage.meshesOnLoad && (meshFirst?.contains(id) ?? true),
+      ]);
     } finally {
       tDec.finish();
     }
@@ -592,14 +606,19 @@ class Storage {
   /// tanto el trazo cambió (otra [Stroke.meshGen]) o ya se armó la malla (el painter la arma al primer dibujo), el
   /// resultado se descarta. Los errores se ignoran: la malla se arma al primer dibujo, como siempre.
   Future<void> _meshLater(List<Stroke> strokes) async {
-    final todo = [for (final s in strokes) if (s.mesh == null) s];
+    final todo = [
+      for (final s in strokes)
+        if (s.mesh == null) s,
+    ];
     if (todo.isEmpty) return;
     final par = Storage.useIsolates ? min(Storage.loadParallelism, (todo.length / 8).ceil()) : 1;
     final gens = [for (final s in todo) s.meshGen];
     final feather = meshFeather;
     // solo valores (no los Stroke, que arrastran a la UI): [k, c, w, o, copia de los puntos]
     final specs = [for (final s in todo) (s.id, s.k, s.c, s.w, s.o, List<double>.of(s.pts), s.pp)];
-    final groups = <List<int>>[for (var g = 0; g < max(1, par); g++) [for (var i = g; i < todo.length; i += max(1, par)) i]];
+    final groups = <List<int>>[
+      for (var g = 0; g < max(1, par); g++) [for (var i = g; i < todo.length; i += max(1, par)) i],
+    ];
     try {
       final parts = await Future.wait([
         for (final g in groups) _meshSpecs([for (final i in g) specs[i]], feather),
@@ -619,15 +638,26 @@ class Storage {
   /// no hay un guardado en curso, no tiene cambios sin guardar, se conoce su archivo en disco, [canUnload] lo permite
   /// y el contenido en memoria tiene la misma huella ([sheetDigest]) que el archivo (si no, se la marca sucia para que se guarde:
   /// va en [healed], hay que pedir un guardado). Lo que no se suelta queda cargado.
-  Future<({List<String> unloaded, List<String> healed})> unloadSheets(NotebookDoc doc, Iterable<String> ids,
-      {bool Function(String id)? canUnload}) async {
+  Future<({List<String> unloaded, List<String> healed})> unloadSheets(
+    NotebookDoc doc,
+    Iterable<String> ids, {
+    bool Function(String id)? canUnload,
+  }) async {
     final nb = doc.nb;
     final unloaded = <String>[], healed = <String>[];
     await _idle(nb.id);
     final state = _disk[nb.id];
     bool ok(String id) =>
-        doc.isLoaded(id) && !doc.isSheetDirty(id) && state != null && state.hashes.containsKey(id) && state.digests.containsKey(id) && (canUnload?.call(id) ?? true);
-    final cand = [for (final id in ids.toSet()) if (ok(id)) id];
+        doc.isLoaded(id) &&
+        !doc.isSheetDirty(id) &&
+        state != null &&
+        state.hashes.containsKey(id) &&
+        state.digests.containsKey(id) &&
+        (canUnload?.call(id) ?? true);
+    final cand = [
+      for (final id in ids.toSet())
+        if (ok(id)) id,
+    ];
     if (state == null || cand.isEmpty) return (unloaded: unloaded, healed: healed);
     final contents = developer.Timeline.timeSync('ON unloadSheets splitSheets', () => doc.splitSheets(cand.toSet()));
     final tDig = developer.TimelineTask()..start('ON unloadSheets huella (isolate)', arguments: {'hojas': cand.length});
@@ -643,7 +673,10 @@ class Storage {
       if (_queues[nb.id]?.running != null) continue; // empezó un guardado mientras se codificaba: otra vez será
       if (!ok(id)) continue;
       if (state.digests[id] != digests[i]) {
-        developer.log('la hoja $id en memoria no es igual a su archivo: se marca para guardar y no se suelta', name: 'storage');
+        developer.log(
+          'la hoja $id en memoria no es igual a su archivo: se marca para guardar y no se suelta',
+          name: 'storage',
+        );
         doc.markDirtySheet(doc.indexOfSheet(id));
         healed.add(id);
         continue;
@@ -755,7 +788,7 @@ class Storage {
     }
     // lo que se pidió mientras tanto: un guardado más, con el estado de ahora
     final again = q.running = _drain(next, q);
-    again.then((_) => w?.complete(), onError: (Object e, StackTrace st) => w?.completeError(e, st));
+    unawaited(again.then((_) => w?.complete(), onError: (Object e, StackTrace st) => w?.completeError(e, st)));
     await again;
   }
 
@@ -773,12 +806,16 @@ class Storage {
       // Las hojas sin cargar NUNCA entran: su archivo es la verdad y no hay nada en memoria para escribir.
       final ids = <String>{
         for (final m in sheets)
-          if (loaded.contains(m.id) && (disk == null || taken.all || taken.ids.contains(m.id) || !disk.hashes.containsKey(m.id)))
-            m.id
+          if (loaded.contains(m.id) &&
+              (disk == null || taken.all || taken.ids.contains(m.id) || !disk.hashes.containsKey(m.id)))
+            m.id,
       };
       assert(ids.every(loaded.contains), 'se intenta guardar una hoja sin cargar');
       final contents = doc.splitSheets(ids); // copia solo esas hojas: se puede seguir editando
-      final order = [for (final m in sheets) if (ids.contains(m.id) && contents.containsKey(m.id)) m];
+      final order = [
+        for (final m in sheets)
+          if (ids.contains(m.id) && contents.containsKey(m.id)) m,
+      ];
       final encoded = await _encodeInIsolate([for (final m in order) contents[m.id]!]);
       final state = _disk.putIfAbsent(nb.id, () => _DiskState({}, '', {}));
       final now = DateTime.now().millisecondsSinceEpoch;
@@ -869,7 +906,9 @@ class Storage {
   File syncFile(String rel) => File('${dir.path}/${_checkSyncPath(rel)}');
 
   static String _checkSyncPath(String rel) {
-    if (rel != kSyncStateFile && rel != kSyncCryptoCacheFile && !isSyncPath(rel)) throw ArgumentError('ruta no sincronizable: $rel');
+    if (rel != kSyncStateFile && rel != kSyncCryptoCacheFile && !isSyncPath(rel)) {
+      throw ArgumentError('ruta no sincronizable: $rel');
+    }
     return rel;
   }
 
@@ -926,7 +965,10 @@ class Storage {
     if (st == null) return true;
     String key(Object? j) {
       final m = Map<String, dynamic>.of(j as Map<String, dynamic>);
-      m['sections'] = [for (final s in (m['sections'] as List? ?? const [])) Map<String, dynamic>.of(s as Map<String, dynamic>)..remove('last')];
+      m['sections'] = [
+        for (final s in (m['sections'] as List? ?? const []))
+          Map<String, dynamic>.of(s as Map<String, dynamic>)..remove('last'),
+      ];
       return jsonEncode(m);
     }
 
@@ -942,10 +984,17 @@ class Storage {
   /// [unloadSheets]: no sucia, sin guardado en curso, igual a su archivo). Si estaba cargada se suelta, se escribe y se vuelve
   /// a cargar (el editor se entera por [NotebookDoc.addLoadListener]). Si el usuario dibuja en la hoja mientras está suelta,
   /// el trazo queda "caído" y al cargarla se junta y se marca sucia: no se pierde. false = no se pudo, no se tocó nada.
-  Future<bool> replaceSheetLive(NotebookDoc doc, String sheetId, Uint8List bytes, String expectDiskMd5,
-      {bool Function(String id)? canUnload}) async {
+  Future<bool> replaceSheetLive(
+    NotebookDoc doc,
+    String sheetId,
+    Uint8List bytes,
+    String expectDiskMd5, {
+    bool Function(String id)? canUnload,
+  }) async {
     final nb = doc.nb;
-    if (!nb.allSheets.any((m) => m.id == sheetId)) return false; // (una hoja de otra sección no está en [doc]: solo su archivo)
+    if (!nb.allSheets.any((m) => m.id == sheetId)) {
+      return false; // (una hoja de otra sección no está en [doc]: solo su archivo)
+    }
     await _idle(nb.id);
     final f = sheetFile(nb.id, sheetId);
     if (await _fileMd5(f) != expectDiskMd5) return false;
@@ -1053,10 +1102,12 @@ class Storage {
 Future<R> _compute<R>(R Function() f) => Storage.useIsolates ? Isolate.run(f) : Future.sync(f);
 
 // Los isolates se lanzan desde funciones sueltas: así el mensaje no arrastra a la [Storage].
-Future<List<SheetContent?>> _decodeInIsolate(List<Uint8List?> raw) => _compute(() => [
-      for (final b in raw)
-        if (b == null) null else _tryDecode(b)
-    ]);
+Future<List<SheetContent?>> _decodeInIsolate(List<Uint8List?> raw) => _compute(
+  () => [
+    for (final b in raw)
+      if (b == null) null else _tryDecode(b),
+  ],
+);
 
 /// Decodifica y saca la huella del contenido de cada hoja.
 ///
@@ -1067,9 +1118,18 @@ Future<List<(SheetContent, String)?>> _decodeDigestInIsolate(List<Uint8List?> ra
   final par = Storage.useIsolates ? min(Storage.loadParallelism, raw.length) : 1;
   final feather = meshFeather; // el global no viaja al isolate: se manda el vigente
   // (los estáticos no viajan al isolate: [meshOf] dice, por hoja, si se arman las mallas ahí)
-  if (par <= 1) return _compute(() => [for (var i = 0; i < raw.length; i++) if (raw[i] == null) null else _tryDecodeDigest(raw[i]!, meshOf[i], feather)]);
+  if (par <= 1) {
+    return _compute(
+      () => [
+        for (var i = 0; i < raw.length; i++)
+          if (raw[i] == null) null else _tryDecodeDigest(raw[i]!, meshOf[i], feather),
+      ],
+    );
+  }
   // reparto alternado: una hoja por isolate si hay tantos como hojas
-  final groups = <List<int>>[for (var g = 0; g < par; g++) [for (var i = g; i < raw.length; i += par) i]];
+  final groups = <List<int>>[
+    for (var g = 0; g < par; g++) [for (var i = g; i < raw.length; i += par) i],
+  ];
   final parts = await Future.wait([
     for (final g in groups)
       _compute(() => [for (final i in g) raw[i] == null ? null : _tryDecodeDigest(raw[i]!, meshOf[i], feather)]),
@@ -1096,16 +1156,19 @@ Future<List<(SheetContent, String)?>> _decodeDigestInIsolate(List<Uint8List?> ra
 }
 
 // Desde una función suelta para que el isolate no arrastre la `Storage` (ni su estado) en el mensaje.
-Future<List<StrokeMesh?>> _meshSpecs(List<(String, String, String, double, double, List<double>, PaintParams?)> specs,
-        double feather) =>
-    _compute(() => [for (final s in specs) buildStrokeMesh(Stroke(s.$1, s.$2, s.$3, s.$4, s.$6, s.$5, s.$7), feather: feather)]);
+Future<List<StrokeMesh?>> _meshSpecs(
+  List<(String, String, String, double, double, List<double>, PaintParams?)> specs,
+  double feather,
+) => _compute(
+  () => [for (final s in specs) buildStrokeMesh(Stroke(s.$1, s.$2, s.$3, s.$4, s.$6, s.$5, s.$7), feather: feather)],
+);
 
-Future<List<String>> _digestInIsolate(List<SheetContent> contents) => _compute(() => [for (final c in contents) sheetDigest(c)]);
+Future<List<String>> _digestInIsolate(List<SheetContent> contents) =>
+    _compute(() => [for (final c in contents) sheetDigest(c)]);
 
 /// (bytes, hash de los bytes, huella del contenido)
-Future<List<(Uint8List, String, String)>> _encodeInIsolate(List<SheetContent> contents) => _compute(() => [
-      for (final c in contents) _encodeHashed(c),
-    ]);
+Future<List<(Uint8List, String, String)>> _encodeInIsolate(List<SheetContent> contents) =>
+    _compute(() => [for (final c in contents) _encodeHashed(c)]);
 
 (Uint8List, String, String) _encodeHashed(SheetContent c) {
   final b = encodeSheet(c);

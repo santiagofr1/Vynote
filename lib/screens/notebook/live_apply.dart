@@ -36,7 +36,10 @@ LiveApply applyRemoteNotebook(
 }) {
   final nb = doc.nb;
   if (remote.sectionById(nb.active) == null) return LiveApply.refused;
-  final tgt = [for (final m in remote.allSheets) if (m.section == nb.active) m];
+  final tgt = [
+    for (final m in remote.allSheets)
+      if (m.section == nb.active) m,
+  ];
   if (tgt.isEmpty) return LiveApply.refused;
   final cur = [for (final m in nb.sheets) m.id], tgtIds = [for (final m in tgt) m.id];
   final curSet = cur.toSet(), tgtSet = tgtIds.toSet();
@@ -46,7 +49,9 @@ LiveApply applyRemoteNotebook(
 
   if (nb.canvas) {
     // en un lienzo la estructura es fija: una hoja por sección
-    if (structural || !_same([for (final m in nb.allSheets) m.id], [for (final m in remote.allSheets) m.id])) return LiveApply.refused;
+    if (structural || !_same([for (final m in nb.allSheets) m.id], [for (final m in remote.allSheets) m.id])) {
+      return LiveApply.refused;
+    }
     if (!_same([for (final s in nb.sections) s.id], [for (final s in remote.sections) s.id])) return LiveApply.refused;
   }
   for (final id in gone) {
@@ -93,7 +98,10 @@ LiveApply applyRemoteNotebook(
     ..addAll(remote.sections);
   nb.otherSheets
     ..clear()
-    ..addAll([for (final m in remote.allSheets) if (m.section != nb.active) m]);
+    ..addAll([
+      for (final m in remote.allSheets)
+        if (m.section != nb.active) m,
+    ]);
   nb.last = nb.last.clamp(0, nb.sheets.length - 1);
   return structural ? LiveApply.structure : LiveApply.data;
 }
@@ -125,13 +133,27 @@ bool _same(List<String> a, List<String> b) {
   final nb = doc.nb;
   final Notebook remote;
   try {
-    remote = Notebook(nb.id, nb.name, bg: nb.bg, image: nb.image, paper: nb.paper, spacing: nb.spacing, size: nb.size, canvas: nb.canvas, canvasW: nb.canvasW)
-      ..loadSheetsJson(jsonDecode(text) as Map);
+    remote = Notebook(
+      nb.id,
+      nb.name,
+      bg: nb.bg,
+      image: nb.image,
+      paper: nb.paper,
+      spacing: nb.spacing,
+      size: nb.size,
+      canvas: nb.canvas,
+      canvasW: nb.canvasW,
+    )..loadSheetsJson(jsonDecode(text) as Map);
   } catch (_) {
     return refused;
   }
-  final r = applyRemoteNotebook(doc, remote,
-      pinned: pinned, fileExists: (id) => store.sheetFile(nb.id, id).existsSync(), editing: () => editing);
+  final r = applyRemoteNotebook(
+    doc,
+    remote,
+    pinned: pinned,
+    fileExists: (id) => store.sheetFile(nb.id, id).existsSync(),
+    editing: () => editing,
+  );
   if (r == LiveApply.refused) return refused;
   return (result: r, write: store.adoptNotebookJsonLive(doc, Uint8List.fromList(utf8.encode(text))));
 }

@@ -7,8 +7,8 @@ import 'dart:io';
 /// se considera abandonado (la app o la tarea murió sin soltarlo) y se pisa: así un candado viejo no bloquea para siempre.
 class SyncLock {
   SyncLock(Directory dir, {this.owner = 'app', this.ttl = const Duration(minutes: 10), DateTime Function()? now})
-      : _file = File('${dir.path}/sync.lock'),
-        _now = now ?? DateTime.now;
+    : _file = File('${dir.path}/sync.lock'),
+      _now = now ?? DateTime.now;
   final File _file;
   final String owner;
   final Duration ttl;
@@ -24,7 +24,10 @@ class SyncLock {
     for (var i = 0; i < 2; i++) {
       try {
         await _file.create(exclusive: true);
-        await _file.writeAsString(jsonEncode({'pid': pid, 'owner': owner, 'token': token, 'at': _now().millisecondsSinceEpoch}), flush: true);
+        await _file.writeAsString(
+          jsonEncode({'pid': pid, 'owner': owner, 'token': token, 'at': _now().millisecondsSinceEpoch}),
+          flush: true,
+        );
         _token = token;
         return true;
       } on FileSystemException {
@@ -76,10 +79,10 @@ class SyncLock {
 ///  - `sync.bgchanged`: la tarea de fondo bajó cambios; al volver a primer plano la app relee el disco.
 class SyncMarks {
   SyncMarks(Directory dir, {DateTime Function()? now})
-      : _fg = File('${dir.path}/sync.fg'),
-        _busy = File('${dir.path}/sync.busy'),
-        _changed = File('${dir.path}/sync.bgchanged'),
-        _now = now ?? DateTime.now;
+    : _fg = File('${dir.path}/sync.fg'),
+      _busy = File('${dir.path}/sync.busy'),
+      _changed = File('${dir.path}/sync.bgchanged'),
+      _now = now ?? DateTime.now;
   final File _fg, _busy, _changed;
   final DateTime Function() _now;
 

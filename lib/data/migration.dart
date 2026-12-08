@@ -12,7 +12,10 @@ import 'storage.dart';
 /// Títulos que la app ponía sola: no vale la pena conservarlos como título de hoja.
 bool isDefaultPageTitle(String t) {
   t = t.trim();
-  return t.isEmpty || t == 'Primera página' || RegExp(r'^Página \d+$').hasMatch(t) || RegExp(r'^\d{2}/\d{2}$').hasMatch(t);
+  return t.isEmpty ||
+      t == 'Primera página' ||
+      RegExp(r'^Página \d+$').hasMatch(t) ||
+      RegExp(r'^\d{2}/\d{2}$').hasMatch(t);
 }
 
 /// Convierte todos los cuadernos del índice viejo [old] y devuelve el índice nuevo.
@@ -25,8 +28,13 @@ Future<NotesIndex> migrateLegacy(Storage store, Map old) async {
   final oldLastNb = old['last'];
   for (final n in (old['notebooks'] as List? ?? [])) {
     n as Map;
-    final nb = Notebook(n['id'] as String, n['name'] as String,
-        updated: (n['updated'] ?? 0) as int, favorite: (n['favorite'] ?? false) as bool, pin: n['pin'] as String?);
+    final nb = Notebook(
+      n['id'] as String,
+      n['name'] as String,
+      updated: (n['updated'] ?? 0) as int,
+      favorite: (n['favorite'] ?? false) as bool,
+      pin: n['pin'] as String?,
+    );
     nb.sheets.clear();
     final strokes = <String, Stroke>{}, texts = <String, TextBlock>{}, items = <String, Item>{};
     final lastPage = n['last'];
@@ -41,18 +49,27 @@ Future<NotesIndex> migrateLegacy(Storage store, Map old) async {
       }
       final title = (p['title'] ?? '') as String;
       for (var k = 0; k < count; k++) {
-        nb.sheets.add(SheetMeta(newId('h'),
+        nb.sheets.add(
+          SheetMeta(
+            newId('h'),
             title: k == 0 && !isDefaultPageTitle(title) ? title.trim() : '',
             bookmark: k == 0 && (p['bookmark'] ?? false) == true,
             bg: page.bg,
-            paper: page.paper));
+            paper: page.paper,
+          ),
+        );
       }
       if (p['id'] == lastPage) nb.last = offset;
       _append(strokes, texts, items, page, offset * kSheetStep);
       offset += count;
     }
     if (nb.sheets.isEmpty) nb.sheets.add(nb.newSheet());
-    final doc = NotebookDoc(nb, strokes: strokes, texts: texts, items: items); // con las hojas ya armadas: todas cargadas
+    final doc = NotebookDoc(
+      nb,
+      strokes: strokes,
+      texts: texts,
+      items: items,
+    ); // con las hojas ya armadas: todas cargadas
     await store.removeNotebookFiles(nb.id); // restos de un intento anterior
     await store.saveNotebook(doc);
     out.notebooks.add(nb);
@@ -74,7 +91,13 @@ Future<LegacyPage> _readPage(Storage store, String id) async {
 
 /// Suma lo de [page] al final de los mapas, [dy] más abajo. Las páginas duplicadas conservaban los
 /// ids de sus trazos, así que si un id ya está se le da uno nuevo.
-void _append(Map<String, Stroke> strokes, Map<String, TextBlock> texts, Map<String, Item> items, LegacyPage page, double dy) {
+void _append(
+  Map<String, Stroke> strokes,
+  Map<String, TextBlock> texts,
+  Map<String, Item> items,
+  LegacyPage page,
+  double dy,
+) {
   final d = Offset(0, dy);
   for (final s in page.strokes.values) {
     final id = strokes.containsKey(s.id) ? newId('s') : s.id;

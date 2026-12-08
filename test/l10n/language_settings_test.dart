@@ -25,7 +25,10 @@ void main() {
     });
 
     test('se usa el primero de la lista que esté soportado', () {
-      expect(resolveAppLocale(const [Locale('de'), Locale('fr'), Locale('pt', 'BR'), Locale('es')]), const Locale('pt'));
+      expect(
+        resolveAppLocale(const [Locale('de'), Locale('fr'), Locale('pt', 'BR'), Locale('es')]),
+        const Locale('pt'),
+      );
     });
   });
 
@@ -87,10 +90,16 @@ void main() {
 
   testWidgets('L en español devuelve los textos de siempre', (t) async {
     late L l;
-    await t.pumpWidget(l10nApp(Builder(builder: (c) {
-      l = c.l10n;
-      return const SizedBox();
-    })));
+    await t.pumpWidget(
+      l10nApp(
+        Builder(
+          builder: (c) {
+            l = c.l10n;
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
     expect(l.libraryTitle, 'Cuadernos');
     expect(l.libraryNew, 'Nuevo');
     expect(l.libraryHome, 'Inicio');
@@ -107,10 +116,17 @@ void main() {
 
   testWidgets('con "en" todavía sin traducir, se usa el español', (t) async {
     late L l;
-    await t.pumpWidget(l10nApp(locale: const Locale('en'), Builder(builder: (c) {
-      l = c.l10n;
-      return const SizedBox();
-    })));
+    await t.pumpWidget(
+      l10nApp(
+        locale: const Locale('en'),
+        Builder(
+          builder: (c) {
+            l = c.l10n;
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
     expect(Localizations.localeOf(t.element(find.byType(SizedBox))), const Locale('en'));
     expect(l.settingsTitle, isNotEmpty);
   });

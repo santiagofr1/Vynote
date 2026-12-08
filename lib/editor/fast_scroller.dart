@@ -109,72 +109,79 @@ class _FastScrollerState extends State<FastScroller> {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(builder: (context, box) {
-      if (!_worth) return const SizedBox.shrink();
-      final cs = Theme.of(context).colorScheme;
-      final pos = widget.controller.position;
-      _travel = max(0.0, box.maxHeight - 2 * kFastTrackPad - kFastThumbH);
-      final frac = _dragging ? _frac : (pos.pixels / pos.maxScrollExtent).clamp(0.0, 1.0);
-      final top = kFastTrackPad + frac * _travel;
-      final text = _dragging ? widget.label?.call() : null;
-      return IgnorePointer(
-        ignoring: !_visible,
-        child: AnimatedOpacity(
-          opacity: _visible ? 1 : 0,
-          duration: Duration(milliseconds: _visible ? 180 : 300),
-          child: Stack(clipBehavior: Clip.none, children: [
-            Positioned(
-              key: const Key('fastScrollThumb'),
-              right: 0,
-              top: top,
-              width: kFastThumbW,
-              height: kFastThumbH,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onVerticalDragStart: _dragStart,
-                onVerticalDragUpdate: _dragUpdate,
-                onVerticalDragEnd: (_) => _dragEnd(),
-                onVerticalDragCancel: _dragEnd,
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 120),
-                      width: _dragging ? 12 : 8,
-                      height: 56,
-                      decoration: BoxDecoration(
-                        color: _dragging ? cs.primary : cs.onSurfaceVariant.withValues(alpha: .45),
-                        borderRadius: BorderRadius.circular(6),
+    return LayoutBuilder(
+      builder: (context, box) {
+        if (!_worth) return const SizedBox.shrink();
+        final cs = Theme.of(context).colorScheme;
+        final pos = widget.controller.position;
+        _travel = max(0.0, box.maxHeight - 2 * kFastTrackPad - kFastThumbH);
+        final frac = _dragging ? _frac : (pos.pixels / pos.maxScrollExtent).clamp(0.0, 1.0);
+        final top = kFastTrackPad + frac * _travel;
+        final text = _dragging ? widget.label?.call() : null;
+        return IgnorePointer(
+          ignoring: !_visible,
+          child: AnimatedOpacity(
+            opacity: _visible ? 1 : 0,
+            duration: Duration(milliseconds: _visible ? 180 : 300),
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Positioned(
+                  key: const Key('fastScrollThumb'),
+                  right: 0,
+                  top: top,
+                  width: kFastThumbW,
+                  height: kFastThumbH,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onVerticalDragStart: _dragStart,
+                    onVerticalDragUpdate: _dragUpdate,
+                    onVerticalDragEnd: (_) => _dragEnd(),
+                    onVerticalDragCancel: _dragEnd,
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 120),
+                          width: _dragging ? 12 : 8,
+                          height: 56,
+                          decoration: BoxDecoration(
+                            color: _dragging ? cs.primary : cs.onSurfaceVariant.withValues(alpha: .45),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ),
-            if (text != null)
-              Positioned(
-                key: const Key('fastScrollLabel'),
-                right: kFastThumbW + 4,
-                top: top + kFastThumbH / 2 - 18,
-                child: IgnorePointer(
-                  child: Container(
-                    height: 36,
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: cs.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(18),
-                      boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 8, offset: Offset(0, 2))],
+                if (text != null)
+                  Positioned(
+                    key: const Key('fastScrollLabel'),
+                    right: kFastThumbW + 4,
+                    top: top + kFastThumbH / 2 - 18,
+                    child: IgnorePointer(
+                      child: Container(
+                        height: 36,
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: cs.surfaceContainerHighest,
+                          borderRadius: BorderRadius.circular(18),
+                          boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 8, offset: Offset(0, 2))],
+                        ),
+                        child: Text(
+                          text,
+                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: cs.onSurface),
+                        ),
+                      ),
                     ),
-                    child: Text(text,
-                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: cs.onSurface)),
                   ),
-                ),
-              ),
-          ]),
-        ),
-      );
-    });
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 }

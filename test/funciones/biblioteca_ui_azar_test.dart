@@ -45,9 +45,14 @@ void main() {
 
   /// Nombres (después del prefijo) de las claves visibles que empiezan con [prefijo].
   Set<String> visibles(String prefijo) => {
-        for (final e in find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith(prefijo)).evaluate())
-          (e.widget.key! as ValueKey<String>).value.substring(prefijo.length)
-      };
+    for (final e
+        in find
+            .byWidgetPredicate(
+              (w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith(prefijo),
+            )
+            .evaluate())
+      (e.widget.key! as ValueKey<String>).value.substring(prefijo.length),
+  };
 
   for (final seed in [1, 2, 3]) {
     testWidgets('caminata al azar por la biblioteca (semilla $seed)', (t) async {
@@ -73,8 +78,14 @@ void main() {
       }
       await settle(t, 600);
 
-      Set<String> hijasDe(String? c) => {for (final e in padre.entries) if (e.value == c) e.key};
-      Set<String> cuadernosDe(String? c) => {for (final e in carpetaDe.entries) if (e.value == c) e.key};
+      Set<String> hijasDe(String? c) => {
+        for (final e in padre.entries)
+          if (e.value == c) e.key,
+      };
+      Set<String> cuadernosDe(String? c) => {
+        for (final e in carpetaDe.entries)
+          if (e.value == c) e.key,
+      };
       Set<String> subarbol(String f) {
         final out = <String>{};
         final pend = [f];
@@ -158,13 +169,23 @@ void main() {
             if (hijas.isEmpty) break;
             final n = hijas[r.nextInt(hijas.length)];
             final prohibidas = {n, ...subarbol(n)};
-            if (<String?>[null, ...padre.keys.where((x) => !prohibidas.contains(x))].where((d) => d != actual).isEmpty) break;
+            if (<String?>[
+              null,
+              ...padre.keys.where((x) => !prohibidas.contains(x)),
+            ].where((d) => d != actual).isEmpty) {
+              break;
+            }
             await hold(t, k('folder-$n'));
             await tap(t, k('moveTo'));
             for (final p in prohibidas) {
-              if (p != n) expect(k('moveTarget-$p'), findsNothing, reason: log('mover $n: no puede ir adentro de su hija $p'));
+              if (p != n) {
+                expect(k('moveTarget-$p'), findsNothing, reason: log('mover $n: no puede ir adentro de su hija $p'));
+              }
             }
-            final destinos = <String?>[null, ...padre.keys.where((x) => !prohibidas.contains(x))].where((d) => d != actual).toList();
+            final destinos = <String?>[
+              null,
+              ...padre.keys.where((x) => !prohibidas.contains(x)),
+            ].where((d) => d != actual).toList();
             final d = destinos[r.nextInt(destinos.length)];
             final clave = k('moveTarget-${d ?? 'Inicio'}');
             expect(clave, findsOneWidget, reason: log('mover $n: el destino ${d ?? 'Inicio'} se ofrece'));
@@ -203,8 +224,14 @@ void main() {
             await t.enterText(k('librarySearch'), q);
             await settle(t, 300);
             final qq = q.toLowerCase();
-            expect(visibles('folder-'), {for (final c in padre.keys) if (c.toLowerCase().contains(qq)) c}, reason: log('buscar "$q": carpetas'));
-            expect(visibles('nb-'), {for (final c in carpetaDe.keys) if (c.toLowerCase().contains(qq)) c}, reason: log('buscar "$q": cuadernos'));
+            expect(visibles('folder-'), {
+              for (final c in padre.keys)
+                if (c.toLowerCase().contains(qq)) c,
+            }, reason: log('buscar "$q": carpetas'));
+            expect(visibles('nb-'), {
+              for (final c in carpetaDe.keys)
+                if (c.toLowerCase().contains(qq)) c,
+            }, reason: log('buscar "$q": cuadernos'));
             await tap(t, k('librarySearchClear'));
             pantalla(log('limpiar la búsqueda "$q"'));
           default: // volver al inicio con las migas

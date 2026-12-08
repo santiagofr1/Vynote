@@ -7,7 +7,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   // Inicio ─ A ─ B ─ C ; Inicio ─ D ; cuaderno n en B
-  final a = Folder('a', 'A'), b = Folder('b', 'B', parent: 'a'), c = Folder('c', 'C', parent: 'b'), d = Folder('d', 'D');
+  final a = Folder('a', 'A'),
+      b = Folder('b', 'B', parent: 'a'),
+      c = Folder('c', 'C', parent: 'b'),
+      d = Folder('d', 'D');
   final nb = Notebook('n', 'N', folder: 'b');
   final idx = NotesIndex(notebooks: [nb], folders: [a, b, c, d]);
 

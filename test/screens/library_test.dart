@@ -36,7 +36,13 @@ void main() {
   Future<void> seed() async {
     final fac = Folder('f1', 'Facultad');
     final ana = Folder('f2', 'Análisis', parent: 'f1');
-    final idx = NotesIndex(notebooks: [Notebook('n1', 'Álgebra', folder: 'f1'), Notebook('n2', 'Suelto')], folders: [fac, ana]);
+    final idx = NotesIndex(
+      notebooks: [
+        Notebook('n1', 'Álgebra', folder: 'f1'),
+        Notebook('n2', 'Suelto'),
+      ],
+      folders: [fac, ana],
+    );
     await Future(() async {
       final s = Storage(root: root);
       await s.init();
@@ -59,7 +65,8 @@ void main() {
 
   /// Lee el índice del disco. Con [until], reintenta hasta 5 s a que las escrituras en
   /// segundo plano lleguen (en CI el disco es más lento que 300 ms).
-  Future<NotesIndex> disk(WidgetTester t, {bool Function(NotesIndex)? until}) => t.runAsync(() async {
+  Future<NotesIndex> disk(WidgetTester t, {bool Function(NotesIndex)? until}) => t
+      .runAsync(() async {
         NotesIndex idx;
         var waited = 0;
         do {
@@ -70,7 +77,8 @@ void main() {
           idx = await s.loadIndex();
         } while (until != null && !until(idx) && waited < 5000);
         return idx;
-      }).then((v) => v!);
+      })
+      .then((v) => v!);
 
   Finder k(String key) => find.byKey(Key(key));
   Future<void> tap(WidgetTester t, Finder f) async {
@@ -91,9 +99,15 @@ void main() {
       final tmp = (await t.runAsync(() => Directory.systemTemp.createTemp('apuntes_library_tmp')))!;
       addTearDown(() => tmp.delete(recursive: true));
       t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-          const MethodChannel('plugins.flutter.io/path_provider'), (call) async => tmp.path);
-      addTearDown(() => t.binding.defaultBinaryMessenger
-          .setMockMethodCallHandler(const MethodChannel('plugins.flutter.io/path_provider'), null));
+        const MethodChannel('plugins.flutter.io/path_provider'),
+        (call) async => tmp.path,
+      );
+      addTearDown(
+        () => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          const MethodChannel('plugins.flutter.io/path_provider'),
+          null,
+        ),
+      );
       String? name;
       var size = 0;
       saveFolderZip = (zip, n) async {
@@ -181,8 +195,13 @@ void main() {
     expect(k('moveTarget-Análisis'), findsOneWidget, reason: 'el árbol muestra las subcarpetas');
     await tap(t, k('moveTarget-Análisis'));
     expect(k('nb-Suelto'), findsNothing);
-    expect((await disk(t, until: (i) => i.notebooks.firstWhere((n) => n.name == 'Suelto').folder == 'f2'))
-        .notebooks.firstWhere((n) => n.name == 'Suelto').folder, 'f2');
+    expect(
+      (await disk(
+        t,
+        until: (i) => i.notebooks.firstWhere((n) => n.name == 'Suelto').folder == 'f2',
+      )).notebooks.firstWhere((n) => n.name == 'Suelto').folder,
+      'f2',
+    );
 
     await tap(t, k('folder-Facultad'));
     await tap(t, k('folder-Análisis'));
@@ -190,8 +209,13 @@ void main() {
     await tap(t, k('moveTo'));
     await tap(t, k('moveTarget-Inicio'));
     expect(k('nb-Suelto'), findsNothing);
-    expect((await disk(t, until: (i) => i.notebooks.firstWhere((n) => n.name == 'Suelto').folder == null))
-        .notebooks.firstWhere((n) => n.name == 'Suelto').folder, isNull);
+    expect(
+      (await disk(
+        t,
+        until: (i) => i.notebooks.firstWhere((n) => n.name == 'Suelto').folder == null,
+      )).notebooks.firstWhere((n) => n.name == 'Suelto').folder,
+      isNull,
+    );
   });
 
   testWidgets('carpeta: renombrar, mover (no entra en sí misma) y borrar sacando los cuadernos', (t) async {

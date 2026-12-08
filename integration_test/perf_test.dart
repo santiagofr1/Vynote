@@ -38,7 +38,6 @@ import 'package:apuntes/editor/page_editor.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 
@@ -46,7 +45,8 @@ import 'hershey_script.dart';
 
 const _sizesEnv = String.fromEnvironment('PERF_SIZES', defaultValue: '50,100,200,400');
 const _pdfSheets = 100; // tamaño con el que se prueba la exportación
-const _fullLoadMax = 100; // por encima de esto no se decodifica el cuaderno entero (la app ya no abre así; en la tablet muere)
+const _fullLoadMax =
+    100; // por encima de esto no se decodifica el cuaderno entero (la app ya no abre así; en la tablet muere)
 
 // Modo traza (tool/traza.sh): --dart-define=PERF_TRACE=50 corre SOLO ese caso: genera N hojas, abre por la UI y hace
 // el scroll "medio" (6 flings) dentro de binding.traceAction, que deja la línea de tiempo en reportData['timeline'].
@@ -179,8 +179,9 @@ class FrameRecorder {
         _lastActivity = p.activity;
         final delta = (p.offset - _lastOff).abs();
         _lastOff = p.offset;
-        _samples.add(_Sample(
-            SchedulerBinding.instance.currentSystemFrameTimeStamp.inMicroseconds, p.vector, gen, p.offset, delta));
+        _samples.add(
+          _Sample(SchedulerBinding.instance.currentSystemFrameTimeStamp.inMicroseconds, p.vector, gen, p.offset, delta),
+        );
       }
       _chain();
     });
@@ -229,7 +230,10 @@ class FrameRecorder {
     var walked = 0.0;
     var win = samples;
     if (onlyMoving) {
-      final moving = [for (final s in samples) if (s.delta > .5) s];
+      final moving = [
+        for (final s in samples)
+          if (s.delta > .5) s,
+      ];
       if (moving.isEmpty) {
         t0 = 1 << 62;
         t1 = 0;
@@ -237,10 +241,16 @@ class FrameRecorder {
       } else {
         t0 = moving.first.ts;
         t1 = moving.last.ts + 500000;
-        win = [for (final s in samples) if (s.ts >= t0 && s.ts <= t1) s];
+        win = [
+          for (final s in samples)
+            if (s.ts >= t0 && s.ts <= t1) s,
+        ];
       }
       activeMs = t1 > t0 ? (t1 - t0) / 1000 : 0;
-      fr = [for (final f in fr) if (vs(f) >= t0 && vs(f) <= t1) f];
+      fr = [
+        for (final f in fr)
+          if (vs(f) >= t0 && vs(f) <= t1) f,
+      ];
     }
     for (final s in win) {
       walked += s.delta;
@@ -324,7 +334,8 @@ void main() {
   }
 
   /// "con hoja vectorial A (>16 ms: B), con generación C (D)" de un resumen de [FrameRecorder.take].
-  String groups(Map<String, Object> f) => 'frames con hoja vectorial ${f['frames_vectorial']} (>16 ms: ${f['frames_vectorial_mas_16ms']}), '
+  String groups(Map<String, Object> f) =>
+      'frames con hoja vectorial ${f['frames_vectorial']} (>16 ms: ${f['frames_vectorial_mas_16ms']}), '
       'con generación ${f['frames_generacion']} (${f['frames_generacion_mas_16ms']}), sin muestra ${f['frames_sin_muestra']}';
 
   /// Qué dibuja el editor abierto (si hay uno): la muestra por cuadro de [FrameRecorder].
@@ -349,18 +360,24 @@ void main() {
     // tabla resumen entre tamaños
     say('');
     say('===== RESUMEN (modo ${modo()}) =====');
-    say('hojas | puntos | disco MB | leer+decod ms | abrir perezoso ms | abrir UI ms | guardar 1 trazo ms | scroll build p90 | '
-        'scroll raster p90 | >16ms % | RSS abierto MB | maxRSS MB');
+    say(
+      'hojas | puntos | disco MB | leer+decod ms | abrir perezoso ms | abrir UI ms | guardar 1 trazo ms | scroll build p90 | '
+      'scroll raster p90 | >16ms % | RSS abierto MB | maxRSS MB',
+    );
     for (final n in sizes) {
       final m = results['$n'];
       if (m is! Map) continue;
-      final sc = [for (final z in ['inicio', 'medio', 'final']) m['scroll_$z']].whereType<Map>().toList();
+      final sc = [
+        for (final z in ['inicio', 'medio', 'final']) m['scroll_$z'],
+      ].whereType<Map>().toList();
       double worst(String k) => sc.isEmpty ? 0 : sc.map((e) => (e[k] as num).toDouble()).reduce(max);
       final fr = sc.fold<int>(0, (a, e) => a + (e['frames'] as int));
       final slow = sc.fold<int>(0, (a, e) => a + (e['frames_mas_16ms'] as int));
-      say('$n | ${m['puntos']} | ${m['disco_mb']} | ${m['leer_decodificar_ms'] ?? '-'} | ${m['abrir_perezoso_ms']} | '
-          '${m['abrir_ui_ms']} | ${m['guardar_1_trazo_ms']} | ${worst('build_p90_ms')} | ${worst('raster_p90_ms')} | '
-          '${fr == 0 ? '-' : r1(100 * slow / fr)} | ${m['rss_abierto_mb']} | ${m['rss_max_mb']}');
+      say(
+        '$n | ${m['puntos']} | ${m['disco_mb']} | ${m['leer_decodificar_ms'] ?? '-'} | ${m['abrir_perezoso_ms']} | '
+        '${m['abrir_ui_ms']} | ${m['guardar_1_trazo_ms']} | ${worst('build_p90_ms')} | ${worst('raster_p90_ms')} | '
+        '${fr == 0 ? '-' : r1(100 * slow / fr)} | ${m['rss_abierto_mb']} | ${m['rss_max_mb']}',
+      );
     }
     publish();
   });
@@ -373,8 +390,10 @@ void main() {
     out['puntos'] = points;
     out['trazos'] = strokes;
     out['disco_mb'] = mb(bytes);
-    say('--- $n hojas: $points puntos en $strokes trazos (${r1(points / n)} puntos/hoja), '
-        'disco ${mb(bytes)} MB (generar: ${r1(ms(sw.elapsed) / 1000)} s) ---');
+    say(
+      '--- $n hojas: $points puntos en $strokes trazos (${r1(points / n)} puntos/hoja), '
+      'disco ${mb(bytes)} MB (generar: ${r1(ms(sw.elapsed) / 1000)} s) ---',
+    );
     await Future<void>.delayed(const Duration(seconds: 1));
     out['rss_inicio_mb'] = mb(ProcessInfo.currentRss);
   }
@@ -409,8 +428,10 @@ void main() {
       out['leer_decodificar_ms'] = r1(median(reads));
       out['leer_decodificar_corridas_ms'] = [for (final v in reads) r1(v)];
       out['leer_decodificar_bloqueo_ms'] = r1(stall);
-      say('leer+decodificar (Storage): mediana ${out['leer_decodificar_ms']} ms (corridas ${out['leer_decodificar_corridas_ms']}), '
-          'bloqueo máx del hilo principal ${r1(stall)} ms');
+      say(
+        'leer+decodificar (Storage): mediana ${out['leer_decodificar_ms']} ms (corridas ${out['leer_decodificar_corridas_ms']}), '
+        'bloqueo máx del hilo principal ${r1(stall)} ms',
+      );
     }
 
     // ---------- (a ter) abrir perezoso con Storage.openNotebook (como la app) ----------
@@ -431,8 +452,10 @@ void main() {
     out['abrir_perezoso_corridas_ms'] = [for (final v in lazyReads) r1(v)];
     out['abrir_perezoso_hojas_cargadas'] = lazyLoaded;
     out['abrir_perezoso_bloqueo_ms'] = r1(lazyStall);
-    say('abrir perezoso (Storage.openNotebook, $lazyLoaded hojas): mediana ${out['abrir_perezoso_ms']} ms '
-        '(corridas ${out['abrir_perezoso_corridas_ms']}), bloqueo máx ${r1(lazyStall)} ms');
+    say(
+      'abrir perezoso (Storage.openNotebook, $lazyLoaded hojas): mediana ${out['abrir_perezoso_ms']} ms '
+      '(corridas ${out['abrir_perezoso_corridas_ms']}), bloqueo máx ${r1(lazyStall)} ms',
+    );
 
     // ---------- (b) guardar después de agregar UN trazo ----------
     // hasta _fullLoadMax: con el documento entero (codifica todas las hojas); después: con el perezoso, que es lo que
@@ -442,13 +465,17 @@ void main() {
       await s.init();
       final idx = await s.loadIndex();
       doc = await s.openNotebook(idx.notebooks.first, around: n ~/ 2);
-      say('guardar y PDF: con el documento perezoso (hojas cargadas: ${doc.loadedSheets.length}), no con el cuaderno entero');
+      say(
+        'guardar y PDF: con el documento perezoso (hojas cargadas: ${doc.loadedSheets.length}), no con el cuaderno entero',
+      );
     }
     final d = doc!;
     final k = n ~/ 2;
     Stroke newStroke(int i) {
       final y = k * kSheetStep + 300 + i * 40;
-      final pts = <double>[for (var j = 0; j < 40; j++) ...[200 + j * 8.0, y + sin(j / 4) * 6, .6]];
+      final pts = <double>[
+        for (var j = 0; j < 40; j++) ...[200 + j * 8.0, y + sin(j / 4) * 6, .6],
+      ];
       return Stroke(newId('s'), 'pen', '#22211e', 2.2, pts)..z = d.nextZ();
     }
 
@@ -478,9 +505,11 @@ void main() {
     out['guardar_split_ms'] = splits.isEmpty ? null : r1(median(splits));
     out['guardar_sin_cambios_ms'] = r1(noChange);
     out['guardar_bloqueo_ms'] = r1(saveStall);
-    say('guardar tras 1 trazo${skipFull ? ' (documento perezoso)' : ''}: mediana ${out['guardar_1_trazo_ms']} ms '
-        '(corridas ${out['guardar_corridas_ms']}; splitBySheet ${out['guardar_split_ms'] ?? '-'} ms; '
-        'hojas escritas ${out['guardar_hojas_escritas']}), sin cambios ${r1(noChange)} ms, bloqueo máx ${r1(saveStall)} ms');
+    say(
+      'guardar tras 1 trazo${skipFull ? ' (documento perezoso)' : ''}: mediana ${out['guardar_1_trazo_ms']} ms '
+      '(corridas ${out['guardar_corridas_ms']}; splitBySheet ${out['guardar_split_ms'] ?? '-'} ms; '
+      'hojas escritas ${out['guardar_hojas_escritas']}), sin cambios ${r1(noChange)} ms, bloqueo máx ${r1(saveStall)} ms',
+    );
 
     // ---------- (e) exportar a PDF ----------
     if (n == _pdfSheets) {
@@ -500,8 +529,10 @@ void main() {
           out['pdf_ms'] = r1(ms(sw.elapsed));
           out['pdf_mb'] = mb(pdf.length);
           out['rss_tras_pdf_mb'] = mb(ProcessInfo.currentRss);
-          say('PDF de $n hojas: ${r1(ms(sw.elapsed) / 1000)} s (estimado ${r1(est)} s), ${mb(pdf.length)} MB, '
-              'RSS después ${out['rss_tras_pdf_mb']} MB');
+          say(
+            'PDF de $n hojas: ${r1(ms(sw.elapsed) / 1000)} s (estimado ${r1(est)} s), ${mb(pdf.length)} MB, '
+            'RSS después ${out['rss_tras_pdf_mb']} MB',
+          );
         } on TimeoutException {
           out['pdf'] = 'cortado a los 150 s';
           say('PDF de $n hojas: pasó de 150 s, abandonado');
@@ -531,10 +562,14 @@ void main() {
     final open = out['abrir_ui_frames']! as Map;
     out['rss_abierto_mb'] = mb(ProcessInfo.currentRss);
     out['rss_max_mb'] = mb(ProcessInfo.maxRss);
-    say('abrir por la UI: ${out['abrir_ui_ms']} ms hasta el PageEditor; en esa ventana ${open['frames']} frames, '
-        'peor ${open['total_peor_ms']} ms, ${open['frames_mas_16ms']} > 16 ms');
-    say('RSS: antes de abrir ${out['rss_antes_abrir_mb']} MB, abierto ${out['rss_abierto_mb']} MB, '
-        'maxRSS ${out['rss_max_mb']} MB');
+    say(
+      'abrir por la UI: ${out['abrir_ui_ms']} ms hasta el PageEditor; en esa ventana ${open['frames']} frames, '
+      'peor ${open['total_peor_ms']} ms, ${open['frames_mas_16ms']} > 16 ms',
+    );
+    say(
+      'RSS: antes de abrir ${out['rss_antes_abrir_mb']} MB, abierto ${out['rss_abierto_mb']} MB, '
+      'maxRSS ${out['rss_max_mb']} MB',
+    );
   }
 
   for (final n in sizes) {
@@ -573,14 +608,18 @@ void main() {
           }
           final took = ms(sw.elapsed);
           final f = await frames.take();
-          f['recorrido_px'] = r1((scroll.offset - p0).abs()); // neto; el total (sumando |delta| por cuadro) va en recorrido_total_px
+          f['recorrido_px'] = r1(
+            (scroll.offset - p0).abs(),
+          ); // neto; el total (sumando |delta| por cuadro) va en recorrido_total_px
           f['duracion_ms'] = r1(took);
           out['scroll_$zone'] = f;
-          say('scroll $zone: ${f['frames']} frames, ${f['recorrido_px']} px en ${r1(took / 1000)} s | '
-              'build prom/p90/p99 ${f['build_prom_ms']}/${f['build_p90_ms']}/${f['build_p99_ms']} ms | '
-              'raster prom/p90/p99 ${f['raster_prom_ms']}/${f['raster_p90_ms']}/${f['raster_p99_ms']} ms | '
-              '>16 ms: ${f['frames_mas_16ms']} (>33 ms: ${f['frames_mas_33ms']}), peor ${f['total_peor_ms']} ms | '
-              'recorrido total ${f['recorrido_total_px']} px | ${groups(f)}');
+          say(
+            'scroll $zone: ${f['frames']} frames, ${f['recorrido_px']} px en ${r1(took / 1000)} s | '
+            'build prom/p90/p99 ${f['build_prom_ms']}/${f['build_p90_ms']}/${f['build_p99_ms']} ms | '
+            'raster prom/p90/p99 ${f['raster_prom_ms']}/${f['raster_p90_ms']}/${f['raster_p99_ms']} ms | '
+            '>16 ms: ${f['frames_mas_16ms']} (>33 ms: ${f['frames_mas_33ms']}), peor ${f['total_peor_ms']} ms | '
+            'recorrido total ${f['recorrido_total_px']} px | ${groups(f)}',
+          );
         }
 
         final max0 = scroll.position.maxScrollExtent;
@@ -629,23 +668,29 @@ void main() {
         await frames.mark();
         final sw = Stopwatch()..start();
         // mismo scroll que 'medio' del caso normal; la traza lleva los eventos 'ON ...' de la app
-        await binding.traceAction(() async {
-          for (var i = 0; i < 6; i++) {
-            await t.fling(find.byType(PageEditor), const Offset(0, -500), 6000);
-            var last = -1.0, still = 0;
-            final until = sw.elapsed + const Duration(seconds: 5);
-            while (still < 3 && sw.elapsed < until) {
-              await t.pump(const Duration(milliseconds: 16));
-              still = (scroll.offset - last).abs() < .5 ? still + 1 : 0;
-              last = scroll.offset;
+        await binding.traceAction(
+          () async {
+            for (var i = 0; i < 6; i++) {
+              await t.fling(find.byType(PageEditor), const Offset(0, -500), 6000);
+              var last = -1.0, still = 0;
+              final until = sw.elapsed + const Duration(seconds: 5);
+              while (still < 3 && sw.elapsed < until) {
+                await t.pump(const Duration(milliseconds: 16));
+                still = (scroll.offset - last).abs() < .5 ? still + 1 : 0;
+                last = scroll.offset;
+              }
             }
-          }
-        }, reportKey: 'timeline', streams: const ['Dart', 'Embedder', 'GC']);
+          },
+          reportKey: 'timeline',
+          streams: const ['Dart', 'Embedder', 'GC'],
+        );
         results['timeline'] = binding.reportData?['timeline']; // publish() reemplaza reportData: se guarda acá
         final f = await frames.take();
         out['scroll_medio_traza'] = f;
-        say('traza scroll medio ($trace hojas): ${f['frames']} frames, build p90/p99 ${f['build_p90_ms']}/${f['build_p99_ms']} ms, '
-            'raster p90/p99 ${f['raster_p90_ms']}/${f['raster_p99_ms']} ms, >16 ms: ${f['frames_mas_16ms']}, peor ${f['total_peor_ms']} ms');
+        say(
+          'traza scroll medio ($trace hojas): ${f['frames']} frames, build p90/p99 ${f['build_p90_ms']}/${f['build_p99_ms']} ms, '
+          'raster p90/p99 ${f['raster_p90_ms']}/${f['raster_p99_ms']} ms, >16 ms: ${f['frames_mas_16ms']}, peor ${f['total_peor_ms']} ms',
+        );
         await t.tap(find.byKey(const Key('back')));
         await settle(t, 1500);
       } catch (e) {

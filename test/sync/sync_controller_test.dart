@@ -1,7 +1,7 @@
-import 'dart:ui' show AppLifecycleState;
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
+import 'dart:ui' show AppLifecycleState;
 
 import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/sync/fake_backend.dart';
@@ -46,16 +46,20 @@ void main() {
     waiting = {};
     fakeAsync((a) {
       fa = a;
-      c = SyncController(store: Storage(root: Directory.systemTemp), backend: FakeBackend(FakeRemoteStore()))
-        ..passOverride = (s) async {
-          passes++;
-          running++;
-          if (running > maxRunning) maxRunning = running;
-          await Future<void>.delayed(passTime);
-          running--;
-          if (failWith != null) throw failWith!;
-          return SyncReport()..remoteWaiting.addAll(waiting);
-        };
+      c =
+          SyncController(
+              store: Storage(root: Directory.systemTemp),
+              backend: FakeBackend(FakeRemoteStore()),
+            )
+            ..passOverride = (s) async {
+              passes++;
+              running++;
+              if (running > maxRunning) maxRunning = running;
+              await Future<void>.delayed(passTime);
+              running--;
+              if (failWith != null) throw failWith!;
+              return SyncReport()..remoteWaiting.addAll(waiting);
+            };
       unawaited(c.connect());
       a.flushMicrotasks();
       a.elapse(const Duration(seconds: 2)); // la pasada de la conexión

@@ -28,7 +28,17 @@ void main() {
       expect(normalizeUrl('localhost:8080'), 'https://localhost:8080');
     });
     test('solo http / https con dominio', () {
-      for (final s in ['', '   ', 'hola', 'mailto:a@b.com', 'javascript:alert(1)', 'ftp://x.com', 'a b.com', 'file:///etc/passwd', 'https://.com']) {
+      for (final s in [
+        '',
+        '   ',
+        'hola',
+        'mailto:a@b.com',
+        'javascript:alert(1)',
+        'ftp://x.com',
+        'a b.com',
+        'file:///etc/passwd',
+        'https://.com',
+      ]) {
         expect(normalizeUrl(s), '', reason: s);
       }
     });

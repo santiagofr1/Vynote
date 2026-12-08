@@ -169,7 +169,10 @@ void main() {
       await s.savePrefs({kBgSyncPref: false});
       expect((await runBackgroundPass(s, backend)).outcome, BackgroundOutcome.disabled);
       await s.savePrefs({kBgSyncPref: true});
-      expect((await runBackgroundPass(s, FakeBackend(remote, configured: false))).outcome, BackgroundOutcome.notConfigured);
+      expect(
+        (await runBackgroundPass(s, FakeBackend(remote, configured: false))).outcome,
+        BackgroundOutcome.notConfigured,
+      );
       expect(remote.paths, isEmpty);
     });
 

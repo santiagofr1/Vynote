@@ -21,16 +21,23 @@ void main() {
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     final d = doc ?? NotebookDoc(Notebook.create('T'));
-    await t.pumpWidget(MaterialApp(
-      localizationsDelegates: L.localizationsDelegates,
-      supportedLocales: L.supportedLocales,
-      locale: const Locale('es'),
-      
-      home: Scaffold(
-        body: PageEditor(
-            doc: d, tools: ToolState(), store: Storage(root: root), onChanged: () {}, onPrefsChanged: () {}),
+    await t.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: L.localizationsDelegates,
+        supportedLocales: L.supportedLocales,
+        locale: const Locale('es'),
+
+        home: Scaffold(
+          body: PageEditor(
+            doc: d,
+            tools: ToolState(),
+            store: Storage(root: root),
+            onChanged: () {},
+            onPrefsChanged: () {},
+          ),
+        ),
       ),
-    ));
+    );
     await t.pump(const Duration(milliseconds: 300));
     return t.state<PageEditorState>(find.byType(PageEditor));
   }
@@ -78,7 +85,6 @@ void main() {
     await tapKeyboardTool(t);
     expect(ed.doc.texts.length, 1, reason: 'no crea otro: vuelve al último');
     expect(ed.texts.editor(id)!.hasFocus, isTrue);
-
   });
 
   testWidgets('un bloque vacío se borra al perder el foco; con texto se queda', (t) async {
@@ -114,7 +120,7 @@ void main() {
     // y el span que se ve lleva la negrita
     final span = ctl.buildTextSpan(context: t.element(find.byType(PageEditor)), withComposing: false);
     expect(span.toPlainText(), '​hola mundo');
-    final bold = (span.children!.whereType<TextSpan>()).where((s) => s.style?.fontWeight == FontWeight.bold);
+    final bold = span.children!.whereType<TextSpan>().where((s) => s.style?.fontWeight == FontWeight.bold);
     expect(bold.single.text, 'hola');
   });
 

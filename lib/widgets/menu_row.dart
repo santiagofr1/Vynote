@@ -10,10 +10,12 @@ class MenuRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final c = danger ? cs.error : cs.onSurfaceVariant;
-    return Row(children: [
-      Icon(icon, size: 20, weight: 300, color: c),
-      const SizedBox(width: 14),
-      Text(label, style: TextStyle(color: danger ? cs.error : cs.onSurface)),
-    ]);
+    return Row(
+      children: [
+        Icon(icon, size: 20, weight: 300, color: c),
+        const SizedBox(width: 14),
+        Text(label, style: TextStyle(color: danger ? cs.error : cs.onSurface)),
+      ],
+    );
   }
 }

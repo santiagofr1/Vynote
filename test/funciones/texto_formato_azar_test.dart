@@ -93,7 +93,11 @@ void main() {
             final antes = b.plainText;
             final x = b.backspaceAtStart(para);
             expect(x.caret, inInclusiveRange(0, x.body.length));
-            expect(antes.length - x.body.plainText.length, inInclusiveRange(0, 1), reason: 'Retroceso borra a lo sumo el salto');
+            expect(
+              antes.length - x.body.plainText.length,
+              inInclusiveRange(0, 1),
+              reason: 'Retroceso borra a lo sumo el salto',
+            );
             b = x.body;
           }
           b = _accion(r, b);
@@ -163,8 +167,11 @@ void main() {
     expect(b.enter(0).body.plainText, '\n');
     expect(b.backspaceAtStart(0).body.plainText, '');
     expect(b.setList(0, 0, ListKind.numbered).paras.single.list, ListKind.numbered);
-    expect(b.setList(0, 0, ListKind.numbered).setList(0, 0, ListKind.numbered).paras.single.list, ListKind.none,
-        reason: 'alternar saca la lista');
+    expect(
+      b.setList(0, 0, ListKind.numbered).setList(0, 0, ListKind.numbered).paras.single.list,
+      ListKind.none,
+      reason: 'alternar saca la lista',
+    );
     expect(b.replaceRange(5, -3, 'x').plainText, 'x');
   });
 

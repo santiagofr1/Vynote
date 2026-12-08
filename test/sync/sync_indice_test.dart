@@ -69,7 +69,8 @@ void main() {
     await s.saveIndex(idx);
   }
 
-  Heading head(String id, String title, int k, {int level = 1}) => Heading(id, level: level, title: title, y: 100, ids: ['s$k']);
+  Heading head(String id, String title, int k, {int level = 1}) =>
+      Heading(id, level: level, title: title, y: 100, ids: ['s$k']);
 
   void expectSame(Heading? got, Heading want) {
     expect(got, isNotNull);
@@ -189,15 +190,21 @@ void main() {
 
   group('mergeNotebookJson', () {
     Map sheet(String id, int updated, List<Map> heads) => {
-          'id': id,
-          'bg': 'lined',
-          'paper': '#fffefb',
-          'spacing': 8.0,
-          'rev': 1,
-          'updated': updated,
-          if (heads.isNotEmpty) 'heads': heads,
-        };
-    Map hd(String id, String t, int l, List<String> ids, {double y = 10}) => {'id': id, 'l': l, 't': t, 'y': y, 'ids': ids};
+      'id': id,
+      'bg': 'lined',
+      'paper': '#fffefb',
+      'spacing': 8.0,
+      'rev': 1,
+      'updated': updated,
+      if (heads.isNotEmpty) 'heads': heads,
+    };
+    Map hd(String id, String t, int l, List<String> ids, {double y = 10}) => {
+      'id': id,
+      'l': l,
+      't': t,
+      'y': y,
+      'ids': ids,
+    };
     String nbJson(List<Map> sheets) => jsonEncode({'sheets': sheets});
     List<Map> headsOf(String merged, String sheetId) {
       final s = ((jsonDecode(merged) as Map)['sheets'] as List).cast<Map>().firstWhere((e) => e['id'] == sheetId);
@@ -205,27 +212,43 @@ void main() {
     }
 
     final base = nbJson([
-      sheet('a', 100, [hd('h1', 'Base', 1, ['x'])])
+      sheet('a', 100, [
+        hd('h1', 'Base', 1, ['x']),
+      ]),
     ]);
 
     test('cambió en los dos lados: el mismo título queda el de la hoja con updated mayor y los nuevos de cada lado se suman', () {
       final local = nbJson([
-        sheet('a', 200, [hd('h1', 'Local', 1, ['x']), hd('h2', 'Extra', 2, ['y'], y: 50)])
+        sheet('a', 200, [
+          hd('h1', 'Local', 1, ['x']),
+          hd('h2', 'Extra', 2, ['y'], y: 50),
+        ]),
       ]);
       final remote = nbJson([
-        sheet('a', 300, [hd('h1', 'Remoto', 3, ['z'], y: 7)])
+        sheet('a', 300, [
+          hd('h1', 'Remoto', 3, ['z'], y: 7),
+        ]),
       ]);
-      final want = [hd('h1', 'Remoto', 3, ['z'], y: 7), hd('h2', 'Extra', 2, ['y'], y: 50)];
+      final want = [
+        hd('h1', 'Remoto', 3, ['z'], y: 7),
+        hd('h2', 'Extra', 2, ['y'], y: 50),
+      ];
       expect(headsOf(mergeNotebookJson(base, local, remote), 'a'), want);
       expect(headsOf(mergeNotebookJson(base, remote, local), 'a'), want);
     });
 
     test('los dos marcan un título distinto en la misma hoja: quedan los dos', () {
       final local = nbJson([
-        sheet('a', 200, [hd('h1', 'Base', 1, ['x']), hd('hA', 'De A', 1, ['p'], y: 30)])
+        sheet('a', 200, [
+          hd('h1', 'Base', 1, ['x']),
+          hd('hA', 'De A', 1, ['p'], y: 30),
+        ]),
       ]);
       final remote = nbJson([
-        sheet('a', 300, [hd('h1', 'Base', 1, ['x']), hd('hB', 'De B', 2, ['q'], y: 60)])
+        sheet('a', 300, [
+          hd('h1', 'Base', 1, ['x']),
+          hd('hB', 'De B', 2, ['q'], y: 60),
+        ]),
       ]);
       for (final m in [mergeNotebookJson(base, local, remote), mergeNotebookJson(base, remote, local)]) {
         expect({for (final h in headsOf(m, 'a')) h['id']}, {'h1', 'hA', 'hB'});
@@ -235,7 +258,10 @@ void main() {
     test('un lado borra un título y el otro marca uno nuevo: el borrado se respeta y el nuevo queda', () {
       final local = nbJson([sheet('a', 200, [])]);
       final remote = nbJson([
-        sheet('a', 300, [hd('h1', 'Base', 1, ['x']), hd('hB', 'De B', 1, ['q'], y: 60)])
+        sheet('a', 300, [
+          hd('h1', 'Base', 1, ['x']),
+          hd('hB', 'De B', 1, ['q'], y: 60),
+        ]),
       ]);
       expect([for (final h in headsOf(mergeNotebookJson(base, local, remote), 'a')) h['id']], ['hB']);
       expect([for (final h in headsOf(mergeNotebookJson(base, remote, local), 'a')) h['id']], ['hB']);
@@ -243,19 +269,31 @@ void main() {
 
     test('con updated mayor en el local, gana el local entero', () {
       final local = nbJson([
-        sheet('a', 400, [hd('h1', 'Local', 2, ['x']), hd('h2', 'Extra', 1, ['y'], y: 50)])
+        sheet('a', 400, [
+          hd('h1', 'Local', 2, ['x']),
+          hd('h2', 'Extra', 1, ['y'], y: 50),
+        ]),
       ]);
       final remote = nbJson([
-        sheet('a', 300, [hd('h1', 'Remoto', 3, ['z'])])
+        sheet('a', 300, [
+          hd('h1', 'Remoto', 3, ['z']),
+        ]),
       ]);
-      expect(headsOf(mergeNotebookJson(base, local, remote), 'a'), [hd('h1', 'Local', 2, ['x']), hd('h2', 'Extra', 1, ['y'], y: 50)]);
+      expect(headsOf(mergeNotebookJson(base, local, remote), 'a'), [
+        hd('h1', 'Local', 2, ['x']),
+        hd('h2', 'Extra', 1, ['y'], y: 50),
+      ]);
     });
 
     test('si solo cambió un lado, se toma ese lado aunque tenga menos updated', () {
       final remote = nbJson([
-        sheet('a', 50, [hd('h1', 'Remoto', 2, ['x'])])
+        sheet('a', 50, [
+          hd('h1', 'Remoto', 2, ['x']),
+        ]),
       ]);
-      expect(headsOf(mergeNotebookJson(base, base, remote), 'a'), [hd('h1', 'Remoto', 2, ['x'])]);
+      expect(headsOf(mergeNotebookJson(base, base, remote), 'a'), [
+        hd('h1', 'Remoto', 2, ['x']),
+      ]);
     });
   });
 }

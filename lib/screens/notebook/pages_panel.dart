@@ -6,8 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../domain/domain.dart';
-import '../../widgets/sheet_thumb.dart';
 import '../../l10n/l10n.dart';
+import '../../widgets/sheet_thumb.dart';
 import 'thumb_cache.dart';
 
 enum SheetAction { rename, addAfter, addWithTemplate, duplicate, saveTemplate, moveUp, moveDown, delete }
@@ -112,62 +112,80 @@ class _PagesPanelState extends State<PagesPanel> {
           final n = doc.sheetCount, cur = current.value.clamp(0, n - 1);
           final list = [
             for (var k = 0; k < n; k++)
-              if (!onlyBookmarks || doc.sheets[k].bookmark) k
+              if (!onlyBookmarks || doc.sheets[k].bookmark) k,
           ];
-          return Column(children: [
-            _sectionsButton(context, cs),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 6, 6),
-              child: Row(children: [
-                Text.rich(
-                  TextSpan(children: [
-                    TextSpan(text: '${cur + 1}', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: cs.onSurface)),
-                    TextSpan(text: ' / $n', style: TextStyle(fontSize: 16, color: cs.onSurfaceVariant)),
-                  ]),
-                  key: const Key('pageCounter'),
-                ),
-                const Spacer(),
-                IconButton(
-                  tooltip: onlyBookmarks ? context.l10n.pagesAll : context.l10n.pagesOnlyBookmarked,
-                  isSelected: onlyBookmarks,
-                  onPressed: onToggleBookmarksFilter,
-                  icon: Icon(Symbols.bookmark,
-                      weight: 300, fill: onlyBookmarks ? 1 : 0, color: onlyBookmarks ? cs.primary : cs.onSurfaceVariant),
-                ),
-                IconButton(
-                  tooltip: context.l10n.commonSearch,
-                  onPressed: onSearch,
-                  icon: Icon(Symbols.search, weight: 300, color: cs.onSurfaceVariant),
-                ),
-                IconButton(
-                  key: const Key('addPage'),
-                  tooltip: context.l10n.pagesNewAfter,
-                  onPressed: onAdd,
-                  icon: Icon(Symbols.note_add, weight: 300, color: cs.onSurfaceVariant),
-                ),
-              ]),
-            ),
-            if (onlyBookmarks) _bookmarkList(list, cs),
-            Expanded(
-              child: list.isEmpty
-                  ? (onlyBookmarks
-                      ? const SizedBox.shrink()
-                      : Center(child: Text(context.l10n.pagesNoBookmarks, style: TextStyle(color: cs.onSurfaceVariant))))
-                  : GridView.builder(
-                      key: _gridKey,
-                      controller: _scroll,
-                      padding: const EdgeInsets.fromLTRB(14, 4, 14, 20),
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        mainAxisSpacing: 14,
-                        crossAxisSpacing: 12,
-                        childAspectRatio: .62,
+          return Column(
+            children: [
+              _sectionsButton(context, cs),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 6, 6),
+                child: Row(
+                  children: [
+                    Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: '${cur + 1}',
+                            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: cs.onSurface),
+                          ),
+                          TextSpan(
+                            text: ' / $n',
+                            style: TextStyle(fontSize: 16, color: cs.onSurfaceVariant),
+                          ),
+                        ],
                       ),
-                      itemCount: list.length,
-                      itemBuilder: (context, i) => _thumb(context, list[i], cur, cs),
+                      key: const Key('pageCounter'),
                     ),
-            ),
-          ]);
+                    const Spacer(),
+                    IconButton(
+                      tooltip: onlyBookmarks ? context.l10n.pagesAll : context.l10n.pagesOnlyBookmarked,
+                      isSelected: onlyBookmarks,
+                      onPressed: onToggleBookmarksFilter,
+                      icon: Icon(
+                        Symbols.bookmark,
+                        weight: 300,
+                        fill: onlyBookmarks ? 1 : 0,
+                        color: onlyBookmarks ? cs.primary : cs.onSurfaceVariant,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: context.l10n.commonSearch,
+                      onPressed: onSearch,
+                      icon: Icon(Symbols.search, weight: 300, color: cs.onSurfaceVariant),
+                    ),
+                    IconButton(
+                      key: const Key('addPage'),
+                      tooltip: context.l10n.pagesNewAfter,
+                      onPressed: onAdd,
+                      icon: Icon(Symbols.note_add, weight: 300, color: cs.onSurfaceVariant),
+                    ),
+                  ],
+                ),
+              ),
+              if (onlyBookmarks) _bookmarkList(list, cs),
+              Expanded(
+                child: list.isEmpty
+                    ? (onlyBookmarks
+                          ? const SizedBox.shrink()
+                          : Center(
+                              child: Text(context.l10n.pagesNoBookmarks, style: TextStyle(color: cs.onSurfaceVariant)),
+                            ))
+                    : GridView.builder(
+                        key: _gridKey,
+                        controller: _scroll,
+                        padding: const EdgeInsets.fromLTRB(14, 4, 14, 20),
+                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          mainAxisSpacing: 14,
+                          crossAxisSpacing: 12,
+                          childAspectRatio: .62,
+                        ),
+                        itemCount: list.length,
+                        itemBuilder: (context, i) => _thumb(context, list[i], cur, cs),
+                      ),
+              ),
+            ],
+          );
         },
       ),
     );
@@ -178,8 +196,11 @@ class _PagesPanelState extends State<PagesPanel> {
     if (list.isEmpty) {
       return Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-        child: Text(context.l10n.pagesNoBookmarksHint,
-            key: const Key('noBookmarks'), style: TextStyle(color: cs.onSurfaceVariant)),
+        child: Text(
+          context.l10n.pagesNoBookmarksHint,
+          key: const Key('noBookmarks'),
+          style: TextStyle(color: cs.onSurfaceVariant),
+        ),
       );
     }
     return ConstrainedBox(
@@ -187,23 +208,29 @@ class _PagesPanelState extends State<PagesPanel> {
       child: Material(
         color: Colors.transparent, // el panel tiene fondo propio: el ListTile pinta sobre este Material
         child: ListView(
-        shrinkWrap: true,
-        padding: const EdgeInsets.symmetric(horizontal: 6),
-        children: [
-          for (final k in list)
-            ListTile(
-              key: Key('bookmarkItem-${doc.sheets[k].id}'),
-              dense: true,
-              visualDensity: VisualDensity.compact,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-              leading: Icon(Symbols.bookmark, size: 20, fill: 1, weight: 400, color: cs.primary),
-              title: Text(doc.sheets[k].title.isEmpty ? context.l10n.sheetLabel(k + 1) : doc.sheets[k].title,
-                  maxLines: 1, overflow: TextOverflow.ellipsis),
-              trailing: Text(context.l10n.sheetLabel(k + 1), style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
-              onTap: () => widget.onOpen(k),
-            ),
-          const Divider(height: 8),
-        ],
+          shrinkWrap: true,
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          children: [
+            for (final k in list)
+              ListTile(
+                key: Key('bookmarkItem-${doc.sheets[k].id}'),
+                dense: true,
+                visualDensity: VisualDensity.compact,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                leading: Icon(Symbols.bookmark, size: 20, fill: 1, weight: 400, color: cs.primary),
+                title: Text(
+                  doc.sheets[k].title.isEmpty ? context.l10n.sheetLabel(k + 1) : doc.sheets[k].title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                trailing: Text(
+                  context.l10n.sheetLabel(k + 1),
+                  style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+                ),
+                onTap: () => widget.onOpen(k),
+              ),
+            const Divider(height: 8),
+          ],
         ),
       ),
     );
@@ -227,18 +254,22 @@ class _PagesPanelState extends State<PagesPanel> {
             },
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-              child: Row(children: [
-                Icon(Symbols.folder_open, size: 20, weight: 300, color: cs.onSurfaceVariant),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(nb.activeSection.name,
+              child: Row(
+                children: [
+                  Icon(Symbols.folder_open, size: 20, weight: 300, color: cs.onSurfaceVariant),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      nb.activeSection.name,
                       key: const Key('sectionName'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: cs.onSurface)),
-                ),
-                Icon(Symbols.keyboard_arrow_down, size: 22, weight: 300, color: cs.onSurfaceVariant),
-              ]),
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: cs.onSurface),
+                    ),
+                  ),
+                  Icon(Symbols.keyboard_arrow_down, size: 22, weight: 300, color: cs.onSurfaceVariant),
+                ],
+              ),
             ),
           ),
         ),
@@ -280,7 +311,12 @@ class _PagesPanelState extends State<PagesPanel> {
         child: SizedBox(
           width: 84,
           height: 112,
-          child: Center(child: Text('$n', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w600, color: cs.onPrimaryContainer))),
+          child: Center(
+            child: Text(
+              '$n',
+              style: TextStyle(fontSize: 26, fontWeight: FontWeight.w600, color: cs.onPrimaryContainer),
+            ),
+          ),
         ),
       ),
       child: Tooltip(
@@ -304,71 +340,83 @@ class _PagesPanelState extends State<PagesPanel> {
       // El menú se abre al soltar, no al reconocer el long-press: abrir una ruta con el dedo apoyado
       // hace que el Navigator cancele el puntero, y en los tests (que sueltan por su cuenta) el
       // reconocedor quedaba trabado en "posible" y la próxima pulsación se perdía.
-      onLongPress: () => HapticFeedback.mediumImpact(),
+      onLongPress: HapticFeedback.mediumImpact,
       onLongPressUp: () async {
         final v = await _sheetMenu(context, k);
         if (v != null) widget.onAction(k, v);
       },
-      child: Column(children: [
-        Expanded(
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: isCur ? cs.primary : cs.outlineVariant.withValues(alpha: .6), width: isCur ? 2.5 : 1),
-              boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 6, offset: Offset(0, 2))],
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(isCur ? 8 : 9),
-              child: Stack(children: [
-                Positioned.fill(
-                  child: _SheetThumb(
-                    doc: doc,
-                    meta: meta,
-                    sheet: k,
-                    cache: thumbs,
-                    liveVersion: liveVersion,
-                    // al editar solo se repinta la hoja abierta; con la estructura cambian todas
-                    version: structure.value * 1000003,
-                    isCur: isCur,
-                  ),
+      child: Column(
+        children: [
+          Expanded(
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: isCur ? cs.primary : cs.outlineVariant.withValues(alpha: .6),
+                  width: isCur ? 2.5 : 1,
                 ),
-                // cinta de hoja marcada (el borde ya indica la hoja actual)
-                if (meta.bookmark)
-                  Positioned(
-                    top: 0,
-                    right: 0,
-                    child: IgnorePointer(
-                      child: CustomPaint(size: const Size(14, 20), painter: _RibbonPainter(cs.primary)),
+                boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 6, offset: Offset(0, 2))],
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(isCur ? 8 : 9),
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: _SheetThumb(
+                        doc: doc,
+                        meta: meta,
+                        sheet: k,
+                        cache: thumbs,
+                        liveVersion: liveVersion,
+                        // al editar solo se repinta la hoja abierta; con la estructura cambian todas
+                        version: structure.value * 1000003,
+                        isCur: isCur,
+                      ),
                     ),
-                  ),
-                Positioned(
-                  top: 2,
-                  right: 12,
-                  child: IconButton(
-                    visualDensity: VisualDensity.compact,
-                    tooltip: meta.bookmark ? context.l10n.menuMoreBookmarkRemove : context.l10n.pagesBookmark,
-                    onPressed: () => onToggleBookmark(k),
-                    icon: Icon(Symbols.bookmark,
-                        size: 20,
-                        fill: meta.bookmark ? 1 : 0,
-                        weight: 400,
-                        color: meta.bookmark ? cs.primary : const Color(0x55000000)),
-                  ),
+                    // cinta de hoja marcada (el borde ya indica la hoja actual)
+                    if (meta.bookmark)
+                      Positioned(
+                        top: 0,
+                        right: 0,
+                        child: IgnorePointer(
+                          child: CustomPaint(size: const Size(14, 20), painter: _RibbonPainter(cs.primary)),
+                        ),
+                      ),
+                    Positioned(
+                      top: 2,
+                      right: 12,
+                      child: IconButton(
+                        visualDensity: VisualDensity.compact,
+                        tooltip: meta.bookmark ? context.l10n.menuMoreBookmarkRemove : context.l10n.pagesBookmark,
+                        onPressed: () => onToggleBookmark(k),
+                        icon: Icon(
+                          Symbols.bookmark,
+                          size: 20,
+                          fill: meta.bookmark ? 1 : 0,
+                          weight: 400,
+                          color: meta.bookmark ? cs.primary : const Color(0x55000000),
+                        ),
+                      ),
+                    ),
+                    Positioned(left: 4, bottom: 4, child: _handle(k, cs)),
+                  ],
                 ),
-                Positioned(left: 4, bottom: 4, child: _handle(k, cs)),
-              ]),
+              ),
             ),
           ),
-        ),
-        const SizedBox(height: 6),
-        Text(meta.title.isEmpty ? '$n' : '$n · ${meta.title}',
+          const SizedBox(height: 6),
+          Text(
+            meta.title.isEmpty ? '$n' : '$n · ${meta.title}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-                fontSize: 12.5,
-                color: isCur ? cs.primary : cs.onSurfaceVariant,
-                fontWeight: isCur ? FontWeight.w600 : FontWeight.w400)),
-      ]),
+              fontSize: 12.5,
+              color: isCur ? cs.primary : cs.onSurfaceVariant,
+              fontWeight: isCur ? FontWeight.w600 : FontWeight.w400,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -376,35 +424,41 @@ class _PagesPanelState extends State<PagesPanel> {
   Future<SheetAction?> _sheetMenu(BuildContext context, int k) {
     final cs = Theme.of(context).colorScheme;
     Widget tile(SheetAction a, IconData i, String t, {bool danger = false}) => ListTile(
-          key: Key('sheetAction-${a.name}'),
-          leading: Icon(i, weight: 300, color: danger ? cs.error : cs.onSurfaceVariant),
-          title: Text(t, style: TextStyle(color: danger ? cs.error : cs.onSurface)),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          onTap: () => Navigator.pop(context, a),
-        );
+      key: Key('sheetAction-${a.name}'),
+      leading: Icon(i, weight: 300, color: danger ? cs.error : cs.onSurfaceVariant),
+      title: Text(t, style: TextStyle(color: danger ? cs.error : cs.onSurface)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      onTap: () => Navigator.pop(context, a),
+    );
     return showModalBottomSheet<SheetAction>(
       context: context,
       isScrollControlled: true,
       builder: (ctx) => SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Padding(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
                 child: Text(
-                    doc.sheets[k].title.isEmpty
-                        ? ctx.l10n.sheetLabel(k + 1)
-                        : ctx.l10n.sheetLabelTitled(k + 1, doc.sheets[k].title),
-                    style: Theme.of(ctx).textTheme.titleMedium)),
-            tile(SheetAction.rename, Symbols.edit, ctx.l10n.commonRename),
-            tile(SheetAction.addAfter, Symbols.note_add, ctx.l10n.pagesNewAfterMenu),
-            tile(SheetAction.addWithTemplate, Symbols.note_stack_add, ctx.l10n.pagesNewWithTemplate),
-            tile(SheetAction.duplicate, Symbols.content_copy, ctx.l10n.pagesDuplicate),
-            tile(SheetAction.saveTemplate, Symbols.bookmark_add, ctx.l10n.pagesSaveTemplate),
-            if (k > 0) tile(SheetAction.moveUp, Symbols.arrow_upward, ctx.l10n.pagesMoveBefore),
-            if (k < doc.sheetCount - 1) tile(SheetAction.moveDown, Symbols.arrow_downward, ctx.l10n.pagesMoveAfter),
-            if (doc.sheetCount > 1) tile(SheetAction.delete, Symbols.delete, ctx.l10n.commonDelete, danger: true),
-          ]),
+                  doc.sheets[k].title.isEmpty
+                      ? ctx.l10n.sheetLabel(k + 1)
+                      : ctx.l10n.sheetLabelTitled(k + 1, doc.sheets[k].title),
+                  style: Theme.of(ctx).textTheme.titleMedium,
+                ),
+              ),
+              tile(SheetAction.rename, Symbols.edit, ctx.l10n.commonRename),
+              tile(SheetAction.addAfter, Symbols.note_add, ctx.l10n.pagesNewAfterMenu),
+              tile(SheetAction.addWithTemplate, Symbols.note_stack_add, ctx.l10n.pagesNewWithTemplate),
+              tile(SheetAction.duplicate, Symbols.content_copy, ctx.l10n.pagesDuplicate),
+              tile(SheetAction.saveTemplate, Symbols.bookmark_add, ctx.l10n.pagesSaveTemplate),
+              if (k > 0) tile(SheetAction.moveUp, Symbols.arrow_upward, ctx.l10n.pagesMoveBefore),
+              if (k < doc.sheetCount - 1) tile(SheetAction.moveDown, Symbols.arrow_downward, ctx.l10n.pagesMoveAfter),
+              if (doc.sheetCount > 1) tile(SheetAction.delete, Symbols.delete, ctx.l10n.commonDelete, danger: true),
+            ],
+          ),
         ),
       ),
     );
@@ -420,14 +474,15 @@ class _SheetThumb extends StatefulWidget {
   final bool isCur;
   final SheetThumbCache cache;
   final ValueListenable<int> liveVersion;
-  const _SheetThumb(
-      {required this.doc,
-      required this.meta,
-      required this.sheet,
-      required this.cache,
-      required this.liveVersion,
-      required this.version,
-      required this.isCur});
+  const _SheetThumb({
+    required this.doc,
+    required this.meta,
+    required this.sheet,
+    required this.cache,
+    required this.liveVersion,
+    required this.version,
+    required this.isCur,
+  });
 
   @override
   State<_SheetThumb> createState() => _SheetThumbState();

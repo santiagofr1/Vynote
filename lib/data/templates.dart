@@ -16,7 +16,8 @@ class SheetTemplate {
   final String file;
   SheetTemplate(this.id, this.name, this.file);
 
-  factory SheetTemplate.fromJson(Map j) => SheetTemplate(j['id'] as String, (j['name'] ?? '') as String, j['file'] as String);
+  factory SheetTemplate.fromJson(Map j) =>
+      SheetTemplate(j['id'] as String, (j['name'] ?? '') as String, j['file'] as String);
   Map<String, dynamic> toJson() => {'id': id, 'name': name, 'file': file};
 }
 

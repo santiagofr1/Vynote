@@ -45,48 +45,59 @@ class OptionsMenu {
         var top = rect.bottom + 6;
         if (top + height > size.height - pad.bottom - 8) top = rect.top - height - 6;
         top = top.clamp(pad.top + 8, max(pad.top + 8, size.height - pad.bottom - height - 8)).toDouble();
-        return Stack(children: [
-          Positioned.fill(
-            child: GestureDetector(
-              key: const Key('menuBarrier'),
-              behavior: HitTestBehavior.opaque,
-              onTap: close,
-              child: const SizedBox.expand(),
-            ),
-          ),
-          Positioned(
-            left: left,
-            top: top,
-            width: width,
-            child: Material(
-              key: const Key('optionsMenu'),
-              elevation: 8,
-              color: cs.surfaceContainerHigh,
-              borderRadius: BorderRadius.circular(18),
-              clipBehavior: Clip.antiAlias,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(8, 12, 8, 6),
-                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-                    child: Text(title, style: Theme.of(ctx).textTheme.titleMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
-                  ),
-                  for (final (icon, label, value, key) in items) ...[
-                    if (value == 'delete') const Divider(height: 8, indent: 12, endIndent: 12),
-                    ListTile(
-                      key: key == null ? null : Key(key),
-                      dense: true,
-                      leading: Icon(icon, weight: 300, color: value == 'delete' ? cs.error : cs.onSurfaceVariant),
-                      title: Text(label, style: TextStyle(color: value == 'delete' ? cs.error : cs.onSurface)),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      onTap: () => _closeWith(value),
-                    ),
-                  ],
-                ]),
+        return Stack(
+          children: [
+            Positioned.fill(
+              child: GestureDetector(
+                key: const Key('menuBarrier'),
+                behavior: HitTestBehavior.opaque,
+                onTap: close,
+                child: const SizedBox.expand(),
               ),
             ),
-          ),
-        ]);
+            Positioned(
+              left: left,
+              top: top,
+              width: width,
+              child: Material(
+                key: const Key('optionsMenu'),
+                elevation: 8,
+                color: cs.surfaceContainerHigh,
+                borderRadius: BorderRadius.circular(18),
+                clipBehavior: Clip.antiAlias,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 12, 8, 6),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                        child: Text(
+                          title,
+                          style: Theme.of(ctx).textTheme.titleMedium,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      for (final (icon, label, value, key) in items) ...[
+                        if (value == 'delete') const Divider(height: 8, indent: 12, endIndent: 12),
+                        ListTile(
+                          key: key == null ? null : Key(key),
+                          dense: true,
+                          leading: Icon(icon, weight: 300, color: value == 'delete' ? cs.error : cs.onSurfaceVariant),
+                          title: Text(label, style: TextStyle(color: value == 'delete' ? cs.error : cs.onSurface)),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          onTap: () => _closeWith(value),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
       },
     );
     _entry = entry;

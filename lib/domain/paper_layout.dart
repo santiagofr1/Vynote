@@ -10,9 +10,17 @@ import 'geometry.dart';
 /// (kW x kSheetH) es la misma y solo cambia cuántas unidades vale un milímetro.
 const kPaperSizes = [('a5', 'A5'), ('a4', 'A4'), ('a3', 'A3')];
 
-double paperWidthMm(String size) => switch (size) { 'a5' => 148, 'a3' => 297, _ => 210 };
+double paperWidthMm(String size) => switch (size) {
+  'a5' => 148,
+  'a3' => 297,
+  _ => 210,
+};
 
-double paperHeightMm(String size) => switch (size) { 'a5' => 210, 'a3' => 420, _ => 297 };
+double paperHeightMm(String size) => switch (size) {
+  'a5' => 210,
+  'a3' => 420,
+  _ => 297,
+};
 
 /// Unidades lógicas por milímetro real en una hoja de tamaño [size].
 double unitsPerMm(String size) => kW / paperWidthMm(size);
@@ -36,16 +44,16 @@ const double kBlankLineMm = 8;
 
 /// Opciones de [spacing] (mm) según el fondo; vacío si no tiene (liso).
 List<double> spacingsFor(String bg) => switch (bg) {
-      'lined' || 'cornell' || 'todo' => kLinedSpacings,
-      'grid' || 'dots' || 'axes' || 'iso' || 'hex' => kGridSpacings,
-      _ => const [],
-    };
+  'lined' || 'cornell' || 'todo' => kLinedSpacings,
+  'grid' || 'dots' || 'axes' || 'iso' || 'hex' => kGridSpacings,
+  _ => const [],
+};
 
 /// Espaciado por defecto del fondo: rayado 8 mm, cuadriculado y puntos 5 mm.
 double defaultSpacing(String bg) => switch (bg) {
-      'grid' || 'dots' || 'axes' || 'iso' || 'hex' => 5,
-      _ => 8,
-    };
+  'grid' || 'dots' || 'axes' || 'iso' || 'hex' => 5,
+  _ => 8,
+};
 
 /// [spacing] si es una opción del fondo [bg]; si no, el por defecto (al cambiar de fondo).
 double validSpacing(String bg, double spacing) => spacingsFor(bg).contains(spacing) ? spacing : defaultSpacing(bg);
@@ -56,10 +64,10 @@ String fmtMm(double mm) => mm == mm.roundToDouble() ? mm.round().toString() : mm
 /// Altura (mm, desde el borde de arriba de la hoja) de la primera línea horizontal del fondo.
 /// Rayado: múltiplo del interlineado cercano a 25 mm. Cuadriculado y puntos: centrada, sobra lo mismo arriba y abajo.
 double gridOriginMm(String bg, double spacing, {String size = 'a4'}) => switch (bg) {
-      'grid' || 'dots' || 'axes' => (paperHeightMm(size) % spacing) / 2,
-      'mm' => (paperHeightMm(size) % 10) / 2,
-      _ => 0,
-    };
+  'grid' || 'dots' || 'axes' => (paperHeightMm(size) % spacing) / 2,
+  'mm' => (paperHeightMm(size) % 10) / 2,
+  _ => 0,
+};
 
 // ---- fondos de red: isométrico y hexagonal ----
 
@@ -83,7 +91,7 @@ List<double> isoDiagonalXsMm(double spacing, {String size = 'a4'}) {
 List<Offset> hexCentersMm(double spacing, {String size = 'a4'}) {
   final w = paperWidthMm(size), h = paperHeightMm(size), hh = spacing * sqrt(3);
   final out = <Offset>[];
-  for (var i = 0;; i++) {
+  for (var i = 0; ; i++) {
     final cx = i * 1.5 * spacing;
     if (cx - spacing > w) break;
     final off = i.isOdd ? hh / 2 : 0.0;
@@ -162,7 +170,8 @@ List<Rect> storyboardFramesMm(String size) {
   final pitch = fh + 3 * kStoryLineMm + kStoryRowGapMm;
   return [
     for (var r = 0; r < 3; r++)
-      for (var c = 0; c < 2; c++) Rect.fromLTWH(kStoryMarginMm + c * (cw + kStoryGapMm), kStoryTopMm + r * pitch, cw, fh),
+      for (var c = 0; c < 2; c++)
+        Rect.fromLTWH(kStoryMarginMm + c * (cw + kStoryGapMm), kStoryTopMm + r * pitch, cw, fh),
   ];
 }
 
@@ -181,8 +190,12 @@ DailyLayout dailyLayoutMm(String size) {
   final lw = (w - 2 * x0) * 2 / 3 - gap / 2, rx = x0 + lw + gap, rw = w - x0 - rx;
   final hourH = (h - y0 - bottom) / (kDailyLastHour - kDailyFirstHour + 1), th = h - y0 - bottom;
   final ph = th * 0.3;
-  return DailyLayout(Rect.fromLTWH(x0, y0, lw, th), Rect.fromLTWH(rx, y0, rw, ph),
-      Rect.fromLTWH(rx, y0 + ph + gap, rw, th - ph - gap), hourH);
+  return DailyLayout(
+    Rect.fromLTWH(x0, y0, lw, th),
+    Rect.fromLTWH(rx, y0, rw, ph),
+    Rect.fromLTWH(rx, y0 + ph + gap, rw, th - ph - gap),
+    hourH,
+  );
 }
 
 /// Alturas (unidades lógicas, locales a la hoja) de los renglones del rayado.
@@ -198,8 +211,9 @@ List<double> gridYs(double spacing, {String size = 'a4'}) {
 }
 
 /// Posiciones x de las líneas verticales de la cuadrícula (sin los bordes de la hoja).
-List<double> gridXs(double spacing, {String size = 'a4'}) =>
-    [for (var n = 1; n * spacing < paperWidthMm(size) - 0.01; n++) n * spacing * unitsPerMm(size)];
+List<double> gridXs(double spacing, {String size = 'a4'}) => [
+  for (var n = 1; n * spacing < paperWidthMm(size) - 0.01; n++) n * spacing * unitsPerMm(size),
+];
 
 /// Líneas horizontales del milimetrado: (altura en unidades, peso) cada 1 mm desde [gridOriginMm] hacia arriba y abajo.
 /// Peso 2 cada 10 mm contados desde el origen, 1 cada 5, 0 el resto.
@@ -228,11 +242,11 @@ List<(double, int)> mmXs({String size = 'a4'}) {
 /// Alto de un renglón de texto en mm: el interlineado del rayado; en cuadrícula y puntos,
 /// la cantidad de cuadritos que más se acerque a 8 mm (así cae sobre las líneas); liso, 8 mm.
 double textLineMm(String bg, double spacing) => switch (bg) {
-      'lined' || 'cornell' || 'todo' => spacing,
-      'grid' || 'dots' || 'axes' => max(1, (kBlankLineMm / spacing).round()) * spacing,
-      'mm' => 10,
-      _ => kBlankLineMm,
-    };
+  'lined' || 'cornell' || 'todo' => spacing,
+  'grid' || 'dots' || 'axes' => max(1, (kBlankLineMm / spacing).round()) * spacing,
+  'mm' => 10,
+  _ => kBlankLineMm,
+};
 
 /// Alto de un renglón de texto en unidades lógicas.
 double textLine(String bg, double spacing, {String size = 'a4'}) => textLineMm(bg, spacing) * unitsPerMm(size);
@@ -255,7 +269,9 @@ double textInset(double line) => line * 4 / kLine;
 /// Lleva la y [localY] de un texto (local a la hoja) al renglón más cercano ([floor]: al de arriba).
 /// La y de un texto queda [textInset] por debajo de la línea donde se apoya.
 double snapTextY(double localY, String bg, double spacing, {bool floor = false, String size = 'a4'}) {
-  final line = textLine(bg, spacing, size: size), o = gridOriginMm(bg, spacing, size: size) * unitsPerMm(size), inset = textInset(line);
+  final line = textLine(bg, spacing, size: size),
+      o = gridOriginMm(bg, spacing, size: size) * unitsPerMm(size),
+      inset = textInset(line);
   final r = (localY - inset - o) / line;
   // renglones "virtuales" hacia arriba (con el mismo interlineado) mientras queden dentro de la hoja
   final minN = ((-(o + inset)) / line).ceil();
@@ -269,7 +285,10 @@ Offset snapToGrid(Offset localPoint, String bg, double spacing, String size) {
   double nearest(List<double> l, double t) => l.reduce((a, b) => (a - t).abs() <= (b - t).abs() ? a : b);
   switch (bg) {
     case 'grid' || 'dots' || 'axes':
-      return Offset(nearest(gridXs(spacing, size: size), localPoint.dx), nearest(gridYs(spacing, size: size), localPoint.dy));
+      return Offset(
+        nearest(gridXs(spacing, size: size), localPoint.dx),
+        nearest(gridYs(spacing, size: size), localPoint.dy),
+      );
     case 'mm':
       final u = unitsPerMm(size), o = gridOriginMm('mm', 10, size: size), step = 5 * u;
       final x = (localPoint.dx / step).round() * step;

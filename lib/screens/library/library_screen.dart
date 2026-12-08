@@ -8,9 +8,9 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../data/export.dart';
 import '../../data/import_folder.dart';
 import '../../data/media_import.dart';
-import '../../data/vynote_file.dart';
 import '../../data/storage.dart';
 import '../../data/updates.dart';
+import '../../data/vynote_file.dart';
 import '../../domain/domain.dart';
 import '../../domain/version.dart';
 import '../../l10n/l10n.dart';
@@ -20,16 +20,16 @@ import '../../sync/google_auth.dart';
 import '../../sync/google_config.dart';
 import '../../sync/sync_backend.dart';
 import '../../sync/sync_controller.dart';
-import '../../sync/sync_lock.dart';
 import '../../sync/sync_crypto.dart';
+import '../../sync/sync_lock.dart';
 import '../../widgets/auto_scroller.dart';
 import '../../widgets/dialogs.dart';
 import '../../widgets/pdf_progress.dart';
 import '../../widgets/update_dialog.dart';
 import '../notebook/menus.dart';
-import '../settings/settings_screen.dart';
 import '../notebook/notebook_screen.dart';
 import '../notebook/sections_menu.dart';
+import '../settings/settings_screen.dart';
 import 'folder_card.dart';
 import 'library_drag.dart';
 import 'move_dialog.dart';
@@ -66,15 +66,18 @@ class _LibraryState extends State<Library> with WidgetsBindingObserver {
   final _scrollKey = GlobalKey();
   late final auto = AutoScroller(scroll, _scrollKey); // scroll automático al arrastrar cerca de los bordes
   String query = '';
-  late final SyncController sync = SyncController(
-      store: store,
-      backend: widget.backend ?? GoogleBackend(),
-      crypto: SyncCrypto(store: store),
-      pollInterval: widget.syncPoll ?? const Duration(seconds: 45),
-      openPollInterval: widget.syncPoll ?? const Duration(seconds: 10), // (los tests pasan un solo intervalo corto para los dos)
-      debounce: widget.syncDebounce ?? const Duration(seconds: 5))
-    ..busyNotebooks = (() => {?_openId})
-    ..onSynced = ((_) => _reloadAfterSync());
+  late final SyncController sync =
+      SyncController(
+          store: store,
+          backend: widget.backend ?? GoogleBackend(),
+          crypto: SyncCrypto(store: store),
+          pollInterval: widget.syncPoll ?? const Duration(seconds: 45),
+          openPollInterval:
+              widget.syncPoll ?? const Duration(seconds: 10), // (los tests pasan un solo intervalo corto para los dos)
+          debounce: widget.syncDebounce ?? const Duration(seconds: 5),
+        )
+        ..busyNotebooks = (() => {?_openId})
+        ..onSynced = ((_) => _reloadAfterSync());
   String? _openId; // cuaderno abierto en el editor: la sincronización solo le sube lo guardado, no le escribe
   bool _staleAfterSync = false; // bajó algo mientras había un cuaderno abierto: al cerrarlo se vuelve a leer todo
 
@@ -130,8 +133,10 @@ class _LibraryState extends State<Library> with WidgetsBindingObserver {
       tools.load(prefs);
     } catch (_) {} // ajustes ilegibles: se queda con los de fábrica, la biblioteca tiene que cargar igual
     updPrefs = UpdatePrefs.from(prefs);
-    final idx = await store.loadIndex(sampleName: mounted ? context.l10n.librarySampleNotebook : 'Mi cuaderno',
-        recoveredName: mounted ? context.l10n.libraryRecoveredNotebook : null);
+    final idx = await store.loadIndex(
+      sampleName: mounted ? context.l10n.librarySampleNotebook : 'Mi cuaderno',
+      recoveredName: mounted ? context.l10n.libraryRecoveredNotebook : null,
+    );
     setState(() => index = idx);
     unawaited(sync.init());
     WidgetsBinding.instance.addPostFrameCallback((_) => _autoUpdateCheck());
@@ -160,10 +165,15 @@ class _LibraryState extends State<Library> with WidgetsBindingObserver {
       installed = await Updates.installed();
     } catch (_) {}
     if (!mounted) return;
-    await offerUpdate(context, u, installed: installed, onSkip: () async {
-      updPrefs.skipped = u.version.toString();
-      await store.savePrefs(updPrefs.toJson());
-    });
+    await offerUpdate(
+      context,
+      u,
+      installed: installed,
+      onSkip: () async {
+        updPrefs.skipped = u.version.toString();
+        await store.savePrefs(updPrefs.toJson());
+      },
+    );
   }
 
   /// "Buscar actualizaciones" a mano: ignora el plazo de 24 h y la versión omitida.
@@ -213,37 +223,45 @@ class _LibraryState extends State<Library> with WidgetsBindingObserver {
       context,
       (ctx) => Padding(
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ListTile(
-            key: const Key('syncMenu'),
-            leading: const Icon(Symbols.cloud_sync, weight: 300),
-            title: Text(ctx.l10n.syncTitle),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-            onTap: () => Navigator.pop(ctx, 'sync'),
-          ),
-          ListTile(
-            key: const Key('settingsMenu'),
-            leading: const Icon(Symbols.settings, weight: 300),
-            title: Text(ctx.l10n.settingsTitle),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-            onTap: () => Navigator.pop(ctx, 'settings'),
-          ),
-        ]),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              key: const Key('syncMenu'),
+              leading: const Icon(Symbols.cloud_sync, weight: 300),
+              title: Text(ctx.l10n.syncTitle),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              onTap: () => Navigator.pop(ctx, 'sync'),
+            ),
+            ListTile(
+              key: const Key('settingsMenu'),
+              leading: const Icon(Symbols.settings, weight: 300),
+              title: Text(ctx.l10n.settingsTitle),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              onTap: () => Navigator.pop(ctx, 'settings'),
+            ),
+          ],
+        ),
       ),
     );
     if (pick == 'sync' && mounted) await _openSyncSheet();
     if (pick == 'settings' && mounted) {
-      await Navigator.of(context).push(MaterialPageRoute<void>(
-          builder: (_) => SettingsScreen(store: store, updates: updPrefs, onCheckUpdates: manualUpdateCheck)));
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => SettingsScreen(store: store, updates: updPrefs, onCheckUpdates: manualUpdateCheck),
+        ),
+      );
     }
   }
 
   /// favoritos primero; después los más recientes
-  List<Notebook> _sorted(List<Notebook> list) => [...list]
-    ..sort((a, b) => a.favorite != b.favorite ? (a.favorite ? -1 : 1) : b.updated.compareTo(a.updated));
+  List<Notebook> _sorted(List<Notebook> list) =>
+      [...list]..sort((a, b) => a.favorite != b.favorite ? (a.favorite ? -1 : 1) : b.updated.compareTo(a.updated));
 
-  Future<void> _openSyncSheet() =>
-      showSafeSheet<void>(context, (ctx) => SyncSheet(sync: sync, missing: widget.backend?.missingConfig ?? GoogleConfig.missing));
+  Future<void> _openSyncSheet() => showSafeSheet<void>(
+    context,
+    (ctx) => SyncSheet(sync: sync, missing: widget.backend?.missingConfig ?? GoogleConfig.missing),
+  );
 
   /// Pide el PIN de un cuaderno bloqueado (true si no tiene PIN o si se escribió bien). Todo lo que saca el contenido de un
   /// cuaderno bloqueado (abrir, duplicar, exportar) tiene que pasar por acá.
@@ -260,26 +278,31 @@ class _LibraryState extends State<Library> with WidgetsBindingObserver {
 
   Future<void> _open(Notebook nb, {bool askedPin = false}) async {
     if (!askedPin && !await _unlock(nb)) return;
+    if (!mounted) return;
     _openId = nb.id;
-    final result = await Navigator.of(context).push<Object?>(PageRouteBuilder<Object?>(
-      transitionDuration: const Duration(milliseconds: 320),
-      reverseTransitionDuration: const Duration(milliseconds: 240),
-      pageBuilder: (_, _, _) =>
-          NotebookScreen(store: store, index: index!, nb: nb, tools: tools, sync: sync, onOpenSync: _openSyncSheet),
-      transitionsBuilder: (_, a, _, child) {
-        final c = CurvedAnimation(parent: a, curve: Curves.easeOutQuart);
-        return FadeTransition(
-          opacity: c,
-          child: ScaleTransition(scale: Tween(begin: .96, end: 1.0).animate(c), child: child),
-        );
-      },
-    ));
+    final result = await Navigator.of(context).push<Object?>(
+      PageRouteBuilder<Object?>(
+        transitionDuration: const Duration(milliseconds: 320),
+        reverseTransitionDuration: const Duration(milliseconds: 240),
+        pageBuilder: (_, _, _) =>
+            NotebookScreen(store: store, index: index!, nb: nb, tools: tools, sync: sync, onOpenSync: _openSyncSheet),
+        transitionsBuilder: (_, a, _, child) {
+          final c = CurvedAnimation(parent: a, curve: Curves.easeOutQuart);
+          return FadeTransition(
+            opacity: c,
+            child: ScaleTransition(scale: Tween(begin: .96, end: 1.0).animate(c), child: child),
+          );
+        },
+      ),
+    );
     // volvió: se guardó todo; refrescar miniatura y orden, y sincronizar el cuaderno que se cerró
     _openId = null;
     if (!mounted) return;
     if (result == 'refresh') {
       // "Actualizar" (aviso de cambios de otro dispositivo): ya está guardado y cerrado; se baja y se vuelve a abrir
-      await sync.syncNow(manual: true); // una pasada con el cuaderno ya cerrado (no espera a que se acabe toda la racha)
+      await sync.syncNow(
+        manual: true,
+      ); // una pasada con el cuaderno ya cerrado (no espera a que se acabe toda la racha)
       await _reloadAfterSync();
       final again = index?.notebooks.where((n) => n.id == nb.id).firstOrNull;
       if (mounted && again != null) {
@@ -318,21 +341,24 @@ class _LibraryState extends State<Library> with WidgetsBindingObserver {
       (ctx) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            for (final (key, icon, label) in [
-              ('newNotebook', Symbols.note_add, ctx.l10n.libraryNewNotebook),
-              ('newFolder', Symbols.create_new_folder, ctx.l10n.libraryNewFolder),
-              ('importNotebook', Symbols.upload_file, ctx.l10n.libraryImportNotebook),
-              ('importFolder', Symbols.folder_zip, ctx.l10n.libraryImportFolder),
-            ])
-              ListTile(
-                key: Key(key),
-                leading: Icon(icon, weight: 300),
-                title: Text(label),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                onTap: () => Navigator.pop(ctx, key),
-              ),
-          ]),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final (key, icon, label) in [
+                ('newNotebook', Symbols.note_add, ctx.l10n.libraryNewNotebook),
+                ('newFolder', Symbols.create_new_folder, ctx.l10n.libraryNewFolder),
+                ('importNotebook', Symbols.upload_file, ctx.l10n.libraryImportNotebook),
+                ('importFolder', Symbols.folder_zip, ctx.l10n.libraryImportFolder),
+              ])
+                ListTile(
+                  key: Key(key),
+                  leading: Icon(icon, weight: 300),
+                  title: Text(label),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  onTap: () => Navigator.pop(ctx, key),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -348,7 +374,12 @@ class _LibraryState extends State<Library> with WidgetsBindingObserver {
     try {
       final bytes = await Pickers.vynote();
       if (bytes == null || !mounted) return;
-      final nb = await importNotebookBytes(store, bytes, taken: {for (final n in index!.notebooks) n.name}, folder: current);
+      final nb = await importNotebookBytes(
+        store,
+        bytes,
+        taken: {for (final n in index!.notebooks) n.name},
+        folder: current,
+      );
       index!.notebooks.add(nb);
       await store.saveIndex(index!);
       final t = await store.loadSheetDoc(nb, 0);
@@ -370,33 +401,59 @@ class _LibraryState extends State<Library> with WidgetsBindingObserver {
     final progress = ValueNotifier<(int, int, String)>((0, 1, ''));
     final nav = Navigator.of(context);
     var cancel = false;
-    unawaited(showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => AlertDialog(
-        title: Text(ctx.l10n.libraryImportingFolder),
-        content: SizedBox(
-          width: 320, // ancho fijo y renglón del nombre siempre reservado: el diálogo no cambia con el avance
-          child: ValueListenableBuilder(
-            valueListenable: progress,
-            builder: (ctx, v, _) {
-              final style = TextStyle(color: Theme.of(ctx).colorScheme.onSurfaceVariant);
-              return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                LinearProgressIndicator(value: v.$2 == 0 ? null : v.$1 / v.$2, borderRadius: BorderRadius.circular(4)),
-                const SizedBox(height: 12),
-                Text(ctx.l10n.exportFolderProgress(v.$1 < v.$2 ? v.$1 + 1 : v.$2, v.$2), maxLines: 1, style: style),
-                Text(v.$3.isEmpty ? ' ' : v.$3, style: style.copyWith(fontSize: 12), maxLines: 1, overflow: TextOverflow.ellipsis),
-              ]);
-            },
+    unawaited(
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (ctx) => AlertDialog(
+          title: Text(ctx.l10n.libraryImportingFolder),
+          content: SizedBox(
+            width: 320, // ancho fijo y renglón del nombre siempre reservado: el diálogo no cambia con el avance
+            child: ValueListenableBuilder(
+              valueListenable: progress,
+              builder: (ctx, v, _) {
+                final style = TextStyle(color: Theme.of(ctx).colorScheme.onSurfaceVariant);
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    LinearProgressIndicator(
+                      value: v.$2 == 0 ? null : v.$1 / v.$2,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(ctx.l10n.exportFolderProgress(v.$1 < v.$2 ? v.$1 + 1 : v.$2, v.$2), maxLines: 1, style: style),
+                    Text(
+                      v.$3.isEmpty ? ' ' : v.$3,
+                      style: style.copyWith(fontSize: 12),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                );
+              },
+            ),
           ),
+          actions: [
+            TextButton(
+              key: const Key('cancelFolderImport'),
+              onPressed: () => cancel = true,
+              child: Text(ctx.l10n.commonCancel),
+            ),
+          ],
         ),
-        actions: [TextButton(key: const Key('cancelFolderImport'), onPressed: () => cancel = true, child: Text(ctx.l10n.commonCancel))],
       ),
-    ));
+    );
     try {
       final before = {for (final n in index!.notebooks) n.id};
-      final r = await importFolderZip(store, index!, bytes,
-          parent: current, onProgress: (a, b, n) => progress.value = (a, b, n), cancelled: () => cancel);
+      final r = await importFolderZip(
+        store,
+        index!,
+        bytes,
+        parent: current,
+        onProgress: (a, b, n) => progress.value = (a, b, n),
+        cancelled: () => cancel,
+      );
       if (nav.canPop()) nav.pop();
       if (!mounted) return;
       if (cancel) {
@@ -414,10 +471,11 @@ class _LibraryState extends State<Library> with WidgetsBindingObserver {
       final l = context.l10n;
       final fail = r.failed.isEmpty ? '' : l.libraryImportUnreadable(r.failed.length);
       snack(
-          context,
-          r.folder == null
-              ? l.libraryImportedMany(r.imported, fail)
-              : l.libraryImportedFolder(r.folder!.name, r.imported, fail));
+        context,
+        r.folder == null
+            ? l.libraryImportedMany(r.imported, fail)
+            : l.libraryImportedFolder(r.folder!.name, r.imported, fail),
+      );
     } catch (e) {
       if (nav.canPop()) nav.pop();
       if (mounted) snack(context, context.l10n.libraryImportFailed(errText(context.l10n, e)));
@@ -436,7 +494,12 @@ class _LibraryState extends State<Library> with WidgetsBindingObserver {
   }
 
   Future<void> _createFolder() async {
-    final name = (await askText(context, context.l10n.libraryNewFolder, hint: context.l10n.libraryFolderHint, ok: context.l10n.commonCreate))?.trim();
+    final name = (await askText(
+      context,
+      context.l10n.libraryNewFolder,
+      hint: context.l10n.libraryFolderHint,
+      ok: context.l10n.commonCreate,
+    ))?.trim();
     if (name == null || name.isEmpty) return;
     setState(() => index!.folders.add(Folder.create(name, parent: current)));
     await store.saveIndex(index!);
@@ -468,10 +531,24 @@ class _LibraryState extends State<Library> with WidgetsBindingObserver {
 
   Future<void> _duplicate(Notebook nb) async {
     if (!await _unlock(nb)) return;
+    if (!mounted) return;
     // se copian los archivos de las hojas: no se carga ni se decodifica nada del cuaderno
-    final copy = Notebook(newId('n'), context.l10n.libraryCopySuffix(nb.name), bg: nb.bg, image: nb.image, paper: nb.paper, spacing: nb.spacing, size: nb.size, folder: nb.folder, canvas: nb.canvas, canvasW: nb.canvasW, pin: nb.pin)
-      ..copySectionsFrom(nb) // las secciones y las hojas de TODAS (los archivos se copian todos)
-      ..touch();
+    final copy =
+        Notebook(
+            newId('n'),
+            context.l10n.libraryCopySuffix(nb.name),
+            bg: nb.bg,
+            image: nb.image,
+            paper: nb.paper,
+            spacing: nb.spacing,
+            size: nb.size,
+            folder: nb.folder,
+            canvas: nb.canvas,
+            canvasW: nb.canvasW,
+            pin: nb.pin,
+          )
+          ..copySectionsFrom(nb) // las secciones y las hojas de TODAS (los archivos se copian todos)
+          ..touch();
     await store.copyNotebookFiles(nb, copy);
     final t = await store.loadSheetDoc(copy, 0);
     if (t != null) thumbs[copy.id] = t;
@@ -484,6 +561,7 @@ class _LibraryState extends State<Library> with WidgetsBindingObserver {
   /// "Exportar" de la biblioteca: la misma hoja que el cuaderno, sin "PDF de esta hoja".
   Future<void> _export(Notebook nb) async {
     if (!await _unlock(nb)) return;
+    if (!mounted) return;
     final v = await showExportSheet(context, store, tools);
     if (v == null || !mounted) return;
     switch (v) {
@@ -527,10 +605,10 @@ class _LibraryState extends State<Library> with WidgetsBindingObserver {
   }
 
   void _goTo(String? folder) => setState(() {
-        current = folder;
-        searchCtl.clear();
-        query = '';
-      });
+    current = folder;
+    searchCtl.clear();
+    query = '';
+  });
 
   Future<void> _moveNotebook(Notebook nb) async {
     final r = await askMoveTarget(context, index!, title: context.l10n.libraryMoveTitle(nb.name), current: nb.folder);
@@ -555,42 +633,56 @@ class _LibraryState extends State<Library> with WidgetsBindingObserver {
     setState(() {});
     await store.saveIndex(idx);
     if (!mounted) return;
-    snack(context, nb != null ? context.l10n.libraryMovedTo(idx.pathLabel(target, home: context.l10n.libraryHome)) : context.l10n.libraryMovedFolderTo(idx.pathLabel(target, home: context.l10n.libraryHome)),
-        action: SnackBarAction(
-          label: context.l10n.libraryUndo,
-          onPressed: () async {
-            if (nb != null && idx.notebooks.contains(nb)) {
-              idx.moveNotebook(nb, before);
-            } else if (f != null && idx.folders.contains(f)) {
-              f
-                ..parent = before
-                ..touch();
-            } else {
-              return; // lo borraron mientras tanto
-            }
-            if (mounted) setState(() {});
-            await store.saveIndex(idx);
-          },
-        ));
+    snack(
+      context,
+      nb != null
+          ? context.l10n.libraryMovedTo(idx.pathLabel(target, home: context.l10n.libraryHome))
+          : context.l10n.libraryMovedFolderTo(idx.pathLabel(target, home: context.l10n.libraryHome)),
+      action: SnackBarAction(
+        label: context.l10n.libraryUndo,
+        onPressed: () async {
+          if (nb != null && idx.notebooks.contains(nb)) {
+            idx.moveNotebook(nb, before);
+          } else if (f != null && idx.folders.contains(f)) {
+            f
+              ..parent = before
+              ..touch();
+          } else {
+            return; // lo borraron mientras tanto
+          }
+          if (mounted) setState(() {});
+          await store.saveIndex(idx);
+        },
+      ),
+    );
   }
 
   Future<void> _renameFolder(Folder f) async {
     final n = (await askText(context, context.l10n.libraryRenameFolder, initial: f.name))?.trim();
     if (n == null || n.isEmpty) return;
-    setState(() => f
-      ..name = n
-      ..touch());
+    setState(
+      () => f
+        ..name = n
+        ..touch(),
+    );
     await store.saveIndex(index!);
   }
 
   Future<void> _moveFolder(Folder f) async {
-    final r = await askMoveTarget(context, index!,
-        title: context.l10n.libraryMoveTitle(f.name), current: f.parent, exclude: {f.id, ...index!.descendantIds(f.id)});
+    final r = await askMoveTarget(
+      context,
+      index!,
+      title: context.l10n.libraryMoveTitle(f.name),
+      current: f.parent,
+      exclude: {f.id, ...index!.descendantIds(f.id)},
+    );
     if (r == null || !mounted) return;
     if (!index!.moveFolder(f, r.id)) return;
     setState(() {});
     await store.saveIndex(index!);
-    if (mounted) snack(context, context.l10n.libraryMovedFolderTo(index!.pathLabel(r.id, home: context.l10n.libraryHome)));
+    if (mounted) {
+      snack(context, context.l10n.libraryMovedFolderTo(index!.pathLabel(r.id, home: context.l10n.libraryHome)));
+    }
   }
 
   Future<void> _deleteFolder(Folder f) async {
@@ -598,14 +690,24 @@ class _LibraryState extends State<Library> with WidgetsBindingObserver {
     final empty = idx.notebooksIn(f.id).isEmpty && idx.childrenOf(f.id).isEmpty;
     FolderDelete? mode;
     if (empty) {
-      if (!await confirmDelete(context, context.l10n.deleteNotebookTitle(f.name), context.l10n.libraryFolderEmptyBody)) return;
+      if (!await confirmDelete(
+        context,
+        context.l10n.deleteNotebookTitle(f.name),
+        context.l10n.libraryFolderEmptyBody,
+      )) {
+        return;
+      }
       mode = FolderDelete.deleteContents;
     } else {
       mode = await _askFolderDelete(f);
       if (mode == null || !mounted) return;
       if (mode == FolderDelete.deleteContents) {
         final n = idx.notebookCount(f.id);
-        final ok = await confirmDelete(context, context.l10n.libraryDeleteAllTitle, context.l10n.libraryDeleteAllBody(f.name, n));
+        final ok = await confirmDelete(
+          context,
+          context.l10n.libraryDeleteAllTitle,
+          context.l10n.libraryDeleteAllBody(f.name, n),
+        );
         if (!ok || !mounted) return;
       }
     }
@@ -656,7 +758,7 @@ class _LibraryState extends State<Library> with WidgetsBindingObserver {
 
   /// mantener apretada una carpeta: opciones
   Future<void> _folderOptions(BuildContext card, Folder f) async {
-    HapticFeedback.mediumImpact();
+    unawaited(HapticFeedback.mediumImpact());
     setState(() => pressed = f.id);
     final v = await _optionsMenu(card, f.name, [
       (Symbols.edit, context.l10n.libraryOptRename, 'rename', null),
@@ -668,13 +770,13 @@ class _LibraryState extends State<Library> with WidgetsBindingObserver {
     setState(() => pressed = null);
     switch (v) {
       case 'export':
-        _exportFolder(f);
+        unawaited(_exportFolder(f));
       case 'rename':
-        _renameFolder(f);
+        unawaited(_renameFolder(f));
       case 'move':
-        _moveFolder(f);
+        unawaited(_moveFolder(f));
       case 'delete':
-        _deleteFolder(f);
+        unawaited(_deleteFolder(f));
     }
   }
 
@@ -690,7 +792,7 @@ class _LibraryState extends State<Library> with WidgetsBindingObserver {
 
   /// mantener apretado un cuaderno: opciones
   Future<void> _options(BuildContext card, Notebook nb) async {
-    HapticFeedback.mediumImpact();
+    unawaited(HapticFeedback.mediumImpact());
     setState(() => pressed = nb.id);
     final v = await _optionsMenu(card, nb.name, [
       (Symbols.open_in_new, context.l10n.libraryOptOpen, 'open', null),
@@ -704,17 +806,17 @@ class _LibraryState extends State<Library> with WidgetsBindingObserver {
     setState(() => pressed = null);
     switch (v) {
       case 'export':
-        _export(nb);
+        unawaited(_export(nb));
       case 'open':
-        _open(nb);
+        unawaited(_open(nb));
       case 'rename':
-        _rename(nb);
+        unawaited(_rename(nb));
       case 'move':
-        _moveNotebook(nb);
+        unawaited(_moveNotebook(nb));
       case 'dup':
-        _duplicate(nb);
+        unawaited(_duplicate(nb));
       case 'delete':
-        _delete(nb);
+        unawaited(_delete(nb));
     }
   }
 
@@ -753,95 +855,112 @@ class _LibraryState extends State<Library> with WidgetsBindingObserver {
               ),
         body: idx == null
             ? const Center(child: CircularProgressIndicator())
-            : CustomScrollView(key: _scrollKey, controller: scroll, slivers: [
-                SliverSafeArea(
-                  bottom: false,
-                  sliver: SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(28, 20, 28, 8),
-                    sliver: SliverToBoxAdapter(child: _header(idx, cs)),
-                  ),
-                ),
-                if (folders.isEmpty && nbs.isEmpty)
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: Center(
-                      child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(searching ? Symbols.search_off : Symbols.menu_book,
-                            size: 56, weight: 200, color: cs.onSurfaceVariant.withValues(alpha: .6)),
-                        const SizedBox(height: 12),
-                        Text(searching ? context.l10n.libraryEmptyNoResults : current == null ? context.l10n.libraryEmptyNone : context.l10n.libraryEmptyFolder,
-                            style: TextStyle(color: cs.onSurfaceVariant, fontSize: 16)),
-                      ]),
+            : CustomScrollView(
+                key: _scrollKey,
+                controller: scroll,
+                slivers: [
+                  SliverSafeArea(
+                    bottom: false,
+                    sliver: SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(28, 20, 28, 8),
+                      sliver: SliverToBoxAdapter(child: _header(idx, cs)),
                     ),
                   ),
-                if (folders.isNotEmpty)
-                  SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-                    sliver: SliverGrid(
-                      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                        maxCrossAxisExtent: 300,
-                        mainAxisSpacing: 12,
-                        crossAxisSpacing: 14,
-                        mainAxisExtent: 76,
+                  if (folders.isEmpty && nbs.isEmpty)
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              searching ? Symbols.search_off : Symbols.menu_book,
+                              size: 56,
+                              weight: 200,
+                              color: cs.onSurfaceVariant.withValues(alpha: .6),
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              searching
+                                  ? context.l10n.libraryEmptyNoResults
+                                  : current == null
+                                  ? context.l10n.libraryEmptyNone
+                                  : context.l10n.libraryEmptyFolder,
+                              style: TextStyle(color: cs.onSurfaceVariant, fontSize: 16),
+                            ),
+                          ],
+                        ),
                       ),
-                      delegate: SliverChildListDelegate([
-                        for (final f in folders)
-                          DropZone(
-                            key: Key('drop-${f.name}'),
-                            accepts: (d) => d.canDropOn(idx, f.id),
-                            onDrop: (d) => _drop(d, f.id),
-                            builder: (_, hovering) => DragSource(
-                              data: LibraryDrag.folder(f),
-                              onHold: (c) => _folderOptions(c, f),
+                    ),
+                  if (folders.isNotEmpty)
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                      sliver: SliverGrid(
+                        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                          maxCrossAxisExtent: 300,
+                          mainAxisSpacing: 12,
+                          crossAxisSpacing: 14,
+                          mainAxisExtent: 76,
+                        ),
+                        delegate: SliverChildListDelegate([
+                          for (final f in folders)
+                            DropZone(
+                              key: Key('drop-${f.name}'),
+                              accepts: (d) => d.canDropOn(idx, f.id),
+                              onDrop: (d) => _drop(d, f.id),
+                              builder: (_, hovering) => DragSource(
+                                data: LibraryDrag.folder(f),
+                                onHold: (c) => _folderOptions(c, f),
+                                onHoldCancel: _closeMenu,
+                                onMove: auto.moved,
+                                onEnd: auto.stop,
+                                child: FolderCard(
+                                  key: Key('folder-${f.name}'),
+                                  folder: f,
+                                  count: idx.notebookCount(f.id),
+                                  location: searching ? idx.pathLabel(f.parent) : null,
+                                  pressed: pressed == f.id,
+                                  dropping: hovering,
+                                  onTap: () => _goTo(f.id),
+                                ),
+                              ),
+                            ),
+                        ]),
+                      ),
+                    ),
+                  if (nbs.isNotEmpty)
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 120),
+                      sliver: SliverGrid(
+                        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                          maxCrossAxisExtent: 210,
+                          mainAxisSpacing: 22,
+                          crossAxisSpacing: 18,
+                          childAspectRatio: .58,
+                        ),
+                        delegate: SliverChildListDelegate([
+                          for (final nb in nbs)
+                            DragSource(
+                              data: LibraryDrag.notebook(nb),
+                              onHold: (c) => _options(c, nb),
                               onHoldCancel: _closeMenu,
                               onMove: auto.moved,
                               onEnd: auto.stop,
-                              child: FolderCard(
-                                key: Key('folder-${f.name}'),
-                                folder: f,
-                                count: idx.notebookCount(f.id),
-                                location: searching ? idx.pathLabel(f.parent) : null,
-                                pressed: pressed == f.id,
-                                dropping: hovering,
-                                onTap: () => _goTo(f.id),
+                              child: NotebookCard(
+                                key: Key('nb-${nb.name}'),
+                                nb: nb,
+                                store: store,
+                                thumb: thumbs[nb.id],
+                                pressed: pressed == nb.id,
+                                location: searching ? idx.pathLabel(nb.folder) : null,
+                                onTap: () => _open(nb),
                               ),
                             ),
-                          ),
-                      ]),
-                    ),
-                  ),
-                if (nbs.isNotEmpty)
-                  SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 120),
-                    sliver: SliverGrid(
-                      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                        maxCrossAxisExtent: 210,
-                        mainAxisSpacing: 22,
-                        crossAxisSpacing: 18,
-                        childAspectRatio: .58,
+                        ]),
                       ),
-                      delegate: SliverChildListDelegate([
-                        for (final nb in nbs)
-                          DragSource(
-                            data: LibraryDrag.notebook(nb),
-                            onHold: (c) => _options(c, nb),
-                            onHoldCancel: _closeMenu,
-                            onMove: auto.moved,
-                            onEnd: auto.stop,
-                            child: NotebookCard(
-                              key: Key('nb-${nb.name}'),
-                              nb: nb,
-                              store: store,
-                              thumb: thumbs[nb.id],
-                              pressed: pressed == nb.id,
-                              location: searching ? idx.pathLabel(nb.folder) : null,
-                              onTap: () => _open(nb),
-                            ),
-                          ),
-                      ]),
                     ),
-                  ),
-              ]),
+                ],
+              ),
       ),
     );
   }
@@ -850,105 +969,116 @@ class _LibraryState extends State<Library> with WidgetsBindingObserver {
     final l = context.l10n;
     final folder = idx.folderById(current);
     final n = idx.notebooksIn(current).length, nf = idx.childrenOf(current).length;
-    final parts = [
-      if (n > 0 || nf == 0) l.libraryNotebookCount(n),
-      if (nf > 0) l.libraryFolderCount(nf),
-    ];
+    final parts = [if (n > 0 || nf == 0) l.libraryNotebookCount(n), if (nf > 0) l.libraryFolderCount(nf)];
     final sub = idx.notebooks.isEmpty && idx.folders.isEmpty
         ? l.libraryHeaderFirst
         : l.libraryHeaderHint(parts.join(' · '));
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: [
-        if (folder != null)
-          IconButton(
-            key: const Key('up'),
-            tooltip: l.libraryUpTooltip,
-            icon: const Icon(Symbols.arrow_back, weight: 400),
-            onPressed: () => _goTo(folder.parent),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            if (folder != null)
+              IconButton(
+                key: const Key('up'),
+                tooltip: l.libraryUpTooltip,
+                icon: const Icon(Symbols.arrow_back, weight: 400),
+                onPressed: () => _goTo(folder.parent),
+              ),
+            Expanded(
+              child: Text(
+                folder?.name ?? l.libraryTitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.headlineMedium
+                    ?.copyWith(fontWeight: FontWeight.w500, color: cs.onSurface),
+              ),
+            ),
+            SyncIndicator(sync: sync, onTap: _openSyncSheet),
+            IconButton(
+              key: const Key('libraryMenu'),
+              tooltip: l.libraryMenuTooltip,
+              icon: const Icon(Symbols.more_vert, weight: 400),
+              onPressed: _settings,
+            ),
+          ],
+        ),
+        if (folder != null) _breadcrumb(idx, cs),
+        const SizedBox(height: 4),
+        Text(searching ? l.libraryResultsEverywhere : sub, style: TextStyle(color: cs.onSurfaceVariant, fontSize: 14)),
+        const SizedBox(height: 14),
+        TextField(
+          key: const Key('librarySearch'),
+          controller: searchCtl,
+          onChanged: (v) => setState(() => query = v),
+          textInputAction: TextInputAction.search,
+          decoration: InputDecoration(
+            hintText: l.librarySearchHint,
+            prefixIcon: const Icon(Symbols.search, weight: 300),
+            suffixIcon: query.isEmpty
+                ? null
+                : IconButton(
+                    key: const Key('librarySearchClear'),
+                    tooltip: l.librarySearchClear,
+                    icon: const Icon(Symbols.close, weight: 300),
+                    onPressed: () => setState(() {
+                      searchCtl.clear();
+                      query = '';
+                    }),
+                  ),
+            filled: true,
+            fillColor: cs.surfaceContainerHigh,
+            isDense: true,
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(28), borderSide: BorderSide.none),
           ),
-        Expanded(
-          child: Text(folder?.name ?? l.libraryTitle,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w500, color: cs.onSurface)),
         ),
-        SyncIndicator(sync: sync, onTap: _openSyncSheet),
-        IconButton(
-          key: const Key('libraryMenu'),
-          tooltip: l.libraryMenuTooltip,
-          icon: const Icon(Symbols.more_vert, weight: 400),
-          onPressed: _settings,
-        ),
-      ]),
-      if (folder != null) _breadcrumb(idx, cs),
-      const SizedBox(height: 4),
-      Text(searching ? l.libraryResultsEverywhere : sub, style: TextStyle(color: cs.onSurfaceVariant, fontSize: 14)),
-      const SizedBox(height: 14),
-      TextField(
-        key: const Key('librarySearch'),
-        controller: searchCtl,
-        onChanged: (v) => setState(() => query = v),
-        textInputAction: TextInputAction.search,
-        decoration: InputDecoration(
-          hintText: l.librarySearchHint,
-          prefixIcon: const Icon(Symbols.search, weight: 300),
-          suffixIcon: query.isEmpty
-              ? null
-              : IconButton(
-                  key: const Key('librarySearchClear'),
-                  tooltip: l.librarySearchClear,
-                  icon: const Icon(Symbols.close, weight: 300),
-                  onPressed: () => setState(() {
-                    searchCtl.clear();
-                    query = '';
-                  }),
-                ),
-          filled: true,
-          fillColor: cs.surfaceContainerHigh,
-          isDense: true,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(28), borderSide: BorderSide.none),
-        ),
-      ),
-    ]);
+      ],
+    );
   }
 
   /// Inicio › Facultad › Análisis (cada tramo lleva a esa carpeta, menos el último)
   Widget _breadcrumb(NotesIndex idx, ColorScheme cs) {
     final path = idx.pathOf(current);
     Widget crumb(String key, String name, String? id, {bool last = false}) => DropZone(
-          accepts: (d) => d.canDropOn(idx, id),
-          onDrop: (d) => _drop(d, id),
-          builder: (_, hovering) => AnimatedContainer(
-            duration: const Duration(milliseconds: 120),
-            decoration: BoxDecoration(
-              color: hovering ? cs.primary.withValues(alpha: .18) : null,
-              borderRadius: BorderRadius.circular(8),
-              border: hovering ? Border.all(color: cs.primary, width: 1.5) : null,
-            ),
-            child: InkWell(
-              key: Key(key),
-              borderRadius: BorderRadius.circular(6),
-              onTap: last ? null : () => _goTo(id),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                child: Text(name,
-                    style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: last ? FontWeight.w600 : FontWeight.w400,
-                        color: last ? cs.onSurface : cs.primary)),
+      accepts: (d) => d.canDropOn(idx, id),
+      onDrop: (d) => _drop(d, id),
+      builder: (_, hovering) => AnimatedContainer(
+        duration: const Duration(milliseconds: 120),
+        decoration: BoxDecoration(
+          color: hovering ? cs.primary.withValues(alpha: .18) : null,
+          borderRadius: BorderRadius.circular(8),
+          border: hovering ? Border.all(color: cs.primary, width: 1.5) : null,
+        ),
+        child: InkWell(
+          key: Key(key),
+          borderRadius: BorderRadius.circular(6),
+          onTap: last ? null : () => _goTo(id),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+            child: Text(
+              name,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: last ? FontWeight.w600 : FontWeight.w400,
+                color: last ? cs.onSurface : cs.primary,
               ),
             ),
           ),
-        );
+        ),
+      ),
+    );
     return Padding(
       padding: const EdgeInsets.only(top: 2),
-      child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
-        crumb('crumb-inicio', context.l10n.libraryHome, null),
-        for (final f in path) ...[
-          Icon(Symbols.chevron_right, size: 16, color: cs.onSurfaceVariant),
-          crumb('crumb-${f.name}', f.name, f.id, last: f == path.last),
+      child: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          crumb('crumb-inicio', context.l10n.libraryHome, null),
+          for (final f in path) ...[
+            Icon(Symbols.chevron_right, size: 16, color: cs.onSurfaceVariant),
+            crumb('crumb-${f.name}', f.name, f.id, last: f == path.last),
+          ],
         ],
-      ]),
+      ),
     );
   }
 }

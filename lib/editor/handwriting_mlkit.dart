@@ -42,23 +42,26 @@ class MlKitHandwriting implements HandwritingRecognizer {
 
   @override
   Future<bool> ensureModel() => _download.run(() async {
-        try {
-          if (await _models.isModelDownloaded(tag)) return true;
-          final ok = await _models.downloadModel(tag, isWifiRequired: false);
-          if (!ok) debugPrint('Vynote letra: no se pudo bajar el modelo $tag');
-          return ok;
-        } catch (e) {
-          debugPrint('Vynote letra: error al bajar el modelo $e');
-          return false;
-        }
-      });
+    try {
+      if (await _models.isModelDownloaded(tag)) return true;
+      final ok = await _models.downloadModel(tag, isWifiRequired: false);
+      if (!ok) debugPrint('Vynote letra: no se pudo bajar el modelo $tag');
+      return ok;
+    } catch (e) {
+      debugPrint('Vynote letra: error al bajar el modelo $e');
+      return false;
+    }
+  });
 
   /// Tope para leer (con la bajada del modelo incluida); si vence, devuelve null y la bajada sigue en segundo plano.
   @override
-  Future<String?> recognize(List<Stroke> strokes) => _read(strokes).timeout(_timeout, onTimeout: () {
-        debugPrint('Vynote letra: venció el tiempo (${_timeout.inSeconds} s) leyendo; la bajada sigue en segundo plano');
-        return null;
-      });
+  Future<String?> recognize(List<Stroke> strokes) => _read(strokes).timeout(
+    _timeout,
+    onTimeout: () {
+      debugPrint('Vynote letra: venció el tiempo (${_timeout.inSeconds} s) leyendo; la bajada sigue en segundo plano');
+      return null;
+    },
+  );
 
   Future<String?> _read(List<Stroke> strokes) async {
     ml.DigitalInkRecognizer? rec;

@@ -17,7 +17,12 @@ void main() {
 
   test('busca en textos, notas y títulos, sin importar mayúsculas, en orden de hoja', () {
     final hits = searchNotebook(doc(), '  OHM ');
-    expect(hits.map((h) => h.id), ['t1', 'i1', null, 't2'], reason: 'hoja 1: texto, nota; hoja 2: título primero (arriba), texto');
+    expect(hits.map((h) => h.id), [
+      't1',
+      'i1',
+      null,
+      't2',
+    ], reason: 'hoja 1: texto, nota; hoja 2: título primero (arriba), texto');
     expect(hits.map((h) => h.sheet), [0, 0, 1, 1]);
     expect(hits[2].snippet, 'Título: Ohm y circuitos');
     expect(hits.first.snippet, 'La Ley de Ohm dice V = I·R', reason: 'en una línea');

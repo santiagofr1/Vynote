@@ -60,17 +60,17 @@ class SyncState {
   }
 
   Map<String, dynamic> toJson() => {
-        'format': 1,
-        if (token != null) 'token': token,
-        if (account != null) 'account': account,
-        'lastSync': lastSync,
-        'lastAttempt': lastAttempt,
-        if (lastError != null) 'lastError': lastError,
-        'conflicts': conflictCount,
-        'base': {for (final e in base.entries) e.key: e.value.toJson()},
-        'remote': remote,
-        'baseText': baseText,
-      };
+    'format': 1,
+    if (token != null) 'token': token,
+    if (account != null) 'account': account,
+    'lastSync': lastSync,
+    'lastAttempt': lastAttempt,
+    if (lastError != null) 'lastError': lastError,
+    'conflicts': conflictCount,
+    'base': {for (final e in base.entries) e.key: e.value.toJson()},
+    'remote': remote,
+    'baseText': baseText,
+  };
 
   /// Lee el estado (uno vacío si no hay o está roto: se reconstruye solo).
   static Future<SyncState> load(Storage store) async {

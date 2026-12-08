@@ -6,13 +6,16 @@ import '../rendering/text_layout.dart';
 
 /// Rectángulo que envuelve trazos, textos y elementos (null si no hay nada).
 /// [lineOf]: alto del renglón de cada texto (el de su hoja); sin él, el de referencia.
-Rect? contentBounds(Iterable<Stroke> strokes, Iterable<TextBlock> texts, Iterable<Item> items,
-        {double Function(TextBlock)? lineOf}) =>
-    unionRects([
-      ...strokes.map((s) => s.bounds),
-      ...texts.map((t) => textBounds(t, lineOf?.call(t) ?? kLine)),
-      ...items.map((i) => i.rect)
-    ]);
+Rect? contentBounds(
+  Iterable<Stroke> strokes,
+  Iterable<TextBlock> texts,
+  Iterable<Item> items, {
+  double Function(TextBlock)? lineOf,
+}) => unionRects([
+  ...strokes.map((s) => s.bounds),
+  ...texts.map((t) => textBounds(t, lineOf?.call(t) ?? kLine)),
+  ...items.map((i) => i.rect),
+]);
 
 Rect? clipboardBounds(SelectionClipboard c) => contentBounds(c.strokes, c.texts, c.items);
 
@@ -45,8 +48,18 @@ class MoveDrag {
 
   /// Escala, giro y ancho que tenía cada texto al empezar (los textos escalan y giran con la selección).
   final Map<String, (double, double, double)> textState;
-  MoveDrag(this.from, this.textOrig, this.itemOrig,
-      {this.textState = const {}, this.handle = Handle.move, this.pivot = Offset.zero, this.corner = Offset.zero, this.minScale = .1, this.minKx = .1, this.minKy = .1});
+  MoveDrag(
+    this.from,
+    this.textOrig,
+    this.itemOrig, {
+    this.textState = const {},
+    this.handle = Handle.move,
+    this.pivot = Offset.zero,
+    this.corner = Offset.zero,
+    this.minScale = .1,
+    this.minKx = .1,
+    this.minKy = .1,
+  });
 
   /// Cuánto se corrió (el arrastre de mover).
   Offset get delta => xf.shift;
@@ -77,7 +90,11 @@ class Selection {
   }
 
   /// Reemplaza la selección (sin tocar el rectángulo ni el arrastre).
-  void replace({Iterable<String> strokes = const [], Iterable<String> texts = const [], Iterable<String> items = const []}) {
+  void replace({
+    Iterable<String> strokes = const [],
+    Iterable<String> texts = const [],
+    Iterable<String> items = const [],
+  }) {
     this.strokes
       ..clear()
       ..addAll(strokes);
@@ -98,9 +115,18 @@ class Selection {
   void selectAll(NotebookDoc p, {int? sheet}) {
     bool inSheet(Layered e) => sheet == null || p.sheetOfElement(e) == sheet;
     replace(
-      strokes: [for (final s in p.strokes.values) if (inSheet(s)) s.id],
-      texts: [for (final t in p.texts.values) if (inSheet(t)) t.id],
-      items: [for (final i in p.items.values) if (selectable(i) && inSheet(i)) i.id],
+      strokes: [
+        for (final s in p.strokes.values)
+          if (inSheet(s)) s.id,
+      ],
+      texts: [
+        for (final t in p.texts.values)
+          if (inSheet(t)) t.id,
+      ],
+      items: [
+        for (final i in p.items.values)
+          if (selectable(i) && inSheet(i)) i.id,
+      ],
     );
   }
 
@@ -119,9 +145,19 @@ class Selection {
           t.copy(d: (d?.textOrig[t.id]?.topLeft ?? Offset(t.x, t.y)) - Offset(t.x, t.y))
             ..scale = d?.textState[t.id]?.$1 ?? t.scale
             ..angle = d?.textState[t.id]?.$2 ?? t.angle
-            ..w = d?.textState[t.id]?.$3 ?? t.w
+            ..w = d?.textState[t.id]?.$3 ?? t.w,
       ],
-      [for (final it in itemsOf(p)) if (d?.itemOrig[it.id] case final r?) it.copy()..x = r.left..y = r.top..w = r.width..h = r.height else it],
+      [
+        for (final it in itemsOf(p))
+          if (d?.itemOrig[it.id] case final r?)
+            it.copy()
+              ..x = r.left
+              ..y = r.top
+              ..w = r.width
+              ..h = r.height
+          else
+            it,
+      ],
       lineOf: (t) => p.lineAt(t.y),
     );
   }
@@ -173,14 +209,27 @@ class Selection {
         minKx = max(minKx, min(60 / t.w, 1.0));
       }
       for (final it in itemsOf(doc)) {
-        final need = max(60 / it.w, it.type == 'image' || it.type == 'pdf' ? 0.0 : (it.type == 'audio' ? 56 : 60) / it.h);
+        final need = max(
+          60 / it.w,
+          it.type == 'image' || it.type == 'pdf' ? 0.0 : (it.type == 'audio' ? 56 : 60) / it.h,
+        );
         minScale = max(minScale, min(need, 1.0));
         minKx = max(minKx, min(60 / it.w, 1.0));
         minKy = max(minKy, min((it.type == 'audio' ? 56 : 60) / it.h, 1.0));
       }
     }
-    return MoveDrag(p, texts, items,
-        textState: state, handle: h, pivot: pivot, corner: corner, minScale: minScale, minKx: minKx, minKy: minKy);
+    return MoveDrag(
+      p,
+      texts,
+      items,
+      textState: state,
+      handle: h,
+      pivot: pivot,
+      corner: corner,
+      minScale: minScale,
+      minKx: minKx,
+      minKy: minKy,
+    );
   }
 
   /// El lápiz (o el dedo) está en [p]: calcula la transformación del arrastre en curso.
@@ -255,10 +304,18 @@ class Selection {
       if (it == null) return;
       doc.markDirtyElement(it);
       if (xf.isMove) {
-        it..x = r.left + xf.shift.dx..y = r.top + xf.shift.dy..w = r.width..h = r.height;
+        it
+          ..x = r.left + xf.shift.dx
+          ..y = r.top + xf.shift.dy
+          ..w = r.width
+          ..h = r.height;
       } else {
         final c = xf.apply(r.center), w = r.width * xf.kx * xf.scale, h = r.height * xf.ky * xf.scale;
-        it..x = c.dx - w / 2..y = c.dy - h / 2..w = w..h = h;
+        it
+          ..x = c.dx - w / 2
+          ..y = c.dy - h / 2
+          ..w = w
+          ..h = h;
       }
       doc.markDirtyElement(it);
     });
@@ -272,23 +329,28 @@ class Selection {
     for (final run in zRuns(doc.drawOrder())) {
       final ink = run.strokes;
       if (ink != null) {
-        seen..addAll(ink.where((s) => isUnderInk(s.k)))..addAll(ink.where((s) => !isUnderInk(s.k)));
+        seen
+          ..addAll(ink.where((s) => isUnderInk(s.k)))
+          ..addAll(ink.where((s) => !isUnderInk(s.k)));
       } else {
         seen.add(run.single!);
       }
     }
     bool hit(Layered e) => switch (e) {
-          Stroke s => s.hitBy(pt, tol),
-          TextBlock t => textHit(t, pt, tol, doc.lineAt(t.y)),
-          Item it => selectable(it) && it.rect.inflate(tol).contains(pt),
-          _ => false,
-        };
-    return [for (final e in seen.reversed) if (hit(e)) e];
+      Stroke s => s.hitBy(pt, tol),
+      TextBlock t => textHit(t, pt, tol, doc.lineAt(t.y)),
+      Item it => selectable(it) && it.rect.inflate(tol).contains(pt),
+      _ => false,
+    };
+    return [
+      for (final e in seen.reversed)
+        if (hit(e)) e,
+    ];
   }
 
   /// Deja seleccionado solo [e].
-  void selectOne(Layered e) => replace(
-      strokes: [if (e is Stroke) e.id], texts: [if (e is TextBlock) e.id], items: [if (e is Item) e.id]);
+  void selectOne(Layered e) =>
+      replace(strokes: [if (e is Stroke) e.id], texts: [if (e is TextBlock) e.id], items: [if (e is Item) e.id]);
 
   /// Selecciona lo que queda dentro de [r] ("ventana"): trazos con la mitad o más de sus puntos adentro;
   /// textos y elementos, si su centro cae adentro. Con [capture], todo lo que [r] toca: trazos cuyo

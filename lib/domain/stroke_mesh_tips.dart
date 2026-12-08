@@ -11,11 +11,11 @@ bool tipHasVertexAlpha(String k) => const {'pencil', 'chalk', 'neon', 'dotted', 
 
 /// Cuánto se aleja la tinta de la línea central, en múltiplos del grosor (para el rectángulo del trazo y la goma).
 double tipReach(String k) => switch (k) {
-      'neon' => 2.0,
-      'double' => .85,
-      'chisel' => 1.2,
-      _ => .5,
-    };
+  'neon' => 2.0,
+  'double' => .85,
+  'chisel' => 1.2,
+  _ => .5,
+};
 
 /// Vértices de la línea suave por tramo de entrada, a lo sumo (el `_smoothCenterline` común llega a 8): acota la malla.
 const _tipSteps = 3;
@@ -35,7 +35,7 @@ double _hyp(double dx, double dy) => sqrt(dx * dx + dy * dy);
 _Line _lineOf(Stroke s, int a, int b, {double minStep = 0}) {
   final p = s.pts;
   final raw = <double>[
-    for (var i = a; i < b; i++) ...[p[i * 3], p[i * 3 + 1]]
+    for (var i = a; i < b; i++) ...[p[i * 3], p[i * 3 + 1]],
   ];
   final xs = <double>[], ys = <double>[];
   _smoothCenterline(raw, xs, ys, maxSteps: _tipSteps);
@@ -215,7 +215,15 @@ MeshPart _dashedPart(Stroke s, int a, int b, double feather) {
     final u0 = k * period - pre, u1 = u0 + body;
     if (u1 < 0) continue;
     final (xs, ys) = _subLine(l, max(u0, 0), min(u1, l.length));
-    _stripDedupe(w, xs, ys, List<double>.filled(xs.length, hw), List<int>.filled(xs.length, col), round: true, feather: feather);
+    _stripDedupe(
+      w,
+      xs,
+      ys,
+      List<double>.filled(xs.length, hw),
+      List<int>.filled(xs.length, col),
+      round: true,
+      feather: feather,
+    );
   }
   return w.done();
 }
@@ -243,8 +251,15 @@ MeshPart _doublePart(Stroke s, int a, int b, double feather) {
   final f = _Frames.of(l);
   for (final sign in const [1.0, -1.0]) {
     final (xs, ys) = _offsetLine(l, f, off * sign);
-    _stripDedupe(w, xs, ys, List<double>.filled(xs.length, hw), feather > 0 ? List<int>.filled(xs.length, argb) : null,
-        round: true, feather: feather);
+    _stripDedupe(
+      w,
+      xs,
+      ys,
+      List<double>.filled(xs.length, hw),
+      feather > 0 ? List<int>.filled(xs.length, argb) : null,
+      round: true,
+      feather: feather,
+    );
   }
   return w.done();
 }
@@ -327,8 +342,15 @@ MeshPart _chiselPart(Stroke s, int a, int b, double feather) {
     prev = v0;
   }
   // un hilo fino para que no desaparezca al avanzar a lo largo de la punta
-  _stripDedupe(w, l.x, l.y, List<double>.filled(l.count, line), feather > 0 ? List<int>.filled(l.count, argb) : null,
-      round: false, feather: feather);
+  _stripDedupe(
+    w,
+    l.x,
+    l.y,
+    List<double>.filled(l.count, line),
+    feather > 0 ? List<int>.filled(l.count, argb) : null,
+    round: false,
+    feather: feather,
+  );
   return w.done();
 }
 
@@ -344,7 +366,8 @@ void _ringFan(_W w, double cx, double cy, double a0, double sweep, int steps, Li
       continue;
     }
     rows.add([
-      for (var k = 0; k <= steps; k++) w.v(cx + r * cos(a0 + sweep * k / steps), cy + r * sin(a0 + sweep * k / steps), c)
+      for (var k = 0; k <= steps; k++)
+        w.v(cx + r * cos(a0 + sweep * k / steps), cy + r * sin(a0 + sweep * k / steps), c),
     ]);
   }
   for (var k = 0; k < steps; k++) {

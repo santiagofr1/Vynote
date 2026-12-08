@@ -46,21 +46,23 @@ void main() {
       var done = false;
       final store = Storage(root: root);
       await t.runAsync(store.init);
-      await t.pumpWidget(MaterialApp(
-      localizationsDelegates: L.localizationsDelegates,
-      supportedLocales: L.supportedLocales,
-      locale: const Locale('es'),
-      
-        home: Builder(
-          builder: (ctx) => TextButton(
-            onPressed: () async {
-              result = await showStyleDialog(ctx, doc, store: store, sheet: 0);
-              done = true;
-            },
-            child: const Text('abrir'),
+      await t.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: L.localizationsDelegates,
+          supportedLocales: L.supportedLocales,
+          locale: const Locale('es'),
+
+          home: Builder(
+            builder: (ctx) => TextButton(
+              onPressed: () async {
+                result = await showStyleDialog(ctx, doc, store: store, sheet: 0);
+                done = true;
+              },
+              child: const Text('abrir'),
+            ),
           ),
         ),
-      ));
+      );
       await t.tap(find.text('abrir'));
       await until(t, find.byType(AlertDialog)); // el diálogo lee las plantillas de disco antes de abrirse
       await t.pumpAndSettle();
@@ -87,7 +89,11 @@ void main() {
         for (final k in ['5', '7', '8', '10']) {
           expect(find.byKey(Key('spacing-$k')), findsNothing, reason: 'liso no tiene espaciado');
         }
-        expect(find.textContaining(' mm').hitTestable(), findsNothing, reason: 'el lugar del espaciado queda en blanco');
+        expect(
+          find.textContaining(' mm').hitTestable(),
+          findsNothing,
+          reason: 'el lugar del espaciado queda en blanco',
+        );
         expect(find.byKey(const Key('stylePreview')), findsOneWidget);
         await t.tap(find.byKey(const Key('styleOk')));
         await t.pumpAndSettle();
@@ -109,7 +115,9 @@ void main() {
       expect((r!.bg, r.paper, r.spacing, r.all), ('grid', '#fbf3e0', 7.0, true));
     });
 
-    testWidgets('los fondos y plantillas menos usados van en el desplegable "Más" y el chip muestra el elegido', (t) async {
+    testWidgets('los fondos y plantillas menos usados van en el desplegable "Más" y el chip muestra el elegido', (
+      t,
+    ) async {
       final doc = NotebookDoc(Notebook.create('x'));
       // la letra de prueba (Ahem) es mucho más ancha que la real: el menú con "Semilogarítmico" desborda (solo acá)
       final prev = FlutterError.onError;
@@ -131,7 +139,12 @@ void main() {
         await t.pumpAndSettle();
         expect(t.widget<ChoiceChip>(find.byKey(const Key('bgMore'))).selected, isTrue);
         // el texto visible va encima de los invisibles que fijan el ancho
-        expect((t.widget(find.descendant(of: find.byKey(const Key('bgMore')), matching: find.text('Isométrico')).last) as Text).data, 'Isométrico');
+        expect(
+          (t.widget(
+            find.descendant(of: find.byKey(const Key('bgMore')), matching: find.text('Isométrico')).last,
+          ) as Text).data,
+          'Isométrico',
+        );
         expect(dialog(), antes, reason: 'el diálogo no se reacomoda al elegir');
         await t.tap(find.byKey(const Key('tplMore')));
         await t.pumpAndSettle();

@@ -65,10 +65,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
           child: RadioGroup<String>(
             groupValue: current,
             onChanged: (v) => Navigator.pop(ctx, v),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              for (final (value, label) in options)
-                RadioListTile<String>(key: Key('$keyPrefix-$value'), value: value, title: Text(label)),
-            ]),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final (value, label) in options)
+                  RadioListTile<String>(key: Key('$keyPrefix-$value'), value: value, title: Text(label)),
+              ],
+            ),
           ),
         ),
         actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(ctx.l10n.commonCancel))],
@@ -78,12 +81,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _pickAppLanguage() async {
     final lang = LanguageScope.of(context, listen: false);
-    final v = await _pick(
-      context.l10n.settingsAppLanguage,
-      lang.appLanguage,
-      [('system', context.l10n.settingsLanguageSystem), for (final e in kLanguageNames.entries) (e.key, e.value)],
-      'appLang',
-    );
+    final v = await _pick(context.l10n.settingsAppLanguage, lang.appLanguage, [
+      ('system', context.l10n.settingsLanguageSystem),
+      for (final e in kLanguageNames.entries) (e.key, e.value),
+    ], 'appLang');
     if (v == null) return;
     lang.appLanguage = v;
     await widget.store.savePrefs({'appLanguage': v});
@@ -91,12 +92,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _pickInkLanguage() async {
     final lang = LanguageScope.of(context, listen: false);
-    final v = await _pick(
-      context.l10n.settingsInkLanguage,
-      lang.inkLanguage,
-      [('app', context.l10n.settingsInkSameAsApp), for (final e in kLanguageNames.entries) (e.key, e.value)],
-      'inkLang',
-    );
+    final v = await _pick(context.l10n.settingsInkLanguage, lang.inkLanguage, [
+      ('app', context.l10n.settingsInkSameAsApp),
+      for (final e in kLanguageNames.entries) (e.key, e.value),
+    ], 'inkLang');
     if (v == null) return;
     lang.inkLanguage = v;
     await widget.store.savePrefs({'inkLanguage': v});
@@ -115,10 +114,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Widget _section(String title) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 6),
-        child: Text(title,
-            style: Theme.of(context).textTheme.titleSmall?.copyWith(color: Theme.of(context).colorScheme.primary)),
-      );
+    padding: const EdgeInsets.fromLTRB(20, 20, 20, 6),
+    child: Text(
+      title,
+      style: Theme.of(context).textTheme.titleSmall?.copyWith(color: Theme.of(context).colorScheme.primary),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {

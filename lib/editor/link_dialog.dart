@@ -13,11 +13,10 @@ Future<String?> showLinkDialog(
   String initial = '',
   required List<({String id, String label})> sheets,
   required List<({String id, String label})> notebooks,
-}) =>
-    showDialog<String>(
-      context: context,
-      builder: (ctx) => _LinkDialog(initial: initial, sheets: sheets, notebooks: notebooks),
-    );
+}) => showDialog<String>(
+  context: context,
+  builder: (ctx) => _LinkDialog(initial: initial, sheets: sheets, notebooks: notebooks),
+);
 
 class _LinkDialog extends StatefulWidget {
   final String initial;
@@ -57,15 +56,21 @@ class _LinkDialogState extends State<_LinkDialog> {
 
   /// El destino que queda con lo elegido ('' si todavía no se puede crear).
   String get result => switch (kind) {
-        _Kind.web => normalizeUrl(url.text),
-        _Kind.sheet => sheetId == null ? '' : 'sheet:$sheetId',
-        _Kind.nb => nbId == null ? '' : 'nb:$nbId',
-      };
+    _Kind.web => normalizeUrl(url.text),
+    _Kind.sheet => sheetId == null ? '' : 'sheet:$sheetId',
+    _Kind.nb => nbId == null ? '' : 'nb:$nbId',
+  };
 
-  Widget _list(List<({String id, String label})> items, String? picked, String keyPrefix, ValueChanged<String> onPick,
-      String empty) {
+  Widget _list(
+    List<({String id, String label})> items,
+    String? picked,
+    String keyPrefix,
+    ValueChanged<String> onPick,
+    String empty,
+  ) {
     if (items.isEmpty) return Padding(padding: const EdgeInsets.all(16), child: Text(empty));
-    return ListView(children: [
+    return ListView(
+      children: [
         for (final it in items)
           ListTile(
             key: Key('$keyPrefix-${it.id}'),
@@ -75,7 +80,8 @@ class _LinkDialogState extends State<_LinkDialog> {
             trailing: it.id == picked ? const Icon(Icons.check, size: 20) : null,
             onTap: () => setState(() => onPick(it.id)),
           ),
-      ]);
+      ],
+    );
   }
 
   @override
@@ -87,31 +93,48 @@ class _LinkDialogState extends State<_LinkDialog> {
       title: Text(widget.initial.isEmpty ? context.l10n.linkTitle : context.l10n.linkTitleEdit),
       content: SizedBox(
         width: 360,
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Wrap(spacing: 8, children: [
-            chip(_Kind.web, context.l10n.linkKindWeb, const Key('linkKindWeb')),
-            chip(_Kind.sheet, context.l10n.linkKindSheet, const Key('linkKindSheet')),
-            chip(_Kind.nb, context.l10n.linkKindNotebook, const Key('linkKindNb')),
-          ]),
-          const SizedBox(height: 12),
-          // las tres variantes (campo, hojas, cuadernos) comparten una caja del mismo alto: el diálogo no se mueve al cambiar de tipo
-          SizedBox(
-            height: 260,
-            child: switch (kind) {
-            _Kind.web => Align(alignment: Alignment.topCenter, child: TextField(
-                key: const Key('linkUrl'),
-                controller: url,
-                autofocus: true,
-                keyboardType: TextInputType.url,
-                autocorrect: false,
-                decoration: InputDecoration(hintText: context.l10n.linkUrlHint),
-                onChanged: (_) => setState(() {}),
-                onSubmitted: (_) => result.isEmpty ? null : Navigator.pop(context, result),
-              )),
-            _Kind.sheet => _list(widget.sheets, sheetId, 'linkSheet', (id) => sheetId = id, context.l10n.linkNoSheets),
-            _Kind.nb => _list(widget.notebooks, nbId, 'linkNb', (id) => nbId = id, context.l10n.linkNoNotebooks),
-          }),
-        ]),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              spacing: 8,
+              children: [
+                chip(_Kind.web, context.l10n.linkKindWeb, const Key('linkKindWeb')),
+                chip(_Kind.sheet, context.l10n.linkKindSheet, const Key('linkKindSheet')),
+                chip(_Kind.nb, context.l10n.linkKindNotebook, const Key('linkKindNb')),
+              ],
+            ),
+            const SizedBox(height: 12),
+            // las tres variantes (campo, hojas, cuadernos) comparten una caja del mismo alto: el diálogo no se mueve al cambiar de tipo
+            SizedBox(
+              height: 260,
+              child: switch (kind) {
+                _Kind.web => Align(
+                  alignment: Alignment.topCenter,
+                  child: TextField(
+                    key: const Key('linkUrl'),
+                    controller: url,
+                    autofocus: true,
+                    keyboardType: TextInputType.url,
+                    autocorrect: false,
+                    decoration: InputDecoration(hintText: context.l10n.linkUrlHint),
+                    onChanged: (_) => setState(() {}),
+                    onSubmitted: (_) => result.isEmpty ? null : Navigator.pop(context, result),
+                  ),
+                ),
+                _Kind.sheet => _list(
+                  widget.sheets,
+                  sheetId,
+                  'linkSheet',
+                  (id) => sheetId = id,
+                  context.l10n.linkNoSheets,
+                ),
+                _Kind.nb => _list(widget.notebooks, nbId, 'linkNb', (id) => nbId = id, context.l10n.linkNoNotebooks),
+              },
+            ),
+          ],
+        ),
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l10n.commonCancel)),

@@ -77,7 +77,11 @@ void main() {
     }
     expect(idx!.notebooks.length, 2);
     for (final n in idx.notebooks) {
-      expect(n.pin, hashPin('1234'), reason: '"${n.name}" tiene que seguir bloqueado: la copia tiene el mismo contenido privado');
+      expect(
+        n.pin,
+        hashPin('1234'),
+        reason: '"${n.name}" tiene que seguir bloqueado: la copia tiene el mismo contenido privado',
+      );
     }
   });
 }

@@ -81,7 +81,12 @@ void main() {
   });
 
   test('trazo sin puntos y trazo de un solo punto', () {
-    final c = SheetContent(strokes: [Stroke('e', 'pen', '#000000', 2, []), Stroke('p', 'pen', '#000000', 2, [5, 6, .5])]);
+    final c = SheetContent(
+      strokes: [
+        Stroke('e', 'pen', '#000000', 2, []),
+        Stroke('p', 'pen', '#000000', 2, [5, 6, .5]),
+      ],
+    );
     final back = decodeSheet(encodeSheet(c));
     expect(back.strokes[0].n, 0);
     expect(back.strokes[1].pts[0], 5);
@@ -102,14 +107,20 @@ void main() {
   });
 
   test('coordenadas fuera de la hoja (negativas, enormes) y saltos grandes', () {
-    final c = SheetContent(strokes: [
-      Stroke('x', 'pen', '#000000', 2, [-100000, 99999.9, 0, 100000, -99999.9, 1, 0, 0, .5, 1e6, 1e6, .5])
-    ]);
+    final c = SheetContent(
+      strokes: [
+        Stroke('x', 'pen', '#000000', 2, [-100000, 99999.9, 0, 100000, -99999.9, 1, 0, 0, .5, 1e6, 1e6, .5]),
+      ],
+    );
     expectSame(c, decodeSheet(encodeSheet(c)));
   });
 
   test('presión fuera de 0..1 se recorta', () {
-    final c = SheetContent(strokes: [Stroke('x', 'pen', '#000000', 2, [1, 1, 1.5, 2, 2, -.2])]);
+    final c = SheetContent(
+      strokes: [
+        Stroke('x', 'pen', '#000000', 2, [1, 1, 1.5, 2, 2, -.2]),
+      ],
+    );
     final p = decodeSheet(encodeSheet(c)).strokes.single.pts;
     expect([p[2], p[5]], [1, 0]);
   });
@@ -144,11 +155,13 @@ void main() {
 
     test('cuerpo bien comprimido pero con la cantidad de puntos inventada', () {
       // se arma a mano: JSON dice 1 trazo de 1.000.000 puntos pero no hay datos
-      final json = utf8.encode(jsonEncode({
-        'strokes': [
-          {'id': 's', 'k': 'pen', 'c': '#000000', 'w': 2, 'n': 1000000}
-        ]
-      }));
+      final json = utf8.encode(
+        jsonEncode({
+          'strokes': [
+            {'id': 's', 'k': 'pen', 'c': '#000000', 'w': 2, 'n': 1000000},
+          ],
+        }),
+      );
       final body = BytesBuilder()
         ..add((ByteData(4)..setUint32(0, json.length, Endian.little)).buffer.asUint8List())
         ..add(json);
@@ -176,18 +189,22 @@ void main() {
     final c = syntheticSheet();
     final points = c.strokes.fold<int>(0, (n, s) => n + s.n);
     final bin = encodeSheet(c);
-    final json = utf8.encode(jsonEncode({
-      'strokes': {for (final s in c.strokes) s.id: s.toJson()},
-      'texts': {for (final t in c.texts) t.id: t.toJson()},
-      'items': {for (final i in c.items) i.id: i.toJson()},
-    }));
+    final json = utf8.encode(
+      jsonEncode({
+        'strokes': {for (final s in c.strokes) s.id: s.toJson()},
+        'texts': {for (final t in c.texts) t.id: t.toJson()},
+        'items': {for (final i in c.items) i.id: i.toJson()},
+      }),
+    );
     final jsonGz = gzip.encode(json);
     // ignore: avoid_print
-    print('hoja sintética: ${c.strokes.length} trazos, $points puntos\n'
-        '  JSON viejo:       ${json.length} bytes (${(json.length / points).toStringAsFixed(2)} B/punto)\n'
-        '  JSON + gzip:      ${jsonGz.length} bytes (${(jsonGz.length / points).toStringAsFixed(2)} B/punto)\n'
-        '  .sheet binario:   ${bin.length} bytes (${(bin.length / points).toStringAsFixed(2)} B/punto)\n'
-        '  → ${(json.length / bin.length).toStringAsFixed(1)} veces más chico que el JSON');
+    print(
+      'hoja sintética: ${c.strokes.length} trazos, $points puntos\n'
+      '  JSON viejo:       ${json.length} bytes (${(json.length / points).toStringAsFixed(2)} B/punto)\n'
+      '  JSON + gzip:      ${jsonGz.length} bytes (${(jsonGz.length / points).toStringAsFixed(2)} B/punto)\n'
+      '  .sheet binario:   ${bin.length} bytes (${(bin.length / points).toStringAsFixed(2)} B/punto)\n'
+      '  → ${(json.length / bin.length).toStringAsFixed(1)} veces más chico que el JSON',
+    );
     expect(bin.length / points, lessThan(3.5));
     expect(bin.length, lessThan(json.length ~/ 4));
     expectSame(c, decodeSheet(bin));
@@ -199,7 +216,9 @@ void main() {
   });
 
   group('orden de dibujo', () {
-    List<String> order(SheetContent c) => [for (final e in sortByZ([...c.items, ...c.strokes, ...c.texts])) e.id];
+    List<String> order(SheetContent c) => [
+      for (final e in sortByZ([...c.items, ...c.strokes, ...c.texts])) e.id,
+    ];
 
     test('se guarda y se lee igual', () {
       final c = syntheticSheet(lines: 2, lettersPerLine: 3);

@@ -41,11 +41,22 @@ class EditAction {
   /// Hoja de cada elemento de [zBefore] / [zAfter] cuando se creó la acción.
   final Map<String, String> _zSheet;
 
-  const EditAction._(this.sheetOps, this._removed, this._added, this._textBefore, this._textAfter, this._itemBefore,
-      this._itemAfter, this.zBefore, this.zAfter, this._zSheet);
+  const EditAction._(
+    this.sheetOps,
+    this._removed,
+    this._added,
+    this._textBefore,
+    this._textAfter,
+    this._itemBefore,
+    this._itemAfter,
+    this.zBefore,
+    this.zAfter,
+    this._zSheet,
+  );
 
   /// Acción sin nada (relleno en pruebas).
-  const EditAction.empty() : this._(const [], const [], const [], const {}, const {}, const {}, const {}, const {}, const {}, const {});
+  const EditAction.empty()
+    : this._(const [], const [], const [], const {}, const {}, const {}, const {}, const {}, const {}, const {});
 
   /// Arma la acción DESPUÉS de hacer el cambio en [doc]: los elementos se toman en las hojas donde están ahora o
   /// donde estaban (el reparto de hojas es el mismo, porque las operaciones de hojas van solas).
@@ -62,9 +73,16 @@ class EditAction {
     Map<String, int> zAfter = const {},
   }) {
     assert(
-        sheetOps.isEmpty ||
-            (removed.isEmpty && added.isEmpty && textBefore.isEmpty && textAfter.isEmpty && itemBefore.isEmpty && itemAfter.isEmpty && zBefore.isEmpty),
-        'las operaciones de hojas no se mezclan con elementos en una misma acción');
+      sheetOps.isEmpty ||
+          (removed.isEmpty &&
+              added.isEmpty &&
+              textBefore.isEmpty &&
+              textAfter.isEmpty &&
+              itemBefore.isEmpty &&
+              itemAfter.isEmpty &&
+              zBefore.isEmpty),
+      'las operaciones de hojas no se mezclan con elementos en una misma acción',
+    );
     _At<Stroke> stroke(Stroke s) {
       final k = doc.sheetOfElement(s), top = k * kSheetStep;
       return _At(doc.sheets[k].id, top, s.moved(Offset(0, -top)));
@@ -156,7 +174,7 @@ class EditAction {
     (undo ? _textBefore : _textAfter).forEach((id, a) {
       final cur = doc.texts[id];
       if (cur != null) doc.markDirtyElement(cur); // la hoja de donde sale
-      final t = a == null ? null : a.v.copy(d: Offset(0, a.shift(doc)));
+      final t = a?.v.copy(d: Offset(0, a.shift(doc)));
       putText(id, t);
       if (t != null) doc.markDirtyElement(t); // y la de donde queda
     });
@@ -175,12 +193,23 @@ class EditAction {
 extension EditActionForget on EditAction {
   EditAction? withoutItem(String id) {
     Map<String, T> drop<T>(Map<String, T> m) => {
-          for (final e in m.entries)
-            if (e.key != id) e.key: e.value,
-        };
-    final a = EditAction._(sheetOps, _removed, _added, _textBefore, _textAfter, drop(_itemBefore), drop(_itemAfter),
-        drop(zBefore), drop(zAfter), drop(_zSheet));
-    final empty = a.sheetOps.isEmpty &&
+      for (final e in m.entries)
+        if (e.key != id) e.key: e.value,
+    };
+    final a = EditAction._(
+      sheetOps,
+      _removed,
+      _added,
+      _textBefore,
+      _textAfter,
+      drop(_itemBefore),
+      drop(_itemAfter),
+      drop(zBefore),
+      drop(zAfter),
+      drop(_zSheet),
+    );
+    final empty =
+        a.sheetOps.isEmpty &&
         a._removed.isEmpty &&
         a._added.isEmpty &&
         a._textBefore.isEmpty &&
@@ -270,7 +299,12 @@ class SheetPresenceOp extends SheetOp {
   @override
   void apply(NotebookDoc doc, {required bool undo}) {
     if (added != undo) {
-      doc.insertSheet(at, meta: meta.copy(), content: content.copy(), keepZ: true); // con el z que tenía: deshacer deja el orden exacto
+      doc.insertSheet(
+        at,
+        meta: meta.copy(),
+        content: content.copy(),
+        keepZ: true,
+      ); // con el z que tenía: deshacer deja el orden exacto
     } else {
       final i = doc.indexOfSheet(meta.id);
       if (i < 0) return;
@@ -329,9 +363,7 @@ class History {
   /// Saca el elemento [id] de todo el historial, como si nunca hubiera existido (cancelar una grabación: el audio no
   /// tiene archivo, y deshacer no lo tiene que resucitar). Las acciones que quedan vacías se descartan.
   void forgetItem(String id) {
-    List<EditAction> clean(List<EditAction> l) => [
-          for (final a in l) ?a.withoutItem(id),
-        ];
+    List<EditAction> clean(List<EditAction> l) => [for (final a in l) ?a.withoutItem(id)];
     final u = clean(_undo), r = clean(_redo);
     _undo
       ..clear()
@@ -346,9 +378,9 @@ class History {
 
   /// Ids de las hojas que tocan las acciones del historial (deshacer y rehacer).
   Set<String> sheetIds(NotebookDoc doc) => {
-        for (final a in _undo) ...a.sheetIds(doc),
-        for (final a in _redo) ...a.sheetIds(doc),
-      };
+    for (final a in _undo) ...a.sheetIds(doc),
+    for (final a in _redo) ...a.sheetIds(doc),
+  };
 
   /// Poda del historial para no fijar en memoria demasiadas hojas lejanas. Cuenta las hojas que tocan las acciones
   /// del historial y están en [far] (lejos de lo que se ve) y no en [exempt] (otras razones para tenerlas cargadas:
@@ -357,7 +389,13 @@ class History {
   /// se apoya en el estado que dejaron las anteriores, que ya está aplicado), hasta volver bajo el tope. Se corta antes
   /// de la primera acción que toque una hoja de [visible]: esa nunca se descarta. Si descartando todo lo posible
   /// sigue pasado el tope, se vacía lo que se puede rehacer. Devuelve true si descartó algo.
-  bool trim(NotebookDoc doc, {required Set<String> far, required Set<String> exempt, required Set<String> visible, int maxFar = kHistoryMaxFarSheets}) {
+  bool trim(
+    NotebookDoc doc, {
+    required Set<String> far,
+    required Set<String> exempt,
+    required Set<String> visible,
+    int maxFar = kHistoryMaxFarSheets,
+  }) {
     final undoSets = [for (final a in _undo) a.sheetIds(doc)];
     final redoSets = [for (final a in _redo) a.sheetIds(doc)];
     final counts = <String, int>{};

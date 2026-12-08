@@ -47,8 +47,14 @@ Future<int> coverColorAt(Item pdf, Offset p, double r, String mediaPath) async {
     final data = await img.toByteData(format: ImageByteFormat.rawRgba);
     if (data == null) return 0xFFFFFFFF;
     final scale = img.width / pdf.w;
-    return coverColorFromRgba(data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes), img.width, img.height,
-        (p.dx - pdf.x) * scale, (p.dy - pdf.y) * scale, r * scale);
+    return coverColorFromRgba(
+      data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+      img.width,
+      img.height,
+      (p.dx - pdf.x) * scale,
+      (p.dy - pdf.y) * scale,
+      r * scale,
+    );
   } catch (_) {
     return 0xFFFFFFFF;
   } finally {

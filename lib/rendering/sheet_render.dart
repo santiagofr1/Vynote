@@ -13,11 +13,20 @@ import 'text_layout.dart';
 /// [region] (coordenadas del documento): si viene, dibuja ese rectángulo (papel liso y lo que lo toca) con origen en su
 /// esquina, en vez de la hoja [sheet]. Es la página de un lienzo infinito al exportar.
 /// Con [background] falso no hay fondo: sobre blanco, sin papel de color, patrón ni imagen de fondo.
-void paintSheet(Canvas c, NotebookDoc doc, int sheet, double pxPerUnit,
-    {Map<String, ui.Image>? images, Rect? region, bool background = true}) {
+void paintSheet(
+  Canvas c,
+  NotebookDoc doc,
+  int sheet,
+  double pxPerUnit, {
+  Map<String, ui.Image>? images,
+  Rect? region,
+  bool background = true,
+}) {
   final top = region?.top ?? sheet * kSheetStep;
   final meta = doc.sheets[region == null ? sheet : doc.sheetOfY(region.top)];
-  final page = region == null ? const Rect.fromLTWH(0, 0, kW, kSheetH) : Rect.fromLTWH(0, 0, region.width, region.height);
+  final page = region == null
+      ? const Rect.fromLTWH(0, 0, kW, kSheetH)
+      : Rect.fromLTWH(0, 0, region.width, region.height);
   c.save();
   c.clipRect(page);
   c.drawRect(page, Paint()..color = background ? parseColor(meta.paper) : const Color(0xFFFFFFFF));
@@ -27,12 +36,23 @@ void paintSheet(Canvas c, NotebookDoc doc, int sheet, double pxPerUnit,
     // fondo de imagen: entra completa en la hoja, sin patrón
     final img = meta.image == null ? null : images?[bgImageKey(meta.image!)];
     if (img != null) {
-      c.drawImageRect(img, Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
-          containRect(img.width.toDouble(), img.height.toDouble()), Paint()..filterQuality = FilterQuality.medium);
+      c.drawImageRect(
+        img,
+        Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
+        containRect(img.width.toDouble(), img.height.toDouble()),
+        Paint()..filterQuality = FilterQuality.medium,
+      );
     }
   } else {
     // en miniaturas chicas las líneas no pueden ser más finas que esto o desaparecen
-    paintPaperPattern(c, meta.bg, meta.spacing, size: meta.size, ruleWidth: max(.6, 1 / pxPerUnit), marginWidth: max(.8, 1.2 / pxPerUnit));
+    paintPaperPattern(
+      c,
+      meta.bg,
+      meta.spacing,
+      size: meta.size,
+      ruleWidth: max(.6, 1 / pxPerUnit),
+      marginWidth: max(.8, 1.2 / pxPerUnit),
+    );
   }
   c.translate(-(region?.left ?? 0), -top);
   final visible = region ?? Rect.fromLTWH(0, top, kW, kSheetH);
@@ -46,7 +66,11 @@ void paintSheet(Canvas c, NotebookDoc doc, int sheet, double pxPerUnit,
     } else if (e is TextBlock) {
       final t = e;
       // kLine * 40: tope generoso del alto de un texto, para no medirlos todos
-      if (t.text.trim().isEmpty || t.y > visible.bottom || t.y + kLine * 40 * t.scale + (t.angle == 0 ? 0 : kLine * 40 * t.scale) < top) continue;
+      if (t.text.trim().isEmpty ||
+          t.y > visible.bottom ||
+          t.y + kLine * 40 * t.scale + (t.angle == 0 ? 0 : kLine * 40 * t.scale) < top) {
+        continue;
+      }
       if (region != null && t.x > region.right) continue;
       paintTextBlock(c, t, doc.lineAt(t.y));
     }
@@ -78,7 +102,8 @@ class SheetThumbPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(SheetThumbPainter o) => o.doc != doc || o.sheet != sheet || o.version != version || o.images != images;
+  bool shouldRepaint(SheetThumbPainter o) =>
+      o.doc != doc || o.sheet != sheet || o.version != version || o.images != images;
 }
 
 const _stickyText = Color(0xFF2B2A27);
@@ -92,31 +117,46 @@ void paintItem(Canvas c, Item it, ui.Image? img) {
   switch (it.type) {
     case 'image':
       if (img != null) {
-        c.drawImageRect(img, Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()), r,
-            Paint()..filterQuality = FilterQuality.medium);
+        c.drawImageRect(
+          img,
+          Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
+          r,
+          Paint()..filterQuality = FilterQuality.medium,
+        );
       } else {
         c.drawRRect(RRect.fromRectAndRadius(r, const Radius.circular(6)), Paint()..color = const Color(0xFFE6E3DA));
       }
     case 'pdf':
       if (img != null) {
-        c.drawImageRect(img, Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()), r,
-            Paint()..filterQuality = FilterQuality.medium);
+        c.drawImageRect(
+          img,
+          Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
+          r,
+          Paint()..filterQuality = FilterQuality.medium,
+        );
       } else {
         c.drawRect(r, Paint()..color = const Color(0xFFFFFFFF));
-        c.drawRect(r.deflate(.5), Paint()
-          ..style = PaintingStyle.stroke
-          ..color = const Color(0x22000000));
+        c.drawRect(
+          r.deflate(.5),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..color = const Color(0x22000000),
+        );
       }
     case 'sticky':
       final rr = RRect.fromRectAndRadius(r, const Radius.circular(10));
       c.drawRRect(
-          rr.shift(const Offset(0, 3)),
-          Paint()
-            ..color = const Color(0x22000000)
-            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6));
+        rr.shift(const Offset(0, 3)),
+        Paint()
+          ..color = const Color(0x22000000)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
+      );
       c.drawRRect(rr, Paint()..color = parseColor(it.color));
       final tp = TextPainter(
-        text: TextSpan(text: it.text, style: const TextStyle(fontSize: 20, height: 1.35, color: _stickyText)),
+        text: TextSpan(
+          text: it.text,
+          style: const TextStyle(fontSize: 20, height: 1.35, color: _stickyText),
+        ),
         textDirection: TextDirection.ltr,
       )..layout(maxWidth: r.width - 32);
       c.save();
@@ -128,7 +168,10 @@ void paintItem(Canvas c, Item it, ui.Image? img) {
       c.drawRRect(rr, Paint()..color = const Color(0xFFE9E6F5));
       c.drawCircle(Offset(r.left + r.height / 2, r.center.dy), r.height * .3, Paint()..color = const Color(0xFF5B4FC4));
       final tp = TextPainter(
-        text: TextSpan(text: '${it.text.isEmpty ? 'Audio' : it.text} ${fmtDuration(it.dur)}', style: const TextStyle(fontSize: 20, color: _stickyText)),
+        text: TextSpan(
+          text: '${it.text.isEmpty ? 'Audio' : it.text} ${fmtDuration(it.dur)}',
+          style: const TextStyle(fontSize: 20, color: _stickyText),
+        ),
         textDirection: TextDirection.ltr,
       )..layout();
       tp.paint(c, Offset(r.left + r.height + 6, r.center.dy - tp.height / 2));

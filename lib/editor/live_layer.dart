@@ -51,11 +51,12 @@ void paintLiveLayer(
       // ventana (izquierda a derecha, o la de la herramienta Título): línea continua y azul
       c.drawRect(band, Paint()..color = const Color(0x142F5BD3));
       c.drawRect(
-          band,
-          Paint()
-            ..color = kAccent
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.5 / scale);
+        band,
+        Paint()
+          ..color = kAccent
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5 / scale,
+      );
     }
   }
   if (outline != null) _paintHeadingMarks(c, doc, scale, outline, visible);
@@ -140,13 +141,15 @@ TextPainter _pillText(String number, int level, double fontSize) {
   if (_pillTexts.length >= 64) _pillTexts.clear();
   return _pillTexts[key] = TextPainter(
     text: TextSpan(
-        text: number,
-        style: TextStyle(
-            fontSize: fontSize,
-            fontWeight: FontWeight.w700,
-            color: const Color(0xFFFFFFFF),
-            fontFeatures: const [FontFeature.tabularFigures()],
-            height: 1)),
+      text: number,
+      style: TextStyle(
+        fontSize: fontSize,
+        fontWeight: FontWeight.w700,
+        color: const Color(0xFFFFFFFF),
+        fontFeatures: const [FontFeature.tabularFigures()],
+        height: 1,
+      ),
+    ),
     textDirection: TextDirection.ltr,
   )..layout();
 }
@@ -166,13 +169,24 @@ void _paintHeadingMarks(Canvas c, NotebookDoc doc, double scale, List<OutlineEnt
     final reach = Rect.fromLTRB(r.left - 80 / scale, r.top - 30 / scale, r.right, r.bottom);
     if (visible != null && !reach.overlaps(visible)) continue;
     final tp = _pillText(e.number, e.level, 11 / scale);
-    marks.add((e: e, r: r, pill: Size(tp.width + 12 / scale, tp.height + 6 / scale), tp: tp, sheetTop: sheetTop, sheetBottom: sheetBottom));
+    marks.add((
+      e: e,
+      r: r,
+      pill: Size(tp.width + 12 / scale, tp.height + 6 / scale),
+      tp: tp,
+      sheetTop: sheetTop,
+      sheetBottom: sheetBottom,
+    ));
   }
-  final pills = layoutHeadingPills([for (final m in marks) (r: m.r, pill: m.pill, sheetTop: m.sheetTop, sheetBottom: m.sheetBottom)], scale);
+  final pills = layoutHeadingPills([
+    for (final m in marks) (r: m.r, pill: m.pill, sheetTop: m.sheetTop, sheetBottom: m.sheetBottom),
+  ], scale);
   for (var i = 0; i < marks.length; i++) {
     final m = marks[i], e = m.e, r = m.r, pr = pills[i];
     c.drawRRect(
-        RRect.fromRectAndRadius(r.inflate(5 / scale), Radius.circular(8 / scale)), Paint()..color = kAccent.withValues(alpha: .07));
+      RRect.fromRectAndRadius(r.inflate(5 / scale), Radius.circular(8 / scale)),
+      Paint()..color = kAccent.withValues(alpha: .07),
+    );
     final bar = Paint()
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
@@ -182,7 +196,11 @@ void _paintHeadingMarks(Canvas c, NotebookDoc doc, double scale, List<OutlineEnt
     c.drawLine(Offset(bx, r.top - 2 / scale), Offset(bx, r.bottom + 2 / scale), bar);
     final pill = RRect.fromRectAndRadius(pr, Radius.circular(pr.height / 2));
     c.drawRRect(
-        pill.shift(Offset(0, 1 / scale)), Paint()..color = const Color(0x22000000)..maskFilter = MaskFilter.blur(BlurStyle.normal, 2 / scale));
+      pill.shift(Offset(0, 1 / scale)),
+      Paint()
+        ..color = const Color(0x22000000)
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, 2 / scale),
+    );
     c.drawRRect(pill, Paint()..color = kAccent.withValues(alpha: e.level == 1 ? 1 : .85));
     m.tp.paint(c, Offset(pr.left + 6 / scale, pr.top + 3 / scale));
   }

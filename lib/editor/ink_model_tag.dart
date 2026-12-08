@@ -17,6 +17,8 @@ String inkModelTag(String lang, Locale device) {
   final regions = kInkRegions[lang];
   if (regions == null) return lang;
   final country = device.countryCode?.toUpperCase();
-  if (device.languageCode.toLowerCase() == lang && country != null && regions.contains(country)) return '$lang-$country';
+  if (device.languageCode.toLowerCase() == lang && country != null && regions.contains(country)) {
+    return '$lang-$country';
+  }
   return lang;
 }

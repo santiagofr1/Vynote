@@ -8,15 +8,15 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../data/export.dart';
 import '../../data/media_import.dart';
-import '../../data/vynote_file.dart';
 import '../../data/storage.dart';
 import '../../data/templates.dart';
+import '../../data/vynote_file.dart';
 import '../../domain/domain.dart';
-import '../../l10n/l10n.dart';
 import '../../editor/history.dart';
 import '../../editor/link_open.dart';
 import '../../editor/page_editor.dart';
 import '../../editor/voice_recorder.dart';
+import '../../l10n/l10n.dart';
 import '../../sync/live_notebook.dart';
 import '../../sync/sync_controller.dart';
 import '../../widgets/dialogs.dart';
@@ -24,14 +24,14 @@ import '../../widgets/mind_map_export.dart';
 import '../../widgets/pdf_progress.dart';
 import '../../widgets/shortcuts_dialog.dart';
 import '../library/sync_indicator.dart';
-import 'live_apply.dart';
 import 'index_panel.dart';
+import 'live_apply.dart';
 import 'menus.dart';
 import 'pages_panel.dart';
 import 'search.dart';
 import 'sections_menu.dart';
-import 'thumb_cache.dart';
 import 'style_dialog.dart';
+import 'thumb_cache.dart';
 
 /// Un cuaderno abierto: barra de arriba, panel de hojas y el editor con toda la tira de hojas.
 /// Guarda un rato después de cada cambio (solo las hojas que cambiaron), al salir y cuando la app pasa a segundo plano.
@@ -44,8 +44,15 @@ class NotebookScreen extends StatefulWidget {
   /// La sincronización (para el indicador y el aviso de cambios de otro dispositivo) y cómo abrir su hoja. Opcionales.
   final SyncController? sync;
   final VoidCallback? onOpenSync;
-  const NotebookScreen(
-      {super.key, required this.store, required this.index, required this.nb, required this.tools, this.sync, this.onOpenSync});
+  const NotebookScreen({
+    super.key,
+    required this.store,
+    required this.index,
+    required this.nb,
+    required this.tools,
+    this.sync,
+    this.onOpenSync,
+  });
   @override
   State<NotebookScreen> createState() => NotebookScreenState();
 }
@@ -203,8 +210,13 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
     if (d == null) return false;
     try {
       // el editor repinta solo: soltar y volver a cargar la hoja avisa por los oyentes del documento
-      return await store.replaceSheetLive(d, sheetId, bytes, expectDiskMd5,
-          canUnload: (id) => mounted && !(editorKey.currentState?.pinnedSheets().contains(id) ?? false));
+      return await store.replaceSheetLive(
+        d,
+        sheetId,
+        bytes,
+        expectDiskMd5,
+        canUnload: (id) => mounted && !(editorKey.currentState?.pinnedSheets().contains(id) ?? false),
+      );
     } catch (_) {
       return false;
     }
@@ -237,8 +249,15 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
     if (d == null) return false;
     final ed = editorKey.currentState;
     final seen = d.sheets.isEmpty ? null : d.sheets[curSheet].id;
-    final (:result, :write) = applyNotebookJsonNow(store, d, text, expectDiskMd5,
-        pinned: ed?.pinnedSheets() ?? const {}, editing: ed?.busyEditing ?? false, saveBusy: _dirty || _saveTimer?.isActive == true);
+    final (:result, :write) = applyNotebookJsonNow(
+      store,
+      d,
+      text,
+      expectDiskMd5,
+      pinned: ed?.pinnedSheets() ?? const {},
+      editing: ed?.busyEditing ?? false,
+      saveBusy: _dirty || _saveTimer?.isActive == true,
+    );
     if (result == LiveApply.refused) return false;
     if (result == LiveApply.structure) {
       ed?.clearHistory(); // las acciones del historial guardan índices de hoja: ya no valen
@@ -309,8 +328,7 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
     setState(() {});
   }
 
-  void _addSheetAfter(int k) =>
-      _sheetOp((d) => [SheetPresenceOp.added(d, d.insertSheet(k + 1))], goTo: k + 1);
+  void _addSheetAfter(int k) => _sheetOp((d) => [SheetPresenceOp.added(d, d.insertSheet(k + 1))], goTo: k + 1);
 
   /// Hoja nueva después de [k] con el fondo que se elija (incluidas las plantillas).
   Future<void> _addSheetWithTemplate(int k) async {
@@ -360,7 +378,11 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: Text(ctx.l10n.commonCancel)),
-          FilledButton(key: const Key('tplSave'), onPressed: () => Navigator.pop(ctx, ctl.text), child: Text(ctx.l10n.commonSave)),
+          FilledButton(
+            key: const Key('tplSave'),
+            onPressed: () => Navigator.pop(ctx, ctl.text),
+            child: Text(ctx.l10n.commonSave),
+          ),
         ],
       ),
     );
@@ -368,7 +390,12 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
 
   Future<void> _renameSheet(int k) async {
     final m = doc!.sheets[k];
-    final n = await askText(context, context.l10n.notebookSheetNameTitle(k + 1), initial: m.title, hint: context.l10n.notebookOptional);
+    final n = await askText(
+      context,
+      context.l10n.notebookSheetNameTitle(k + 1),
+      initial: m.title,
+      hint: context.l10n.notebookOptional,
+    );
     if (n == null) return;
     m.title = n.trim();
     _metaChanged();
@@ -380,7 +407,13 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
       snack(context, context.l10n.notebookLastSheet);
       return;
     }
-    if (!await confirmDelete(context, context.l10n.notebookDeleteSheetTitle(k + 1), context.l10n.notebookDeleteSheetBody)) return;
+    if (!await confirmDelete(
+      context,
+      context.l10n.notebookDeleteSheetTitle(k + 1),
+      context.l10n.notebookDeleteSheetBody,
+    )) {
+      return;
+    }
     // para poder restaurarla, la hoja tiene que estar en memoria: si no está cargada se lee de disco antes
     final id = d.sheets[k].id;
     try {
@@ -405,7 +438,10 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
     }
     final i = d.indexOfSheet(id); // pudo moverse mientras se leía
     if (!mounted || i < 0 || !d.isLoadedAt(i)) return;
-    _sheetOp((d) => [SheetPresenceOp.added(d, d.duplicateSheet(i, copyTitle: context.l10n.libraryCopySuffix))], goTo: i + 1);
+    _sheetOp(
+      (d) => [SheetPresenceOp.added(d, d.duplicateSheet(i, copyTitle: context.l10n.libraryCopySuffix))],
+      goTo: i + 1,
+    );
   }
 
   /// Lleva la hoja [from] a la posición [to] (menú del panel o arrastrando la miniatura).
@@ -439,8 +475,16 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
           onSubmitted: (_) => Navigator.pop(ctx, (name: ctl.text)),
         ),
         actions: [
-          TextButton(key: const Key('bookmarkNoName'), onPressed: () => Navigator.pop(ctx, (name: null)), child: Text(ctx.l10n.notebookBookmarkNoName)),
-          FilledButton(key: const Key('bookmarkSave'), onPressed: () => Navigator.pop(ctx, (name: ctl.text)), child: Text(ctx.l10n.commonSave)),
+          TextButton(
+            key: const Key('bookmarkNoName'),
+            onPressed: () => Navigator.pop(ctx, (name: null)),
+            child: Text(ctx.l10n.notebookBookmarkNoName),
+          ),
+          FilledButton(
+            key: const Key('bookmarkSave'),
+            onPressed: () => Navigator.pop(ctx, (name: ctl.text)),
+            child: Text(ctx.l10n.commonSave),
+          ),
         ],
       ),
     );
@@ -540,7 +584,13 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
 
   /// Nueva sección al final, con una hoja en blanco del estilo del cuaderno; se abre.
   Future<void> _newSection() async {
-    final n = (await askText(context, context.l10n.sectionNew, initial: _newSectionName(), hint: context.l10n.notebookSectionHint, ok: context.l10n.commonCreate))?.trim();
+    final n = (await askText(
+      context,
+      context.l10n.sectionNew,
+      initial: _newSectionName(),
+      hint: context.l10n.notebookSectionHint,
+      ok: context.l10n.commonCreate,
+    ))?.trim();
     if (n == null || n.isEmpty || !mounted) return;
     final s = nb.addSection(n); // todavía solo en memoria: la hoja en blanco se escribe al abrirla
     await _switchSection(s.id);
@@ -589,7 +639,11 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
       return;
     }
     final n = nb.sheetCountOf(id);
-    if (!await confirmDelete(context, context.l10n.notebookDeleteSectionTitle(s.name), context.l10n.notebookDeleteSectionBody(n))) {
+    if (!await confirmDelete(
+      context,
+      context.l10n.notebookDeleteSectionTitle(s.name),
+      context.l10n.notebookDeleteSectionBody(n),
+    )) {
       return;
     }
     if (!mounted) return;
@@ -617,7 +671,10 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
         case 'sticky':
           ed?.insertItem(makeSticky());
         case 'audio':
-          final it = await makeAudioFileItem(store, name: nextAudioName(doc!.items.values, prefix: context.l10n.audioPrefix));
+          final it = await makeAudioFileItem(
+            store,
+            name: nextAudioName(doc!.items.values, prefix: context.l10n.audioPrefix),
+          );
           if (it != null) ed?.insertItem(it);
         case 'voice':
           await _startVoice();
@@ -638,7 +695,11 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
       if (mounted) snack(context, context.l10n.notebookRecordingBusy);
       return;
     }
-    final it = makeAudioItem('${newId('m')}.m4a', 0, name: nextAudioName(doc!.items.values, prefix: context.l10n.audioPrefix));
+    final it = makeAudioItem(
+      '${newId('m')}.m4a',
+      0,
+      name: nextAudioName(doc!.items.values, prefix: context.l10n.audioPrefix),
+    );
     try {
       await recorder.start(it.id, it.file!);
     } on VoiceException catch (e) {
@@ -703,24 +764,29 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
     final timer = Timer(const Duration(milliseconds: 400), () {
       if (!mounted) return;
       shown = true;
-      unawaited(showDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (ctx) => AlertDialog(
-          title: Text(ctx.l10n.notebookImportingPdf),
-          content: SizedBox(
-            width: 320, // ancho fijo: el texto cambia de "Elegí el archivo" a "Hoja n" sin mover el diálogo
-            child: ValueListenableBuilder(
-              valueListenable: progress,
-              builder: (_, n, _) => Column(mainAxisSize: MainAxisSize.min, children: [
-                const LinearProgressIndicator(),
-                const SizedBox(height: 12),
-                Text(n == 0 ? ctx.l10n.notebookPickFile : ctx.l10n.sheetLabel(n), maxLines: 1),
-              ]),
+      unawaited(
+        showDialog(
+          context: context,
+          barrierDismissible: false,
+          builder: (ctx) => AlertDialog(
+            title: Text(ctx.l10n.notebookImportingPdf),
+            content: SizedBox(
+              width: 320, // ancho fijo: el texto cambia de "Elegí el archivo" a "Hoja n" sin mover el diálogo
+              child: ValueListenableBuilder(
+                valueListenable: progress,
+                builder: (_, n, _) => Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const LinearProgressIndicator(),
+                    const SizedBox(height: 12),
+                    Text(n == 0 ? ctx.l10n.notebookPickFile : ctx.l10n.sheetLabel(n), maxLines: 1),
+                  ],
+                ),
+              ),
             ),
           ),
         ),
-      ));
+      );
     });
     final List<(SheetMeta, SheetContent)> sheets;
     try {
@@ -732,10 +798,13 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
     if (sheets.isEmpty || !mounted) return;
     // la primera página entra EN la hoja que se está viendo; esa hoja y las siguientes se corren después del PDF
     final at = editorKey.currentState?.mostVisibleSheet ?? curSheet;
-    _sheetOp((d) => [
-          for (var i = 0; i < sheets.length; i++)
-            SheetPresenceOp.added(d, d.insertSheet(at + i, meta: sheets[i].$1, content: sheets[i].$2)),
-        ], goTo: at);
+    _sheetOp(
+      (d) => [
+        for (var i = 0; i < sheets.length; i++)
+          SheetPresenceOp.added(d, d.insertSheet(at + i, meta: sheets[i].$1, content: sheets[i].$2)),
+      ],
+      goTo: at,
+    );
     if (mounted) snack(context, context.l10n.notebookSheetsImported(sheets.length));
   }
 
@@ -748,7 +817,7 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
       case 'bookmark':
         if (doc != null) await _bookmarkCurrent();
       case 'fullscreen':
-        _toggleFullscreen();
+        unawaited(_toggleFullscreen());
       case 'rename':
         await _renameNotebook();
       case 'search':
@@ -765,7 +834,9 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
       case 'fav':
         setState(() => nb.favorite = !nb.favorite);
         await _saveIndex();
-        if (mounted) snack(context, nb.favorite ? context.l10n.notebookFavoriteAdded : context.l10n.notebookFavoriteRemoved);
+        if (mounted) {
+          snack(context, nb.favorite ? context.l10n.notebookFavoriteAdded : context.l10n.notebookFavoriteRemoved);
+        }
       case 'lock':
         await _toggleLock();
       case 'share':
@@ -773,15 +844,20 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
         if (d == null) return;
         final bytes = await buildPdfWithProgress(context, store, d);
         if (bytes == null) return;
-        await SharePlus.instance.share(ShareParams(
-          files: [XFile.fromData(bytes, mimeType: 'application/pdf', name: '${safeFileName(nb.name)}.pdf')],
-          fileNameOverrides: ['${safeFileName(nb.name)}.pdf'],
-          title: nb.name,
-        ));
+        await SharePlus.instance.share(
+          ShareParams(
+            files: [XFile.fromData(bytes, mimeType: 'application/pdf', name: '${safeFileName(nb.name)}.pdf')],
+            fileNameOverrides: ['${safeFileName(nb.name)}.pdf'],
+            title: nb.name,
+          ),
+        );
       case 'print':
         final d = doc;
         if (d == null) return;
-        await Printing.layoutPdf(name: nb.name, onLayout: (_) async => buildNotebookPdf(store, d, background: await exportBackgroundPref(store)));
+        await Printing.layoutPdf(
+          name: nb.name,
+          onLayout: (_) async => buildNotebookPdf(store, d, background: await exportBackgroundPref(store)),
+        );
       case 'delete':
         if (!await confirmDeleteNotebook(context, nb)) return;
         _deleted = true;
@@ -838,7 +914,9 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
     final d = doc;
     if (d == null) return;
     final k = curSheet, meta = d.sheets[k];
-    final sheetName = meta.title.isEmpty ? context.l10n.sheetLabel(k + 1) : context.l10n.sheetLabelTitled(k + 1, meta.title);
+    final sheetName = meta.title.isEmpty
+        ? context.l10n.sheetLabel(k + 1)
+        : context.l10n.sheetLabelTitled(k + 1, meta.title);
     final v = await showExportSheet(context, store, widget.tools, sheetName: nb.canvas ? null : sheetName);
     if (v == null || !mounted) return;
     final l = context.l10n;
@@ -852,7 +930,13 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
         final secs = await askExportSections(context, nb);
         if (secs != null && mounted) await exportPngFlow(context, store, d, sections: secs);
       case 'sheetpng':
-        final ok = await saveSheetPng(store, d, k, l.notebookSheetFileName(nb.name, k + 1), background: await exportBackgroundPref(store));
+        final ok = await saveSheetPng(
+          store,
+          d,
+          k,
+          l.notebookSheetFileName(nb.name, k + 1),
+          background: await exportBackgroundPref(store),
+        );
         if (ok && mounted) snack(context, context.l10n.notebookImageSaved);
       case 'vynote':
         await _exportVynote();
@@ -874,6 +958,7 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
       m.spacing = r.spacing;
       m.size = r.size;
     }
+
     if (nb.canvas) {
       // lienzo: solo el color del papel, en todas las franjas (y en las que se agreguen)
       nb.paper = r.paper;
@@ -931,11 +1016,11 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
   }
 
   void _closeSearch() => setState(() {
-        _searchGen++;
-        searching = false;
-        searchCtrl.clear();
-        hits = [];
-      });
+    _searchGen++;
+    searching = false;
+    searchCtrl.clear();
+    hits = [];
+  });
 
   // ================= vista =================
   Future<void> _toggleFullscreen() async {
@@ -977,14 +1062,14 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
     final t = k == LogicalKeyboardKey.keyP
         ? Tool.pen
         : k == LogicalKeyboardKey.keyH
-            ? Tool.hl
-            : k == LogicalKeyboardKey.keyF
-                ? Tool.shape
-                : k == LogicalKeyboardKey.keyT
-                    ? Tool.text
-                    : k == LogicalKeyboardKey.keyS
-                        ? Tool.select
-                        : null;
+        ? Tool.hl
+        : k == LogicalKeyboardKey.keyF
+        ? Tool.shape
+        : k == LogicalKeyboardKey.keyT
+        ? Tool.text
+        : k == LogicalKeyboardKey.keyS
+        ? Tool.select
+        : null;
     if (t == null) return false;
     ed.pickTool(t);
     return true;
@@ -1012,74 +1097,82 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
         body: SafeArea(
           top: !fullscreen,
           bottom: !fullscreen,
-          child: Stack(children: [
-            Column(children: [
-              if (!fullscreen) _topBar(cs),
-              if (!fullscreen && widget.sync != null) _remoteBanner(cs),
-              Expanded(
-                child: _overPanels(Row(children: [
-                  AnimatedSize(
-                    duration: const Duration(milliseconds: 240),
-                    curve: Curves.easeOutQuart,
-                    child: !_compact && panel && !fullscreen && !nb.canvas ? _pagesPanel() : const SizedBox(width: 0),
-                  ),
+          child: Stack(
+            children: [
+              Column(
+                children: [
+                  if (!fullscreen) _topBar(cs),
+                  if (!fullscreen && widget.sync != null) _remoteBanner(cs),
                   Expanded(
-                    child: doc == null
-                        ? const Center(child: CircularProgressIndicator())
-                        : PageEditor(
-                            key: editorKey,
-                            doc: doc!,
-                            initialSheet: sheetNotifier.value,
-                            sheetNotifier: sheetNotifier,
-                            tools: widget.tools,
-                            store: store,
-                            readOnly: reading,
-                            onChanged: _docChanged,
-                            onPrefsChanged: _prefsChanged,
-                            onSheetsChanged: _sheetsChangedByEditor,
-                            onHeadingsChanged: () => _headings.value++,
-                            recorder: recorder,
-                            onStopRecording: stopVoice,
-                            onOpenLink: _openLink,
-                            linkNotebooks: [for (final n in widget.index.notebooks) if (n.id != nb.id) n],
+                    child: _overPanels(
+                      Row(
+                        children: [
+                          AnimatedSize(
+                            duration: const Duration(milliseconds: 240),
+                            curve: Curves.easeOutQuart,
+                            child: !_compact && panel && !fullscreen && !nb.canvas
+                                ? _pagesPanel()
+                                : const SizedBox(width: 0),
                           ),
+                          Expanded(
+                            child: doc == null
+                                ? const Center(child: CircularProgressIndicator())
+                                : PageEditor(
+                                    key: editorKey,
+                                    doc: doc!,
+                                    initialSheet: sheetNotifier.value,
+                                    sheetNotifier: sheetNotifier,
+                                    tools: widget.tools,
+                                    store: store,
+                                    readOnly: reading,
+                                    onChanged: _docChanged,
+                                    onPrefsChanged: _prefsChanged,
+                                    onSheetsChanged: _sheetsChangedByEditor,
+                                    onHeadingsChanged: () => _headings.value++,
+                                    recorder: recorder,
+                                    onStopRecording: stopVoice,
+                                    onOpenLink: _openLink,
+                                    linkNotebooks: [
+                                      for (final n in widget.index.notebooks)
+                                        if (n.id != nb.id) n,
+                                    ],
+                                  ),
+                          ),
+                          AnimatedSize(
+                            duration: const Duration(milliseconds: 240),
+                            curve: Curves.easeOutQuart,
+                            child: !_compact && indexOpen && !fullscreen ? _indexPanel() : const SizedBox(width: 0),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                  AnimatedSize(
-                    duration: const Duration(milliseconds: 240),
-                    curve: Curves.easeOutQuart,
-                    child: !_compact && indexOpen && !fullscreen ? _indexPanel() : const SizedBox(width: 0),
-                  ),
-                ])),
+                ],
               ),
-            ]),
-            if (searching && !fullscreen)
-              Positioned(
-                top: 64,
-                right: 12,
-                width: 420,
-                child: SearchResults(query: searchCtrl.text, hits: hits, onTap: _goHit),
-              ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 16,
-              child: Center(child: _recordingIndicator(cs)),
-            ),
-            if (fullscreen)
-              Positioned(
-                top: 12,
-                right: 12,
-                child: Material(
-                  color: cs.inverseSurface.withValues(alpha: .7),
-                  shape: const CircleBorder(),
-                  child: IconButton(
-                    tooltip: context.l10n.notebookFullscreenExit,
-                    onPressed: _toggleFullscreen,
-                    icon: Icon(Symbols.close_fullscreen, weight: 300, color: cs.onInverseSurface),
+              if (searching && !fullscreen)
+                Positioned(
+                  top: 64,
+                  right: 12,
+                  width: 420,
+                  child: SearchResults(query: searchCtrl.text, hits: hits, onTap: _goHit),
+                ),
+              Positioned(left: 0, right: 0, bottom: 16, child: Center(child: _recordingIndicator(cs))),
+              if (fullscreen)
+                Positioned(
+                  top: 12,
+                  right: 12,
+                  child: Material(
+                    color: cs.inverseSurface.withValues(alpha: .7),
+                    shape: const CircleBorder(),
+                    child: IconButton(
+                      tooltip: context.l10n.notebookFullscreenExit,
+                      onPressed: _toggleFullscreen,
+                      icon: Icon(Symbols.close_fullscreen, weight: 300, color: cs.onInverseSurface),
+                    ),
                   ),
                 ),
-              ),
-          ]),
+            ],
+          ),
         ),
       ),
     );
@@ -1087,94 +1180,108 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
 
   /// Indicador flotante mientras se graba: nombre, tiempo, parar y cancelar; tocar el cuerpo lleva a donde está el audio.
   Widget _recordingIndicator(ColorScheme cs) => ListenableBuilder(
-        listenable: recorder,
-        builder: (_, _) {
-          final id = recorder.itemId;
-          if (id == null) return const SizedBox.shrink();
-          final name = doc?.items[id]?.text ?? '';
-          final red = cs.error;
-          return Material(
-            key: const ValueKey('recIndicator'),
-            color: cs.surfaceContainerHigh,
-            elevation: 6,
-            shape: StadiumBorder(side: BorderSide(color: red.withValues(alpha: .35), width: 1.5)),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              InkWell(
-                customBorder: const StadiumBorder(),
-                onTap: () => editorKey.currentState?.scrollToItem(id),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+    listenable: recorder,
+    builder: (_, _) {
+      final id = recorder.itemId;
+      if (id == null) return const SizedBox.shrink();
+      final name = doc?.items[id]?.text ?? '';
+      final red = cs.error;
+      return Material(
+        key: const ValueKey('recIndicator'),
+        color: cs.surfaceContainerHigh,
+        elevation: 6,
+        shape: StadiumBorder(side: BorderSide(color: red.withValues(alpha: .35), width: 1.5)),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            InkWell(
+              customBorder: const StadiumBorder(),
+              onTap: () => editorKey.currentState?.scrollToItem(id),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
                     _PulsingDot(color: red),
                     const SizedBox(width: 10),
                     Text(
                       '${name.isEmpty ? context.l10n.notebookRecording : context.l10n.notebookRecordingNamed(name)}  ${fmtDuration(recorder.elapsedMs)}',
-                      style: TextStyle(fontSize: 15, color: cs.onSurface, fontFeatures: const [FontFeature.tabularFigures()]),
+                      style: TextStyle(
+                        fontSize: 15,
+                        color: cs.onSurface,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                     ),
-                  ]),
+                  ],
                 ),
               ),
-              IconButton(
-                key: const ValueKey('recIndicatorStop'),
-                tooltip: context.l10n.notebookRecordingStop,
-                onPressed: stopVoice,
-                style: IconButton.styleFrom(backgroundColor: red, foregroundColor: Colors.white),
-                icon: const Icon(Symbols.stop, size: 20, fill: 1),
-              ),
-              IconButton(
-                key: const ValueKey('recIndicatorCancel'),
-                tooltip: context.l10n.notebookRecordingCancel,
-                onPressed: cancelVoice,
-                icon: Icon(Symbols.close, size: 20, weight: 300, color: cs.onSurfaceVariant),
-              ),
-              const SizedBox(width: 4),
-            ]),
-          );
-        },
+            ),
+            IconButton(
+              key: const ValueKey('recIndicatorStop'),
+              tooltip: context.l10n.notebookRecordingStop,
+              onPressed: stopVoice,
+              style: IconButton.styleFrom(backgroundColor: red, foregroundColor: Colors.white),
+              icon: const Icon(Symbols.stop, size: 20, fill: 1),
+            ),
+            IconButton(
+              key: const ValueKey('recIndicatorCancel'),
+              tooltip: context.l10n.notebookRecordingCancel,
+              onPressed: cancelVoice,
+              icon: Icon(Symbols.close, size: 20, weight: 300, color: cs.onSurfaceVariant),
+            ),
+            const SizedBox(width: 4),
+          ],
+        ),
       );
+    },
+  );
 
   /// En modo compacto los paneles de hojas e índice van encima de la hoja, con un fondo oscuro que los cierra al tocarlo.
   Widget _overPanels(Widget row) {
     if (!_compact) return row;
     final pages = panel && !fullscreen && !nb.canvas, index = indexOpen && !fullscreen;
-    return Stack(children: [
-      row,
-      if (pages || index)
-        Positioned.fill(
-          child: GestureDetector(
-            key: const Key('panelScrim'),
-            onTap: () => setState(() {
-              panel = false;
-              indexOpen = false;
-            }),
-            child: const ColoredBox(color: Colors.black54),
+    return Stack(
+      children: [
+        row,
+        if (pages || index)
+          Positioned.fill(
+            child: GestureDetector(
+              key: const Key('panelScrim'),
+              onTap: () => setState(() {
+                panel = false;
+                indexOpen = false;
+              }),
+              child: const ColoredBox(color: Colors.black54),
+            ),
           ),
-        ),
-      if (pages) Positioned(left: 0, top: 0, bottom: 0, child: Material(elevation: 8, child: _pagesPanel())),
-      if (index) Positioned(right: 0, top: 0, bottom: 0, child: Material(elevation: 8, child: _indexPanel())),
-    ]);
+        if (pages) Positioned(left: 0, top: 0, bottom: 0, child: Material(elevation: 8, child: _pagesPanel())),
+        if (index) Positioned(right: 0, top: 0, bottom: 0, child: Material(elevation: 8, child: _indexPanel())),
+      ],
+    );
   }
 
   // (mientras se cambia de sección no hay documento: el panel deja su lugar vacío)
-  Widget _pagesPanel() => doc == null ? const SizedBox(width: 300) : PagesPanel(
-        doc: doc!,
-        thumbs: thumbs,
-        current: sheetNotifier,
-        structure: _structure,
-        liveVersion: _liveVersion,
-        onlyBookmarks: onlyBookmarks,
-        onToggleBookmarksFilter: () => setState(() => onlyBookmarks = !onlyBookmarks),
-        onSearch: () => setState(() => searching = true),
-        onAdd: () => _addSheetAfter(curSheet),
-        onOpen: (k) {
-          _goTo(k);
-          if (_compact && panel) setState(() => panel = false);
-        },
-        onToggleBookmark: _toggleBookmark,
-        onAction: _sheetAction,
-        onMove: _moveSheet,
-        onSections: _sectionsList,
-      );
+  Widget _pagesPanel() => doc == null
+      ? const SizedBox(width: 300)
+      : PagesPanel(
+          doc: doc!,
+          thumbs: thumbs,
+          current: sheetNotifier,
+          structure: _structure,
+          liveVersion: _liveVersion,
+          onlyBookmarks: onlyBookmarks,
+          onToggleBookmarksFilter: () => setState(() => onlyBookmarks = !onlyBookmarks),
+          onSearch: () => setState(() => searching = true),
+          onAdd: () => _addSheetAfter(curSheet),
+          onOpen: (k) {
+            _goTo(k);
+            if (_compact && panel) setState(() => panel = false);
+          },
+          onToggleBookmark: _toggleBookmark,
+          onAction: _sheetAction,
+          onMove: _moveSheet,
+          onSections: _sectionsList,
+        );
 
   // (mientras se cambia de sección no hay documento: el panel deja su lugar vacío)
   Widget _indexPanel() => doc == null
@@ -1265,132 +1372,182 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
 
   Widget _topBar(ColorScheme cs) {
     Widget act(IconData i, String tip, VoidCallback? f, {bool on = false, Key? key}) => Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 1),
-          child: IconButton(
-            key: key,
-            tooltip: tip,
-            onPressed: f,
-            isSelected: on,
-            style: IconButton.styleFrom(
-              backgroundColor: on ? cs.secondaryContainer : null,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            ),
-            icon: Icon(i, size: 22, weight: on ? 400 : 300, color: on ? cs.onSecondaryContainer : cs.onSurfaceVariant),
-          ),
-        );
+      padding: const EdgeInsets.symmetric(horizontal: 1),
+      child: IconButton(
+        key: key,
+        tooltip: tip,
+        onPressed: f,
+        isSelected: on,
+        style: IconButton.styleFrom(
+          backgroundColor: on ? cs.secondaryContainer : null,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+        icon: Icon(i, size: 22, weight: on ? 400 : 300, color: on ? cs.onSecondaryContainer : cs.onSurfaceVariant),
+      ),
+    );
     // los menús se anclan en la esquina inferior derecha del botón
     Widget menuBtn(IconData i, String tip, Key key, Future<void> Function(Offset at) open) => Builder(
-          builder: (c) => act(i, tip, () {
-            final b = c.findRenderObject() as RenderBox;
-            open(b.localToGlobal(b.size.bottomRight(Offset.zero)));
-          }, key: key),
-        );
+      builder: (c) => act(i, tip, () {
+        final b = c.findRenderObject() as RenderBox;
+        open(b.localToGlobal(b.size.bottomRight(Offset.zero)));
+      }, key: key),
+    );
     return Container(
       height: 60,
       padding: const EdgeInsets.symmetric(horizontal: 6),
       color: cs.surfaceContainerLow,
-      child: Row(children: [
-        IconButton(
-          key: const Key('back'),
-          tooltip: context.l10n.notebookBack,
-          onPressed: leave,
-          icon: Icon(Symbols.arrow_back, weight: 300, color: cs.onSurface),
-        ),
-        // el título lleva 4 px de relleno propio: así su texto queda donde estaba
-        SizedBox(width: searching ? 4 : 0),
-        Expanded(child: searching ? _searchField() : _title(cs)),
-        if (searching)
-          act(Symbols.close, context.l10n.notebookSearchClose, _closeSearch)
-        else ...[
-          if (widget.sync != null && widget.onOpenSync != null) SyncIndicator(sync: widget.sync!, onTap: widget.onOpenSync!),
-          if (!_compact)
-            act(Symbols.menu_book, reading ? context.l10n.menuMoreReadingExit : context.l10n.menuMoreReading, () => setState(() => reading = !reading),
-                on: reading, key: const Key('reading')),
-          menuBtn(Symbols.add, context.l10n.notebookInsert, const Key('insert'), (at) async {
-            final v = await showInsertMenu(context, at, canvas: nb.canvas);
-            if (v != null && mounted) await runInsert(v);
-          }),
-          act(Symbols.toc, context.l10n.notebookIndexTooltip, () => setState(() {
+      child: Row(
+        children: [
+          IconButton(
+            key: const Key('back'),
+            tooltip: context.l10n.notebookBack,
+            onPressed: leave,
+            icon: Icon(Symbols.arrow_back, weight: 300, color: cs.onSurface),
+          ),
+          // el título lleva 4 px de relleno propio: así su texto queda donde estaba
+          SizedBox(width: searching ? 4 : 0),
+          Expanded(child: searching ? _searchField() : _title(cs)),
+          if (searching)
+            act(Symbols.close, context.l10n.notebookSearchClose, _closeSearch)
+          else ...[
+            if (widget.sync != null && widget.onOpenSync != null)
+              SyncIndicator(sync: widget.sync!, onTap: widget.onOpenSync!),
+            if (!_compact)
+              act(
+                Symbols.menu_book,
+                reading ? context.l10n.menuMoreReadingExit : context.l10n.menuMoreReading,
+                () => setState(() => reading = !reading),
+                on: reading,
+                key: const Key('reading'),
+              ),
+            menuBtn(Symbols.add, context.l10n.notebookInsert, const Key('insert'), (at) async {
+              final v = await showInsertMenu(context, at, canvas: nb.canvas);
+              if (v != null && mounted) await runInsert(v);
+            }),
+            act(
+              Symbols.toc,
+              context.l10n.notebookIndexTooltip,
+              () => setState(() {
                 indexOpen = !indexOpen;
                 if (_compact && indexOpen) panel = false;
-              }), on: indexOpen, key: const Key('indexBtn')),
-          if (nb.canvas)
-            // sin panel de hojas: las secciones (cada una es otro lienzo) se abren desde acá
-            menuBtn(Symbols.layers, context.l10n.notebookSections, const Key('sectionsBtn'), (at) => _sectionsList(Rect.fromLTWH(at.dx - 40, at.dy - 40, 40, 40)))
-          else
-            act(Symbols.view_sidebar, context.l10n.notebookPages, () => setState(() {
+              }),
+              on: indexOpen,
+              key: const Key('indexBtn'),
+            ),
+            if (nb.canvas)
+              // sin panel de hojas: las secciones (cada una es otro lienzo) se abren desde acá
+              menuBtn(
+                Symbols.layers,
+                context.l10n.notebookSections,
+                const Key('sectionsBtn'),
+                (at) => _sectionsList(Rect.fromLTWH(at.dx - 40, at.dy - 40, 40, 40)),
+              )
+            else
+              act(
+                Symbols.view_sidebar,
+                context.l10n.notebookPages,
+                () => setState(() {
                   panel = !panel;
                   if (_compact && panel) indexOpen = false;
-                }), on: panel, key: const Key('pagesBtn')),
-          if (!_compact) act(Symbols.open_in_full, context.l10n.menuMoreFullscreen, _toggleFullscreen),
-          if (!_compact)
-          ListenableBuilder(
-            listenable: Listenable.merge([sheetNotifier, _structure]),
-            builder: (_, _) {
-              final on = doc != null && doc!.sheets[curSheet].bookmark;
-              return Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 1),
-                child: IconButton(
-                  key: const Key('bookmarkSheet'),
-                  tooltip: on ? context.l10n.menuMoreBookmarkRemove : context.l10n.menuMoreBookmarkAdd,
-                  onPressed: doc == null ? null : _bookmarkCurrent,
-                  style: IconButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-                  icon: Icon(Symbols.bookmark, size: 22, weight: on ? 400 : 300, fill: on ? 1 : 0, color: on ? cs.primary : cs.onSurfaceVariant),
-                ),
+                }),
+                on: panel,
+                key: const Key('pagesBtn'),
+              ),
+            if (!_compact) act(Symbols.open_in_full, context.l10n.menuMoreFullscreen, _toggleFullscreen),
+            if (!_compact)
+              ListenableBuilder(
+                listenable: Listenable.merge([sheetNotifier, _structure]),
+                builder: (_, _) {
+                  final on = doc != null && doc!.sheets[curSheet].bookmark;
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 1),
+                    child: IconButton(
+                      key: const Key('bookmarkSheet'),
+                      tooltip: on ? context.l10n.menuMoreBookmarkRemove : context.l10n.menuMoreBookmarkAdd,
+                      onPressed: doc == null ? null : _bookmarkCurrent,
+                      style: IconButton.styleFrom(
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                      icon: Icon(
+                        Symbols.bookmark,
+                        size: 22,
+                        weight: on ? 400 : 300,
+                        fill: on ? 1 : 0,
+                        color: on ? cs.primary : cs.onSurfaceVariant,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            menuBtn(Symbols.more_vert, context.l10n.notebookMore, const Key('more'), (at) async {
+              final v = await showMoreMenu(
+                context,
+                at,
+                nb,
+                compact: _compact ? (reading: reading, bookmark: doc != null && doc!.sheets[curSheet].bookmark) : null,
               );
-            },
-          ),
-          menuBtn(Symbols.more_vert, context.l10n.notebookMore, const Key('more'), (at) async {
-            final v = await showMoreMenu(context, at, nb,
-                compact: _compact ? (reading: reading, bookmark: doc != null && doc!.sheets[curSheet].bookmark) : null);
-            if (v != null && mounted) await runMore(v);
-          }),
+              if (v != null && mounted) await runMore(v);
+            }),
+          ],
         ],
-      ]),
+      ),
     );
   }
 
   /// Aviso discreto: otro dispositivo cambió este cuaderno y acá no se le escribe encima mientras está abierto.
   /// "Actualizar" guarda, lo cierra, baja los cambios y lo vuelve a abrir.
   Widget _remoteBanner(ColorScheme cs) => ListenableBuilder(
-        listenable: widget.sync!,
-        builder: (context, _) {
-          if (!widget.sync!.remoteWaiting.contains(nb.id)) return const SizedBox.shrink();
-          return Container(
-            key: const Key('remoteBanner'),
-            height: 40,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            color: cs.secondaryContainer,
-            child: Row(children: [
-              Icon(Symbols.devices, size: 18, weight: 300, color: cs.onSecondaryContainer),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(context.l10n.notebookRemoteChanges,
-                    maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: cs.onSecondaryContainer)),
+    listenable: widget.sync!,
+    builder: (context, _) {
+      if (!widget.sync!.remoteWaiting.contains(nb.id)) return const SizedBox.shrink();
+      return Container(
+        key: const Key('remoteBanner'),
+        height: 40,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        color: cs.secondaryContainer,
+        child: Row(
+          children: [
+            Icon(Symbols.devices, size: 18, weight: 300, color: cs.onSecondaryContainer),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                context.l10n.notebookRemoteChanges,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 14, color: cs.onSecondaryContainer),
               ),
-              TextButton(key: const Key('remoteRefresh'), onPressed: () => leave('refresh'), child: Text(context.l10n.commonUpdate)),
-            ]),
-          );
-        },
+            ),
+            TextButton(
+              key: const Key('remoteRefresh'),
+              onPressed: () => leave('refresh'),
+              child: Text(context.l10n.commonUpdate),
+            ),
+          ],
+        ),
       );
+    },
+  );
 
   Widget _searchField() => TextField(
-        key: const Key('searchField'),
-        controller: searchCtrl,
-        autofocus: true,
-        decoration: InputDecoration(
-          hintText: context.l10n.notebookSearchIn(nb.name),
-          prefixIcon: const Icon(Symbols.search, weight: 300),
-          isDense: true,
-          contentPadding: const EdgeInsets.symmetric(vertical: 10),
-        ),
-        onChanged: _search,
-      );
+    key: const Key('searchField'),
+    controller: searchCtrl,
+    autofocus: true,
+    decoration: InputDecoration(
+      hintText: context.l10n.notebookSearchIn(nb.name),
+      prefixIcon: const Icon(Symbols.search, weight: 300),
+      isDense: true,
+      contentPadding: const EdgeInsets.symmetric(vertical: 10),
+    ),
+    onChanged: _search,
+  );
 
   /// Nombre del cuaderno (siempre arriba a la izquierda) y la hoja que se ve: "2 / 5".
-  Widget _title(ColorScheme cs) =>
-      Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
+  Widget _title(ColorScheme cs) => Column(
+    mainAxisAlignment: MainAxisAlignment.center,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Row(
+        children: [
           Flexible(
             child: Tooltip(
               message: context.l10n.libraryRenameNotebook,
@@ -1400,35 +1557,45 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
                 onTap: _renameNotebook,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                  child: Text(nb.name,
-                      key: const Key('nbTitle'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w500, color: cs.onSurface)),
+                  child: Text(
+                    nb.name,
+                    key: const Key('nbTitle'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w500, color: cs.onSurface),
+                  ),
                 ),
               ),
             ),
           ),
           if (nb.favorite)
-            Padding(padding: const EdgeInsets.only(left: 6), child: Icon(Symbols.star, size: 18, fill: 1, color: cs.primary)),
+            Padding(
+              padding: const EdgeInsets.only(left: 6),
+              child: Icon(Symbols.star, size: 18, fill: 1, color: cs.primary),
+            ),
           if (nb.pin != null)
             Padding(
-                padding: const EdgeInsets.only(left: 4),
-                child: Icon(Symbols.lock, size: 16, weight: 400, color: cs.onSurfaceVariant)),
-        ]),
-        if (doc != null && !nb.canvas)
-          ListenableBuilder(
-            listenable: Listenable.merge([sheetNotifier, _structure]),
-            builder: (_, _) {
-              // solo la hoja actual y el total: el título de la hoja (ej. el nombre del PDF importado) no va acá
-              return Text(context.l10n.notebookSheetCounter(curSheet + 1, doc!.sheetCount),
-                  key: const Key('sheetCounter'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant));
-            },
-          ),
-      ]);
+              padding: const EdgeInsets.only(left: 4),
+              child: Icon(Symbols.lock, size: 16, weight: 400, color: cs.onSurfaceVariant),
+            ),
+        ],
+      ),
+      if (doc != null && !nb.canvas)
+        ListenableBuilder(
+          listenable: Listenable.merge([sheetNotifier, _structure]),
+          builder: (_, _) {
+            // solo la hoja actual y el total: el título de la hoja (ej. el nombre del PDF importado) no va acá
+            return Text(
+              context.l10n.notebookSheetCounter(curSheet + 1, doc!.sheetCount),
+              key: const Key('sheetCounter'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant),
+            );
+          },
+        ),
+    ],
+  );
 }
 
 /// Punto que late (el de "grabando").
@@ -1440,7 +1607,8 @@ class _PulsingDot extends StatefulWidget {
 }
 
 class _PulsingDotState extends State<_PulsingDot> with SingleTickerProviderStateMixin {
-  late final pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))..repeat(reverse: true);
+  late final pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))
+    ..repeat(reverse: true);
 
   @override
   void dispose() {
@@ -1450,7 +1618,11 @@ class _PulsingDotState extends State<_PulsingDot> with SingleTickerProviderState
 
   @override
   Widget build(BuildContext context) => FadeTransition(
-        opacity: Tween(begin: .3, end: 1.0).animate(pulse),
-        child: Container(width: 12, height: 12, decoration: BoxDecoration(color: widget.color, shape: BoxShape.circle)),
-      );
+    opacity: Tween(begin: .3, end: 1.0).animate(pulse),
+    child: Container(
+      width: 12,
+      height: 12,
+      decoration: BoxDecoration(color: widget.color, shape: BoxShape.circle),
+    ),
+  );
 }

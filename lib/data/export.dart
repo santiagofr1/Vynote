@@ -24,7 +24,10 @@ typedef ExportSheet = ({Section section, int k, List<SheetMeta> list});
 /// [only]: índices de hojas de la sección ABIERTA (si se da, se exporta solo eso y [sections] no cuenta).
 List<ExportSheet> exportSheets(Notebook nb, {Set<String>? sections, List<int>? only}) {
   if (only != null) {
-    return [for (var k = 0; k < nb.sheets.length; k++) if (only.contains(k)) (section: nb.activeSection, k: k, list: nb.sheets)];
+    return [
+      for (var k = 0; k < nb.sheets.length; k++)
+        if (only.contains(k)) (section: nb.activeSection, k: k, list: nb.sheets),
+    ];
   }
   return [
     for (final s in nb.sections)
@@ -83,6 +86,7 @@ Future<List<_PdfLink>> _sheetLinks(Storage store, NotebookDoc doc, int sheet) as
 
 /// Lo que se sabe de una hoja ya dibujada, para armar su página del PDF.
 typedef _PagePlan = ({String id, SheetMeta meta, Uint8List png, List<_PdfLink> links, List<String> pdfKeys});
+
 /// La preferencia recordada de exportar con el fondo de la hoja (prefs.json, 'exportBg'); por defecto sí.
 // espera los guardados en curso: si se acaba de cambiar el interruptor y se exporta enseguida, vale lo nuevo
 Future<bool> exportBackgroundPref(Storage store) async => (await store.loadPrefsSettled())?['exportBg'] != false;
@@ -91,17 +95,34 @@ Future<bool> exportBackgroundPref(Storage store) async => (await store.loadPrefs
 /// ([sections], todas si es null) van una atrás de la otra, en su orden. Los links (de Vynote y de los PDF importados)
 /// siguen andando: a una web, o a otra hoja que esté en el PDF.
 /// [only]: índices de las hojas de la sección abierta a incluir. [onProgress] recibe (hechas, total).
-Future<Uint8List> buildNotebookPdf(Storage store, NotebookDoc nb,
-    {void Function(int, int)? onProgress, List<int>? only, Set<String>? sections, bool background = true}) async {
+Future<Uint8List> buildNotebookPdf(
+  Storage store,
+  NotebookDoc nb, {
+  void Function(int, int)? onProgress,
+  List<int>? only,
+  Set<String>? sections,
+  bool background = true,
+}) async {
   final pdf = pw.Document(title: nb.nb.name, creator: 'Vynote');
   if (nb.nb.canvas) {
     // lienzo infinito: se parte en páginas de ancho A4 (solo las que tienen algo)
-    await for (final p in canvasPagePngs(store, nb, sections: sections, onProgress: onProgress, background: background)) {
-      pdf.addPage(pw.Page(
-        pageFormat: PdfPageFormat(kA4WidthMm * PdfPageFormat.mm, kA4WidthMm * kSheetStep / kW * PdfPageFormat.mm),
-        margin: pw.EdgeInsets.zero,
-        build: (_) => pw.Image(pw.MemoryImage(p.png), fit: pw.BoxFit.fill),
-      ));
+    await for (final p in canvasPagePngs(
+      store,
+      nb,
+      sections: sections,
+      onProgress: onProgress,
+      background: background,
+    )) {
+      pdf.addPage(
+        pw.Page(
+          pageFormat: const PdfPageFormat(
+            kA4WidthMm * PdfPageFormat.mm,
+            kA4WidthMm * kSheetStep / kW * PdfPageFormat.mm,
+          ),
+          margin: pw.EdgeInsets.zero,
+          build: (_) => pw.Image(pw.MemoryImage(p.png), fit: pw.BoxFit.fill),
+        ),
+      );
     }
     return pdf.save();
   }
@@ -124,7 +145,7 @@ Future<Uint8List> buildNotebookPdf(Storage store, NotebookDoc nb,
     final area = ui.Rect.fromLTWH(0, i * kSheetStep, kW, kSheetH);
     final pdfKeys = [
       for (final it in src.items.values)
-        if (it.type == 'pdf' && it.file != null && area.contains(it.rect.center)) '${it.file}#${it.page}'
+        if (it.type == 'pdf' && it.file != null && area.contains(it.rect.center)) '${it.file}#${it.page}',
     ];
     final m = src.sheets[i];
     plans.add((id: m.id, meta: m, png: png, links: links, pdfKeys: pdfKeys));
@@ -153,14 +174,22 @@ Future<Uint8List> buildNotebookPdf(Storage store, NotebookDoc nb,
           : (dest != null && present.contains(dest) ? pw.Link(destination: 'sheet-$dest', child: box) : null);
       if (link != null) over.add(pw.Positioned(left: r.left * kx, top: r.top * ky, child: link));
     }
-    pdf.addPage(pw.Page(
-      pageFormat: PdfPageFormat(w, h),
-      margin: pw.EdgeInsets.zero,
-      build: (_) => pw.Anchor(
-        name: 'sheet-${p.id}',
-        child: pw.Stack(fit: pw.StackFit.expand, children: [pw.Image(pw.MemoryImage(p.png), fit: pw.BoxFit.fill), ...over]),
+    pdf.addPage(
+      pw.Page(
+        pageFormat: PdfPageFormat(w, h),
+        margin: pw.EdgeInsets.zero,
+        build: (_) => pw.Anchor(
+          name: 'sheet-${p.id}',
+          child: pw.Stack(
+            fit: pw.StackFit.expand,
+            children: [
+              pw.Image(pw.MemoryImage(p.png), fit: pw.BoxFit.fill),
+              ...over,
+            ],
+          ),
+        ),
       ),
-    ));
+    );
   }
   return pdf.save();
 }
@@ -171,14 +200,14 @@ List<ui.Rect> canvasPages(NotebookDoc doc) {
   final cols = max(1, (doc.width / kW).ceil());
   final rects = <ui.Rect>[
     for (var k = 0; k < doc.sheetCount; k++)
-      for (var c = 0; c < cols; c++) ui.Rect.fromLTWH(c * kW, k * kSheetStep, kW, kSheetStep)
+      for (var c = 0; c < cols; c++) ui.Rect.fromLTWH(c * kW, k * kSheetStep, kW, kSheetStep),
   ];
   final used = <ui.Rect>[
     for (final r in rects)
       if (doc.strokes.values.any((s) => s.bounds.overlaps(r)) ||
           doc.items.values.any((i) => i.rect.overlaps(r)) ||
           doc.texts.values.any((t) => t.text.trim().isNotEmpty && textBounds(t, doc.lineAt(t.y)).overlaps(r)))
-        r
+        r,
   ];
   return used.isEmpty ? [rects.first] : used;
 }
@@ -190,16 +219,29 @@ Future<NotebookDoc> canvasSectionDoc(Storage store, NotebookDoc doc, Section sec
   final active = section.id == doc.nb.activeSection.id;
   final contents = <SheetContent>[];
   for (final m in metas) {
-    contents.add(active && doc.isLoaded(m.id) ? (doc.splitSheets({m.id})[m.id] ?? SheetContent()) : await store.readSheetContent(doc.nb, m));
+    contents.add(
+      active && doc.isLoaded(m.id)
+          ? (doc.splitSheets({m.id})[m.id] ?? SheetContent())
+          : await store.readSheetContent(doc.nb, m),
+    );
   }
   return NotebookDoc.fromSheets(Notebook('', '', sheets: metas, canvas: true, canvasW: doc.nb.canvasW), contents);
 }
 
 /// Cada página (con contenido) de las secciones elegidas de un lienzo, ya dibujada como PNG, de a una.
 /// [onProgress] recibe (hechas, total).
-Stream<({Section section, int n, Uint8List png})> canvasPagePngs(Storage store, NotebookDoc doc,
-    {Set<String>? sections, void Function(int, int)? onProgress, bool Function()? cancelled, bool background = true}) async* {
-  final secs = [for (final s in doc.nb.sections) if (sections == null || sections.contains(s.id)) s];
+Stream<({Section section, int n, Uint8List png})> canvasPagePngs(
+  Storage store,
+  NotebookDoc doc, {
+  Set<String>? sections,
+  void Function(int, int)? onProgress,
+  bool Function()? cancelled,
+  bool background = true,
+}) async* {
+  final secs = [
+    for (final s in doc.nb.sections)
+      if (sections == null || sections.contains(s.id)) s,
+  ];
   var total = 0, done = 0;
   for (final s in secs) {
     total += canvasPages(await canvasSectionDoc(store, doc, s)).length;
@@ -212,7 +254,11 @@ Stream<({Section section, int n, Uint8List png})> canvasPagePngs(Storage store, 
       onProgress?.call(done, total);
       final images = await loadImages(store, sdoc, region: pages[i], background: background);
       try {
-        yield (section: s, n: i, png: await renderSheetPng(sdoc, 0, images: images, region: pages[i], background: background));
+        yield (
+          section: s,
+          n: i,
+          png: await renderSheetPng(sdoc, 0, images: images, region: pages[i], background: background),
+        );
       } finally {
         for (final img in images.values) {
           img.dispose();
@@ -232,7 +278,9 @@ Future<(NotebookDoc, int)> sheetSource(Storage store, NotebookDoc nb, int k) asy
   final metas = [if (k > 0) nb.sheets[k - 1], nb.sheets[k]];
   final contents = <SheetContent>[];
   for (final m in metas) {
-    contents.add(nb.isLoaded(m.id) ? (nb.splitSheets({m.id})[m.id] ?? SheetContent()) : await store.readSheetContent(nb.nb, m));
+    contents.add(
+      nb.isLoaded(m.id) ? (nb.splitSheets({m.id})[m.id] ?? SheetContent()) : await store.readSheetContent(nb.nb, m),
+    );
   }
   return (NotebookDoc.fromSheets(Notebook('', '', sheets: metas), contents), metas.length - 1);
 }
@@ -248,9 +296,20 @@ Future<(NotebookDoc, int)> exportSource(Storage store, NotebookDoc doc, ExportSh
 
 /// Imágenes insertadas en [doc] (solo las de la hoja [sheet] si se da), decodificadas, por nombre de archivo
 /// (las que faltan se saltean). Las páginas de PDF van por [pdfImageKey], dibujadas al ancho de la salida.
-Future<Map<String, ui.Image>> loadImages(Storage store, NotebookDoc doc, {int? sheet, ui.Rect? region, bool background = true}) async {
+Future<Map<String, ui.Image>> loadImages(
+  Storage store,
+  NotebookDoc doc, {
+  int? sheet,
+  ui.Rect? region,
+  bool background = true,
+}) async {
   final images = <String, ui.Image>{};
-  for (final m in region != null ? const <SheetMeta>[] : sheet != null ? [doc.sheets[sheet]] : doc.sheets) {
+  for (final m
+      in region != null
+          ? const <SheetMeta>[]
+          : sheet != null
+          ? [doc.sheets[sheet]]
+          : doc.sheets) {
     if (!background || m.bg != 'image' || m.image == null) continue;
     final key = bgImageKey(m.image!), f = store.media(m.image!);
     if (!images.containsKey(key) && await f.exists()) images[key] = await decodeImage(await f.readAsBytes());
@@ -278,7 +337,12 @@ Future<Map<String, ui.Image>> loadImages(Storage store, NotebookDoc doc, {int? s
 /// hoja devuelve `{}` sin tocar el disco.
 Future<Map<String, ui.Image>> loadThumbImages(Storage store, NotebookDoc doc, int sheet, double pxWidth) async {
   final images = <String, ui.Image>{};
-  final sheetRect = ui.Rect.fromLTWH(0, sheet * kSheetStep, kW, kSheetH); // la miniatura es siempre de la hoja (o franja) tal cual
+  final sheetRect = ui.Rect.fromLTWH(
+    0,
+    sheet * kSheetStep,
+    kW,
+    kSheetH,
+  ); // la miniatura es siempre de la hoja (o franja) tal cual
   final bgm = doc.sheets[sheet];
   if (bgm.bg == 'image' && bgm.image != null) {
     try {
@@ -321,8 +385,13 @@ Future<ui.Image> decodeImage(Uint8List bytes) async {
 }
 
 /// [region]: página de un lienzo (ver [paintSheet]); el PNG tiene el mismo ancho y el alto proporcional.
-Future<Uint8List> renderSheetPng(NotebookDoc doc, int sheet,
-    {Map<String, ui.Image>? images, ui.Rect? region, bool background = true}) async {
+Future<Uint8List> renderSheetPng(
+  NotebookDoc doc,
+  int sheet, {
+  Map<String, ui.Image>? images,
+  ui.Rect? region,
+  bool background = true,
+}) async {
   const k = _pxWidth / kW;
   final rec = ui.PictureRecorder();
   final c = ui.Canvas(rec);
@@ -349,7 +418,17 @@ class ExportTexts {
     this.saveFolder = 'Guardar carpeta',
     this.saveMindMap = 'Guardar mapa conceptual',
   });
-  final String notebook, folder, section, page, sheet, savePdf, saveImage, saveImages, saveNotebook, saveFolder, saveMindMap;
+  final String notebook,
+      folder,
+      section,
+      page,
+      sheet,
+      savePdf,
+      saveImage,
+      saveImages,
+      saveNotebook,
+      saveFolder,
+      saveMindMap;
 }
 
 /// Los textos vigentes (ver [ExportTexts]).
@@ -373,8 +452,7 @@ Future<bool> Function(Uint8List bytes, String name) savePdf = (bytes, name) asyn
 };
 
 /// Guarda la hoja [sheet] como PNG, preguntando dónde. Devuelve false si el usuario canceló.
-Future<bool> saveSheetPng(Storage store, NotebookDoc doc, int sheet, String name,
-    {bool background = true}) async {
+Future<bool> saveSheetPng(Storage store, NotebookDoc doc, int sheet, String name, {bool background = true}) async {
   final (src, i) = await sheetSource(store, doc, sheet);
   final images = await loadImages(store, src, sheet: i, background: background);
   final Uint8List png;
@@ -399,16 +477,30 @@ Future<bool> saveSheetPng(Storage store, NotebookDoc doc, int sheet, String name
 /// "`cuaderno` - `sección` - hoja 01.png" (el número es el de la hoja dentro de su sección). Los nombres no se pisan.
 /// [sections]: ids de las secciones a incluir (todas si es null). [onProgress] recibe (hechas, total) antes de cada hoja.
 /// Si [cancelled] da true entre hoja y hoja, el flujo termina sin dar las que faltan.
-Stream<({String name, Uint8List png})> notebookPngs(Storage store, NotebookDoc doc,
-    {Set<String>? sections, void Function(int, int)? onProgress, bool Function()? cancelled, bool background = true}) async* {
+Stream<({String name, Uint8List png})> notebookPngs(
+  Storage store,
+  NotebookDoc doc, {
+  Set<String>? sections,
+  void Function(int, int)? onProgress,
+  bool Function()? cancelled,
+  bool background = true,
+}) async* {
   final safe = safeFileName(doc.nb.name).trim();
   final name = safe.isEmpty ? exportTexts.notebook : safe;
   if (doc.nb.canvas) {
     // lienzo infinito: una imagen por página con contenido
     final multi = doc.nb.sections.length > 1, used = <String>{};
-    await for (final p in canvasPagePngs(store, doc, sections: sections, onProgress: onProgress, cancelled: cancelled, background: background)) {
+    await for (final p in canvasPagePngs(
+      store,
+      doc,
+      sections: sections,
+      onProgress: onProgress,
+      cancelled: cancelled,
+      background: background,
+    )) {
       final sec = safeFileName(p.section.name).trim();
-      final base = '$name - ${multi ? '${sec.isEmpty ? exportTexts.section : sec} - ' : ''}${exportTexts.page} ${'${p.n + 1}'.padLeft(2, '0')}';
+      final base =
+          '$name - ${multi ? '${sec.isEmpty ? exportTexts.section : sec} - ' : ''}${exportTexts.page} ${'${p.n + 1}'.padLeft(2, '0')}';
       var file = base;
       for (var c = 2; !used.add(file); c++) {
         file = '$base ($c)';
@@ -438,7 +530,8 @@ Stream<({String name, Uint8List png})> notebookPngs(Storage store, NotebookDoc d
       }
     }
     final sec = safeFileName(e.section.name).trim();
-    final base = '$name - ${multi ? '${sec.isEmpty ? exportTexts.section : sec} - ' : ''}${exportTexts.sheet} ${'${k + 1}'.padLeft(width, '0')}';
+    final base =
+        '$name - ${multi ? '${sec.isEmpty ? exportTexts.section : sec} - ' : ''}${exportTexts.sheet} ${'${k + 1}'.padLeft(width, '0')}';
     var file = base;
     for (var c = 2; !used.add(file); c++) {
       file = '$base ($c)'; // dos secciones con el mismo nombre: no se pisan
@@ -450,12 +543,25 @@ Stream<({String name, Uint8List png})> notebookPngs(Storage store, NotebookDoc d
 
 /// Un PNG por hoja ([notebookPngs]). Con varias hojas arma un ZIP; con una sola devuelve el PNG directo (`zip` falso).
 /// [onProgress] recibe (hechas, total). Si [cancelled] da true entre hoja y hoja, devuelve null.
-Future<({Uint8List bytes, bool zip})?> buildNotebookPngs(Storage store, NotebookDoc doc,
-    {void Function(int, int)? onProgress, bool Function()? cancelled, Set<String>? sections, bool background = true}) async {
+Future<({Uint8List bytes, bool zip})?> buildNotebookPngs(
+  Storage store,
+  NotebookDoc doc, {
+  void Function(int, int)? onProgress,
+  bool Function()? cancelled,
+  Set<String>? sections,
+  bool background = true,
+}) async {
   final n = doc.nb.canvas ? -1 : exportSheets(doc.nb, sections: sections).length;
   final zip = Archive();
   Uint8List? single;
-  await for (final p in notebookPngs(store, doc, sections: sections, onProgress: onProgress, cancelled: cancelled, background: background)) {
+  await for (final p in notebookPngs(
+    store,
+    doc,
+    sections: sections,
+    onProgress: onProgress,
+    cancelled: cancelled,
+    background: background,
+  )) {
     single = p.png;
     zip.add(ArchiveFile.bytes(p.name, p.png));
   }
@@ -493,12 +599,13 @@ Future<bool> Function(Uint8List bytes, String name) saveVynote = (bytes, name) a
 
 /// Abre el selector del sistema para guardar el mapa conceptual del índice: [fileName] ya lleva la extensión (`.png` o
 /// `.mm`). Falso si el usuario canceló. Es una variable para que los tests la reemplacen.
-Future<bool> Function(Uint8List bytes, String fileName, String mimeType) saveMindMap = (bytes, fileName, mimeType) async {
-  final uri = await FilePicker.saveFile(
-    dialogTitle: exportTexts.saveMindMap,
-    fileName: fileName,
-    bytes: bytes,
-    mimeType: mimeType,
-  );
-  return uri != null;
-};
+Future<bool> Function(Uint8List bytes, String fileName, String mimeType) saveMindMap =
+    (bytes, fileName, mimeType) async {
+      final uri = await FilePicker.saveFile(
+        dialogTitle: exportTexts.saveMindMap,
+        fileName: fileName,
+        bytes: bytes,
+        mimeType: mimeType,
+      );
+      return uri != null;
+    };

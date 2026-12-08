@@ -8,7 +8,15 @@ import 'text_blocks.dart';
 
 /// Colores de letra de la barra de formato (ARGB). El primero, "automático" (la tinta).
 const _textColors = [
-  0xFFB91C1C, 0xFFC2410C, 0xFFCA8A04, 0xFF15803D, 0xFF0F766E, 0xFF1D4ED8, 0xFF7E22CE, 0xFFBE185D, 0xFF7A776E,
+  0xFFB91C1C,
+  0xFFC2410C,
+  0xFFCA8A04,
+  0xFF15803D,
+  0xFF0F766E,
+  0xFF1D4ED8,
+  0xFF7E22CE,
+  0xFFBE185D,
+  0xFF7A776E,
 ];
 const _hlColors = [0xFFF7D22C, 0xFFFFB347, 0xFF5EE08A, 0xFF5BC8FF, 0xFFFF86C8, 0xFFC79bFF, 0xFFB8F35D];
 
@@ -37,18 +45,18 @@ class _FormatBarState extends State<FormatBar> {
           builder: (context, _, _) {
             final ed = widget.fields.focused;
             if (ed == null) return const SizedBox(height: 0);
-            return Column(mainAxisSize: MainAxisSize.min, children: [
-              if (ed.across != null) _acrossBar(ed),
-              if (_open == 'size')
-                _sizeList(ed, cs)
-              else if (_open != null)
-                _palette(ed, cs),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                child: Row(children: _buttons(ed, cs)),
-              ),
-            ]);
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (ed.across != null) _acrossBar(ed),
+                if (_open == 'size') _sizeList(ed, cs) else if (_open != null) _palette(ed, cs),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  child: Row(children: _buttons(ed, cs)),
+                ),
+              ],
+            );
           },
         ),
       ),
@@ -67,10 +75,24 @@ class _FormatBarState extends State<FormatBar> {
       fmt('fmt-italic', Symbols.format_italic, context.l10n.formatItalic, Fmt.italic),
       fmt('fmt-underline', Symbols.format_underlined, context.l10n.formatUnderline, Fmt.underline),
       fmt('fmt-strike', Symbols.format_strikethrough, context.l10n.formatStrike, Fmt.strike),
-      _btn(cs, 'fmt-color', Symbols.format_color_text, context.l10n.formatColor, _open == 'color', () => _toggle('color'),
-          dot: c == null ? null : Color(c)),
-      _btn(cs, 'fmt-hl', Symbols.format_ink_highlighter, context.l10n.formatHighlight, _open == 'hl', () => _toggle('hl'),
-          dot: h == null ? null : Color(h)),
+      _btn(
+        cs,
+        'fmt-color',
+        Symbols.format_color_text,
+        context.l10n.formatColor,
+        _open == 'color',
+        () => _toggle('color'),
+        dot: c == null ? null : Color(c),
+      ),
+      _btn(
+        cs,
+        'fmt-hl',
+        Symbols.format_ink_highlighter,
+        context.l10n.formatHighlight,
+        _open == 'hl',
+        () => _toggle('hl'),
+        dot: h == null ? null : Color(h),
+      ),
       _sizeControl(ed, cs),
       _sep(cs),
       st('fmt-normal', context.l10n.formatNormal, ParaStyle.normal),
@@ -92,25 +114,30 @@ class _FormatBarState extends State<FormatBar> {
 
   /// Acciones sobre la selección que cruza párrafos (el menú nativo del campo solo ve su párrafo).
   Widget _acrossBar(BlockEditor ed) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        child: Row(children: [
-          TextButton.icon(
-              key: const Key('across-copy'),
-              onPressed: ed.copyAcross,
-              icon: const Icon(Symbols.content_copy, size: 18),
-              label: Text(context.l10n.commonCopy)),
-          TextButton.icon(
-              key: const Key('across-cut'),
-              onPressed: ed.cutAcross,
-              icon: const Icon(Symbols.content_cut, size: 18),
-              label: Text(context.l10n.formatCut)),
-          TextButton.icon(
-              key: const Key('across-delete'),
-              onPressed: ed.deleteAcross,
-              icon: const Icon(Symbols.delete, size: 18),
-              label: Text(context.l10n.commonDelete)),
-        ]),
-      );
+    padding: const EdgeInsets.symmetric(horizontal: 8),
+    child: Row(
+      children: [
+        TextButton.icon(
+          key: const Key('across-copy'),
+          onPressed: ed.copyAcross,
+          icon: const Icon(Symbols.content_copy, size: 18),
+          label: Text(context.l10n.commonCopy),
+        ),
+        TextButton.icon(
+          key: const Key('across-cut'),
+          onPressed: ed.cutAcross,
+          icon: const Icon(Symbols.content_cut, size: 18),
+          label: Text(context.l10n.formatCut),
+        ),
+        TextButton.icon(
+          key: const Key('across-delete'),
+          onPressed: ed.deleteAcross,
+          icon: const Icon(Symbols.delete, size: 18),
+          label: Text(context.l10n.commonDelete),
+        ),
+      ],
+    ),
+  );
 
   void _toggle(String k) => setState(() => _open = _open == k ? null : k);
 
@@ -118,31 +145,43 @@ class _FormatBarState extends State<FormatBar> {
     final isText = _open == 'color';
     final colors = isText ? _textColors : _hlColors;
     Widget swatch(Key k, Color? c, VoidCallback onTap) => InkWell(
-          key: k,
-          canRequestFocus: false,
-          onTap: () {
-            onTap();
-            setState(() => _open = null);
-          },
-          customBorder: const CircleBorder(),
-          child: Container(
-            width: 30,
-            height: 30,
-            margin: const EdgeInsets.all(5),
-            decoration: BoxDecoration(
-                color: c, shape: BoxShape.circle, border: Border.all(color: cs.outline.withValues(alpha: .6))),
-            child: c == null ? Icon(Symbols.format_color_reset, size: 18, color: cs.onSurfaceVariant) : null,
-          ),
-        );
+      key: k,
+      canRequestFocus: false,
+      onTap: () {
+        onTap();
+        setState(() => _open = null);
+      },
+      customBorder: const CircleBorder(),
+      child: Container(
+        width: 30,
+        height: 30,
+        margin: const EdgeInsets.all(5),
+        decoration: BoxDecoration(
+          color: c,
+          shape: BoxShape.circle,
+          border: Border.all(color: cs.outline.withValues(alpha: .6)),
+        ),
+        child: c == null ? Icon(Symbols.format_color_reset, size: 18, color: cs.onSurfaceVariant) : null,
+      ),
+    );
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.symmetric(horizontal: 8),
-      child: Row(children: [
-        swatch(Key(isText ? 'color-auto' : 'hl-none'), null, () => isText ? ed.setColor(null) : ed.setHighlight(null)),
-        for (final c in colors)
-          swatch(Key('${isText ? 'color' : 'hl'}-${c.toRadixString(16)}'), Color(c),
-              () => isText ? ed.setColor(c) : ed.setHighlight(c)),
-      ]),
+      child: Row(
+        children: [
+          swatch(
+            Key(isText ? 'color-auto' : 'hl-none'),
+            null,
+            () => isText ? ed.setColor(null) : ed.setHighlight(null),
+          ),
+          for (final c in colors)
+            swatch(
+              Key('${isText ? 'color' : 'hl'}-${c.toRadixString(16)}'),
+              Color(c),
+              () => isText ? ed.setColor(c) : ed.setHighlight(c),
+            ),
+        ],
+      ),
     );
   }
 
@@ -150,30 +189,44 @@ class _FormatBarState extends State<FormatBar> {
   Widget _sizeControl(BlockEditor ed, ColorScheme cs) {
     final auto = autoPt(ed.line), cur = ed.currentSize;
     final label = cur != null ? _ptText(cur) : (ed.mixedSize ? '' : _ptText(auto));
-    return Row(mainAxisSize: MainAxisSize.min, children: [
-      _btn(cs, 'fmt-size-down', Symbols.text_decrease, context.l10n.formatSizeDown, false, () => ed.stepSize(-1, auto)),
-      InkWell(
-        key: const Key('fmt-size'),
-        canRequestFocus: false,
-        borderRadius: BorderRadius.circular(10),
-        onTap: () => _toggle('size'),
-        child: Container(
-          width: 46,
-          height: 42,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _btn(
+          cs,
+          'fmt-size-down',
+          Symbols.text_decrease,
+          context.l10n.formatSizeDown,
+          false,
+          () => ed.stepSize(-1, auto),
+        ),
+        InkWell(
+          key: const Key('fmt-size'),
+          canRequestFocus: false,
+          borderRadius: BorderRadius.circular(10),
+          onTap: () => _toggle('size'),
+          child: Container(
+            width: 46,
+            height: 42,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
               color: _open == 'size' ? cs.secondaryContainer : Colors.transparent,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: cs.outlineVariant)),
-          child: Text(label,
+              border: Border.all(color: cs.outlineVariant),
+            ),
+            child: Text(
+              label,
               style: TextStyle(
-                  fontSize: 14,
-                  fontStyle: cur == null ? FontStyle.italic : null,
-                  color: _open == 'size' ? cs.onSecondaryContainer : cs.onSurfaceVariant)),
+                fontSize: 14,
+                fontStyle: cur == null ? FontStyle.italic : null,
+                color: _open == 'size' ? cs.onSecondaryContainer : cs.onSurfaceVariant,
+              ),
+            ),
+          ),
         ),
-      ),
-      _btn(cs, 'fmt-size-up', Symbols.text_increase, context.l10n.formatSizeUp, false, () => ed.stepSize(1, auto)),
-    ]);
+        _btn(cs, 'fmt-size-up', Symbols.text_increase, context.l10n.formatSizeUp, false, () => ed.stepSize(1, auto)),
+      ],
+    );
   }
 
   String _ptText(double pt) => pt == pt.roundToDouble() ? '${pt.round()}' : pt.toStringAsFixed(1);
@@ -181,29 +234,33 @@ class _FormatBarState extends State<FormatBar> {
   Widget _sizeList(BlockEditor ed, ColorScheme cs) {
     final cur = ed.currentSize;
     Widget item(Key k, String label, bool on, double? pt) => InkWell(
-          key: k,
-          canRequestFocus: false,
+      key: k,
+      canRequestFocus: false,
+      borderRadius: BorderRadius.circular(10),
+      onTap: () {
+        ed.setSize(pt);
+        setState(() => _open = null);
+      },
+      child: Container(
+        height: 38,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: on ? cs.secondaryContainer : Colors.transparent,
           borderRadius: BorderRadius.circular(10),
-          onTap: () {
-            ed.setSize(pt);
-            setState(() => _open = null);
-          },
-          child: Container(
-            height: 38,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-                color: on ? cs.secondaryContainer : Colors.transparent, borderRadius: BorderRadius.circular(10)),
-            child: Text(label, style: TextStyle(fontSize: 14, color: on ? cs.onSecondaryContainer : cs.onSurfaceVariant)),
-          ),
-        );
+        ),
+        child: Text(label, style: TextStyle(fontSize: 14, color: on ? cs.onSecondaryContainer : cs.onSurfaceVariant)),
+      ),
+    );
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.symmetric(horizontal: 8),
-      child: Row(children: [
-        item(const Key('fmt-size-auto'), context.l10n.formatSizeAuto, cur == null, null),
-        for (final n in kSizes) item(Key('fmt-size-${_ptText(n)}'), _ptText(n), cur == n, n),
-      ]),
+      child: Row(
+        children: [
+          item(const Key('fmt-size-auto'), context.l10n.formatSizeAuto, cur == null, null),
+          for (final n in kSizes) item(Key('fmt-size-${_ptText(n)}'), _ptText(n), cur == n, n),
+        ],
+      ),
     );
   }
 
@@ -222,31 +279,42 @@ class _FormatBarState extends State<FormatBar> {
             width: 42,
             height: 42,
             decoration: BoxDecoration(
-                color: on ? cs.secondaryContainer : Colors.transparent, borderRadius: BorderRadius.circular(10)),
-            child: Stack(alignment: Alignment.center, children: [
-              Icon(icon, size: 22, color: on ? cs.onSecondaryContainer : cs.onSurfaceVariant),
-              if (dot != null)
-                Positioned(
+              color: on ? cs.secondaryContainer : Colors.transparent,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Icon(icon, size: 22, color: on ? cs.onSecondaryContainer : cs.onSurfaceVariant),
+                if (dot != null)
+                  Positioned(
                     bottom: 5,
-                    child: Container(width: 14, height: 3, decoration: BoxDecoration(color: dot, borderRadius: BorderRadius.circular(2)))),
-            ]),
+                    child: Container(
+                      width: 14,
+                      height: 3,
+                      decoration: BoxDecoration(color: dot, borderRadius: BorderRadius.circular(2)),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       );
 
   Widget _chip(ColorScheme cs, String key, String label, bool on, VoidCallback onTap) => InkWell(
-        key: Key(key),
-        canRequestFocus: false,
+    key: Key(key),
+    canRequestFocus: false,
+    borderRadius: BorderRadius.circular(10),
+    onTap: onTap,
+    child: Container(
+      height: 42,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: on ? cs.secondaryContainer : Colors.transparent,
         borderRadius: BorderRadius.circular(10),
-        onTap: onTap,
-        child: Container(
-          height: 42,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-              color: on ? cs.secondaryContainer : Colors.transparent, borderRadius: BorderRadius.circular(10)),
-          child: Text(label,
-              style: TextStyle(fontSize: 14, color: on ? cs.onSecondaryContainer : cs.onSurfaceVariant)),
-        ),
-      );
+      ),
+      child: Text(label, style: TextStyle(fontSize: 14, color: on ? cs.onSecondaryContainer : cs.onSurfaceVariant)),
+    ),
+  );
 }

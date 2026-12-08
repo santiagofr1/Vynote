@@ -60,12 +60,14 @@ void main() {
 
   /// Todo lo que el índice sabe de los cuadernos (sin `last`, que es de cada dispositivo) y el camino de carpetas.
   Map<String, Object?> snap(NotesIndex idx) => {
-        for (final n in idx.notebooks)
-          n.id: {
-            ...(n.toJson()..remove('last')..remove('folder')),
-            'path': [for (final f in idx.pathOf(n.folder)) '${f.id}:${f.name}'],
-          },
-      };
+    for (final n in idx.notebooks)
+      n.id: {
+        ...(n.toJson()
+          ..remove('last')
+          ..remove('folder')),
+        'path': [for (final f in idx.pathOf(n.folder)) '${f.id}:${f.name}'],
+      },
+  };
 
   Future<void> breakIndex(Storage s, {bool backup = true}) async {
     await Storage.settleWrites();
@@ -75,7 +77,8 @@ void main() {
 
   List<FileSystemEntity> aside(Storage s, String part) => s.dir.listSync().where((e) => e.path.contains(part)).toList();
 
-  Map metaDe(Storage s, String id) => (jsonDecode(File('${s.nbDir(id).path}/notebook.json').readAsStringSync()) as Map)['meta'] as Map;
+  Map metaDe(Storage s, String id) =>
+      (jsonDecode(File('${s.nbDir(id).path}/notebook.json').readAsStringSync()) as Map)['meta'] as Map;
 
   void sinMeta(Storage s, Iterable<Notebook> nbs) {
     for (final n in nbs) {
@@ -136,7 +139,11 @@ void main() {
       expect(aside(s2, 'index.json.corrupto-'), hasLength(1));
       expect(r.notebooks.map((n) => n.name), isNot(contains('Mi cuaderno')));
       await Storage.settleWrites();
-      expect(jsonDecode(s2.indexFile.readAsStringSync())['notebooks'], hasLength(2), reason: 'el índice rearmado se guarda');
+      expect(
+        jsonDecode(s2.indexFile.readAsStringSync())['notebooks'],
+        hasLength(2),
+        reason: 'el índice rearmado se guarda',
+      );
     });
 
     test('un cuaderno del .bak que se borró después no resucita; uno nuevo que el .bak no conoce aparece', () async {
@@ -157,47 +164,53 @@ void main() {
   });
 
   group('reconstrucción desde notebook.json (sin índice ni respaldo)', () {
-    test('.bak también roto: nombre, carpeta, PIN, ajustes y contenido vuelven; los dos archivos rotos quedan aparte', () async {
-      final s = await device();
-      final idx = NotesIndex();
-      final f = Folder.create('Facultad');
-      idx.folders.add(f);
-      final a = await make(s, idx, 'Álgebra', folder: f.id);
-      a
-        ..pin = hashPin('9876')
-        ..bg = 'dots'
-        ..paper = '#222222'
-        ..spacing = 6
-        ..size = 'a5'
-        ..favorite = true;
-      final c = await make(s, idx, 'Lienzo');
-      c
-        ..canvas = true
-        ..canvasW = 2500
-        ..image = 'm_1.png';
-      await make(s, idx, 'Suelto', sheets: 3);
-      await s.saveIndex(idx);
-      await s.saveIndex(idx);
-      await Storage.settleWrites();
-      final antes = snap(idx);
-      await breakIndex(s);
+    test(
+      '.bak también roto: nombre, carpeta, PIN, ajustes y contenido vuelven; los dos archivos rotos quedan aparte',
+      () async {
+        final s = await device();
+        final idx = NotesIndex();
+        final f = Folder.create('Facultad');
+        idx.folders.add(f);
+        final a = await make(s, idx, 'Álgebra', folder: f.id);
+        a
+          ..pin = hashPin('9876')
+          ..bg = 'dots'
+          ..paper = '#222222'
+          ..spacing = 6
+          ..size = 'a5'
+          ..favorite = true;
+        final c = await make(s, idx, 'Lienzo');
+        c
+          ..canvas = true
+          ..canvasW = 2500
+          ..image = 'm_1.png';
+        await make(s, idx, 'Suelto', sheets: 3);
+        await s.saveIndex(idx);
+        await s.saveIndex(idx);
+        await Storage.settleWrites();
+        final antes = snap(idx);
+        await breakIndex(s);
 
-      final s2 = await restart(s);
-      final r = await s2.loadIndex();
-      expect(snap(r), antes);
-      expect(aside(s2, 'index.json.corrupto-'), hasLength(1));
-      expect(aside(s2, 'index.json.bak.corrupto-'), hasLength(1));
-      for (final n in r.notebooks) {
-        final d = await s2.loadNotebook(n);
-        expect(d.texts.length, n.name == 'Suelto' ? 3 : 2);
-        expect(d.texts['t0']!.text, '${n.name} 0');
-      }
-    });
+        final s2 = await restart(s);
+        final r = await s2.loadIndex();
+        expect(snap(r), antes);
+        expect(aside(s2, 'index.json.corrupto-'), hasLength(1));
+        expect(aside(s2, 'index.json.bak.corrupto-'), hasLength(1));
+        for (final n in r.notebooks) {
+          final d = await s2.loadNotebook(n);
+          expect(d.texts.length, n.name == 'Suelto' ? 3 : 2);
+          expect(d.texts['t0']!.text, '${n.name} 0');
+        }
+      },
+    );
 
     test('carpetas anidadas: se recrean con sus ids, nombres y padres; la carpeta que no se puede reconstruir deja al cuaderno en el inicio', () async {
       final s = await device();
       final idx = NotesIndex();
-      final a = Folder.create('A'), b = Folder.create('B', parent: a.id), c = Folder.create('C', parent: b.id), d = Folder.create('D');
+      final a = Folder.create('A'),
+          b = Folder.create('B', parent: a.id),
+          c = Folder.create('C', parent: b.id),
+          d = Folder.create('D');
       idx.folders.addAll([a, b, c, d]);
       await make(s, idx, 'enC', folder: c.id);
       await make(s, idx, 'enA', folder: a.id);
@@ -247,7 +260,11 @@ void main() {
       await breakIndex(s1);
       final s2 = await restart(s);
       final r = await s2.loadIndex(recoveredName: (n) => 'Caderno recuperado $n');
-      expect(r.notebooks.map((n) => n.name).toSet(), {'Caderno recuperado 1', 'Caderno recuperado 2', 'Caderno recuperado 3'});
+      expect(r.notebooks.map((n) => n.name).toSet(), {
+        'Caderno recuperado 1',
+        'Caderno recuperado 2',
+        'Caderno recuperado 3',
+      });
       expect(r.notebooks.map((n) => n.id).toSet(), idx.notebooks.map((n) => n.id).toSet());
       for (final n in r.notebooks) {
         expect((await s2.loadNotebook(n)).texts.length, 2, reason: 'el contenido está');
@@ -266,28 +283,34 @@ void main() {
       expect(r.notebooks.single.name, 'Cuaderno recuperado 1');
     });
 
-    test('notebook.json roto pero con hojas: el cuaderno se recupera (sin nombre) y no se pierde ninguna hoja', () async {
-      final s = await device();
-      final idx = NotesIndex();
-      final nb = await make(s, idx, 'x', sheets: 3);
-      await s.saveIndex(idx);
-      await Storage.settleWrites();
-      File('${s.nbDir(nb.id).path}/notebook.json').writeAsStringSync('{"for');
-      await breakIndex(s);
-      final s2 = await restart(s);
-      final r = await s2.loadIndex();
-      expect(r.notebooks.single.id, nb.id);
-      expect(r.notebooks.single.name, 'Cuaderno recuperado 1');
-      expect((await s2.loadNotebook(r.notebooks.single)).texts.length, 3);
-    });
+    test(
+      'notebook.json roto pero con hojas: el cuaderno se recupera (sin nombre) y no se pierde ninguna hoja',
+      () async {
+        final s = await device();
+        final idx = NotesIndex();
+        final nb = await make(s, idx, 'x', sheets: 3);
+        await s.saveIndex(idx);
+        await Storage.settleWrites();
+        File('${s.nbDir(nb.id).path}/notebook.json').writeAsStringSync('{"for');
+        await breakIndex(s);
+        final s2 = await restart(s);
+        final r = await s2.loadIndex();
+        expect(r.notebooks.single.id, nb.id);
+        expect(r.notebooks.single.name, 'Cuaderno recuperado 1');
+        expect((await s2.loadNotebook(r.notebooks.single)).texts.length, 3);
+      },
+    );
 
-    test('sin cuadernos en disco: cuaderno de ejemplo, como siempre; carpetas vacías de notebooks/ se ignoran', () async {
-      final s = await device();
-      Directory('${s.dir.path}/notebooks/n_vacio').createSync(recursive: true);
-      Directory('${s.dir.path}/notebooks/..raro').createSync(recursive: true);
-      final r = await s.loadIndex(sampleName: 'Mi cuaderno');
-      expect(r.notebooks.map((n) => n.name), ['Mi cuaderno']);
-    });
+    test(
+      'sin cuadernos en disco: cuaderno de ejemplo, como siempre; carpetas vacías de notebooks/ se ignoran',
+      () async {
+        final s = await device();
+        Directory('${s.dir.path}/notebooks/n_vacio').createSync(recursive: true);
+        Directory('${s.dir.path}/notebooks/..raro').createSync(recursive: true);
+        final r = await s.loadIndex(sampleName: 'Mi cuaderno');
+        expect(r.notebooks.map((n) => n.name), ['Mi cuaderno']);
+      },
+    );
 
     test('un índice legible NO recupera cuadernos que le faltan (podrían ser borrados cuyos archivos todavía no se limpiaron)', () async {
       final s = await device();
@@ -308,84 +331,103 @@ void main() {
 
   group('bibliotecas al azar', () {
     for (final seed in kSeeds) {
-      test('operaciones al azar (semilla $seed), índice y .bak rotos: la biblioteca reconstruida equivale a la original', () async {
-        final r = Random(seed);
-        final s = await device();
-        final idx = NotesIndex();
-        final names = ['Mate', 'Física', 'Ñandú', 'Química', 'Historia', 'Dibujo', 'Notas', 'Ideas'];
-        var contador = 0;
-        for (var paso = 0; paso < 60; paso++) {
-          final nbs = idx.notebooks;
-          switch (r.nextInt(9)) {
-            case 0 || 1: // crear
-              final nb = await make(s, idx, '${names[r.nextInt(names.length)]} ${contador++}',
-                  sheets: 1 + r.nextInt(3), folder: idx.folders.isEmpty || r.nextBool() ? null : idx.folders[r.nextInt(idx.folders.length)].id);
-              nb
-                ..bg = ['lined', 'grid', 'dots', 'blank'][r.nextInt(4)]
-                ..paper = ['#fffefb', '#101010', '#f5e6c8'][r.nextInt(3)]
-                ..spacing = [5.0, 6.5, 8.0][r.nextInt(3)]
-                ..size = ['a4', 'a5', 'a3'][r.nextInt(3)]
-                ..favorite = r.nextInt(4) == 0
-                ..canvas = r.nextInt(6) == 0;
-              if (nb.canvas) nb.canvasW = kCanvasW0 + r.nextInt(5) * 100;
-            case 2: // renombrar
-              if (nbs.isNotEmpty) nbs[r.nextInt(nbs.length)].name = 'ren ${contador++} ${names[r.nextInt(names.length)]}';
-            case 3: // mover
-              if (nbs.isNotEmpty) {
-                idx.moveNotebook(nbs[r.nextInt(nbs.length)], idx.folders.isEmpty || r.nextInt(3) == 0 ? null : idx.folders[r.nextInt(idx.folders.length)].id);
-              }
-            case 4: // PIN
-              if (nbs.isNotEmpty) {
-                final nb = nbs[r.nextInt(nbs.length)];
-                nb.pin = nb.pin == null ? hashPin('${r.nextInt(10000)}') : null;
-              }
-            case 5: // borrar cuaderno
-              if (nbs.isNotEmpty) await s.deleteNotebook(idx, nbs[r.nextInt(nbs.length)]);
-            case 6: // carpeta nueva
-              idx.folders.add(Folder.create('${names[r.nextInt(names.length)]} f${contador++}',
-                  parent: idx.folders.isEmpty || r.nextBool() ? null : idx.folders[r.nextInt(idx.folders.length)].id));
-            case 7: // renombrar / mover carpeta
-              if (idx.folders.isNotEmpty) {
-                final f = idx.folders[r.nextInt(idx.folders.length)];
-                if (r.nextBool()) {
-                  f.name = 'carp ${contador++}';
-                } else {
-                  idx.moveFolder(f, r.nextInt(3) == 0 ? null : idx.folders[r.nextInt(idx.folders.length)].id);
+      test(
+        'operaciones al azar (semilla $seed), índice y .bak rotos: la biblioteca reconstruida equivale a la original',
+        () async {
+          final r = Random(seed);
+          final s = await device();
+          final idx = NotesIndex();
+          final names = ['Mate', 'Física', 'Ñandú', 'Química', 'Historia', 'Dibujo', 'Notas', 'Ideas'];
+          var contador = 0;
+          for (var paso = 0; paso < 60; paso++) {
+            final nbs = idx.notebooks;
+            switch (r.nextInt(9)) {
+              case 0 || 1: // crear
+                final nb = await make(
+                  s,
+                  idx,
+                  '${names[r.nextInt(names.length)]} ${contador++}',
+                  sheets: 1 + r.nextInt(3),
+                  folder: idx.folders.isEmpty || r.nextBool() ? null : idx.folders[r.nextInt(idx.folders.length)].id,
+                );
+                nb
+                  ..bg = ['lined', 'grid', 'dots', 'blank'][r.nextInt(4)]
+                  ..paper = ['#fffefb', '#101010', '#f5e6c8'][r.nextInt(3)]
+                  ..spacing = [5.0, 6.5, 8.0][r.nextInt(3)]
+                  ..size = ['a4', 'a5', 'a3'][r.nextInt(3)]
+                  ..favorite = r.nextInt(4) == 0
+                  ..canvas = r.nextInt(6) == 0;
+                if (nb.canvas) nb.canvasW = kCanvasW0 + r.nextInt(5) * 100;
+              case 2: // renombrar
+                if (nbs.isNotEmpty) {
+                  nbs[r.nextInt(nbs.length)].name = 'ren ${contador++} ${names[r.nextInt(names.length)]}';
                 }
-              }
-            case 8: // borrar carpeta
-              if (idx.folders.isNotEmpty) {
-                final gone = idx.deleteFolder(idx.folders[r.nextInt(idx.folders.length)],
-                    r.nextBool() ? FolderDelete.moveContentsToParent : FolderDelete.deleteContents);
-                for (final nb in gone) {
-                  await s.removeNotebookFiles(nb.id);
+              case 3: // mover
+                if (nbs.isNotEmpty) {
+                  idx.moveNotebook(
+                    nbs[r.nextInt(nbs.length)],
+                    idx.folders.isEmpty || r.nextInt(3) == 0 ? null : idx.folders[r.nextInt(idx.folders.length)].id,
+                  );
                 }
-              }
+              case 4: // PIN
+                if (nbs.isNotEmpty) {
+                  final nb = nbs[r.nextInt(nbs.length)];
+                  nb.pin = nb.pin == null ? hashPin('${r.nextInt(10000)}') : null;
+                }
+              case 5: // borrar cuaderno
+                if (nbs.isNotEmpty) await s.deleteNotebook(idx, nbs[r.nextInt(nbs.length)]);
+              case 6: // carpeta nueva
+                idx.folders.add(
+                  Folder.create(
+                    '${names[r.nextInt(names.length)]} f${contador++}',
+                    parent: idx.folders.isEmpty || r.nextBool() ? null : idx.folders[r.nextInt(idx.folders.length)].id,
+                  ),
+                );
+              case 7: // renombrar / mover carpeta
+                if (idx.folders.isNotEmpty) {
+                  final f = idx.folders[r.nextInt(idx.folders.length)];
+                  if (r.nextBool()) {
+                    f.name = 'carp ${contador++}';
+                  } else {
+                    idx.moveFolder(f, r.nextInt(3) == 0 ? null : idx.folders[r.nextInt(idx.folders.length)].id);
+                  }
+                }
+              case 8: // borrar carpeta
+                if (idx.folders.isNotEmpty) {
+                  final gone = idx.deleteFolder(
+                    idx.folders[r.nextInt(idx.folders.length)],
+                    r.nextBool() ? FolderDelete.moveContentsToParent : FolderDelete.deleteContents,
+                  );
+                  for (final nb in gone) {
+                    await s.removeNotebookFiles(nb.id);
+                  }
+                }
+            }
+            if (r.nextInt(3) == 0) await s.saveIndex(idx); // la app guarda cada tanto, no a cada paso
           }
-          if (r.nextInt(3) == 0) await s.saveIndex(idx); // la app guarda cada tanto, no a cada paso
-        }
-        await s.saveIndex(idx);
-        await Storage.settleWrites();
-        final antes = snap(idx);
-        await breakIndex(s);
+          await s.saveIndex(idx);
+          await Storage.settleWrites();
+          final antes = snap(idx);
+          await breakIndex(s);
 
-        final s2 = await restart(s);
-        final rec = await s2.loadIndex();
-        if (antes.isEmpty) {
-          expect(rec.notebooks.map((n) => n.name), ['Mi cuaderno']);
-          return;
-        }
-        expect(snap(rec), antes, reason: 'semilla $seed');
-        for (final n in rec.notebooks) {
-          final d = await s2.loadNotebook(n);
-          expect(d.texts['t0']!.text, endsWith(' 0'));
-          expect(d.texts.length, n.allSheets.length);
-        }
-        // y lo recuperado se guardó: reiniciar otra vez da lo mismo
-        await Storage.settleWrites();
-        final rec2 = await (await restart(s2)).loadIndex();
-        expect(snap(rec2), antes);
-      });
+          final s2 = await restart(s);
+          final rec = await s2.loadIndex();
+          if (antes.isEmpty) {
+            expect(rec.notebooks.map((n) => n.name), ['Mi cuaderno']);
+            return;
+          }
+          expect(snap(rec), antes, reason: 'semilla $seed');
+          for (final n in rec.notebooks) {
+            final d = await s2.loadNotebook(n);
+            expect(d.texts['t0']!.text, endsWith(' 0'));
+            expect(d.texts.length, n.allSheets.length);
+          }
+          // y lo recuperado se guardó: reiniciar otra vez da lo mismo
+          await Storage.settleWrites();
+          final rec2 = await (await restart(s2)).loadIndex();
+          expect(snap(rec2), antes);
+        },
+      );
     }
   });
 
@@ -489,27 +531,30 @@ void main() {
       expect(metaDe(a, nb.id)['name'], 'Con datos');
     });
 
-    test('un cuaderno borrado en un dispositivo no resucita en el otro, ni aunque después se rompa su índice', () async {
-      final a = await device(), b = await device();
-      final remote = FakeRemoteStore();
-      final idx = NotesIndex();
-      final queda = await make(a, idx, 'Queda');
-      final borrado = await make(a, idx, 'Se borra');
-      await a.saveIndex(idx);
-      expect(await converge(a, b, remote), greaterThan(0));
-      expect((await b.loadIndex()).notebooks, hasLength(2));
+    test(
+      'un cuaderno borrado en un dispositivo no resucita en el otro, ni aunque después se rompa su índice',
+      () async {
+        final a = await device(), b = await device();
+        final remote = FakeRemoteStore();
+        final idx = NotesIndex();
+        final queda = await make(a, idx, 'Queda');
+        final borrado = await make(a, idx, 'Se borra');
+        await a.saveIndex(idx);
+        expect(await converge(a, b, remote), greaterThan(0));
+        expect((await b.loadIndex()).notebooks, hasLength(2));
 
-      await a.deleteNotebook(idx, borrado);
-      expect(await converge(a, b, remote), greaterThan(0));
-      final ib = await b.loadIndex();
-      expect(ib.notebooks.map((n) => n.id), [queda.id]);
-      expect(File('${b.nbDir(borrado.id).path}/notebook.json').existsSync(), isFalse);
+        await a.deleteNotebook(idx, borrado);
+        expect(await converge(a, b, remote), greaterThan(0));
+        final ib = await b.loadIndex();
+        expect(ib.notebooks.map((n) => n.id), [queda.id]);
+        expect(File('${b.nbDir(borrado.id).path}/notebook.json').existsSync(), isFalse);
 
-      await breakIndex(b);
-      final r = await (await restart(b)).loadIndex();
-      expect(r.notebooks.map((n) => n.id), [queda.id], reason: 'rearmar la biblioteca no trae de vuelta lo borrado');
-      expect(await converge(a, b, remote), greaterThan(0));
-      expect((await a.loadIndex()).notebooks.map((n) => n.id), [queda.id]);
-    });
+        await breakIndex(b);
+        final r = await (await restart(b)).loadIndex();
+        expect(r.notebooks.map((n) => n.id), [queda.id], reason: 'rearmar la biblioteca no trae de vuelta lo borrado');
+        expect(await converge(a, b, remote), greaterThan(0));
+        expect((await a.loadIndex()).notebooks.map((n) => n.id), [queda.id]);
+      },
+    );
   });
 }

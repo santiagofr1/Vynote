@@ -14,8 +14,14 @@ const _staffColor = Color(0xFF9AA6BA);
 
 /// Renglones / cuadrícula / puntos de una hoja, con origen en su esquina y medidas en mm reales del tamaño [size]
 /// según [spacing] (ver paper_layout.dart). Los grosores van aparte porque dependen de la escala de quien dibuja.
-void paintPaperPattern(Canvas c, String bg, double spacing,
-    {String size = 'a4', required double ruleWidth, required double marginWidth}) {
+void paintPaperPattern(
+  Canvas c,
+  String bg,
+  double spacing, {
+  String size = 'a4',
+  required double ruleWidth,
+  required double marginWidth,
+}) {
   final rule = Paint()
     ..color = _ruleColor
     ..strokeWidth = ruleWidth;
@@ -25,21 +31,33 @@ void paintPaperPattern(Canvas c, String bg, double spacing,
         c.drawLine(Offset(0, y), Offset(kW, y), rule);
       }
       final mx = marginUnits(size);
-      c.drawLine(Offset(mx, 0), Offset(mx, kSheetH), Paint()
-        ..color = _marginColor
-        ..strokeWidth = marginWidth);
+      c.drawLine(
+        Offset(mx, 0),
+        Offset(mx, kSheetH),
+        Paint()
+          ..color = _marginColor
+          ..strokeWidth = marginWidth,
+      );
       if (bg == 'todo') _paintTodoBoxes(c, spacing, size, ruleWidth);
     case 'cornell':
       for (final y in ruleYs(spacing, size: size)) {
         c.drawLine(Offset(0, y), Offset(kW, y), rule);
       }
       final u = unitsPerMm(size), h = paperHeightMm(size);
-      c.drawLine(Offset(63 * u, 0), Offset(63 * u, (h - 50) * u), Paint()
-        ..color = _marginColor
-        ..strokeWidth = marginWidth);
-      c.drawLine(Offset(0, (h - 50) * u), Offset(kW, (h - 50) * u), Paint()
-        ..color = _boxColor
-        ..strokeWidth = ruleWidth * 2);
+      c.drawLine(
+        Offset(63 * u, 0),
+        Offset(63 * u, (h - 50) * u),
+        Paint()
+          ..color = _marginColor
+          ..strokeWidth = marginWidth,
+      );
+      c.drawLine(
+        Offset(0, (h - 50) * u),
+        Offset(kW, (h - 50) * u),
+        Paint()
+          ..color = _boxColor
+          ..strokeWidth = ruleWidth * 2,
+      );
     case 'staff':
       _paintStaff(c, size, ruleWidth);
     case 'weekly':
@@ -67,7 +85,7 @@ void paintPaperPattern(Canvas c, String bg, double spacing,
         for (final w in [0, 1, 2])
           Paint()
             ..color = const [Color(0xFFE8EDF5), Color(0xFFC9D4E5), Color(0xFFA6B6CF)][w]
-            ..strokeWidth = ruleWidth * const [0.6, 1.0, 1.4][w]
+            ..strokeWidth = ruleWidth * const [0.6, 1.0, 1.4][w],
       ];
       final ys = mmYs(size: size), xs = mmXs(size: size);
       for (final w in [0, 1, 2]) {
@@ -133,11 +151,12 @@ void _paintStaff(Canvas c, String size, double ruleWidth) {
 }
 
 TextPainter _label(String text, double fontUnits, Color color, {bool italic = false}) => TextPainter(
-      text: TextSpan(
-          text: text,
-          style: TextStyle(fontSize: fontUnits, color: color, fontStyle: italic ? FontStyle.italic : FontStyle.normal)),
-      textDirection: TextDirection.ltr,
-    )..layout();
+  text: TextSpan(
+    text: text,
+    style: TextStyle(fontSize: fontUnits, color: color, fontStyle: italic ? FontStyle.italic : FontStyle.normal),
+  ),
+  textDirection: TextDirection.ltr,
+)..layout();
 
 /// Agenda semanal: 2 columnas x 4 filas de cajas con renglones y rótulo del día.
 void _paintWeekly(Canvas c, String size, double ruleWidth) {
@@ -205,9 +224,9 @@ void _paintAxes(Canvas c, double spacing, String size, double ruleWidth) {
     c.drawLine(Offset(x0, 0), Offset(x0 + s * a * math.sin(d), a * math.cos(d)), p);
   }
   final tick = 1.2 * u, fs = 2.6 * u;
-  final inside = const Rect.fromLTWH(0, 0, kW, kSheetH);
+  const inside = Rect.fromLTWH(0, 0, kW, kSheetH);
   for (final sgn in [-1, 1]) {
-    for (var n = 2;; n += 2) {
+    for (var n = 2; ; n += 2) {
       final x = x0 + sgn * n * step, y = y0 - sgn * n * step;
       final inX = x >= 0 && x <= kW, inY = y >= 0 && y <= kSheetH;
       if (!inX && !inY) break;
@@ -242,7 +261,10 @@ class SheetPainter extends CustomPainter {
   final int first, last;
   final String _sig; // cómo estaban los estilos al crearse (la lista se modifica en el lugar)
   SheetPainter(this.sheets, this.scale, this.first, this.last)
-      : _sig = [for (var k = first; k <= last && k < sheets.length; k++) '${sheets[k].bg}${sheets[k].image}${sheets[k].paper}${sheets[k].spacing}${sheets[k].size}'].join('|');
+    : _sig = [
+        for (var k = first; k <= last && k < sheets.length; k++)
+          '${sheets[k].bg}${sheets[k].image}${sheets[k].paper}${sheets[k].spacing}${sheets[k].size}',
+      ].join('|');
 
   @override
   void paint(Canvas c, Size size) {
@@ -258,7 +280,14 @@ class SheetPainter extends CustomPainter {
       c.clipRect(r);
       c.translate(0, r.top);
       // líneas de un píxel de pantalla, sin importar el zoom
-      paintPaperPattern(c, sheets[k].bg, sheets[k].spacing, size: sheets[k].size, ruleWidth: 1 / scale, marginWidth: 1.2 / scale);
+      paintPaperPattern(
+        c,
+        sheets[k].bg,
+        sheets[k].spacing,
+        size: sheets[k].size,
+        ruleWidth: 1 / scale,
+        marginWidth: 1.2 / scale,
+      );
       c.restore();
     }
   }
@@ -448,21 +477,30 @@ void _paintDaily(Canvas c, String size, double ruleWidth) {
   c.drawRect(r(l.hours), box);
   c.drawRect(r(l.priorities), box);
   c.drawRect(r(l.notes), box);
-  final hours = kDailyLastHour - kDailyFirstHour + 1, gutter = 11.0;
+  const hours = kDailyLastHour - kDailyFirstHour + 1, gutter = 11.0;
   for (var i = 0; i < hours; i++) {
     final y = l.hours.top + i * l.hourH;
     if (i > 0) c.drawLine(Offset(l.hours.left * u, y * u), Offset(l.hours.right * u, y * u), box);
-    c.drawLine(Offset((l.hours.left + gutter) * u, (y + l.hourH / 2) * u), Offset((l.hours.right - 2) * u, (y + l.hourH / 2) * u), rule);
+    c.drawLine(
+      Offset((l.hours.left + gutter) * u, (y + l.hourH / 2) * u),
+      Offset((l.hours.right - 2) * u, (y + l.hourH / 2) * u),
+      rule,
+    );
     _label('${kDailyFirstHour + i}:00', 3.0 * u, _labelColor).paint(c, Offset((l.hours.left + 1.5) * u, (y + 1.2) * u));
   }
-  c.drawLine(Offset((l.hours.left + gutter) * u, l.hours.top * u), Offset((l.hours.left + gutter) * u, l.hours.bottom * u), rule);
+  c.drawLine(
+    Offset((l.hours.left + gutter) * u, l.hours.top * u),
+    Offset((l.hours.left + gutter) * u, l.hours.bottom * u),
+    rule,
+  );
   // prioridades: 3 casilleros con su renglón
   final pr = l.priorities;
   _label('Prioridades', 3.2 * u, _labelColor).paint(c, Offset((pr.left + 2) * u, (pr.top + 2) * u));
-  final side = 4.5, sq = Paint()
-    ..color = _boxColor
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = ruleWidth * 1.2;
+  final side = 4.5,
+      sq = Paint()
+        ..color = _boxColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = ruleWidth * 1.2;
   final rowH = (pr.height - 10) / 3;
   for (var i = 0; i < 3; i++) {
     final bottom = pr.top + 10 + (i + 1) * rowH - 1.5;

@@ -43,7 +43,14 @@ void main() {
     }
     final d = NotebookDoc(nb);
     for (var k = 0; k < n; k++) {
-      d.strokes['s$k'] = Stroke('s$k', 'pen', '#22211e', 2.6, [10, k * kSheetStep + 100, 128 / 255, 50, k * kSheetStep + 130, 1]);
+      d.strokes['s$k'] = Stroke('s$k', 'pen', '#22211e', 2.6, [
+        10,
+        k * kSheetStep + 100,
+        128 / 255,
+        50,
+        k * kSheetStep + 130,
+        1,
+      ]);
       d.texts['t$k'] = TextBlock('t$k', 90, k * kSheetStep + 44, 800, 'hoja $k');
     }
     return d;
@@ -51,8 +58,8 @@ void main() {
 
   File nbJson(Storage s, Notebook nb) => File('${s.nbDir(nb.id).path}/notebook.json');
   Set<String> sheetFiles(Storage s, Notebook nb) => {
-        for (final f in Directory('${s.nbDir(nb.id).path}/sheets').listSync().whereType<File>()) f.uri.pathSegments.last,
-      };
+    for (final f in Directory('${s.nbDir(nb.id).path}/sheets').listSync().whereType<File>()) f.uri.pathSegments.last,
+  };
 
   Future<NotebookDoc> persisted(int n) async {
     final d = sample(n);
@@ -112,7 +119,11 @@ void main() {
         // rechazarlo con un error está bien: lo que no puede pasar es perder datos
       }
       await Storage.settleWrites();
-      expect(Directory('${root.path}/notebooks/${d.nb.id}').existsSync(), isTrue, reason: 'la carpeta del cuaderno desapareció');
+      expect(
+        Directory('${root.path}/notebooks/${d.nb.id}').existsSync(),
+        isTrue,
+        reason: 'la carpeta del cuaderno desapareció',
+      );
       expect(sheetFiles(s2, d.nb), before, reason: 'se borraron o reescribieron hojas');
     });
 
@@ -135,40 +146,46 @@ void main() {
       }
     });
 
-    test('index.json ilegible: se guarda aparte Y los cuadernos que hay en disco reaparecen con todos sus datos', () async {
-      final d = await persisted(2);
-      final fac = Folder.create('Facultad'), an = Folder.create('Análisis', parent: fac.id);
-      d.nb
-        ..name = 'Física II'
-        ..folder = an.id
-        ..pin = hashPin('1234')
-        ..bg = 'grid'
-        ..paper = '#101010'
-        ..spacing = 7.5
-        ..size = 'a5'
-        ..favorite = true
-        ..touch();
-      final antes = d.nb.toJson()..remove('last');
-      await store.saveIndex(NotesIndex(last: d.id, notebooks: [d.nb], folders: [fac, an]));
-      await Storage.settleWrites();
-      for (final e in root.listSync().whereType<File>().where((e) => e.path.contains('index.json'))) {
-        e.deleteSync(); // sin índice ni respaldo
-      }
-      store.indexFile.writeAsStringSync('{"format":3,"notebooks":[{"id":"' + d.id); // cortado
-      final s2 = await restart();
-      final idx = await s2.loadIndex();
-      expect(Directory(root.path).listSync().any((e) => e.path.contains('index.json.corrupto-')), isTrue,
-          reason: 'el índice roto tiene que quedar guardado aparte');
-      final nb = idx.notebooks.single; // y NO el cuaderno de ejemplo
-      expect(nb.id, d.id);
-      expect(nb.toJson()..remove('last'), antes, reason: 'nombre, carpeta, PIN y ajustes vuelven como estaban');
-      expect(idx.pathOf(nb.folder).map((f) => (f.id, f.name)), [(fac.id, 'Facultad'), (an.id, 'Análisis')]);
-      expect(idx.pathOf(nb.folder).last.parent, fac.id);
-      final doc = await s2.loadNotebook(nb);
-      expect(doc.texts['t0']!.text, 'hoja 0');
-      expect(doc.texts['t1']!.text, 'hoja 1');
-      expect(doc.strokes.length, 2);
-    });
+    test(
+      'index.json ilegible: se guarda aparte Y los cuadernos que hay en disco reaparecen con todos sus datos',
+      () async {
+        final d = await persisted(2);
+        final fac = Folder.create('Facultad'), an = Folder.create('Análisis', parent: fac.id);
+        d.nb
+          ..name = 'Física II'
+          ..folder = an.id
+          ..pin = hashPin('1234')
+          ..bg = 'grid'
+          ..paper = '#101010'
+          ..spacing = 7.5
+          ..size = 'a5'
+          ..favorite = true
+          ..touch();
+        final antes = d.nb.toJson()..remove('last');
+        await store.saveIndex(NotesIndex(last: d.id, notebooks: [d.nb], folders: [fac, an]));
+        await Storage.settleWrites();
+        for (final e in root.listSync().whereType<File>().where((e) => e.path.contains('index.json'))) {
+          e.deleteSync(); // sin índice ni respaldo
+        }
+        store.indexFile.writeAsStringSync('{"format":3,"notebooks":[{"id":"${d.id}'); // cortado
+        final s2 = await restart();
+        final idx = await s2.loadIndex();
+        expect(
+          Directory(root.path).listSync().any((e) => e.path.contains('index.json.corrupto-')),
+          isTrue,
+          reason: 'el índice roto tiene que quedar guardado aparte',
+        );
+        final nb = idx.notebooks.single; // y NO el cuaderno de ejemplo
+        expect(nb.id, d.id);
+        expect(nb.toJson()..remove('last'), antes, reason: 'nombre, carpeta, PIN y ajustes vuelven como estaban');
+        expect(idx.pathOf(nb.folder).map((f) => (f.id, f.name)), [(fac.id, 'Facultad'), (an.id, 'Análisis')]);
+        expect(idx.pathOf(nb.folder).last.parent, fac.id);
+        final doc = await s2.loadNotebook(nb);
+        expect(doc.texts['t0']!.text, 'hoja 0');
+        expect(doc.texts['t1']!.text, 'hoja 1');
+        expect(doc.strokes.length, 2);
+      },
+    );
   });
 
   group('restos de una caída a mitad de escritura', () {
@@ -251,43 +268,46 @@ void main() {
 
   group('guardados concurrentes', () {
     for (final seed in kSeeds.take(4)) {
-      test('muchos guardados sin esperar, mezclados con ediciones (semilla $seed): el último estado queda en disco', () async {
-        final r = Random(seed);
-        final d = sample(4);
-        await store.saveNotebook(d);
-        final pend = <Future<void>>[];
-        for (var i = 0; i < 40; i++) {
-          final k = r.nextInt(d.sheetCount);
-          switch (r.nextInt(5)) {
-            case 0:
-              final s = randomStroke(r, 'n$i', yBase: k * kSheetStep, n: 2 + r.nextInt(30));
-              d.strokes[s.id] = s;
-              d.markDirtyElement(s); // como el editor: la hoja del trazo queda sucia
-            case 1:
-              if (d.strokes.isEmpty) break;
-              final id = d.strokes.keys.elementAt(r.nextInt(d.strokes.length));
-              d.markDirtyElement(d.strokes[id]!);
-              d.strokes.remove(id);
-            case 2:
-              final j = r.nextInt(4); // el texto tj está en la hoja j: se marca ESA hoja, como hace el editor
-              d.texts['t$j']!.text = 'edit $i';
-              d.markDirtyAt(j * kSheetStep + 44);
-            case 3:
-              d.addSheet();
-            case 4:
-              if (d.sheetCount > 1 && d.lastSheetEmpty) d.removeLastSheetIfEmpty();
+      test(
+        'muchos guardados sin esperar, mezclados con ediciones (semilla $seed): el último estado queda en disco',
+        () async {
+          final r = Random(seed);
+          final d = sample(4);
+          await store.saveNotebook(d);
+          final pend = <Future<void>>[];
+          for (var i = 0; i < 40; i++) {
+            final k = r.nextInt(d.sheetCount);
+            switch (r.nextInt(5)) {
+              case 0:
+                final s = randomStroke(r, 'n$i', yBase: k * kSheetStep, n: 2 + r.nextInt(30));
+                d.strokes[s.id] = s;
+                d.markDirtyElement(s); // como el editor: la hoja del trazo queda sucia
+              case 1:
+                if (d.strokes.isEmpty) break;
+                final id = d.strokes.keys.elementAt(r.nextInt(d.strokes.length));
+                d.markDirtyElement(d.strokes[id]!);
+                d.strokes.remove(id);
+              case 2:
+                final j = r.nextInt(4); // el texto tj está en la hoja j: se marca ESA hoja, como hace el editor
+                d.texts['t$j']!.text = 'edit $i';
+                d.markDirtyAt(j * kSheetStep + 44);
+              case 3:
+                d.addSheet();
+              case 4:
+                if (d.sheetCount > 1 && d.lastSheetEmpty) d.removeLastSheetIfEmpty();
+            }
+            pend.add(store.saveNotebook(d));
+            if (r.nextBool()) await Future<void>.delayed(Duration(microseconds: r.nextInt(300)));
           }
-          pend.add(store.saveNotebook(d));
-          if (r.nextBool()) await Future<void>.delayed(Duration(microseconds: r.nextInt(300)));
-        }
-        await Future.wait(pend);
-        await Storage.settleWrites();
-        final s2 = await restart();
-        final nb = Notebook(d.id, d.nb.name)..loadSheetsJson(jsonDecode(nbJson(s2, d.nb).readAsStringSync()) as Map);
-        final back = await s2.loadNotebook(nb);
-        expect(snapshotDocLoose(back), snapshotDocLoose(d), reason: 'semilla $seed');
-        expect(sheetFiles(s2, d.nb).length, d.sheetCount, reason: 'sobran o faltan archivos de hoja (semilla $seed)');
-      });
+          await Future.wait(pend);
+          await Storage.settleWrites();
+          final s2 = await restart();
+          final nb = Notebook(d.id, d.nb.name)..loadSheetsJson(jsonDecode(nbJson(s2, d.nb).readAsStringSync()) as Map);
+          final back = await s2.loadNotebook(nb);
+          expect(snapshotDocLoose(back), snapshotDocLoose(d), reason: 'semilla $seed');
+          expect(sheetFiles(s2, d.nb).length, d.sheetCount, reason: 'sobran o faltan archivos de hoja (semilla $seed)');
+        },
+      );
     }
 
     test('borrar el cuaderno con guardados en cola: la carpeta no resucita', () async {
@@ -314,8 +334,12 @@ void main() {
       bad.pts[0] = double.nan;
       final nuevo = Stroke('bueno', 'pen', '#000000', 2, [10, 10, .5, 30, 30, .5]);
       d.strokes['bueno'] = nuevo;
-      await expectLater(store.saveNotebook(d), completes,
-          reason: 'cada intento de autoguardado vuelve a tirar UnsupportedError: la hoja 0 sana tampoco se guarda nunca más');
+      await expectLater(
+        store.saveNotebook(d),
+        completes,
+        reason:
+            'cada intento de autoguardado vuelve a tirar UnsupportedError: la hoja 0 sana tampoco se guarda nunca más',
+      );
       final s2 = await restart();
       final nb = Notebook(d.id, d.nb.name)..loadSheetsJson(jsonDecode(nbJson(s2, d.nb).readAsStringSync()) as Map);
       final back = await s2.loadNotebook(nb);
@@ -324,34 +348,43 @@ void main() {
   });
 
   group('cuaderno enorme', () {
-    test('2000 hojas: guardar, reabrir con carga perezosa y borrar una del medio sin tocar el resto', () async {
-      final nb = Notebook.create('Enorme');
-      while (nb.sheets.length < 2000) {
-        nb.sheets.add(nb.newSheet());
-      }
-      final d = NotebookDoc(nb);
-      for (var k = 0; k < 2000; k += 7) {
-        d.texts['t$k'] = TextBlock('t$k', 90, k * kSheetStep + 44, 800, 'hoja $k');
-      }
-      await store.saveNotebook(d);
-      await store.saveIndex(NotesIndex(notebooks: [nb]));
-      await Storage.settleWrites();
-      expect(sheetFiles(store, nb).length, 2000);
+    test(
+      '2000 hojas: guardar, reabrir con carga perezosa y borrar una del medio sin tocar el resto',
+      () async {
+        final nb = Notebook.create('Enorme');
+        while (nb.sheets.length < 2000) {
+          nb.sheets.add(nb.newSheet());
+        }
+        final d = NotebookDoc(nb);
+        for (var k = 0; k < 2000; k += 7) {
+          d.texts['t$k'] = TextBlock('t$k', 90, k * kSheetStep + 44, 800, 'hoja $k');
+        }
+        await store.saveNotebook(d);
+        await store.saveIndex(NotesIndex(notebooks: [nb]));
+        await Storage.settleWrites();
+        expect(sheetFiles(store, nb).length, 2000);
 
-      final s2 = await restart();
-      final nb2 = (await s2.loadIndex()).notebooks.single;
-      final doc = await s2.openNotebook(nb2, around: 1000);
-      expect(doc.sheetCount, 2000);
-      expect(doc.loadedSheets.length, lessThanOrEqualTo(7), reason: 'carga perezosa: solo las cercanas');
-      expect(doc.isLoadedAt(1000), isTrue);
-      // borrar la hoja 1000 y guardar: solo cambia ESA hoja (y notebook.json); el resto de los archivos no se reescribe
-      final escritas = <String>[];
-      s2.onSheetWrite = (_, id) => escritas.add(id);
-      doc.deleteSheet(1000);
-      await s2.saveNotebook(doc);
-      await Storage.settleWrites();
-      expect(escritas.length, lessThanOrEqualTo(10), reason: 'borrar una hoja reescribió ${escritas.length} archivos');
-      expect(sheetFiles(s2, nb2).length, 1999);
-    }, tags: ['lento'], timeout: const Timeout(Duration(minutes: 3)));
+        final s2 = await restart();
+        final nb2 = (await s2.loadIndex()).notebooks.single;
+        final doc = await s2.openNotebook(nb2, around: 1000);
+        expect(doc.sheetCount, 2000);
+        expect(doc.loadedSheets.length, lessThanOrEqualTo(7), reason: 'carga perezosa: solo las cercanas');
+        expect(doc.isLoadedAt(1000), isTrue);
+        // borrar la hoja 1000 y guardar: solo cambia ESA hoja (y notebook.json); el resto de los archivos no se reescribe
+        final escritas = <String>[];
+        s2.onSheetWrite = (_, id) => escritas.add(id);
+        doc.deleteSheet(1000);
+        await s2.saveNotebook(doc);
+        await Storage.settleWrites();
+        expect(
+          escritas.length,
+          lessThanOrEqualTo(10),
+          reason: 'borrar una hoja reescribió ${escritas.length} archivos',
+        );
+        expect(sheetFiles(s2, nb2).length, 1999);
+      },
+      tags: ['lento'],
+      timeout: const Timeout(Duration(minutes: 3)),
+    );
   });
 }

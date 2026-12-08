@@ -51,8 +51,10 @@ void main() {
     await s.deleteNotebook(idx, idx.notebooks.firstWhere((n) => n.id == id));
   }
 
-  List<String> idsEnNube(FakeRemoteStore r) =>
-      [for (final n in (jsonDecode(utf8.decode(r.bytesOf('index.json')!)) as Map)['notebooks'] as List) (n as Map)['id'] as String];
+  List<String> idsEnNube(FakeRemoteStore r) => [
+    for (final n in (jsonDecode(utf8.decode(r.bytesOf('index.json')!)) as Map)['notebooks'] as List)
+      (n as Map)['id'] as String,
+  ];
 
   /// Hace que la primera subida de index.json corra [alSubir] antes de completarse.
   void alSubirIndice(FakeRemoteStore r, Future<void> Function() alSubir) {

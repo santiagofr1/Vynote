@@ -20,20 +20,23 @@ void main() {
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     final d = doc ?? NotebookDoc(Notebook.create('T'));
-    await t.pumpWidget(MaterialApp(
-      localizationsDelegates: L.localizationsDelegates,
-      supportedLocales: L.supportedLocales,
-      locale: const Locale('es'),
-      
-      home: Scaffold(
-        body: PageEditor(
+    await t.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: L.localizationsDelegates,
+        supportedLocales: L.supportedLocales,
+        locale: const Locale('es'),
+
+        home: Scaffold(
+          body: PageEditor(
             doc: d,
             tools: ToolState()..tool = Tool.text,
             store: Storage(root: root),
             onChanged: () {},
-            onPrefsChanged: () {}),
+            onPrefsChanged: () {},
+          ),
+        ),
       ),
-    ));
+    );
     await t.pump(const Duration(milliseconds: 300));
     return t.state<PageEditorState>(find.byType(PageEditor));
   }

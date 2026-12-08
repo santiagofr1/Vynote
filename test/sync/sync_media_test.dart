@@ -135,13 +135,13 @@ void main() {
       var n = 0, got = 0, total = 0;
       http.Response json(Object o) => http.Response(jsonEncode(o), 200, headers: {'content-type': 'application/json'});
       Map file(String name, {bool folder = false}) => {
-            'id': 'id${n++}',
-            'name': name,
-            'mimeType': folder ? 'application/vnd.google-apps.folder' : 'application/octet-stream',
-            if (!folder) 'md5Checksum': 'abc',
-            'modifiedTime': '2026-11-21T10:00:00.000Z',
-            'createdTime': '2026-11-21T09:00:00.000Z',
-          };
+        'id': 'id${n++}',
+        'name': name,
+        'mimeType': folder ? 'application/vnd.google-apps.folder' : 'application/octet-stream',
+        if (!folder) 'md5Checksum': 'abc',
+        'modifiedTime': '2026-11-21T10:00:00.000Z',
+        'createdTime': '2026-11-21T09:00:00.000Z',
+      };
       final c = MockClient((req) async {
         final p = req.url.path;
         if (p.endsWith('/changes/startPageToken')) return json({'startPageToken': 'T1'});
@@ -155,7 +155,11 @@ void main() {
           if (type == 'resumable') {
             got = 0;
             total = int.parse(req.headers['x-upload-content-length'] ?? '0');
-            return http.Response('', 200, headers: {'location': 'https://www.googleapis.com/upload/drive/v3/files?upload_id=u1'});
+            return http.Response(
+              '',
+              200,
+              headers: {'location': 'https://www.googleapis.com/upload/drive/v3/files?upload_id=u1'},
+            );
           }
           uploads.add((type: type, bytes: req.bodyBytes.length));
           return json(file('m.bin'));
@@ -177,7 +181,11 @@ void main() {
       final big = Uint8List(6 * 1024 * 1024)..fillRange(0, 6 * 1024 * 1024, 9);
       await store.upload('media/mbig.mp3', big);
       expect(uploads, hasLength(1));
-      expect(uploads.single.type, 'resumable', reason: 'multipart junta todo en un solo POST: se corta con archivos grandes');
+      expect(
+        uploads.single.type,
+        'resumable',
+        reason: 'multipart junta todo en un solo POST: se corta con archivos grandes',
+      );
       expect(uploads.single.bytes, big.length);
     });
 

@@ -16,8 +16,8 @@ void main() {
   tearDown(() => root.deleteSync(recursive: true));
 
   Stroke line(String id, Offset a, Offset b, {String k = 'pen', double w = 4}) => Stroke(id, k, '#000000', w, [
-        for (var i = 0; i < 20; i++) ...[Offset.lerp(a, b, i / 19)!.dx, Offset.lerp(a, b, i / 19)!.dy, .5]
-      ]);
+    for (var i = 0; i < 20; i++) ...[Offset.lerp(a, b, i / 19)!.dx, Offset.lerp(a, b, i / 19)!.dy, .5],
+  ]);
 
   Future<({PageEditorState ed, Offset Function(double, double) at})> open(WidgetTester t, NotebookDoc doc) async {
     t.view.physicalSize = const Size(1600, 1000);
@@ -26,15 +26,17 @@ void main() {
     final store = Storage(root: root);
     await t.runAsync(store.init);
     final tools = ToolState()..tool = Tool.select;
-    await t.pumpWidget(MaterialApp(
-      localizationsDelegates: L.localizationsDelegates,
-      supportedLocales: L.supportedLocales,
-      locale: const Locale('es'),
-      
-      home: Scaffold(
-        body: PageEditor(doc: doc, tools: tools, store: store, onChanged: () {}, onPrefsChanged: () {}),
+    await t.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: L.localizationsDelegates,
+        supportedLocales: L.supportedLocales,
+        locale: const Locale('es'),
+
+        home: Scaffold(
+          body: PageEditor(doc: doc, tools: tools, store: store, onChanged: () {}, onPrefsChanged: () {}),
+        ),
       ),
-    ));
+    );
     await t.pump(const Duration(milliseconds: 300));
     final ed = t.state<PageEditorState>(find.byType(PageEditor));
     final layers = find
@@ -77,8 +79,11 @@ void main() {
     return doc;
   }
 
-  Future<PageEditorState> seleccionarTodo(WidgetTester t, NotebookDoc doc,
-      Future<({PageEditorState ed, Offset Function(double, double) at})> Function() openIt) async {
+  Future<PageEditorState> seleccionarTodo(
+    WidgetTester t,
+    NotebookDoc doc,
+    Future<({PageEditorState ed, Offset Function(double, double) at})> Function() openIt,
+  ) async {
     final h = await openIt();
     await stylus(t, h.at(100, 200), h.at(800, 520));
     expect(h.ed.sel.strokes, {'a', 'h'});
@@ -109,52 +114,60 @@ void main() {
     expect(find.byKey(const ValueKey('selHandle-rotate')), findsNothing);
   });
 
-  testWidgets('escalar desde una esquina: trazos (puntos y grosor), elemento y texto; un solo deshacer lo vuelve exacto',
-      (t) async {
-    final doc = armado();
-    final ed = await seleccionarTodo(t, doc, () => open(t, doc));
-    final a0 = List<double>.of(doc.strokes['a']!.pts), h0 = List<double>.of(doc.strokes['h']!.pts);
-    final i0 = doc.items['i']!.rect, t0 = Offset(doc.texts['t']!.x, doc.texts['t']!.y);
-    final box = ed.sel.contentRect(doc)!;
-    final br = t.getCenter(find.byKey(const ValueKey('selHandle-br')));
-    // llevar la esquina a donde da escala 1,5 desde la esquina de arriba-izquierda
-    final tl = t.getCenter(find.byKey(const ValueKey('selHandle-tl')));
-    final target = tl + (br - tl) * 1.5;
-    var duringScale = 0.0;
-    await dragHandle(t, 'br', target, during: () => duringScale = ed.sel.drag!.xf.scale);
-    expect(duringScale, closeTo(1.5, .05), reason: 'se previsualiza en vivo (la selección está en arrastre)');
-    expect(ed.sel.moving, isFalse);
-    final s = doc.strokes['a']!;
-    expect(s.w, closeTo(4 * duringScale, .3), reason: 'el grosor también se escala');
-    expect(doc.strokes['h']!.w, closeTo(20 * duringScale, 1.5));
-    final k = s.w / 4;
-    expect(s.pts[0], closeTo(box.left + (a0[0] - box.left) * k, .01), reason: 'la esquina de arriba-izquierda es el ancla');
-    expect(s.pts[1], closeTo(box.top + (a0[1] - box.top) * k, .01));
-    final it = doc.items['i']!;
-    expect(it.w, closeTo(100 * k, .01));
-    expect(it.h, closeTo(80 * k, .01));
-    expect(it.x, closeTo(box.left + (i0.left - box.left) * k, .01));
-    final tb = doc.texts['t']!;
-    expect(tb.w, 400, reason: 'el texto no cambia de tamaño');
-    expect(Offset(tb.x, tb.y), isNot(t0), reason: 'solo se movió');
-    expect(ed.history.canUndo, isTrue);
+  testWidgets(
+    'escalar desde una esquina: trazos (puntos y grosor), elemento y texto; un solo deshacer lo vuelve exacto',
+    (t) async {
+      final doc = armado();
+      final ed = await seleccionarTodo(t, doc, () => open(t, doc));
+      final a0 = List<double>.of(doc.strokes['a']!.pts), h0 = List<double>.of(doc.strokes['h']!.pts);
+      final i0 = doc.items['i']!.rect, t0 = Offset(doc.texts['t']!.x, doc.texts['t']!.y);
+      final box = ed.sel.contentRect(doc)!;
+      final br = t.getCenter(find.byKey(const ValueKey('selHandle-br')));
+      // llevar la esquina a donde da escala 1,5 desde la esquina de arriba-izquierda
+      final tl = t.getCenter(find.byKey(const ValueKey('selHandle-tl')));
+      final target = tl + (br - tl) * 1.5;
+      var duringScale = 0.0;
+      await dragHandle(t, 'br', target, during: () => duringScale = ed.sel.drag!.xf.scale);
+      expect(duringScale, closeTo(1.5, .05), reason: 'se previsualiza en vivo (la selección está en arrastre)');
+      expect(ed.sel.moving, isFalse);
+      final s = doc.strokes['a']!;
+      expect(s.w, closeTo(4 * duringScale, .3), reason: 'el grosor también se escala');
+      expect(doc.strokes['h']!.w, closeTo(20 * duringScale, 1.5));
+      final k = s.w / 4;
+      expect(
+        s.pts[0],
+        closeTo(box.left + (a0[0] - box.left) * k, .01),
+        reason: 'la esquina de arriba-izquierda es el ancla',
+      );
+      expect(s.pts[1], closeTo(box.top + (a0[1] - box.top) * k, .01));
+      final it = doc.items['i']!;
+      expect(it.w, closeTo(100 * k, .01));
+      expect(it.h, closeTo(80 * k, .01));
+      expect(it.x, closeTo(box.left + (i0.left - box.left) * k, .01));
+      final tb = doc.texts['t']!;
+      expect(tb.w, 400, reason: 'el texto no cambia de tamaño');
+      expect(Offset(tb.x, tb.y), isNot(t0), reason: 'solo se movió');
+      expect(ed.history.canUndo, isTrue);
 
-    await t.tap(find.byTooltip('Deshacer'));
-    await t.pump();
-    expect(doc.strokes['a']!.pts, a0);
-    expect(doc.strokes['a']!.w, 4);
-    expect(doc.strokes['h']!.pts, h0);
-    expect(doc.strokes['h']!.w, 20);
-    expect(doc.items['i']!.rect, i0);
-    expect(Offset(doc.texts['t']!.x, doc.texts['t']!.y), t0);
-    expect(ed.history.canUndo, isFalse, reason: 'era UN solo paso');
-    await t.tap(find.byTooltip('Rehacer'));
-    await t.pump();
-    expect(doc.strokes['a']!.w, closeTo(4 * k, 1e-9));
-    expect(doc.items['i']!.w, closeTo(100 * k, 1e-9));
-  });
+      await t.tap(find.byTooltip('Deshacer'));
+      await t.pump();
+      expect(doc.strokes['a']!.pts, a0);
+      expect(doc.strokes['a']!.w, 4);
+      expect(doc.strokes['h']!.pts, h0);
+      expect(doc.strokes['h']!.w, 20);
+      expect(doc.items['i']!.rect, i0);
+      expect(Offset(doc.texts['t']!.x, doc.texts['t']!.y), t0);
+      expect(ed.history.canUndo, isFalse, reason: 'era UN solo paso');
+      await t.tap(find.byTooltip('Rehacer'));
+      await t.pump();
+      expect(doc.strokes['a']!.w, closeTo(4 * k, 1e-9));
+      expect(doc.items['i']!.w, closeTo(100 * k, 1e-9));
+    },
+  );
 
-  testWidgets('rotar 90° con la manija de arriba: giran los trazos; el elemento solo mueve su centro; un paso', (t) async {
+  testWidgets('rotar 90° con la manija de arriba: giran los trazos; el elemento solo mueve su centro; un paso', (
+    t,
+  ) async {
     final doc = armado();
     final ed = await seleccionarTodo(t, doc, () => open(t, doc));
     final a0 = List<double>.of(doc.strokes['a']!.pts);
@@ -162,21 +175,30 @@ void main() {
     final i0 = doc.items['i']!.rect;
     final rot = t.getCenter(find.byKey(const ValueKey('selHandle-rotate')));
     // el centro en pantalla: la manija está arriba del centro del borde de arriba
-    final screenC = (t.getCenter(find.byKey(const ValueKey('selHandle-tl'))) + t.getCenter(find.byKey(const ValueKey('selHandle-br')))) / 2;
+    final screenC =
+        (t.getCenter(find.byKey(const ValueKey('selHandle-tl'))) +
+            t.getCenter(find.byKey(const ValueKey('selHandle-br')))) /
+        2;
     final r = (rot - screenC).distance;
     await dragHandle(t, 'rotate', screenC + Offset(r, 0)); // de arriba a la derecha: 90° en sentido horario
     final a = doc.strokes['a']!;
     // el punto (x, y) gira 90° horario alrededor de c: (dx, dy) -> (-dy, dx)
     final p0 = Offset(a0[0], a0[1]) - c;
-    expect(Offset(a.pts[0], a.pts[1]), predicate<Offset>((p) => (p - (c + Offset(-p0.dy, p0.dx))).distance < .5, 'giró 90°'));
+    expect(
+      Offset(a.pts[0], a.pts[1]),
+      predicate<Offset>((p) => (p - (c + Offset(-p0.dy, p0.dx))).distance < .5, 'giró 90°'),
+    );
     expect(a.w, 4, reason: 'rotar no cambia el grosor');
     final it = doc.items['i']!;
     expect(it.w, 100);
     expect(it.h, 80);
-    expect(it.rect.center, predicate<Offset>((p) {
-      final q = i0.center - c;
-      return (p - (c + Offset(-q.dy, q.dx))).distance < .5;
-    }, 'el centro giró'));
+    expect(
+      it.rect.center,
+      predicate<Offset>((p) {
+        final q = i0.center - c;
+        return (p - (c + Offset(-q.dy, q.dx))).distance < .5;
+      }, 'el centro giró'),
+    );
     expect(ed.history.canUndo, isTrue);
     await t.tap(find.byTooltip('Deshacer'));
     await t.pump();

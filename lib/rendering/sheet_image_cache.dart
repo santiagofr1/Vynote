@@ -66,7 +66,8 @@ String tileId(String sheetId, int col) => '$sheetId#c$col';
 /// pasa del tope de ancho que pone el editor (2x el ancho de pantalla): más zoom que eso se dibuja vectorial.
 class SheetImageCache {
   /// ¿La entrada de id [entrySheet] es de la hoja [sheetId] (ella misma o una de sus columnas)?
-  static bool ofSheet(String entrySheet, String sheetId) => entrySheet == sheetId || entrySheet.startsWith('$sheetId#c');
+  static bool ofSheet(String entrySheet, String sheetId) =>
+      entrySheet == sheetId || entrySheet.startsWith('$sheetId#c');
 
   int maxImages;
   int maxBytes;
@@ -201,8 +202,17 @@ class SheetImageCache {
 
   /// Qué hojas (índices) conviene tener con imagen: las visibles [first]..[last] y, si el scroll va para un lado
   /// ([dir] > 0 abajo, < 0 arriba), las [ahead] siguientes en esa dirección. Quieto: solo las visibles.
-  static List<int> prefetchPlan({required int first, required int last, required int dir, required int count, int ahead = prefetchAhead}) {
-    final r = <int>[for (var k = first; k <= last; k++) if (k >= 0 && k < count) k];
+  static List<int> prefetchPlan({
+    required int first,
+    required int last,
+    required int dir,
+    required int count,
+    int ahead = prefetchAhead,
+  }) {
+    final r = <int>[
+      for (var k = first; k <= last; k++)
+        if (k >= 0 && k < count) k,
+    ];
     if (dir == 0) return r;
     for (var i = 1; i <= ahead; i++) {
       final k = dir > 0 ? last + i : first - i;
@@ -213,12 +223,12 @@ class SheetImageCache {
 
   /// Entrada de la tanda [key] de la hoja [sheetId] (se crea vacía).
   InkImage entry(String key, String sheetId) => _entries.putIfAbsent(key, () {
-        final e = InkImage._(this, key, sheetId);
-        (_bySheet[sheetId] ??= []).add(e);
-        final h = sheetId.indexOf('#c');
-        if (h > 0) (_tilesOf[sheetId.substring(0, h)] ??= {}).add(sheetId);
-        return e;
-      });
+    final e = InkImage._(this, key, sheetId);
+    (_bySheet[sheetId] ??= []).add(e);
+    final h = sheetId.indexOf('#c');
+    if (h > 0) (_tilesOf[sheetId.substring(0, h)] ??= {}).add(sheetId);
+    return e;
+  });
 
   /// Las tandas de una hoja, con las de sus columnas si es un lienzo (para los tests y el benchmark). Con el id de
   /// una columna ([tileId]) solo las de esa columna.
@@ -335,10 +345,14 @@ class SheetImageCache {
       }
       _deferrals = 0;
       // fuera del cuadro: no se suma a su build (prioridad de animación: con idle no corre mientras hay un fling)
-      sb.scheduleTask(() {
-        _stepPending = false;
-        _step();
-      }, Priority.animation, debugLabel: 'ON cache job');
+      sb.scheduleTask(
+        () {
+          _stepPending = false;
+          _step();
+        },
+        Priority.animation,
+        debugLabel: 'ON cache job',
+      );
     });
     sb.scheduleFrame();
   }
@@ -506,7 +520,10 @@ class SheetImageCache {
   /// Suelta imágenes viejas de hojas fuera de la ventana hasta que [need] bytes más entren. false si no se puede.
   bool _makeRoom(InkImage e, int need) {
     while (true) {
-      final others = [for (final o in _entries.values) if (o != e && o.hasImage) o];
+      final others = [
+        for (final o in _entries.values)
+          if (o != e && o.hasImage) o,
+      ];
       final total = others.fold(need + e.bytes, (a, o) => a + o.bytes);
       if (others.length + 1 <= maxImages && total <= maxBytes) return true;
       InkImage? victim;
@@ -569,7 +586,10 @@ class InkImage extends ChangeNotifier {
   InkImage._(this._cache, this.key, this.sheetId);
 
   String stripKey(int i) => '$key#$i';
-  Iterable<String> get readyStripKeys => [for (var i = 0; i < strips.length; i++) if (strips[i] != null) stripKey(i)];
+  Iterable<String> get readyStripKeys => [
+    for (var i = 0; i < strips.length; i++)
+      if (strips[i] != null) stripKey(i),
+  ];
   bool get hasImage => strips.any((s) => s != null);
   int get bytes => strips.fold(0, (a, s) => a + (s?.bytes ?? 0));
 

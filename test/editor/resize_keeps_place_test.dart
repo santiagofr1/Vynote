@@ -29,22 +29,26 @@ void main() {
     }
     width = ValueNotifier(1000);
     final tools = ToolState()..zoom = 1;
-    await t.pumpWidget(MaterialApp(
-      localizationsDelegates: L.localizationsDelegates,
-      supportedLocales: L.supportedLocales,
-      locale: const Locale('es'),
-      
-      home: Scaffold(
-        body: ValueListenableBuilder<double>(
-          valueListenable: width,
-          builder: (_, w, _) => Align(
-            alignment: Alignment.topLeft,
-            child: SizedBox(
-                width: w, child: PageEditor(doc: doc, tools: tools, store: store, onChanged: () {}, onPrefsChanged: () {})),
+    await t.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: L.localizationsDelegates,
+        supportedLocales: L.supportedLocales,
+        locale: const Locale('es'),
+
+        home: Scaffold(
+          body: ValueListenableBuilder<double>(
+            valueListenable: width,
+            builder: (_, w, _) => Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: w,
+                child: PageEditor(doc: doc, tools: tools, store: store, onChanged: () {}, onPrefsChanged: () {}),
+              ),
+            ),
           ),
         ),
       ),
-    ));
+    );
     await t.pump(const Duration(milliseconds: 300));
     return t.state<PageEditorState>(find.byType(PageEditor));
   }

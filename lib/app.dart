@@ -42,30 +42,36 @@ class _ApuntesAppState extends State<ApuntesApp> {
 
   @override
   Widget build(BuildContext context) => LanguageScope(
-        settings: _lang,
-        child: ListenableBuilder(
-          listenable: _lang,
-          builder: (context, _) => DynamicColorBuilder(
-            // colores del sistema (Material You) y modo claro/oscuro del dispositivo
-            builder: (light, dark) => MaterialApp(
-              title: 'Vynote',
-              debugShowCheckedModeBanner: false,
-              themeMode: ThemeMode.system,
-              theme: appTheme(ColorScheme.fromSeed(seedColor: light?.primary ?? kAccent)),
-              darkTheme: appTheme(ColorScheme.fromSeed(
-                  seedColor: dark?.primary ?? light?.primary ?? kAccent, brightness: Brightness.dark)),
-              localizationsDelegates: L.localizationsDelegates,
-              supportedLocales: L.supportedLocales,
-              // null = el del sistema
-              locale: _lang.locale,
-              // el primer idioma del sistema que esté entre es / en / pt (sin mirar la región); si no, inglés
-              localeListResolutionCallback: (locales, supported) => resolveAppLocale(locales),
-              builder: (context, child) => _LanguageSync(settings: _lang, child: child ?? const SizedBox.shrink()),
-              home: Library(root: widget.root, backend: widget.backend, syncPoll: widget.syncPoll, syncDebounce: widget.syncDebounce),
-            ),
+    settings: _lang,
+    child: ListenableBuilder(
+      listenable: _lang,
+      builder: (context, _) => DynamicColorBuilder(
+        // colores del sistema (Material You) y modo claro/oscuro del dispositivo
+        builder: (light, dark) => MaterialApp(
+          title: 'Vynote',
+          debugShowCheckedModeBanner: false,
+          themeMode: ThemeMode.system,
+          theme: appTheme(ColorScheme.fromSeed(seedColor: light?.primary ?? kAccent)),
+          darkTheme: appTheme(
+            ColorScheme.fromSeed(seedColor: dark?.primary ?? light?.primary ?? kAccent, brightness: Brightness.dark),
+          ),
+          localizationsDelegates: L.localizationsDelegates,
+          supportedLocales: L.supportedLocales,
+          // null = el del sistema
+          locale: _lang.locale,
+          // el primer idioma del sistema que esté entre es / en / pt (sin mirar la región); si no, inglés
+          localeListResolutionCallback: (locales, supported) => resolveAppLocale(locales),
+          builder: (context, child) => _LanguageSync(settings: _lang, child: child ?? const SizedBox.shrink()),
+          home: Library(
+            root: widget.root,
+            backend: widget.backend,
+            syncPoll: widget.syncPoll,
+            syncDebounce: widget.syncDebounce,
           ),
         ),
-      );
+      ),
+    ),
+  );
 }
 
 /// Lleva al resto de la app lo que depende del idioma elegido y no se dibuja en pantalla: el modelo de la escritura a

@@ -52,7 +52,9 @@ void main() {
     await settle(t, 800);
   }
 
-  testWidgets('exportar desde la biblioteca y volver a importar: el cuaderno nuevo es otro, con "(importado)"', (t) async {
+  testWidgets('exportar desde la biblioteca y volver a importar: el cuaderno nuevo es otro, con "(importado)"', (
+    t,
+  ) async {
     await openLibrary(t);
     Uint8List? saved;
     String? savedName;

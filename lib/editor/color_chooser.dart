@@ -9,8 +9,6 @@ import '../l10n/l10n.dart';
 import '../theme/colors.dart';
 import 'eyedropper.dart';
 
-
-
 /// Muestra de color redonda de los paneles: círculo de 30 (el elegido, con borde blanco y aro [kAccent]) en un área de
 /// toque de [hit] (40 como mínimo en tablet; en un panel angosto se achica para que entren las columnas).
 class ColorDot extends StatelessWidget {
@@ -35,15 +33,18 @@ class ColorDot extends StatelessWidget {
   }
 
   static Widget _dot(BuildContext context, String c, bool on, double d) => Container(
-        width: d,
-        height: d,
-        decoration: BoxDecoration(
-          color: parseColor(c),
-          shape: BoxShape.circle,
-          border: Border.all(color: on ? Colors.white : Theme.of(context).colorScheme.outline.withValues(alpha: .55), width: on ? 3 : 1),
-          boxShadow: on ? const [BoxShadow(color: kAccent, spreadRadius: 2)] : null,
-        ),
-      );
+    width: d,
+    height: d,
+    decoration: BoxDecoration(
+      color: parseColor(c),
+      shape: BoxShape.circle,
+      border: Border.all(
+        color: on ? Colors.white : Theme.of(context).colorScheme.outline.withValues(alpha: .55),
+        width: on ? 3 : 1,
+      ),
+      boxShadow: on ? const [BoxShadow(color: kAccent, spreadRadius: 2)] : null,
+    ),
+  );
 }
 
 /// Un favorito: tocar lo elige; mantener apretado ([onLongPress]) abre el menú para borrarlo.
@@ -56,11 +57,11 @@ class FavoriteDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        onLongPress: onLongPress,
-        child: SizedBox(width: 40, height: 40, child: Center(child: ColorDot._dot(context, color, selected, 30))),
-      );
+    behavior: HitTestBehavior.opaque,
+    onTap: onTap,
+    onLongPress: onLongPress,
+    child: SizedBox(width: 40, height: 40, child: Center(child: ColorDot._dot(context, color, selected, 30))),
+  );
 }
 
 /// El "+" que suma un favorito nuevo (con el color actual).
@@ -87,7 +88,10 @@ class AddFavoriteDot extends StatelessWidget {
               child: Container(
                 width: 30,
                 height: 30,
-                decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: cs.outline, width: 1.5)),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: cs.outline, width: 1.5),
+                ),
                 child: Icon(Icons.add, size: 18, color: cs.onSurfaceVariant),
               ),
             ),
@@ -105,13 +109,7 @@ class ColorChooser extends StatefulWidget {
   final Widget? extras;
   final void Function(String hex, {required bool fromWheel}) onPick;
   final VoidCallback? onEyedropper;
-  const ColorChooser({
-    super.key,
-    required this.color,
-    required this.onPick,
-    this.extras,
-    this.onEyedropper,
-  });
+  const ColorChooser({super.key, required this.color, required this.onPick, this.extras, this.onEyedropper});
   @override
   State<ColorChooser> createState() => _ColorChooserState();
 }
@@ -177,82 +175,110 @@ class _ColorChooserState extends State<ColorChooser> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _header(cs),
-      if (widget.extras != null) ...[const SizedBox(height: 8), widget.extras!],
-      const SizedBox(height: 8),
-      _wheelBody(cs),
-    ]);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _header(cs),
+        if (widget.extras != null) ...[const SizedBox(height: 8), widget.extras!],
+        const SizedBox(height: 8),
+        _wheelBody(cs),
+      ],
+    );
   }
 
   Widget _header(ColorScheme cs) {
-    return Row(children: [
-      Expanded(
-        child: Row(children: [
-          Flexible(
-            child: Text(context.l10n.penColor,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant, fontWeight: FontWeight.w600)),
+    return Row(
+      children: [
+        Expanded(
+          child: Row(
+            children: [
+              Flexible(
+                child: Text(
+                  context.l10n.penColor,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant, fontWeight: FontWeight.w600),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Container(
+                width: 18,
+                height: 18,
+                decoration: BoxDecoration(
+                  color: parseColor(widget.color),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: const Color(0x33000000)),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  widget.color.toUpperCase(),
+                  key: const Key('colorHexLabel'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 13, fontFeatures: [FontFeature.tabularFigures()]),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 10),
-          Container(
-            width: 18,
-            height: 18,
-            decoration: BoxDecoration(color: parseColor(widget.color), shape: BoxShape.circle, border: Border.all(color: const Color(0x33000000))),
-          ),
-          const SizedBox(width: 6),
-          Flexible(
-            child: Text(widget.color.toUpperCase(),
-                key: const Key('colorHexLabel'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 13, fontFeatures: [FontFeature.tabularFigures()])),
-          ),
-        ]),
-      ),
-      if (widget.onEyedropper != null) ...[
-        const SizedBox(width: 8),
-        IconButton(
-          key: const Key('eyedropper'),
-          tooltip: context.l10n.colorEyedropper,
-          onPressed: widget.onEyedropper,
-          icon: Icon(Icons.colorize_outlined, size: 20, semanticLabel: context.l10n.colorEyedropper),
-          style: IconButton.styleFrom(minimumSize: const Size(40, 40), padding: EdgeInsets.zero, foregroundColor: cs.onSurfaceVariant),
         ),
+        if (widget.onEyedropper != null) ...[
+          const SizedBox(width: 8),
+          IconButton(
+            key: const Key('eyedropper'),
+            tooltip: context.l10n.colorEyedropper,
+            onPressed: widget.onEyedropper,
+            icon: Icon(Icons.colorize_outlined, size: 20, semanticLabel: context.l10n.colorEyedropper),
+            style: IconButton.styleFrom(
+              minimumSize: const Size(40, 40),
+              padding: EdgeInsets.zero,
+              foregroundColor: cs.onSurfaceVariant,
+            ),
+          ),
+        ],
       ],
-    ]);
+    );
   }
 
-  Widget _wheelBody(ColorScheme cs) => Column(crossAxisAlignment: CrossAxisAlignment.center, children: [
-        ColorWheel(hsv: hsv, onChanged: _setHsv),
-        const SizedBox(height: 10),
-        SizedBox(
-          width: 150,
-          child: TextField(
-            key: const Key('colorHex'),
-            controller: hex,
-            focusNode: hexFocus,
-            textCapitalization: TextCapitalization.characters,
-            autocorrect: false,
-            enableSuggestions: false,
-            maxLength: 6,
-            textInputAction: TextInputAction.done,
-            style: const TextStyle(fontSize: 14, fontFeatures: [FontFeature.tabularFigures()]),
-            inputFormatters: [FilteringTextInputFormatter.allow(RegExp('[0-9a-fA-F]')), _UpperCase()],
-            decoration: InputDecoration(
-              isDense: true,
-              counterText: '',
-              prefixText: '#',
-              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: hexError ? cs.error : cs.outlineVariant)),
-              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: hexError ? cs.error : cs.primary, width: 1.5)),
+  Widget _wheelBody(ColorScheme cs) => Column(
+    crossAxisAlignment: CrossAxisAlignment.center,
+    children: [
+      ColorWheel(hsv: hsv, onChanged: _setHsv),
+      const SizedBox(height: 10),
+      SizedBox(
+        width: 150,
+        child: TextField(
+          key: const Key('colorHex'),
+          controller: hex,
+          focusNode: hexFocus,
+          textCapitalization: TextCapitalization.characters,
+          autocorrect: false,
+          enableSuggestions: false,
+          maxLength: 6,
+          textInputAction: TextInputAction.done,
+          style: const TextStyle(fontSize: 14, fontFeatures: [FontFeature.tabularFigures()]),
+          inputFormatters: [FilteringTextInputFormatter.allow(RegExp('[0-9a-fA-F]')), _UpperCase()],
+          decoration: InputDecoration(
+            isDense: true,
+            counterText: '',
+            prefixText: '#',
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: hexError ? cs.error : cs.outlineVariant),
             ),
-            onChanged: (t) => _applyHex(t, submit: false),
-            onSubmitted: (t) => _applyHex(t, submit: true),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: hexError ? cs.error : cs.primary, width: 1.5),
+            ),
           ),
+          onChanged: (t) => _applyHex(t, submit: false),
+          onSubmitted: (t) => _applyHex(t, submit: true),
         ),
-      ]);
+      ),
+    ],
+  );
 }
 
 class _UpperCase extends TextInputFormatter {
@@ -271,10 +297,14 @@ class ColorWheel extends StatelessWidget {
   static const maxSide = 260.0, ringWidth = 22.0, gap = 8.0, knob = 22.0;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
-        final side = min(box.maxWidth.isFinite ? box.maxWidth : maxSide, maxSide);
-        return Center(child: _Wheel(side: side, hsv: hsv, onChanged: onChanged));
-      });
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final side = min(box.maxWidth.isFinite ? box.maxWidth : maxSide, maxSide);
+      return Center(
+        child: _Wheel(side: side, hsv: hsv, onChanged: onChanged),
+      );
+    },
+  );
 }
 
 class _Wheel extends StatefulWidget {
@@ -337,7 +367,12 @@ class _WheelState extends State<_Wheel> {
     final sqAt = Offset(sq.left + cur.saturation * sq.width, sq.top + (1 - cur.value) * sq.height);
     // el recognizer "eager" gana la arena al instante: arrastrar acá nunca scrollea el panel
     return RawGestureDetector(
-      gestures: {EagerGestureRecognizer: GestureRecognizerFactoryWithHandlers<EagerGestureRecognizer>(EagerGestureRecognizer.new, (_) {})},
+      gestures: {
+        EagerGestureRecognizer: GestureRecognizerFactoryWithHandlers<EagerGestureRecognizer>(
+          EagerGestureRecognizer.new,
+          (_) {},
+        ),
+      },
       child: Listener(
         key: const Key('colorWheel'),
         onPointerDown: (e) => _down(e.localPosition),
@@ -347,35 +382,47 @@ class _WheelState extends State<_Wheel> {
         child: SizedBox(
           width: side,
           height: side,
-          child: Stack(clipBehavior: Clip.none, children: [
-            Positioned.fill(child: CustomPaint(painter: _WheelPainter(cur.hue, sq, ringWidth: ColorWheel.ringWidth))),
-            // marcas de las zonas (para ubicarlas): no reciben toques
-            Positioned.fill(key: const Key('colorRing'), child: const IgnorePointer(child: SizedBox.expand())),
-            Positioned.fromRect(key: const Key('colorSquare'), rect: sq, child: const IgnorePointer(child: SizedBox.expand())),
-            _knob(hueAt, HSVColor.fromAHSV(1, cur.hue, 1, 1).toColor()),
-            _knob(sqAt, cur.toColor()),
-          ]),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned.fill(
+                child: CustomPaint(painter: _WheelPainter(cur.hue, sq, ringWidth: ColorWheel.ringWidth)),
+              ),
+              // marcas de las zonas (para ubicarlas): no reciben toques
+              const Positioned.fill(
+                key: Key('colorRing'),
+                child: IgnorePointer(child: SizedBox.expand()),
+              ),
+              Positioned.fromRect(
+                key: const Key('colorSquare'),
+                rect: sq,
+                child: const IgnorePointer(child: SizedBox.expand()),
+              ),
+              _knob(hueAt, HSVColor.fromAHSV(1, cur.hue, 1, 1).toColor()),
+              _knob(sqAt, cur.toColor()),
+            ],
+          ),
         ),
       ),
     );
   }
 
   Widget _knob(Offset at, Color fill) => Positioned(
-        left: at.dx - ColorWheel.knob / 2,
-        top: at.dy - ColorWheel.knob / 2,
-        child: IgnorePointer(
-          child: Container(
-            width: ColorWheel.knob,
-            height: ColorWheel.knob,
-            decoration: BoxDecoration(
-              color: fill,
-              shape: BoxShape.circle,
-              border: Border.all(color: Colors.white, width: 3),
-              boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 3, offset: Offset(0, 1))],
-            ),
-          ),
+    left: at.dx - ColorWheel.knob / 2,
+    top: at.dy - ColorWheel.knob / 2,
+    child: IgnorePointer(
+      child: Container(
+        width: ColorWheel.knob,
+        height: ColorWheel.knob,
+        decoration: BoxDecoration(
+          color: fill,
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.white, width: 3),
+          boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 3, offset: Offset(0, 1))],
         ),
-      );
+      ),
+    ),
+  );
 }
 
 class _WheelPainter extends CustomPainter {
@@ -397,19 +444,37 @@ class _WheelPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = ringWidth
         ..isAntiAlias = true
-        ..shader = SweepGradient(colors: [for (var h = 0; h <= 360; h += 30) HSVColor.fromAHSV(1, h.toDouble(), 1, 1).toColor()]).createShader(full),
+        ..shader = SweepGradient(
+          colors: [for (var h = 0; h <= 360; h += 30) HSVColor.fromAHSV(1, h.toDouble(), 1, 1).toColor()],
+        ).createShader(full),
     );
     // cuadrado de saturación (izquierda a derecha, de blanco al tono) y brillo (arriba a abajo, a negro)
     final rr = RRect.fromRectAndRadius(square, const Radius.circular(8));
     c.save();
     c.clipRRect(rr);
-    c.drawRect(square, Paint()..shader = LinearGradient(colors: [Colors.white, HSVColor.fromAHSV(1, hue, 1, 1).toColor()]).createShader(square));
     c.drawRect(
       square,
-      Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x00000000), Colors.black]).createShader(square),
+      Paint()
+        ..shader = LinearGradient(colors: [Colors.white, HSVColor.fromAHSV(1, hue, 1, 1).toColor()])
+            .createShader(square),
+    );
+    c.drawRect(
+      square,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0x00000000), Colors.black],
+        ).createShader(square),
     );
     c.restore();
-    c.drawRRect(rr, Paint()..style = PaintingStyle.stroke..strokeWidth = 1..color = const Color(0x22000000));
+    c.drawRRect(
+      rr,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = const Color(0x22000000),
+    );
   }
 
   @override

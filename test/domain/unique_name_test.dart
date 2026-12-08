@@ -6,7 +6,9 @@ void main() {
     expect(uniqueName('Cuaderno sin título', {}), 'Cuaderno sin título');
     expect(uniqueName('Cuaderno sin título', {'Física'}), 'Cuaderno sin título');
     expect(uniqueName('Cuaderno sin título', {'Cuaderno sin título'}), 'Cuaderno sin título 2');
-    expect(uniqueName('Cuaderno sin título', {'Cuaderno sin título', 'Cuaderno sin título 2', 'Cuaderno sin título 4'}),
-        'Cuaderno sin título 3');
+    expect(
+      uniqueName('Cuaderno sin título', {'Cuaderno sin título', 'Cuaderno sin título 2', 'Cuaderno sin título 4'}),
+      'Cuaderno sin título 3',
+    );
   });
 }

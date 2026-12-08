@@ -14,15 +14,16 @@ class FolderCard extends StatelessWidget {
   final bool dropping; // un cuaderno arrastrado está encima (por si se usa arrastrar)
   final VoidCallback onTap;
   final VoidCallback? onLongPress; // null: el menú lo abre quien arrastra (DragSource)
-  const FolderCard(
-      {super.key,
-      required this.folder,
-      required this.count,
-      this.location,
-      this.pressed = false,
-      this.dropping = false,
-      required this.onTap,
-      this.onLongPress});
+  const FolderCard({
+    super.key,
+    required this.folder,
+    required this.count,
+    this.location,
+    this.pressed = false,
+    this.dropping = false,
+    required this.onTap,
+    this.onLongPress,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -41,21 +42,33 @@ class FolderCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: active ? tint : tint.withValues(alpha: .35), width: active ? 2 : 1),
         ),
-        child: Row(children: [
-          Icon(Symbols.folder, size: 36, fill: 1, weight: 300, color: tint),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(folder.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15, color: cs.onSurface)),
-              const SizedBox(height: 2),
-              Text(location ?? context.l10n.libraryNotebookCount(count),
-                  maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant)),
-            ]),
-          ),
-        ]),
+        child: Row(
+          children: [
+            Icon(Symbols.folder, size: 36, fill: 1, weight: 300, color: tint),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    folder.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15, color: cs.onSurface),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    location ?? context.l10n.libraryNotebookCount(count),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

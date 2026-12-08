@@ -10,27 +10,40 @@ void main() {
   ({String title, int level})? result;
   var closed = false;
 
-  Future<void> open(WidgetTester t, {String title = '', int level = 1, Future<String?>? recognizing, bool downloading = false}) async {
+  Future<void> open(
+    WidgetTester t, {
+    String title = '',
+    int level = 1,
+    Future<String?>? recognizing,
+    bool downloading = false,
+  }) async {
     result = null;
     closed = false;
-    await t.pumpWidget(MaterialApp(
-      localizationsDelegates: L.localizationsDelegates,
-      supportedLocales: L.supportedLocales,
-      locale: const Locale('es'),
-      
-      home: Builder(
-        builder: (c) => Scaffold(
-          body: TextButton(
-            onPressed: () async {
-              result = await showHeadingDialog(c,
-                  initialTitle: title, initialLevel: level, recognizing: recognizing, downloading: downloading);
-              closed = true;
-            },
-            child: const Text('abrir'),
+    await t.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: L.localizationsDelegates,
+        supportedLocales: L.supportedLocales,
+        locale: const Locale('es'),
+
+        home: Builder(
+          builder: (c) => Scaffold(
+            body: TextButton(
+              onPressed: () async {
+                result = await showHeadingDialog(
+                  c,
+                  initialTitle: title,
+                  initialLevel: level,
+                  recognizing: recognizing,
+                  downloading: downloading,
+                );
+                closed = true;
+              },
+              child: const Text('abrir'),
+            ),
           ),
         ),
       ),
-    ));
+    );
     await t.tap(find.text('abrir'));
     // con el spinner girando no hay "settle"
     await t.pump();
@@ -107,14 +120,19 @@ void main() {
   testWidgets('si no se pudo leer avisa; mientras baja el modelo lo dice', (t) async {
     final c = Completer<String?>();
     await open(t, recognizing: c.future, downloading: true);
-    expect(find.text('Bajando el reconocimiento de letra, solo la primera vez (podés escribir el nombre mientras tanto)…'), findsOneWidget);
+    expect(
+      find.text('Bajando el reconocimiento de letra, solo la primera vez (podés escribir el nombre mientras tanto)…'),
+      findsOneWidget,
+    );
     c.complete(null);
     await t.pumpAndSettle();
     expect(fieldText(t), '');
     expect(find.text('No se pudo leer: escribí el nombre'), findsOneWidget);
   });
 
-  testWidgets('mientras lee, el campo es editable y Agregar anda con lo escrito (la lectura tardía se ignora)', (t) async {
+  testWidgets('mientras lee, el campo es editable y Agregar anda con lo escrito (la lectura tardía se ignora)', (
+    t,
+  ) async {
     final c = Completer<String?>();
     await open(t, recognizing: c.future);
     expect(t.widget<TextField>(find.byKey(const Key('headingName'))).enabled, isNot(false));

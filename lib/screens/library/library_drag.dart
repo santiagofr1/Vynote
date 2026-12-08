@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -42,8 +41,15 @@ class DragSource extends StatefulWidget {
   final VoidCallback? onHoldCancel;
   final ValueChanged<Offset>? onMove;
   final VoidCallback? onEnd;
-  const DragSource(
-      {super.key, required this.data, required this.child, required this.onHold, this.onHoldCancel, this.onMove, this.onEnd});
+  const DragSource({
+    super.key,
+    required this.data,
+    required this.child,
+    required this.onHold,
+    this.onHoldCancel,
+    this.onMove,
+    this.onEnd,
+  });
 
   @override
   State<DragSource> createState() => _DragSourceState();
@@ -66,61 +72,65 @@ class _DragSourceState extends State<DragSource> {
     return GestureDetector(
       onSecondaryTapUp: (_) => widget.onHold(context),
       child: Listener(
-      behavior: HitTestBehavior.translucent,
-      onPointerDown: (e) => _down = e.position,
-      child: LongPressDraggable<LibraryDrag>(
-        data: widget.data,
-        dragAnchorStrategy: (_, _, _) => const Offset(90, 26), // el dedo en el centro de la tarjeta que viaja
-        onDragStarted: () {
-          _moved.value = false;
-          widget.onHold(context);
-        },
-        onDragUpdate: (d) {
-          if (!_moved.value && (d.globalPosition - _down).distance > kDragSlop) {
-            _moved.value = true;
-            widget.onHoldCancel?.call();
-          }
-          widget.onMove?.call(d.globalPosition);
-        },
-        onDragEnd: (_) {
-          _moved.value = false;
-          widget.onEnd?.call();
-        },
-        feedback: ValueListenableBuilder<bool>(
-          valueListenable: _moved,
-          builder: (_, moved, _) => AnimatedOpacity(
-            opacity: moved ? 1 : 0,
-            duration: const Duration(milliseconds: 120),
-            child: Material(
-              elevation: 8,
-              color: cs.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(14),
-              child: SizedBox(
-                width: 180,
-                height: 52,
-                child: Row(children: [
-                  const SizedBox(width: 12),
-                  Icon(widget.data.folder != null ? Symbols.folder : Symbols.menu_book, fill: 1, color: cs.primary),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(widget.data.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontWeight: FontWeight.w600, color: cs.onSurface)),
+        behavior: HitTestBehavior.translucent,
+        onPointerDown: (e) => _down = e.position,
+        child: LongPressDraggable<LibraryDrag>(
+          data: widget.data,
+          dragAnchorStrategy: (_, _, _) => const Offset(90, 26), // el dedo en el centro de la tarjeta que viaja
+          onDragStarted: () {
+            _moved.value = false;
+            widget.onHold(context);
+          },
+          onDragUpdate: (d) {
+            if (!_moved.value && (d.globalPosition - _down).distance > kDragSlop) {
+              _moved.value = true;
+              widget.onHoldCancel?.call();
+            }
+            widget.onMove?.call(d.globalPosition);
+          },
+          onDragEnd: (_) {
+            _moved.value = false;
+            widget.onEnd?.call();
+          },
+          feedback: ValueListenableBuilder<bool>(
+            valueListenable: _moved,
+            builder: (_, moved, _) => AnimatedOpacity(
+              opacity: moved ? 1 : 0,
+              duration: const Duration(milliseconds: 120),
+              child: Material(
+                elevation: 8,
+                color: cs.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(14),
+                child: SizedBox(
+                  width: 180,
+                  height: 52,
+                  child: Row(
+                    children: [
+                      const SizedBox(width: 12),
+                      Icon(widget.data.folder != null ? Symbols.folder : Symbols.menu_book, fill: 1, color: cs.primary),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          widget.data.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontWeight: FontWeight.w600, color: cs.onSurface),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                    ],
                   ),
-                  const SizedBox(width: 12),
-                ]),
+                ),
               ),
             ),
           ),
-        ),
-        childWhenDragging: ValueListenableBuilder<bool>(
-          valueListenable: _moved,
-          builder: (_, moved, c) => Opacity(opacity: moved ? .35 : 1, child: c),
+          childWhenDragging: ValueListenableBuilder<bool>(
+            valueListenable: _moved,
+            builder: (_, moved, c) => Opacity(opacity: moved ? .35 : 1, child: c),
+            child: widget.child,
+          ),
           child: widget.child,
         ),
-        child: widget.child,
-      ),
       ),
     );
   }
@@ -136,8 +146,8 @@ class DropZone extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DragTarget<LibraryDrag>(
-        onWillAcceptWithDetails: (d) => accepts(d.data),
-        onAcceptWithDetails: (d) => onDrop(d.data),
-        builder: (ctx, candidates, _) => builder(ctx, candidates.isNotEmpty),
-      );
+    onWillAcceptWithDetails: (d) => accepts(d.data),
+    onAcceptWithDetails: (d) => onDrop(d.data),
+    builder: (ctx, candidates, _) => builder(ctx, candidates.isNotEmpty),
+  );
 }

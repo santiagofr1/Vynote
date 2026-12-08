@@ -19,7 +19,8 @@ bool isSafeFileName(Object? v) => v is String && _safeFileName.hasMatch(v) && !v
 
 /// '#rrggbb' → Color opaco.
 /// Un color mal escrito (de un archivo roto o de otra versión) no tira: cae al negro tinta de siempre.
-Color parseColor(String s) => Color((int.tryParse(s.length > 1 ? s.substring(1) : '', radix: 16) ?? 0x22211e) & 0xFFFFFF | 0xFF000000);
+Color parseColor(String s) =>
+    Color((int.tryParse(s.length > 1 ? s.substring(1) : '', radix: 16) ?? 0x22211e) & 0xFFFFFF | 0xFF000000);
 
 /// Número del JSON como double (los archivos viejos pueden traer int o nada).
 double jsonDouble(dynamic v, [double d = 0]) => v is num ? v.toDouble() : d;
@@ -36,7 +37,7 @@ double round2(double v) => (v * 100).round() / 100;
 /// [base] si no está entre [taken]; si no, "[base] 2", "[base] 3"... el primero libre.
 String uniqueName(String base, Set<String> taken) {
   if (!taken.contains(base)) return base;
-  for (var n = 2;; n++) {
+  for (var n = 2; ; n++) {
     if (!taken.contains('$base $n')) return '$base $n';
   }
 }

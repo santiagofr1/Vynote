@@ -68,7 +68,10 @@ void main() {
     VoiceRecorder.sourceFactory = FakeAudioSource.new;
     final r = VoiceRecorder(store);
     await r.start('i1', 'm1.m4a');
-    await expectLater(r.start('i2', 'm2.m4a'), throwsA(isA<VoiceException>().having((e) => e.message, 'mensaje', 'Ya hay una grabación en curso')));
+    await expectLater(
+      r.start('i2', 'm2.m4a'),
+      throwsA(isA<VoiceException>().having((e) => e.message, 'mensaje', 'Ya hay una grabación en curso')),
+    );
     expect(r.itemId, 'i1');
     expect(media(), ['m1.m4a.tmp']);
     await r.discard();
@@ -79,7 +82,10 @@ void main() {
     final fake = FakeAudioSource(permission: false);
     VoiceRecorder.sourceFactory = () => fake;
     final r = VoiceRecorder(store);
-    await expectLater(r.start('i1', 'm1.m4a'), throwsA(isA<VoiceException>().having((e) => e.message, 'mensaje', contains('permiso'))));
+    await expectLater(
+      r.start('i1', 'm1.m4a'),
+      throwsA(isA<VoiceException>().having((e) => e.message, 'mensaje', contains('permiso'))),
+    );
     expect(r.recording, isFalse);
     expect(r.busy, isFalse);
     expect(media(), isEmpty);
@@ -90,7 +96,10 @@ void main() {
   test('si el micrófono falla al arrancar: VoiceException con el error y se puede reintentar', () async {
     VoiceRecorder.sourceFactory = () => FakeAudioSource(failStart: true);
     final r = VoiceRecorder(store);
-    await expectLater(r.start('i1', 'm1.m4a'), throwsA(isA<VoiceException>().having((e) => e.message, 'mensaje', contains('micrófono ocupado'))));
+    await expectLater(
+      r.start('i1', 'm1.m4a'),
+      throwsA(isA<VoiceException>().having((e) => e.message, 'mensaje', contains('micrófono ocupado'))),
+    );
     expect(r.busy, isFalse);
     VoiceRecorder.sourceFactory = FakeAudioSource.new;
     await r.start('i2', 'm2.m4a');

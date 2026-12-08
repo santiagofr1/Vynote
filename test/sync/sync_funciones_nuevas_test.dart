@@ -35,8 +35,7 @@ void main() {
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
   );
   final pdfBytes = Uint8List.fromList(
-    utf8.encode('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n') +
-        List.generate(300, (i) => i % 256),
+    utf8.encode('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n') + List.generate(300, (i) => i % 256),
   );
 
   Future<Storage> device() async {
@@ -47,12 +46,7 @@ void main() {
     return s;
   }
 
-  Future<Notebook> create(
-    Storage s,
-    String name, {
-    int n = 2,
-    bool canvas = false,
-  }) async {
+  Future<Notebook> create(Storage s, String name, {int n = 2, bool canvas = false}) async {
     final nb = Notebook.create(name, canvas: canvas);
     while (nb.sheets.length < n) {
       nb.sheets.add(nb.newSheet());
@@ -67,16 +61,10 @@ void main() {
     return nb;
   }
 
-  Future<Notebook> nbOf(Storage s, String id) async =>
-      (await s.loadIndex()).notebooks.firstWhere((n) => n.id == id);
+  Future<Notebook> nbOf(Storage s, String id) async => (await s.loadIndex()).notebooks.firstWhere((n) => n.id == id);
 
   /// Carga el cuaderno, deja que [f] lo toque y guarda como el editor (sube el `updated` de la hoja [k]).
-  Future<void> change(
-    Storage s,
-    String id,
-    int k,
-    void Function(NotebookDoc d, SheetMeta m) f,
-  ) async {
+  Future<void> change(Storage s, String id, int k, void Function(NotebookDoc d, SheetMeta m) f) async {
     final idx = await s.loadIndex();
     final nb = idx.notebooks.firstWhere((n) => n.id == id);
     final d = await s.loadNotebook(nb);
@@ -98,8 +86,7 @@ void main() {
 
   String metaJson(SheetMeta m) => jsonEncode(m.toJson()..remove('rev'));
   String itemsJson(SheetContent c) => jsonEncode(
-    [for (final i in c.items) i.toJson()]
-      ..sort((a, b) => (a['id'] as String).compareTo(b['id'] as String)),
+    [for (final i in c.items) i.toJson()]..sort((a, b) => (a['id'] as String).compareTo(b['id'] as String)),
   );
   String strokesJson(SheetContent c) => jsonEncode([
     for (final s in c.strokes) [s.id, s.k, s.c, s.w, s.o, s.fill, s.pts],
@@ -119,19 +106,9 @@ void main() {
 
       Future<SyncReport> sync(Storage s) async {
         final store = cifrado
-            ? EncryptedRemoteStore(
-                remote,
-                vault,
-                info,
-                cache: caches.putIfAbsent(s, HashCache.new),
-              )
+            ? EncryptedRemoteStore(remote, vault, info, cache: caches.putIfAbsent(s, HashCache.new))
             : remote;
-        final rep = await SyncEngine(
-          s,
-          store,
-          busy: () => const {},
-          account: 'a@b.c',
-        ).sync();
+        final rep = await SyncEngine(s, store, busy: () => const {}, account: 'a@b.c').sync();
         expect(rep.errors, isEmpty, reason: rep.toString());
         return rep;
       }
@@ -158,35 +135,20 @@ void main() {
           final (id, file) = await bgPickerTemplates(a, 'fondo.png');
           await sync(a);
           expect(remote.has('templates/$id.json'), isTrue);
-          expect(
-            remote.has('media/$file'),
-            isTrue,
-            reason: 'la imagen de la plantilla tiene que viajar',
-          );
+          expect(remote.has('media/$file'), isTrue, reason: 'la imagen de la plantilla tiene que viajar');
           await sync(b);
           final tb = await readTemplates(b);
           expect([for (final t in tb) t.id], [id]);
           expect(tb.single.name, 'fondo');
           expect(tb.single.file, file);
-          expect(
-            b.media(file).readAsBytesSync(),
-            a.media(file).readAsBytesSync(),
-          );
+          expect(b.media(file).readAsBytesSync(), a.media(file).readAsBytesSync());
 
           // B la renombra (reescribe el archivo, como haría la app)
-          final j = jsonDecode(
-            await b.syncFile('templates/$id.json').readAsString(),
-          ) as Map;
+          final j = jsonDecode(await b.syncFile('templates/$id.json').readAsString()) as Map;
           j['name'] = 'Cuadriculado B';
-          await b.writeSyncFile(
-            'templates/$id.json',
-            utf8.encode(jsonEncode(j)),
-          );
+          await b.writeSyncFile('templates/$id.json', utf8.encode(jsonEncode(j)));
           await roundTrip(b, a);
-          expect(
-            [for (final t in await readTemplates(a)) t.name],
-            ['Cuadriculado B'],
-          );
+          expect([for (final t in await readTemplates(a)) t.name], ['Cuadriculado B']);
 
           await deleteTemplate(a, id);
           await roundTrip(a, b);
@@ -200,14 +162,9 @@ void main() {
           final (id, _) = await bgPickerTemplates(a, 'fondo.png');
           await roundTrip(a, b);
           Future<void> rename(Storage s, String n) async {
-            final j = jsonDecode(
-              await s.syncFile('templates/$id.json').readAsString(),
-            ) as Map;
+            final j = jsonDecode(await s.syncFile('templates/$id.json').readAsString()) as Map;
             j['name'] = n;
-            await s.writeSyncFile(
-              'templates/$id.json',
-              utf8.encode(jsonEncode(j)),
-            );
+            await s.writeSyncFile('templates/$id.json', utf8.encode(jsonEncode(j)));
           }
 
           await rename(a, 'Nombre de A');
@@ -223,74 +180,56 @@ void main() {
           expect(['Nombre de A', 'Nombre de B'], contains(ta.single.name));
         });
 
-        test(
-          'una hoja con fondo de plantilla (bg image) lleva la imagen a B',
-          () async {
-            final a = await device(), b = await device();
-            final (_, file) = await bgPickerTemplates(a, 'fondo.png');
-            final nb = await create(a, 'Con plantilla', n: 1);
-            await change(a, nb.id, 0, (d, m) {
-              m.bg = 'image';
-              m.image = file;
-            });
-            await roundTrip(a, b);
-            final m = (await nbOf(b, nb.id)).sheets[0];
-            expect(m.bg, 'image');
-            expect(m.image, file);
-            expect(b.media(file).readAsBytesSync(), png);
-          },
-        );
+        test('una hoja con fondo de plantilla (bg image) lleva la imagen a B', () async {
+          final a = await device(), b = await device();
+          final (_, file) = await bgPickerTemplates(a, 'fondo.png');
+          final nb = await create(a, 'Con plantilla', n: 1);
+          await change(a, nb.id, 0, (d, m) {
+            m.bg = 'image';
+            m.image = file;
+          });
+          await roundTrip(a, b);
+          final m = (await nbOf(b, nb.id)).sheets[0];
+          expect(m.bg, 'image');
+          expect(m.image, file);
+          expect(b.media(file).readAsBytesSync(), png);
+        });
       });
 
       group('fondos de hoja', () {
-        test(
-          'mm, axes, spacing y size llegan idénticos; B cambia y vuelve a A',
-          () async {
-            final a = await device(), b = await device();
-            final nb = await create(a, 'Fondos', n: 3);
-            await change(a, nb.id, 0, (d, m) {
-              m.bg = 'mm';
-              m.spacing = 5;
-              m.size = 'a3';
-            });
-            await change(a, nb.id, 1, (d, m) {
-              m.bg = 'axes';
-              m.spacing = 10;
-              m.size = 'a5';
-              m.paper = '#ffeecc';
-            });
-            await roundTrip(a, b);
-            final na = await nbOf(a, nb.id), nbb = await nbOf(b, nb.id);
-            for (var k = 0; k < 3; k++) {
-              expect(
-                metaJson(nbb.sheets[k]),
-                metaJson(na.sheets[k]),
-                reason: 'hoja $k',
-              );
-            }
-            expect(
-              [nbb.sheets[0].bg, nbb.sheets[0].spacing, nbb.sheets[0].size],
-              ['mm', 5, 'a3'],
-            );
-            expect(
-              [
-                nbb.sheets[1].bg,
-                nbb.sheets[1].spacing,
-                nbb.sheets[1].size,
-                nbb.sheets[1].paper,
-              ],
-              ['axes', 10, 'a5', '#ffeecc'],
-            );
+        test('mm, axes, spacing y size llegan idénticos; B cambia y vuelve a A', () async {
+          final a = await device(), b = await device();
+          final nb = await create(a, 'Fondos', n: 3);
+          await change(a, nb.id, 0, (d, m) {
+            m.bg = 'mm';
+            m.spacing = 5;
+            m.size = 'a3';
+          });
+          await change(a, nb.id, 1, (d, m) {
+            m.bg = 'axes';
+            m.spacing = 10;
+            m.size = 'a5';
+            m.paper = '#ffeecc';
+          });
+          await roundTrip(a, b);
+          final na = await nbOf(a, nb.id), nbb = await nbOf(b, nb.id);
+          for (var k = 0; k < 3; k++) {
+            expect(metaJson(nbb.sheets[k]), metaJson(na.sheets[k]), reason: 'hoja $k');
+          }
+          expect([nbb.sheets[0].bg, nbb.sheets[0].spacing, nbb.sheets[0].size], ['mm', 5, 'a3']);
+          expect(
+            [nbb.sheets[1].bg, nbb.sheets[1].spacing, nbb.sheets[1].size, nbb.sheets[1].paper],
+            ['axes', 10, 'a5', '#ffeecc'],
+          );
 
-            await change(b, nb.id, 2, (d, m) {
-              m.bg = 'mm';
-              m.spacing = 2;
-            });
-            await roundTrip(b, a);
-            final m = (await nbOf(a, nb.id)).sheets[2];
-            expect([m.bg, m.spacing], ['mm', 2]);
-          },
-        );
+          await change(b, nb.id, 2, (d, m) {
+            m.bg = 'mm';
+            m.spacing = 2;
+          });
+          await roundTrip(b, a);
+          final m = (await nbOf(a, nb.id)).sheets[2];
+          expect([m.bg, m.spacing], ['mm', 2]);
+        });
 
         test('bg image con SheetMeta.image: la imagen viaja', () async {
           final a = await device(), b = await device();
@@ -311,25 +250,22 @@ void main() {
           expect([ma.bg, ma.image], ['grid', null]);
         });
 
-        test('mismo fondo distinto en los dos lados: la hoja queda con uno de los dos y no se pierde el contenido', () async {
-          final a = await device(), b = await device();
-          final nb = await create(a, 'Choque', n: 1);
-          await roundTrip(a, b);
-          await change(a, nb.id, 0, (d, m) => m.bg = 'mm');
-          await change(b, nb.id, 0, (d, m) => m.bg = 'axes');
-          await roundTrip(a, b);
-          await roundTrip(a, b);
-          final ma = await nbOf(a, nb.id), mb = await nbOf(b, nb.id);
-          expect(
-            ma.sheets.map(metaJson).toList(),
-            mb.sheets.map(metaJson).toList(),
-          );
-          expect(['mm', 'axes'], contains(ma.sheets[0].bg));
-          expect(
-            [for (final t in (await contentOf(a, nb.id, 0)).texts) t.text],
-            ['base'],
-          );
-        });
+        test(
+          'mismo fondo distinto en los dos lados: la hoja queda con uno de los dos y no se pierde el contenido',
+          () async {
+            final a = await device(), b = await device();
+            final nb = await create(a, 'Choque', n: 1);
+            await roundTrip(a, b);
+            await change(a, nb.id, 0, (d, m) => m.bg = 'mm');
+            await change(b, nb.id, 0, (d, m) => m.bg = 'axes');
+            await roundTrip(a, b);
+            await roundTrip(a, b);
+            final ma = await nbOf(a, nb.id), mb = await nbOf(b, nb.id);
+            expect(ma.sheets.map(metaJson).toList(), mb.sheets.map(metaJson).toList());
+            expect(['mm', 'axes'], contains(ma.sheets[0].bg));
+            expect([for (final t in (await contentOf(a, nb.id, 0)).texts) t.text], ['base']);
+          },
+        );
       });
 
       group('títulos con zona (Heading.box) sobre un PDF', () {
@@ -338,16 +274,7 @@ void main() {
           final nb = await create(a, 'Apunte PDF', n: 1);
           final pdf = await a.addMedia(pdfBytes, 'pdf');
           await change(a, nb.id, 0, (d, m) {
-            d.items['p1'] = Item(
-              'p1',
-              'pdf',
-              40,
-              60,
-              700,
-              900,
-              file: pdf,
-              page: 3,
-            );
+            d.items['p1'] = Item('p1', 'pdf', 40, 60, 700, 900, file: pdf, page: 3);
             m.heads.add(
               Heading(
                 'h1',
@@ -359,14 +286,7 @@ void main() {
               ),
             );
             m.heads.add(
-              Heading(
-                'h0',
-                level: 1,
-                title: 'Capítulo',
-                y: 60,
-                ids: ['p1'],
-                box: const Rect.fromLTWH(0, 0, 100, 20),
-              ),
+              Heading('h0', level: 1, title: 'Capítulo', y: 60, ids: ['p1'], box: const Rect.fromLTWH(0, 0, 100, 20)),
             );
           });
           await roundTrip(a, b);
@@ -382,63 +302,39 @@ void main() {
               ['p1'],
             ],
           );
-          expect(
-            nbb.sheets[0].heads.firstWhere((x) => x.id == 'h0').box,
-            const Rect.fromLTWH(0, 0, 100, 20),
-          );
-          String line(OutlineEntry e) =>
-              '${e.number}|${e.title}|${e.sheetId}|${e.level}|${e.y}';
+          expect(nbb.sheets[0].heads.firstWhere((x) => x.id == 'h0').box, const Rect.fromLTWH(0, 0, 100, 20));
+          String line(OutlineEntry e) => '${e.number}|${e.title}|${e.sheetId}|${e.level}|${e.y}';
           final ob = buildOutline(nbb);
-          expect(
-            [for (final e in ob) line(e)],
-            [for (final e in buildOutline(na)) line(e)],
-          );
-          expect(
-            [for (final e in ob) '${e.number} ${e.title}'],
-            ['1 Capítulo', '1.1 Teorema 1'],
-          );
+          expect([for (final e in ob) line(e)], [for (final e in buildOutline(na)) line(e)]);
+          expect([for (final e in ob) '${e.number} ${e.title}'], ['1 Capítulo', '1.1 Teorema 1']);
           // el PDF y el item
           final it = (await contentOf(b, nb.id, 0)).items.single;
           expect([it.type, it.file, it.page], ['pdf', pdf, 3]);
           expect(b.media(pdf).readAsBytesSync(), pdfBytes);
         });
 
-        test(
-          'B mueve la zona y la renombra: vuelve a A; sin box sigue sin box',
-          () async {
-            final a = await device(), b = await device();
-            final nb = await create(a, 'Apunte PDF', n: 1);
-            await change(a, nb.id, 0, (d, m) {
-              m.heads.add(
-                Heading(
-                  'h1',
-                  title: 'Con zona',
-                  y: 100,
-                  ids: ['x'],
-                  box: const Rect.fromLTWH(1, 2, 3, 4),
-                ),
-              );
-              m.heads.add(Heading('h2', title: 'Sin zona', y: 200, ids: ['x']));
-            });
-            await roundTrip(a, b);
-            await change(
-              b,
-              nb.id,
-              0,
-              (d, m) => m.heads.firstWhere((x) => x.id == 'h1')
-                ..box = const Rect.fromLTWH(10, 20, 30, 40)
-                ..title = 'Zona nueva',
-            );
-            await roundTrip(b, a);
-            final hs = (await nbOf(a, nb.id)).sheets[0].heads;
-            expect(
-              hs.firstWhere((x) => x.id == 'h1').box,
-              const Rect.fromLTWH(10, 20, 30, 40),
-            );
-            expect(hs.firstWhere((x) => x.id == 'h1').title, 'Zona nueva');
-            expect(hs.firstWhere((x) => x.id == 'h2').box, isNull);
-          },
-        );
+        test('B mueve la zona y la renombra: vuelve a A; sin box sigue sin box', () async {
+          final a = await device(), b = await device();
+          final nb = await create(a, 'Apunte PDF', n: 1);
+          await change(a, nb.id, 0, (d, m) {
+            m.heads.add(Heading('h1', title: 'Con zona', y: 100, ids: ['x'], box: const Rect.fromLTWH(1, 2, 3, 4)));
+            m.heads.add(Heading('h2', title: 'Sin zona', y: 200, ids: ['x']));
+          });
+          await roundTrip(a, b);
+          await change(
+            b,
+            nb.id,
+            0,
+            (d, m) => m.heads.firstWhere((x) => x.id == 'h1')
+              ..box = const Rect.fromLTWH(10, 20, 30, 40)
+              ..title = 'Zona nueva',
+          );
+          await roundTrip(b, a);
+          final hs = (await nbOf(a, nb.id)).sheets[0].heads;
+          expect(hs.firstWhere((x) => x.id == 'h1').box, const Rect.fromLTWH(10, 20, 30, 40));
+          expect(hs.firstWhere((x) => x.id == 'h1').title, 'Zona nueva');
+          expect(hs.firstWhere((x) => x.id == 'h2').box, isNull);
+        });
 
         test('los dos agregan un título distinto a la misma hoja: quedan los dos, con su zona', () async {
           final a = await device(), b = await device();
@@ -448,29 +344,15 @@ void main() {
             a,
             nb.id,
             0,
-            (d, m) => m.heads.add(
-              Heading(
-                'hA',
-                title: 'De A',
-                y: 10,
-                ids: ['x'],
-                box: const Rect.fromLTWH(1, 1, 5, 5),
-              ),
-            ),
+            (d, m) =>
+                m.heads.add(Heading('hA', title: 'De A', y: 10, ids: ['x'], box: const Rect.fromLTWH(1, 1, 5, 5))),
           );
           await change(
             b,
             nb.id,
             0,
-            (d, m) => m.heads.add(
-              Heading(
-                'hB',
-                title: 'De B',
-                y: 20,
-                ids: ['x'],
-                box: const Rect.fromLTWH(2, 2, 6, 6),
-              ),
-            ),
+            (d, m) =>
+                m.heads.add(Heading('hB', title: 'De B', y: 20, ids: ['x'], box: const Rect.fromLTWH(2, 2, 6, 6))),
           );
           await roundTrip(a, b);
           await roundTrip(a, b);
@@ -506,34 +388,31 @@ void main() {
           expect([t[2].bookmark, t[2].title], [true, 'Fin']);
         });
 
-        test(
-          'marcadores en hojas distintas sin sincronizar: quedan los dos',
-          () async {
-            final a = await device(), b = await device();
-            final nb = await create(a, 'Marcas', n: 2);
-            await roundTrip(a, b);
-            await change(a, nb.id, 0, (d, m) {
-              m.bookmark = true;
-              m.title = 'A';
-            });
-            await change(b, nb.id, 1, (d, m) {
-              m.bookmark = true;
-              m.title = 'B';
-            });
-            await roundTrip(a, b);
-            await roundTrip(a, b);
-            for (final s in [a, b]) {
-              final sh = (await nbOf(s, nb.id)).sheets;
-              expect(
-                [
-                  for (final m in sh)
-                    if (m.bookmark) m.title,
-                ],
-                ['A', 'B'],
-              );
-            }
-          },
-        );
+        test('marcadores en hojas distintas sin sincronizar: quedan los dos', () async {
+          final a = await device(), b = await device();
+          final nb = await create(a, 'Marcas', n: 2);
+          await roundTrip(a, b);
+          await change(a, nb.id, 0, (d, m) {
+            m.bookmark = true;
+            m.title = 'A';
+          });
+          await change(b, nb.id, 1, (d, m) {
+            m.bookmark = true;
+            m.title = 'B';
+          });
+          await roundTrip(a, b);
+          await roundTrip(a, b);
+          for (final s in [a, b]) {
+            final sh = (await nbOf(s, nb.id)).sheets;
+            expect(
+              [
+                for (final m in sh)
+                  if (m.bookmark) m.title,
+              ],
+              ['A', 'B'],
+            );
+          }
+        });
       });
 
       group('links', () {
@@ -543,49 +422,18 @@ void main() {
           final n2 = await create(a, 'Destino', n: 1);
           final sheetId = n1.sheets[1].id;
           await change(a, n1.id, 0, (d, m) {
-            d.items['l1'] = Item(
-              'l1',
-              'link',
-              50,
-              100,
-              220,
-              48,
-              text: 'https://example.com/a?b=1&c=ñ',
-            );
-            d.items['l2'] = Item(
-              'l2',
-              'link',
-              50,
-              200,
-              220,
-              48,
-              text: 'sheet:$sheetId',
-            );
-            d.items['l3'] = Item(
-              'l3',
-              'link',
-              50,
-              300,
-              220,
-              48,
-              text: 'nb:${n2.id}',
-            );
+            d.items['l1'] = Item('l1', 'link', 50, 100, 220, 48, text: 'https://example.com/a?b=1&c=ñ');
+            d.items['l2'] = Item('l2', 'link', 50, 200, 220, 48, text: 'sheet:$sheetId');
+            d.items['l3'] = Item('l3', 'link', 50, 300, 220, 48, text: 'nb:${n2.id}');
           });
           await roundTrip(a, b);
           final c = await contentOf(b, n1.id, 0);
           expect(itemsJson(c), itemsJson(await contentOf(a, n1.id, 0)));
           final byId = {for (final i in c.items) i.id: parseLink(i.text)};
-          expect(
-            byId['l1'],
-            LinkWeb(Uri.parse('https://example.com/a?b=1&c=ñ')),
-          );
+          expect(byId['l1'], LinkWeb(Uri.parse('https://example.com/a?b=1&c=ñ')));
           final nbB = await nbOf(b, n1.id);
           final ls = byId['l2'] as LinkSheet;
-          expect(
-            nbB.allSheets.any((m) => m.id == ls.id),
-            isTrue,
-            reason: 'la hoja destino existe en B',
-          );
+          expect(nbB.allSheets.any((m) => m.id == ls.id), isTrue, reason: 'la hoja destino existe en B');
           final ln = byId['l3'] as LinkNotebook;
           expect(
             (await b.loadIndex()).notebooks.any((n) => n.id == ln.id),
@@ -594,111 +442,53 @@ void main() {
           );
         });
 
-        test('B edita el destino de un link y vuelve a A; el mismo link editado en los dos lados no se pierde', () async {
-          final a = await device(), b = await device();
-          final nb = await create(a, 'Links', n: 1);
-          await change(
-            a,
-            nb.id,
-            0,
-            (d, m) => d.items['l1'] = Item(
-              'l1',
-              'link',
-              50,
-              100,
-              220,
-              48,
-              text: 'https://uno.com',
-            ),
-          );
-          await roundTrip(a, b);
-          await change(
-            b,
-            nb.id,
-            0,
-            (d, m) => d.items['l1']!.text = 'https://dos.com',
-          );
-          await roundTrip(b, a);
-          expect(
-            (await contentOf(a, nb.id, 0)).items.single.text,
-            'https://dos.com',
-          );
+        test(
+          'B edita el destino de un link y vuelve a A; el mismo link editado en los dos lados no se pierde',
+          () async {
+            final a = await device(), b = await device();
+            final nb = await create(a, 'Links', n: 1);
+            await change(
+              a,
+              nb.id,
+              0,
+              (d, m) => d.items['l1'] = Item('l1', 'link', 50, 100, 220, 48, text: 'https://uno.com'),
+            );
+            await roundTrip(a, b);
+            await change(b, nb.id, 0, (d, m) => d.items['l1']!.text = 'https://dos.com');
+            await roundTrip(b, a);
+            expect((await contentOf(a, nb.id, 0)).items.single.text, 'https://dos.com');
 
-          await change(
-            a,
-            nb.id,
-            0,
-            (d, m) => d.items['l1']!.text = 'https://de-a.com',
-          );
-          await change(
-            b,
-            nb.id,
-            0,
-            (d, m) => d.items['l1']!.text = 'https://de-b.com',
-          );
-          await roundTrip(a, b);
-          await roundTrip(a, b);
-          final all = <String>{};
-          for (final s in [a, b]) {
-            final nbS = await nbOf(s, nb.id);
-            for (var k = 0; k < nbS.sheets.length; k++) {
-              all.addAll([
-                for (final i in (await contentOf(s, nb.id, k)).items) i.text,
-              ]);
+            await change(a, nb.id, 0, (d, m) => d.items['l1']!.text = 'https://de-a.com');
+            await change(b, nb.id, 0, (d, m) => d.items['l1']!.text = 'https://de-b.com');
+            await roundTrip(a, b);
+            await roundTrip(a, b);
+            final all = <String>{};
+            for (final s in [a, b]) {
+              final nbS = await nbOf(s, nb.id);
+              for (var k = 0; k < nbS.sheets.length; k++) {
+                all.addAll([for (final i in (await contentOf(s, nb.id, k)).items) i.text]);
+              }
             }
-          }
-          expect(
-            all,
-            containsAll(['https://de-a.com', 'https://de-b.com']),
-            reason: 'ninguna de las dos ediciones se puede perder',
-          );
-        });
+            expect(
+              all,
+              containsAll(['https://de-a.com', 'https://de-b.com']),
+              reason: 'ninguna de las dos ediciones se puede perder',
+            );
+          },
+        );
       });
 
       group('formas exactas', () {
         test('una forma con relleno llega con los mismos puntos, color, grosor y relleno', () async {
           final a = await device(), b = await device();
           final nb = await create(a, 'Formas', n: 1);
-          final cuadrado = <double>[
-            100.0,
-            100,
-            .5,
-            300,
-            100,
-            .5,
-            300,
-            300,
-            .5,
-            100,
-            300,
-            .5,
-            100,
-            100,
-            .5,
-          ];
+          final cuadrado = <double>[100.0, 100, .5, 300, 100, .5, 300, 300, .5, 100, 300, .5, 100, 100, .5];
           await change(a, nb.id, 0, (d, m) {
-            d.strokes['f1'] = Stroke(
-              'f1',
-              'pen',
-              '#1d4ed8',
-              3.2,
-              cuadrado,
-              1,
-              null,
-              '#fde68a',
-            );
-            d.strokes['f2'] = Stroke('f2', 'pen', '#b91c1c', 2.6, [
-              400,
-              100,
-              .5,
-              600,
-              250,
-              .5,
-            ], 1);
+            d.strokes['f1'] = Stroke('f1', 'pen', '#1d4ed8', 3.2, cuadrado, 1, null, '#fde68a');
+            d.strokes['f2'] = Stroke('f2', 'pen', '#b91c1c', 2.6, [400, 100, .5, 600, 250, .5], 1);
           });
           await roundTrip(a, b);
-          final ca = await contentOf(a, nb.id, 0),
-              cb = await contentOf(b, nb.id, 0);
+          final ca = await contentOf(a, nb.id, 0), cb = await contentOf(b, nb.id, 0);
           expect(strokesJson(cb), strokesJson(ca));
           final f1 = cb.strokes.firstWhere((s) => s.id == 'f1');
           expect([f1.fill, f1.c, f1.w], ['#fde68a', '#1d4ed8', 3.2]);
@@ -713,26 +503,10 @@ void main() {
             b,
             nb.id,
             0,
-            (d, m) => d.strokes['f1'] = Stroke(
-              'f1',
-              'pen',
-              '#1d4ed8',
-              3.2,
-              cuadrado,
-              1,
-              null,
-              '#bbf7d0',
-            ),
+            (d, m) => d.strokes['f1'] = Stroke('f1', 'pen', '#1d4ed8', 3.2, cuadrado, 1, null, '#bbf7d0'),
           );
           await roundTrip(b, a);
-          expect(
-            (await contentOf(
-              a,
-              nb.id,
-              0,
-            )).strokes.firstWhere((s) => s.id == 'f1').fill,
-            '#bbf7d0',
-          );
+          expect((await contentOf(a, nb.id, 0)).strokes.firstWhere((s) => s.id == 'f1').fill, '#bbf7d0');
         });
 
         test('dos formas distintas dibujadas en la misma hoja sin sincronizar: no se pierde ninguna', () async {
@@ -743,31 +517,13 @@ void main() {
             a,
             nb.id,
             0,
-            (d, m) => d.strokes['fa'] = Stroke(
-              'fa',
-              'pen',
-              '#111111',
-              2,
-              [10, 10, .5, 50, 50, .5],
-              1,
-              null,
-              '#ff0000',
-            ),
+            (d, m) => d.strokes['fa'] = Stroke('fa', 'pen', '#111111', 2, [10, 10, .5, 50, 50, .5], 1, null, '#ff0000'),
           );
           await change(
             b,
             nb.id,
             0,
-            (d, m) => d.strokes['fb'] = Stroke(
-              'fb',
-              'pen',
-              '#222222',
-              2,
-              [70, 70, .5, 90, 90, .5],
-              1,
-              null,
-              '#00ff00',
-            ),
+            (d, m) => d.strokes['fb'] = Stroke('fb', 'pen', '#222222', 2, [70, 70, .5, 90, 90, .5], 1, null, '#00ff00'),
           );
           await roundTrip(a, b);
           await roundTrip(a, b);
@@ -776,9 +532,7 @@ void main() {
             final fills = <String?>[];
             final nbS = await nbOf(s, nb.id);
             for (var k = 0; k < nbS.sheets.length; k++) {
-              fills.addAll([
-                for (final x in (await contentOf(s, nb.id, k)).strokes) x.fill,
-              ]);
+              fills.addAll([for (final x in (await contentOf(s, nb.id, k)).strokes) x.fill]);
             }
             expect(fills, containsAll(['#ff0000', '#00ff00']));
           }
@@ -786,80 +540,38 @@ void main() {
       });
 
       group('lienzo infinito', () {
-        test(
-          'sigue siendo lienzo, con su ancho, y el contenido lejos llega igual',
-          () async {
-            final a = await device(), b = await device();
-            final nb = await create(a, 'Lienzo', n: 1, canvas: true);
-            nb.canvasW = 4500;
-            final idx = await a.loadIndex();
-            idx.notebooks.firstWhere((n) => n.id == nb.id).canvasW = 4500;
-            await a.saveIndex(idx);
-            await change(a, nb.id, 0, (d, m) {
-              d.texts['lejos'] = TextBlock(
-                'lejos',
-                4200,
-                5200,
-                300,
-                'lejos a la derecha y abajo',
-              );
-              d.strokes['sl'] = Stroke('sl', 'pen', '#22211e', 2.6, [
-                4000,
-                6000,
-                .5,
-                4300,
-                6100,
-                .5,
-              ]);
-              d.items['il'] = Item(
-                'il',
-                'link',
-                3900,
-                7000,
-                220,
-                48,
-                text: 'https://example.com',
-              );
-            });
-            await roundTrip(a, b);
-            final nbb = await nbOf(b, nb.id);
-            expect(nbb.canvas, isTrue);
-            expect(nbb.canvasW, 4500);
-            expect(nbb.sheets, hasLength(1));
-            final ca = await contentOf(a, nb.id, 0),
-                cb = await contentOf(b, nb.id, 0);
-            expect(strokesJson(cb), strokesJson(ca));
-            expect(itemsJson(cb), itemsJson(ca));
-            final t = cb.texts.firstWhere((t) => t.id == 'lejos');
-            expect(
-              [t.x, t.y, t.text],
-              [4200, 5200, 'lejos a la derecha y abajo'],
-            );
-            // B lo agranda y vuelve
-            final idxB = await b.loadIndex();
-            idxB.notebooks.firstWhere((n) => n.id == nb.id).canvasW = 6000;
-            await change(
-              b,
-              nb.id,
-              0,
-              (d, m) => d.texts['lejos2'] = TextBlock(
-                'lejos2',
-                5800,
-                100,
-                200,
-                'otro',
-              ),
-            );
-            await b.saveIndex(idxB);
-            await roundTrip(b, a);
-            final nba = await nbOf(a, nb.id);
-            expect(nba.canvas, isTrue);
-            expect(
-              (await contentOf(a, nb.id, 0)).texts.map((e) => e.id),
-              containsAll(['lejos', 'lejos2']),
-            );
-          },
-        );
+        test('sigue siendo lienzo, con su ancho, y el contenido lejos llega igual', () async {
+          final a = await device(), b = await device();
+          final nb = await create(a, 'Lienzo', n: 1, canvas: true);
+          nb.canvasW = 4500;
+          final idx = await a.loadIndex();
+          idx.notebooks.firstWhere((n) => n.id == nb.id).canvasW = 4500;
+          await a.saveIndex(idx);
+          await change(a, nb.id, 0, (d, m) {
+            d.texts['lejos'] = TextBlock('lejos', 4200, 5200, 300, 'lejos a la derecha y abajo');
+            d.strokes['sl'] = Stroke('sl', 'pen', '#22211e', 2.6, [4000, 6000, .5, 4300, 6100, .5]);
+            d.items['il'] = Item('il', 'link', 3900, 7000, 220, 48, text: 'https://example.com');
+          });
+          await roundTrip(a, b);
+          final nbb = await nbOf(b, nb.id);
+          expect(nbb.canvas, isTrue);
+          expect(nbb.canvasW, 4500);
+          expect(nbb.sheets, hasLength(1));
+          final ca = await contentOf(a, nb.id, 0), cb = await contentOf(b, nb.id, 0);
+          expect(strokesJson(cb), strokesJson(ca));
+          expect(itemsJson(cb), itemsJson(ca));
+          final t = cb.texts.firstWhere((t) => t.id == 'lejos');
+          expect([t.x, t.y, t.text], [4200, 5200, 'lejos a la derecha y abajo']);
+          // B lo agranda y vuelve
+          final idxB = await b.loadIndex();
+          idxB.notebooks.firstWhere((n) => n.id == nb.id).canvasW = 6000;
+          await change(b, nb.id, 0, (d, m) => d.texts['lejos2'] = TextBlock('lejos2', 5800, 100, 200, 'otro'));
+          await b.saveIndex(idxB);
+          await roundTrip(b, a);
+          final nba = await nbOf(a, nb.id);
+          expect(nba.canvas, isTrue);
+          expect((await contentOf(a, nb.id, 0)).texts.map((e) => e.id), containsAll(['lejos', 'lejos2']));
+        });
       });
 
       group('páginas de PDF importadas', () {
@@ -872,26 +584,15 @@ void main() {
               a,
               nb.id,
               k,
-              (d, m) => d.items['pg$k'] = Item(
-                'pg$k',
-                'pdf',
-                0,
-                k * kSheetStep.toDouble(),
-                794,
-                1123,
-                file: pdf,
-                page: k,
-              ),
+              (d, m) =>
+                  d.items['pg$k'] = Item('pg$k', 'pdf', 0, k * kSheetStep.toDouble(), 794, 1123, file: pdf, page: k),
             );
           }
           await roundTrip(a, b);
           expect(remote.has('media/$pdf'), isTrue);
           for (var k = 0; k < 2; k++) {
             final it = (await contentOf(b, nb.id, k)).items.single;
-            expect(
-              [it.type, it.file, it.page, it.w, it.h],
-              ['pdf', pdf, k, 794.0, 1123.0],
-            );
+            expect([it.type, it.file, it.page, it.w, it.h], ['pdf', pdf, k, 794.0, 1123.0]);
           }
           expect(b.media(pdf).readAsBytesSync(), pdfBytes);
         });

@@ -90,17 +90,19 @@ class _SheetThumbState extends State<SheetThumb> {
   @override
   Widget build(BuildContext context) {
     final w = widget;
-    return LayoutBuilder(builder: (context, box) {
-      final px = box.maxWidth.isFinite ? box.maxWidth * MediaQuery.devicePixelRatioOf(context) : 0.0;
-      final stale = !identical(_loadedDoc, w.doc) ||
-          _loadedSheet != w.sheet ||
-          _loadedKeys != _keys() ||
-          px > _loadedPx * 1.5;
-      if (stale && px > 0) {
-        // (no se hace setState en el build: _request solo usa setState cuando llega la carga, ya en otro cuadro)
-        _request(px);
-      }
-      return CustomPaint(painter: SheetThumbPainter(w.doc, sheet: w.sheet, version: w.version, images: _images));
-    });
+    return LayoutBuilder(
+      builder: (context, box) {
+        final px = box.maxWidth.isFinite ? box.maxWidth * MediaQuery.devicePixelRatioOf(context) : 0.0;
+        final stale =
+            !identical(_loadedDoc, w.doc) || _loadedSheet != w.sheet || _loadedKeys != _keys() || px > _loadedPx * 1.5;
+        if (stale && px > 0) {
+          // (no se hace setState en el build: _request solo usa setState cuando llega la carga, ya en otro cuadro)
+          _request(px);
+        }
+        return CustomPaint(
+          painter: SheetThumbPainter(w.doc, sheet: w.sheet, version: w.version, images: _images),
+        );
+      },
+    );
   }
 }

@@ -31,29 +31,33 @@ void main() {
   // Forma canónica de una hoja para comparar: mover hojas suma y resta múltiplos de kSheetStep a los decimales de
   // textos y notas, y eso deja ruido de 1e-13 en el JSON; acá se redondea (los trazos ya se guardan en décimas).
   Object? round6(Object? v) => switch (v) {
-        double d => (d * 1e6).round() / 1e6,
-        Map m => {for (final e in m.entries) e.key: round6(e.value)},
-        List l => [for (final e in l) round6(e)],
-        _ => v,
-      };
-  String enc(SheetContent c) => jsonEncode(round6({
-        'order': [
-          for (final e in sortByZ([...c.items, ...c.strokes, ...c.texts]))
-            switch (e) {
-              Stroke s => {
-                  'id': s.id,
-                  'k': s.k,
-                  'c': s.c,
-                  'w': s.w,
-                  'o': s.o,
-                  'pts': [for (var i = 0; i < s.pts.length; i++) i % 3 == 2 ? (s.pts[i] * 255).round() : (s.pts[i] * 10).round()],
-                },
-              TextBlock t => {'t': t.toJson()..remove('z')},
-              Item i => {'i': i.toJson()..remove('z')},
-              _ => null,
-            }
-        ],
-      }));
+    double d => (d * 1e6).round() / 1e6,
+    Map m => {for (final e in m.entries) e.key: round6(e.value)},
+    List l => [for (final e in l) round6(e)],
+    _ => v,
+  };
+  String enc(SheetContent c) => jsonEncode(
+    round6({
+      'order': [
+        for (final e in sortByZ([...c.items, ...c.strokes, ...c.texts]))
+          switch (e) {
+            Stroke s => {
+              'id': s.id,
+              'k': s.k,
+              'c': s.c,
+              'w': s.w,
+              'o': s.o,
+              'pts': [
+                for (var i = 0; i < s.pts.length; i++) i % 3 == 2 ? (s.pts[i] * 255).round() : (s.pts[i] * 10).round(),
+              ],
+            },
+            TextBlock t => {'t': t.toJson()..remove('z')},
+            Item i => {'i': i.toJson()..remove('z')},
+            _ => null,
+          },
+      ],
+    }),
+  );
   String encFile(File f) => enc(decodeSheet(f.readAsBytesSync()));
   Uint8List bytesOf(Notebook nb, String sheetId) => store.sheetFile(nb.id, sheetId).readAsBytesSync();
 
@@ -84,7 +88,9 @@ void main() {
         d.strokes[id] = stroke(r, id, top + 80 + tenth(r, 1000))..z = d.nextZ();
       }
       d.texts['t$k'] = TextBlock('t$k', 90, d.snapTextY(top + 200 + r.nextInt(500)), 800, 'hoja $k')..z = d.nextZ();
-      if (r.nextBool()) d.items['i$k'] = Item('i$k', 'sticky', 100, top + 700, 200, 150, text: 'nota $k')..z = d.nextZ();
+      if (r.nextBool()) {
+        d.items['i$k'] = Item('i$k', 'sticky', 100, top + 700, 200, 150, text: 'nota $k')..z = d.nextZ();
+      }
     }
     return d;
   }
@@ -101,12 +107,13 @@ void main() {
     return s;
   }
 
-  List<String> files(Notebook nb) => Directory('${store.nbDir(nb.id).path}/sheets')
-      .listSync()
-      .map((e) => e.uri.pathSegments.last)
-      .where((n) => n.endsWith('.sheet'))
-      .toList()
-    ..sort();
+  List<String> files(Notebook nb) =>
+      Directory('${store.nbDir(nb.id).path}/sheets')
+          .listSync()
+          .map((e) => e.uri.pathSegments.last)
+          .where((n) => n.endsWith('.sheet'))
+          .toList()
+        ..sort();
 
   String metaKey(SheetMeta m) => '${m.id}|${m.title}|${m.bookmark}|${m.bg}|${m.paper}|${m.spacing}';
 
@@ -135,7 +142,11 @@ void main() {
       await store.saveNotebook(lazy);
       expect(written, [lazy.sheets[0].id], reason: 'solo cambió la hoja 0 (las demás cargadas codifican igual)');
       for (var k = 2; k < 8; k++) {
-        expect(bytesOf(lazy.nb, lazy.sheets[k].id), before[lazy.sheets[k].id], reason: 'la hoja $k sin cargar cambió en disco');
+        expect(
+          bytesOf(lazy.nb, lazy.sheets[k].id),
+          before[lazy.sheets[k].id],
+          reason: 'la hoja $k sin cargar cambió en disco',
+        );
       }
     });
 
@@ -174,9 +185,16 @@ void main() {
       final id = lazy.sheets[2].id;
       expect(lazy.isLoaded(id), isFalse);
       await store.loadSheets(lazy, [id]);
-      final strokes = [for (final s in lazy.strokes.values) if (lazy.sheetOfY(s.bounds.top) == 2) s];
+      final strokes = [
+        for (final s in lazy.strokes.values)
+          if (lazy.sheetOfY(s.bounds.top) == 2) s,
+      ];
       expect(strokes, isNotEmpty);
-      expect(strokes.every((s) => s.mesh != null && s.mesh!.vertexCount > 0), isTrue, reason: 'armadas fuera del hilo de la UI');
+      expect(
+        strokes.every((s) => s.mesh != null && s.mesh!.vertexCount > 0),
+        isTrue,
+        reason: 'armadas fuera del hilo de la UI',
+      );
       final r = await store.unloadSheets(lazy, [id]);
       expect(r.unloaded, [id]);
       expect(strokes.every((s) => s.mesh == null && s.batchCache == null), isTrue, reason: 'se soltaron con la hoja');
@@ -204,19 +222,22 @@ void main() {
       expect(nuevo.allLoaded, isTrue);
     });
 
-    test('un cambio que se olvidó de marcar sucio se detecta al soltar: no se suelta y se marca para guardar', () async {
-      final ref = build(Random(7), 4);
-      final lazy = await openLazy(ref, around: 0, radius: 3);
-      lazy.texts['t2']!.text = 'cambio mudo'; // sin markDirtyElement: el bug que la verificación atrapa
-      final r = await store.unloadSheets(lazy, [lazy.sheets[2].id]);
-      expect(r.unloaded, isEmpty);
-      expect(r.healed, [lazy.sheets[2].id]);
-      expect(lazy.isSheetDirty(lazy.sheets[2].id), isTrue);
-      await store.saveNotebook(lazy);
-      expect((await store.unloadSheets(lazy, [lazy.sheets[2].id])).unloaded, [lazy.sheets[2].id]);
-      await store.loadSheets(lazy, [lazy.sheets[2].id]);
-      expect(lazy.texts['t2']!.text, 'cambio mudo', reason: 'no se perdió');
-    });
+    test(
+      'un cambio que se olvidó de marcar sucio se detecta al soltar: no se suelta y se marca para guardar',
+      () async {
+        final ref = build(Random(7), 4);
+        final lazy = await openLazy(ref, around: 0, radius: 3);
+        lazy.texts['t2']!.text = 'cambio mudo'; // sin markDirtyElement: el bug que la verificación atrapa
+        final r = await store.unloadSheets(lazy, [lazy.sheets[2].id]);
+        expect(r.unloaded, isEmpty);
+        expect(r.healed, [lazy.sheets[2].id]);
+        expect(lazy.isSheetDirty(lazy.sheets[2].id), isTrue);
+        await store.saveNotebook(lazy);
+        expect((await store.unloadSheets(lazy, [lazy.sheets[2].id])).unloaded, [lazy.sheets[2].id]);
+        await store.loadSheets(lazy, [lazy.sheets[2].id]);
+        expect(lazy.texts['t2']!.text, 'cambio mudo', reason: 'no se perdió');
+      },
+    );
 
     test('soltar mientras se guarda espera al guardado: lo escrito se ve al volver a cargar', () async {
       final ref = build(Random(8), 5);
@@ -266,7 +287,11 @@ void main() {
       ref.insertSheet(2, meta: nueva.copy());
       await store.saveNotebook(lazy);
       expect(files(lazy.nb).contains('$gone.sheet'), isFalse);
-      expect(() => lazy.duplicateSheet(6), throwsStateError, reason: 'duplicar una hoja sin cargar pide cargarla antes');
+      expect(
+        () => lazy.duplicateSheet(6),
+        throwsStateError,
+        reason: 'duplicar una hoja sin cargar pide cargarla antes',
+      );
       await store.loadSheets(lazy, lazy.sheets.map((m) => m.id));
       for (var k = 0; k < lazy.sheetCount; k++) {
         final id = lazy.sheets[k].id;
@@ -282,7 +307,7 @@ void main() {
       test('semilla $seed: edición + operaciones de hojas + cargas y descargas + guardados', () async {
         final r = Random(seed);
         final ref = build(r, 9 + r.nextInt(5));
-        var lazy = await openLazy(ref, around: r.nextInt(ref.sheetCount), radius: 1);
+        final lazy = await openLazy(ref, around: r.nextInt(ref.sheetCount), radius: 1);
         var counter = 0;
         var healedTotal = 0, unloadCount = 0, loadCount = 0, dupCount = 0;
         String nid(String p) => '$p${seed}_${counter++}';
@@ -299,7 +324,10 @@ void main() {
           f(ref);
         }
 
-        List<int> loadedIdx() => [for (var k = 0; k < lazy.sheetCount; k++) if (lazy.isLoadedAt(k)) k];
+        List<int> loadedIdx() => [
+          for (var k = 0; k < lazy.sheetCount; k++)
+            if (lazy.isLoadedAt(k)) k,
+        ];
         int? pickLoaded() {
           final l = loadedIdx();
           return l.isEmpty ? null : l[r.nextInt(l.length)];
@@ -316,19 +344,31 @@ void main() {
             final id = lazy.sheets[k].id;
             if (!lazy.isLoaded(id)) continue;
             expected += full[k].strokes.length + full[k].texts.length + full[k].items.length;
-            expect(enc(lazy.splitSheets({id})[id]!), enc(full[k]), reason: '$ctx: la hoja $k en memoria no es igual al modelo');
+            expect(
+              enc(lazy.splitSheets({id})[id]!),
+              enc(full[k]),
+              reason: '$ctx: la hoja $k en memoria no es igual al modelo',
+            );
           }
-          expect(lazy.strokes.length + lazy.texts.length + lazy.items.length, expected,
-              reason: '$ctx: hay elementos de hojas sin cargar en memoria (o faltan)');
+          expect(
+            lazy.strokes.length + lazy.texts.length + lazy.items.length,
+            expected,
+            reason: '$ctx: hay elementos de hojas sin cargar en memoria (o faltan)',
+          );
         }
 
         /// Después de guardar: cada .sheet en disco == el modelo (las no cargadas no cambiaron en el modelo).
         Future<void> saveAndCheck(String ctx) async {
-          final unloaded = {for (final m in lazy.sheets) if (!lazy.isLoaded(m.id) && store.sheetFile(lazy.id, m.id).existsSync()) m.id: bytesOf(lazy.nb, m.id)};
+          final unloaded = {
+            for (final m in lazy.sheets)
+              if (!lazy.isLoaded(m.id) && store.sheetFile(lazy.id, m.id).existsSync()) m.id: bytesOf(lazy.nb, m.id),
+          };
           await store.saveNotebook(lazy);
           for (final e in unloaded.entries) {
             if (lazy.indexOfSheet(e.key) < 0) continue;
-            if (!lazy.isLoaded(e.key)) expect(bytesOf(lazy.nb, e.key), e.value, reason: '$ctx: la hoja sin cargar ${e.key} cambió en disco');
+            if (!lazy.isLoaded(e.key)) {
+              expect(bytesOf(lazy.nb, e.key), e.value, reason: '$ctx: la hoja sin cargar ${e.key} cambió en disco');
+            }
           }
           final full = ref.splitBySheet();
           for (var k = 0; k < lazy.sheetCount; k++) {
@@ -336,7 +376,11 @@ void main() {
             expect(f.existsSync(), isTrue, reason: '$ctx: falta el archivo de la hoja $k');
             expect(encFile(f), enc(full[k]), reason: '$ctx: la hoja $k en disco no es igual al modelo');
           }
-          expect(files(lazy.nb), [for (final m in lazy.sheets) '${m.id}.sheet']..sort(), reason: '$ctx: sobran o faltan archivos');
+          expect(
+            files(lazy.nb),
+            [for (final m in lazy.sheets) '${m.id}.sheet']..sort(),
+            reason: '$ctx: sobran o faltan archivos',
+          );
           final j = jsonDecode(File('${store.nbDir(lazy.id).path}/notebook.json').readAsStringSync()) as Map;
           expect(jsonEncode(j..remove('meta')), jsonEncode(lazy.nb.sheetsJson()), reason: '$ctx: notebook.json');
         }
@@ -357,7 +401,10 @@ void main() {
             case 2: // texto nuevo
               name = 'texto';
               if (k == null) continue;
-              final id = nid('t'), y = k * kSheetStep + 100 + r.nextInt(900), x = 40.0 + r.nextInt(300), txt = 'texto ${r.nextInt(99)}';
+              final id = nid('t'),
+                  y = k * kSheetStep + 100 + r.nextInt(900),
+                  x = 40.0 + r.nextInt(300),
+                  txt = 'texto ${r.nextInt(99)}';
               both((d) => d.texts[id] = TextBlock(id, x, d.snapTextY(y), 500, txt)..z = d.nextZ());
             case 3: // nota
               name = 'nota';
@@ -413,7 +460,10 @@ void main() {
               }
             case 8: // al frente
               name = 'orden';
-              final ids = {for (final i in [...lazy.strokes.keys, ...lazy.texts.keys]) if (r.nextInt(4) == 0) i};
+              final ids = {
+                for (final i in [...lazy.strokes.keys, ...lazy.texts.keys])
+                  if (r.nextInt(4) == 0) i,
+              };
               both((d) => d.stackOnTop([for (final i in ids) ?(d.strokes[i] ?? d.texts[i])]));
             case 9: // hoja nueva al final o en el medio
               name = 'insertar';
@@ -451,11 +501,19 @@ void main() {
             case 15 || 16: // cargar hojas al azar (como scrollear)
               name = 'cargar';
               final from = r.nextInt(lazy.sheetCount), n = 1 + r.nextInt(3);
-              loadCount += (await store.loadSheets(lazy, [for (var i = from; i < min(lazy.sheetCount, from + n); i++) lazy.sheets[i].id])).length;
+              loadCount += (await store.loadSheets(lazy, [
+                for (var i = from; i < min(lazy.sheetCount, from + n); i++) lazy.sheets[i].id,
+              ])).length;
             case 17 || 18: // descargar hojas al azar (a veces "fijadas" por el editor)
               name = 'descargar';
-              final pinned = {for (final m in lazy.sheets) if (r.nextInt(5) == 0) m.id};
-              final ids = [for (final m in lazy.sheets) if (r.nextInt(3) == 0) m.id];
+              final pinned = {
+                for (final m in lazy.sheets)
+                  if (r.nextInt(5) == 0) m.id,
+              };
+              final ids = [
+                for (final m in lazy.sheets)
+                  if (r.nextInt(3) == 0) m.id,
+              ];
               final res = await store.unloadSheets(lazy, ids, canUnload: (id) => !pinned.contains(id));
               healedTotal += res.healed.length;
               unloadCount += res.unloaded.length;
@@ -482,7 +540,11 @@ void main() {
         final full = ref.splitBySheet();
         expect(back.sheets.map(metaKey).toList(), ref.sheets.map(metaKey).toList());
         for (var k = 0; k < back.sheetCount; k++) {
-          expect(enc(back.splitBySheet()[k]), enc(full[k]), reason: 'semilla $seed: al reabrir, la hoja $k no es igual al modelo');
+          expect(
+            enc(back.splitBySheet()[k]),
+            enc(full[k]),
+            reason: 'semilla $seed: al reabrir, la hoja $k no es igual al modelo',
+          );
         }
         // y se vuelve a abrir perezoso (otra posición), se carga todo y es lo mismo
         final store3 = await fresh();
@@ -491,10 +553,18 @@ void main() {
         expect(again.allLoaded, isTrue);
         for (var k = 0; k < again.sheetCount; k++) {
           final id = again.sheets[k].id;
-          expect(enc(again.splitSheets({id})[id]!), enc(full[k]), reason: 'semilla $seed: reapertura perezosa, hoja $k');
+          expect(
+            enc(again.splitSheets({id})[id]!),
+            enc(full[k]),
+            reason: 'semilla $seed: reapertura perezosa, hoja $k',
+          );
         }
         expect(writes, isNotEmpty);
-        expect([unloadCount, loadCount, dupCount].every((n) => n > 0), isTrue, reason: 'la secuencia tiene que ejercitar todo');
+        expect(
+          [unloadCount, loadCount, dupCount].every((n) => n > 0),
+          isTrue,
+          reason: 'la secuencia tiene que ejercitar todo',
+        );
       });
     }
   });

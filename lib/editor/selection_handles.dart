@@ -38,50 +38,53 @@ class SelectionHandles extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     Widget handle(Handle h, Offset at, {IconData? icon}) => Positioned(
-          key: ValueKey('selHandle-${h.name}'),
-          left: at.dx - hit / 2,
-          top: at.dy - hit / 2,
-          width: hit,
-          height: hit,
-          // con el dedo también: SlopDrag gana la arena antes que el scroll (un Pan necesita 36 px y el scroll 18)
-          child: Listener(
-            onPointerDown: onPointerDown,
-            child: SlopDrag(
-              slop: 4,
-              onStart: (g) => onStart(h, g),
-              onUpdate: (g) => onUpdate(h, g),
-              onEnd: onEnd,
-              // zona de toque de la manija entera, no solo de su círculo
-              child: Container(
-                color: const Color(0x00000000),
-                alignment: Alignment.center,
-                child: Container(
-                  width: dot,
-                  height: dot,
-                  decoration: BoxDecoration(
-                    color: cs.surface,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: cs.primary, width: 2),
-                    boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 3)],
-                  ),
-                  child: icon == null ? null : Icon(icon, size: 10, color: cs.primary),
-                ),
+      key: ValueKey('selHandle-${h.name}'),
+      left: at.dx - hit / 2,
+      top: at.dy - hit / 2,
+      width: hit,
+      height: hit,
+      // con el dedo también: SlopDrag gana la arena antes que el scroll (un Pan necesita 36 px y el scroll 18)
+      child: Listener(
+        onPointerDown: onPointerDown,
+        child: SlopDrag(
+          slop: 4,
+          onStart: (g) => onStart(h, g),
+          onUpdate: (g) => onUpdate(h, g),
+          onEnd: onEnd,
+          // zona de toque de la manija entera, no solo de su círculo
+          child: Container(
+            color: const Color(0x00000000),
+            alignment: Alignment.center,
+            child: Container(
+              width: dot,
+              height: dot,
+              decoration: BoxDecoration(
+                color: cs.surface,
+                shape: BoxShape.circle,
+                border: Border.all(color: cs.primary, width: 2),
+                boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 3)],
               ),
+              child: icon == null ? null : Icon(icon, size: 10, color: cs.primary),
             ),
           ),
-        );
+        ),
+      ),
+    );
     return Positioned.fill(
-      child: Stack(clipBehavior: Clip.none, children: [
-        if (rotateAt != null && topMid != null)
-          Positioned.fill(
-            child: IgnorePointer(child: CustomPaint(painter: _RodPainter(topMid!, rotateAt!, cs.primary))),
-          ),
-        for (final (i, h) in const [Handle.tl, Handle.tr, Handle.br, Handle.bl].indexed) handle(h, corners[i]),
-        if (sides != null)
-          for (final (i, h) in const [Handle.top, Handle.right, Handle.bottom, Handle.left].indexed)
-            if (sides![i] != null) handle(h, sides![i]!),
-        if (rotateAt != null) handle(Handle.rotate, rotateAt!, icon: Symbols.rotate_right),
-      ]),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          if (rotateAt != null && topMid != null)
+            Positioned.fill(
+              child: IgnorePointer(child: CustomPaint(painter: _RodPainter(topMid!, rotateAt!, cs.primary))),
+            ),
+          for (final (i, h) in const [Handle.tl, Handle.tr, Handle.br, Handle.bl].indexed) handle(h, corners[i]),
+          if (sides != null)
+            for (final (i, h) in const [Handle.top, Handle.right, Handle.bottom, Handle.left].indexed)
+              if (sides![i] != null) handle(h, sides![i]!),
+          if (rotateAt != null) handle(Handle.rotate, rotateAt!, icon: Symbols.rotate_right),
+        ],
+      ),
     );
   }
 }
@@ -92,7 +95,13 @@ class _RodPainter extends CustomPainter {
   _RodPainter(this.a, this.b, this.color);
 
   @override
-  void paint(Canvas c, Size size) => c.drawLine(a, b, Paint()..color = color..strokeWidth = 1.5);
+  void paint(Canvas c, Size size) => c.drawLine(
+    a,
+    b,
+    Paint()
+      ..color = color
+      ..strokeWidth = 1.5,
+  );
 
   @override
   bool shouldRepaint(_RodPainter o) => o.a != a || o.b != b || o.color != color;

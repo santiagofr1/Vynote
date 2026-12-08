@@ -98,7 +98,9 @@ class VoiceRecorder extends ChangeNotifier {
     _starting = true;
     final src = sourceFactory();
     try {
-      if (!await src.hasPermission()) throw const VoiceException('Sin permiso para usar el micrófono', kind: VoiceError.noPermission);
+      if (!await src.hasPermission()) {
+        throw const VoiceException('Sin permiso para usar el micrófono', kind: VoiceError.noPermission);
+      }
       await store.media('$file.tmp').parent.create(recursive: true);
       await src.start(store.media('$file.tmp').path);
     } on VoiceException {

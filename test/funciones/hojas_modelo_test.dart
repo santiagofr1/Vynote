@@ -60,10 +60,19 @@ void main() {
         for (var k = 0; k < modelo.length; k++) {
           for (final e in modelo[k].els) {
             vistos.add(e.id);
-            final Layered? obj = switch (e.tipo) { 's' => doc.strokes[e.id], 't' => doc.texts[e.id], _ => doc.items[e.id] };
+            final Layered? obj = switch (e.tipo) {
+              's' => doc.strokes[e.id],
+              't' => doc.texts[e.id],
+              _ => doc.items[e.id],
+            };
             expect(obj, isNotNull, reason: '$donde: se perdió ${e.id}');
             expect(doc.sheetOfElement(obj!), k, reason: '$donde: ${e.id} cayó en otra hoja');
-            final top = switch (obj) { Stroke s => s.bounds.top, TextBlock t => t.y, Item i => i.y, _ => 0.0 };
+            final top = switch (obj) {
+              Stroke s => s.bounds.top,
+              TextBlock t => t.y,
+              Item i => i.y,
+              _ => 0.0,
+            };
             expect(top - k * kSheetStep, closeTo(e.top, 1e-6), reason: '$donde: ${e.id} cambió su altura local');
           }
         }
@@ -75,7 +84,11 @@ void main() {
         final partes = doc.splitBySheet();
         expect(partes.length, modelo.length);
         for (var k = 0; k < modelo.length; k++) {
-          final ids = {...partes[k].strokes.map((s) => s.id), ...partes[k].texts.map((t) => t.id), ...partes[k].items.map((i) => i.id)};
+          final ids = {
+            ...partes[k].strokes.map((s) => s.id),
+            ...partes[k].texts.map((t) => t.id),
+            ...partes[k].items.map((i) => i.id),
+          };
           expect(ids, {for (final e in modelo[k].els) e.id}, reason: '$donde: splitBySheet hoja $k');
         }
         final copia = Notebook('x', 'x', sheets: [for (final m in doc.sheets) m.copy()]);
@@ -126,9 +139,12 @@ void main() {
             }
             modelo.insert(i + 1, _Hoja(m.id, nueva));
             final nuevos = [
-              for (final s in doc.strokes.values) if (!antes.contains(s.id)) (s.id, 's', s.bounds.top - (i + 1) * kSheetStep),
-              for (final t in doc.texts.values) if (!antes.contains(t.id)) (t.id, 't', t.y - (i + 1) * kSheetStep),
-              for (final it in doc.items.values) if (!antes.contains(it.id)) (it.id, 'i', it.y - (i + 1) * kSheetStep),
+              for (final s in doc.strokes.values)
+                if (!antes.contains(s.id)) (s.id, 's', s.bounds.top - (i + 1) * kSheetStep),
+              for (final t in doc.texts.values)
+                if (!antes.contains(t.id)) (t.id, 't', t.y - (i + 1) * kSheetStep),
+              for (final it in doc.items.values)
+                if (!antes.contains(it.id)) (it.id, 'i', it.y - (i + 1) * kSheetStep),
             ];
             expect(nuevos.length, nueva.length, reason: '$donde: la copia tiene la misma cantidad de elementos');
             final esperado = [for (final e in modelo[i].els) '${e.tipo}:${e.top.toStringAsFixed(3)}']..sort();

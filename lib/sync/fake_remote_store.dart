@@ -68,10 +68,19 @@ class FakeRemoteStore implements RemoteStore {
       return RemoteChanges(files: [for (final p in _files.keys) rf(p)], nextToken: '$_epoch:$_seq', full: true);
     }
     final since = int.parse(parts[1]);
-    final touched = {for (final (n, p) in _log) if (n > since) p};
+    final touched = {
+      for (final (n, p) in _log)
+        if (n > since) p,
+    };
     return RemoteChanges(
-      files: [for (final p in touched) if (_files.containsKey(p)) rf(p)],
-      removed: [for (final p in touched) if (!_files.containsKey(p)) p],
+      files: [
+        for (final p in touched)
+          if (_files.containsKey(p)) rf(p),
+      ],
+      removed: [
+        for (final p in touched)
+          if (!_files.containsKey(p)) p,
+      ],
       nextToken: '$_epoch:$_seq',
     );
   }

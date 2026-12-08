@@ -37,8 +37,9 @@ class _DockLayoutState extends State<DockLayout> {
 
   String _dockFor(Offset global) {
     final p = _box.globalToLocal(global), s = _box.size;
-    if (p.dy < s.height * .22 && p.dx > s.width * .2 && p.dx < s.width * .8)
+    if (p.dy < s.height * .22 && p.dx > s.width * .2 && p.dx < s.width * .8) {
       return 'top';
+    }
     return p.dx < s.width / 2 ? 'left' : 'right';
   }
 
@@ -65,13 +66,14 @@ class _DockLayoutState extends State<DockLayout> {
     final dock = widget.dock;
     // misma forma de árbol con y sin barra: así el lienzo no se reconstruye al entrar al modo lectura
     final canvas = KeyedSubtree(key: _canvasKey, child: widget.canvas);
-    if (widget.hideToolbar)
+    if (widget.hideToolbar) {
       return Stack(
         key: _key,
         children: [
           Column(children: [Expanded(child: canvas)]),
         ],
       );
+    }
     final bar = TweenAnimationBuilder<double>(
       key: ValueKey(dock),
       tween: Tween(begin: 0, end: 1),
@@ -102,8 +104,7 @@ class _DockLayoutState extends State<DockLayout> {
       key: _key,
       children: [
         body,
-        if (_preview != null)
-          Positioned.fill(child: IgnorePointer(child: _DockZone(_preview!))),
+        if (_preview != null) Positioned.fill(child: IgnorePointer(child: _DockZone(_preview!))),
         if (_dragPos != null)
           AnimatedPositioned(
             duration: const Duration(milliseconds: 60),
@@ -172,20 +173,10 @@ class _BarGhost extends StatelessWidget {
           direction: vertical ? Axis.vertical : Axis.horizontal,
           mainAxisSize: MainAxisSize.min,
           children: [
-            for (final i in [
-              Symbols.stylus,
-              Symbols.ink_highlighter,
-              Symbols.keyboard,
-              Symbols.highlight_alt,
-            ])
+            for (final i in [Symbols.stylus, Symbols.ink_highlighter, Symbols.keyboard, Symbols.highlight_alt])
               Padding(
                 padding: const EdgeInsets.all(8),
-                child: Icon(
-                  i,
-                  size: 20,
-                  weight: 300,
-                  color: cs.onSurfaceVariant,
-                ),
+                child: Icon(i, size: 20, weight: 300, color: cs.onSurfaceVariant),
               ),
           ],
         ),

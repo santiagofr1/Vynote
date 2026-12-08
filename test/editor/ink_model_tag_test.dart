@@ -31,7 +31,10 @@ void main() {
     test('sin región, o con mayúsculas y minúsculas mezcladas', () {
       expect(inkModelTag('es', const Locale('es')), 'es');
       expect(inkModelTag('es', const Locale('es', 'ar')), 'es-AR');
-      expect(inkModelTag('es', Locale.fromSubtags(languageCode: 'es', scriptCode: 'Latn', countryCode: 'MX')), 'es-MX');
+      expect(
+        inkModelTag('es', const Locale.fromSubtags(languageCode: 'es', scriptCode: 'Latn', countryCode: 'MX')),
+        'es-MX',
+      );
     });
 
     test('un idioma que no se ofrece queda como viene', () {

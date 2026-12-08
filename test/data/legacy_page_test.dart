@@ -12,13 +12,19 @@ void main() {
       'id': 'x',
       'layout': 2,
       'strokes': {
-        's': {'id': 's', 'pts': [[1, 2], [3, 4, .8]]}
+        's': {
+          'id': 's',
+          'pts': [
+            [1, 2],
+            [3, 4, .8],
+          ],
+        },
       },
       'texts': {
-        't': {'id': 't'}
+        't': {'id': 't'},
       },
       'items': {
-        'i': {'id': 'i', 'type': 'image'}
+        'i': {'id': 'i', 'type': 'image'},
       },
     });
     expect(p.h, kSheetH);
@@ -36,13 +42,19 @@ void main() {
       'id': 'v1',
       'h': 2 * kSheetH, // dos hojas pegadas
       'strokes': {
-        'a': {'id': 'a', 'pts': [[10, 100, .5], [20, kSheetH + 100, .5]]}
+        'a': {
+          'id': 'a',
+          'pts': [
+            [10, 100, .5],
+            [20, kSheetH + 100, .5],
+          ],
+        },
       },
       'texts': {
-        't': {'id': 't', 'x': 90, 'y': kSheetH + 44, 'w': 800, 'text': 'hoja 2'}
+        't': {'id': 't', 'x': 90, 'y': kSheetH + 44, 'w': 800, 'text': 'hoja 2'},
       },
       'items': {
-        'i': {'id': 'i', 'type': 'sticky', 'x': 0, 'y': 50, 'w': 100, 'h': 100}
+        'i': {'id': 'i', 'type': 'sticky', 'x': 0, 'y': 50, 'w': 100, 'h': 100},
       },
     };
     final p = LegacyPage.fromJson(old);
@@ -54,14 +66,16 @@ void main() {
   });
 
   test('layout 2: no se vuelve a correr', () {
-    final p = LegacyPage.fromJson(roundTrip({
-      'id': 'v2',
-      'layout': 2,
-      'h': heightFor(2),
-      'texts': {
-        't': {'id': 't', 'x': 90, 'y': kSheetStep + 44, 'w': 800, 'text': 'hoja 2'}
-      },
-    }));
+    final p = LegacyPage.fromJson(
+      roundTrip({
+        'id': 'v2',
+        'layout': 2,
+        'h': heightFor(2),
+        'texts': {
+          't': {'id': 't', 'x': 90, 'y': kSheetStep + 44, 'w': 800, 'text': 'hoja 2'},
+        },
+      }),
+    );
     expect(p.texts['t']!.y, kSheetStep + 44);
     expect(p.h, heightFor(2));
   });

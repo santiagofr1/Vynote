@@ -14,7 +14,9 @@ import '../helpers/stress.dart';
 ///  - `sheetsJson` -> `loadSheetsJson` da el mismo cuaderno (lo que se guarda = lo que se ve).
 void main() {
   /// Modelo: id de sección -> ids de hoja en orden.
-  Map<String, List<String>> modelo(Notebook nb) => {for (final s in nb.sections) s.id: [for (final m in nb.sheetsOf(s.id)) m.id]};
+  Map<String, List<String>> modelo(Notebook nb) => {
+    for (final s in nb.sections) s.id: [for (final m in nb.sheetsOf(s.id)) m.id],
+  };
 
   List<String> ordenSecciones(Notebook nb) => [for (final s in nb.sections) s.id];
 
@@ -23,7 +25,11 @@ void main() {
     expect(modelo(nb), esperado, reason: '$donde: hojas por sección');
     expect(nb.sections, isNotEmpty, reason: donde);
     expect(nb.sheets, isNotEmpty, reason: '$donde: la sección activa nunca queda sin hojas');
-    expect([for (final m in nb.sheets) m.id], esperado[nb.active], reason: '$donde: sheets es la tira de la sección activa');
+    expect(
+      [for (final m in nb.sheets) m.id],
+      esperado[nb.active],
+      reason: '$donde: sheets es la tira de la sección activa',
+    );
     expect(nb.totalSheets, esperado.values.fold<int>(0, (n, l) => n + l.length), reason: '$donde: total');
     final todas = nb.allSheets.map((m) => m.id).toList();
     expect(todas.toSet().length, todas.length, reason: '$donde: ids de hoja repetidos');
@@ -77,7 +83,11 @@ void main() {
             final gone = nb.removeSection(id);
             expect(gone != null, puede, reason: '$donde: quitar la activa o la última no se puede');
             if (gone != null) {
-              expect(gone.map((m) => m.id).toList(), esperado[id], reason: '$donde: devuelve las hojas quitadas (para borrarles el archivo)');
+              expect(
+                gone.map((m) => m.id).toList(),
+                esperado[id],
+                reason: '$donde: devuelve las hojas quitadas (para borrarles el archivo)',
+              );
               orden.remove(id);
               esperado.remove(id);
             }
@@ -110,7 +120,7 @@ void main() {
     nb.loadSheetsJson({
       'sections': [
         {'id': 'a', 'name': 'A'},
-        {'id': 'b', 'name': 'B'}
+        {'id': 'b', 'name': 'B'},
       ],
       'active': 'b',
       'sheets': [
