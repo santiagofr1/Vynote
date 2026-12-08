@@ -51,13 +51,13 @@ extension EyedropperActions on PageEditorState {
 
   /// Colores y grosor: desde texto/seleccionar, vuelve al lápiz.
   void _openPanelForDrawing() {
-    if (!ts.drawing) _setTool(Tool.pen);
+    if (!ts.colored) _setTool(Tool.pen);
     _openPanel();
   }
 
   /// Tocar un favorito de la barra: lo elige (desde texto o seleccionar, vuelve al lápiz).
   void _useFavorite(int slot) {
-    if (!ts.drawing) _setTool(Tool.pen);
+    if (!ts.colored) _setTool(Tool.pen);
     _set(() => ts.useFavorite(slot));
     widget.onPrefsChanged();
   }

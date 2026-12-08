@@ -21,6 +21,10 @@ extension PenInput on PageEditorState {
         _startErase(p);
       case PenAction.select:
         _selDown(p);
+      case PenAction.laser:
+        laser.start(p, _laserTime);
+        _laserKick();
+        laserTick.value++;
       case PenAction.title:
         _clearSel();
         sel.bandA = sel.bandB = p;
@@ -95,6 +99,12 @@ extension PenInput on PageEditorState {
     final lc = _linkCand;
     if (lc != null && lc.pointer == e.pointer && (e.position - lc.global).distance > kTouchSlop) _linkCand = null;
     if (e.pointer != pointer) return;
+    if (laser.drawing) {
+      // el láser no toca la hoja: solo suma puntos a la estela en memoria
+      laser.add(_toPage(e.localPosition), _laserTime);
+      laserTick.value++;
+      return;
+    }
     if (_shapeDrag != null) {
       _shapeDragMove(_toPage(e.localPosition));
       return;
@@ -155,6 +165,11 @@ extension PenInput on PageEditorState {
     }
     if (e.pointer != pointer) return;
     pointer = null;
+    if (laser.drawing) {
+      laser.end(_laserTime);
+      _laserKick();
+      return;
+    }
     if (_shapeDrag != null) {
       _shapeDragEnd();
       return;

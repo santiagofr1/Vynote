@@ -21,6 +21,8 @@ void main() {
       expect(penActionFor(s, Tool.hl), PenAction.draw);
       expect(penActionFor(s, Tool.select), PenAction.select);
       expect(penActionFor(s, Tool.text), isNull, reason: 'en modo texto el lápiz toca los campos');
+      expect(penActionFor(s, Tool.laser), PenAction.laser);
+      expect(penActionFor(down(PointerDeviceKind.invertedStylus), Tool.laser), PenAction.erase);
     });
 
     test('botón del S Pen y punta goma borran, con cualquier herramienta', () {

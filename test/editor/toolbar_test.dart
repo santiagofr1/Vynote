@@ -12,8 +12,11 @@ void main() {
     bool vertical = false,
     bool clip = false,
     ValueChanged<int>? onUse,
+    Tool tool = Tool.pen,
   }) async {
-    final ts = ToolState()..dock = vertical ? 'left' : 'top';
+    final ts = ToolState()
+      ..dock = vertical ? 'left' : 'top'
+      ..tool = tool;
     if (clip) ts.clipboard.strokes.add(Stroke('a', 'pen', '#000000', 1, [0, 0, .5, 1, 1, .5]));
     await t.binding.setSurfaceSize(Size(w, vertical ? h : 400));
     t.view.devicePixelRatio = 1;
@@ -110,11 +113,11 @@ void main() {
     await pump(t, 1400);
     expect(find.byTooltip('Pegar'), findsNothing);
     expect(find.byTooltip('Fondo de la hoja'), findsNothing);
-    // ancho útil = _fixedWidth (632) + 12 de padding: justo entra, sin colores y sin desplazarse
-    await pump(t, 644);
+    // ancho útil = _fixedWidth (678) + 12 de padding: justo entra, sin colores y sin desplazarse
+    await pump(t, 690);
     expect(t.takeException(), isNull);
     expect(t.state<ScrollableState>(find.byType(Scrollable)).position.maxScrollExtent, 0);
-    await pump(t, 600);
+    await pump(t, 640);
     expect(t.state<ScrollableState>(find.byType(Scrollable)).position.maxScrollExtent, greaterThan(0));
   });
 
@@ -125,17 +128,35 @@ void main() {
     }
   });
 
-  testWidgets('ancho intermedio (648 dp, el que desbordaba 52 px) entra sin desplazarse', (t) async {
-    await pump(t, 648);
+  testWidgets('ancho intermedio (692 dp, el que desbordaba 52 px) entra sin desplazarse', (t) async {
+    await pump(t, 692);
     expect(t.takeException(), isNull);
     final scroll = t.state<ScrollableState>(find.byType(Scrollable));
     expect(scroll.position.maxScrollExtent, 0);
   });
 
-  testWidgets('con los 6 botones de herramienta, a 676 dp entra sin desplazarse', (t) async {
-    await pump(t, 676, clip: true);
+  testWidgets('con los 8 botones de herramienta, a 722 dp entra sin desplazarse', (t) async {
+    await pump(t, 722, clip: true);
     expect(t.takeException(), isNull);
     final scroll = t.state<ScrollableState>(find.byType(Scrollable));
     expect(scroll.position.maxScrollExtent, 0);
+  });
+
+  testWidgets('orden de las herramientas: pen, hl, paint, laser, shape, text, select, title', (t) async {
+    await pump(t, 900);
+    const orden = ['pen', 'hl', 'paint', 'laser', 'shape', 'text', 'select', 'title'];
+    final xs = [for (final n in orden) t.getTopLeft(find.byKey(ValueKey('tool-$n'))).dx];
+    for (var i = 1; i < xs.length; i++) {
+      expect(xs[i], greaterThan(xs[i - 1]), reason: '${orden[i]} va después de ${orden[i - 1]}');
+    }
+  });
+
+  testWidgets('con el láser no hay botón de grosor y el ancho no cambia', (t) async {
+    await pump(t, 900);
+    expect(find.byTooltip('Punta, grosor y opacidad'), findsOneWidget);
+    final w0 = t.getSize(find.byType(EditorToolbar)).width;
+    await pump(t, 900, tool: Tool.laser);
+    expect(find.byTooltip('Punta, grosor y opacidad'), findsNothing);
+    expect(t.getSize(find.byType(EditorToolbar)).width, w0);
   });
 }

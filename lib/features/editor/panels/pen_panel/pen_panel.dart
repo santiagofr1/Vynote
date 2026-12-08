@@ -15,6 +15,7 @@ import '../color_chooser.dart';
 
 part 'paint_options.dart';
 part 'panel_parts.dart';
+part 'laser_options.dart';
 part 'pen_options.dart';
 part 'shape_options.dart';
 
@@ -86,11 +87,13 @@ Future<EyeTarget?> showPenPanel(
           borderRadius: BorderRadius.circular(18),
           child: ConstrainedBox(
             constraints: BoxConstraints(
-              maxWidth: _wideLayout(ctx) ? 900 : 460,
+              maxWidth: _wideLayout(ctx) && ts.tool != Tool.laser ? 900 : 460,
               // arriba: debajo de la barra (64) con un margen; a los costados, centrado con margen arriba y abajo
               maxHeight: MediaQuery.of(ctx).size.height - (align == Alignment.topCenter ? 64 + 12 : 24),
             ),
-            child: ts.tool == Tool.paint
+            child: ts.tool == Tool.laser
+                ? _LaserPanel(ts: ts, onChange: onChange)
+                : ts.tool == Tool.paint
                 ? _PaintPanel(ts: ts, onChange: onChange)
                 : ts.tool == Tool.shape
                 ? _ShapePanel(ts: ts, onChange: onChange)

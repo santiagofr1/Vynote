@@ -8,7 +8,7 @@ extension KeyboardShortcuts on PageEditorState {
   void undo() => _undoRedo(undo: true);
   void redo() => _undoRedo(undo: false);
 
-  /// Elegir una herramienta con una tecla suelta (P, H, F, T, S). Texto abre un bloque, como el botón.
+  /// Elegir una herramienta con una tecla suelta (P, H, F, T, S, L). Texto abre un bloque, como el botón.
   void pickTool(Tool t) {
     if (widget.readOnly) return;
     if (t != Tool.text && ts.tool == t) return;
@@ -26,7 +26,7 @@ extension KeyboardShortcuts on PageEditorState {
       }
       return;
     }
-    if (ts.tool == t && ts.drawing) {
+    if (ts.tool == t && ts.colored) {
       _openPanel(); // tocar de nuevo la herramienta elegida abre sus opciones
       return;
     }

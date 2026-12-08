@@ -154,6 +154,9 @@ class LEn extends L {
   String get shortcutSelect => 'Select';
 
   @override
+  String get shortcutLaser => 'Laser pointer';
+
+  @override
   String get shortcutZoom => 'Zoom';
 
   @override
@@ -186,8 +189,7 @@ class LEn extends L {
   String get newNotebookCanvas => 'Infinite canvas';
 
   @override
-  String get newNotebookCanvasHint =>
-      'No breaks, it grows as you write. For concept maps and diagrams';
+  String get newNotebookCanvasHint => 'No breaks, it grows as you write. For concept maps and diagrams';
 
   @override
   String deleteNotebookTitle(String name) {
@@ -196,12 +198,7 @@ class LEn extends L {
 
   @override
   String deleteNotebookBody(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count pages',
-      one: '1 page',
-    );
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count pages', one: '1 page');
     return 'Its $_temp0 will be deleted. This can\'t be undone.';
   }
 
@@ -244,8 +241,7 @@ class LEn extends L {
   String get updateConnecting => 'Connecting…';
 
   @override
-  String get updateDownloadFailed =>
-      'We couldn\'t download the update. Try again in a while.';
+  String get updateDownloadFailed => 'We couldn\'t download the update. Try again in a while.';
 
   @override
   String get updateStepTitle => 'One more step';
@@ -285,12 +281,10 @@ class LEn extends L {
   String get commonCopy => 'Copy';
 
   @override
-  String get updateInstallerFailed =>
-      'We couldn\'t open the installer. Try again in a while.';
+  String get updateInstallerFailed => 'We couldn\'t open the installer. Try again in a while.';
 
   @override
-  String get updateInstallFailed =>
-      'The update couldn\'t be installed. Try again in a while.';
+  String get updateInstallFailed => 'The update couldn\'t be installed. Try again in a while.';
 
   @override
   String exportPdfSaved(String name) {
@@ -341,15 +335,13 @@ class LEn extends L {
   }
 
   @override
-  String get errImportNotReadable =>
-      'The file isn\'t a Vynote notebook (it can\'t be read).';
+  String get errImportNotReadable => 'The file isn\'t a Vynote notebook (it can\'t be read).';
 
   @override
   String get errImportNotVynote => 'The file isn\'t a Vynote notebook.';
 
   @override
-  String get errImportNewerVersion =>
-      'The file is from a newer version of Vynote. Update the app to open it.';
+  String get errImportNewerVersion => 'The file is from a newer version of Vynote. Update the app to open it.';
 
   @override
   String get errImportBrokenSheetList => 'The page list is broken.';
@@ -367,8 +359,7 @@ class LEn extends L {
   String get errImportNotZip => 'The file isn\'t a .zip.';
 
   @override
-  String get errImportNoNotebooks =>
-      'The .zip has no Vynote notebooks. Did you export it as PDF or PNG?';
+  String get errImportNoNotebooks => 'The .zip has no Vynote notebooks. Did you export it as PDF or PNG?';
 
   @override
   String errImportMissingFile(String name) {
@@ -429,23 +420,13 @@ class LEn extends L {
 
   @override
   String libraryNotebookCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count notebooks',
-      one: '$count notebook',
-    );
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count notebooks', one: '$count notebook');
     return '$_temp0';
   }
 
   @override
   String libraryFolderCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count folders',
-      one: '$count folder',
-    );
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count folders', one: '$count folder');
     return '$_temp0';
   }
 
@@ -559,12 +540,7 @@ class LEn extends L {
 
   @override
   String libraryDeleteAllBody(String name, int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count notebooks',
-      one: '1 notebook',
-    );
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count notebooks', one: '1 notebook');
     return 'The folder \"$name\", its subfolders and $_temp0 with all their pages will be deleted. This can\'t be undone.';
   }
 
@@ -596,12 +572,7 @@ class LEn extends L {
 
   @override
   String librarySheetCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count pages',
-      one: '$count page',
-    );
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count pages', one: '$count page');
     return '$_temp0';
   }
 
@@ -646,12 +617,10 @@ class LEn extends L {
   String get syncErrOffline => 'No connection';
 
   @override
-  String get syncErrAuthExpired =>
-      'Your Google session expired. Connect again.';
+  String get syncErrAuthExpired => 'Your Google session expired. Connect again.';
 
   @override
-  String get syncErrConflict =>
-      'The file changed in the cloud while it was uploading; it will be retried';
+  String get syncErrConflict => 'The file changed in the cloud while it was uploading; it will be retried';
 
   @override
   String get syncErrNotFound => 'It doesn\'t exist in the cloud';
@@ -660,15 +629,13 @@ class LEn extends L {
   String get syncErrVaultChanged => 'The cloud encryption settings changed';
 
   @override
-  String get syncErrCryptoLocked =>
-      'The cloud is encrypted: enter the passphrase in Sync > Encryption';
+  String get syncErrCryptoLocked => 'The cloud is encrypted: enter the passphrase in Sync > Encryption';
 
   @override
   String get syncErrWrongPassphrase => 'The passphrase is wrong';
 
   @override
-  String get syncErrCryptoOtherDevice =>
-      'Another device turned on encryption at the same time. Enter its passphrase.';
+  String get syncErrCryptoOtherDevice => 'Another device turned on encryption at the same time. Enter its passphrase.';
 
   @override
   String get syncErrCloudNotEncrypted => 'The cloud isn\'t encrypted';
@@ -677,8 +644,7 @@ class LEn extends L {
   String get syncErrConnectFirst => 'Connect with Google first';
 
   @override
-  String get syncErrBackgroundBusy =>
-      'A background sync is in progress; try again in a few seconds';
+  String get syncErrBackgroundBusy => 'A background sync is in progress; try again in a few seconds';
 
   @override
   String syncErrFilesFailed(String count) {
@@ -714,8 +680,7 @@ class LEn extends L {
   }
 
   @override
-  String get syncDisconnectedStatus =>
-      'Not connected. Notebooks are saved only on this device.';
+  String get syncDisconnectedStatus => 'Not connected. Notebooks are saved only on this device.';
 
   @override
   String get syncConnecting => 'Connecting to Google…';
@@ -748,8 +713,7 @@ class LEn extends L {
   String get syncBackgroundTitle => 'Sync in the background';
 
   @override
-  String get syncBackgroundSubtitle =>
-      'Every 15 minutes when there\'s a connection, even if the app is closed.';
+  String get syncBackgroundSubtitle => 'Every 15 minutes when there\'s a connection, even if the app is closed.';
 
   @override
   String get syncConnect => 'Connect with Google';
@@ -761,20 +725,16 @@ class LEn extends L {
   String get syncDisconnect => 'Disconnect';
 
   @override
-  String get cryptoStatusUnknown =>
-      'Not known yet: it will show at the next sync.';
+  String get cryptoStatusUnknown => 'Not known yet: it will show at the next sync.';
 
   @override
-  String get cryptoStatusOff =>
-      'Off: Google can read what is uploaded to your Drive.';
+  String get cryptoStatusOff => 'Off: Google can read what is uploaded to your Drive.';
 
   @override
-  String get cryptoStatusOn =>
-      'On: the Drive only holds files encrypted with your passphrase.';
+  String get cryptoStatusOn => 'On: the Drive only holds files encrypted with your passphrase.';
 
   @override
-  String get cryptoStatusLocked =>
-      'The cloud is encrypted. Enter the passphrase to sync.';
+  String get cryptoStatusLocked => 'The cloud is encrypted. Enter the passphrase to sync.';
 
   @override
   String get cryptoTitle => 'Encryption';
@@ -830,8 +790,7 @@ class LEn extends L {
   }
 
   @override
-  String get cryptoStepDeriving =>
-      'Deriving the key (this may take a few seconds)…';
+  String get cryptoStepDeriving => 'Deriving the key (this may take a few seconds)…';
 
   @override
   String get cryptoStepSyncBeforeEncrypt => 'Syncing before encrypting…';
@@ -876,12 +835,7 @@ class LEn extends L {
 
   @override
   String sheetCountPlural(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count pages',
-      one: '$count page',
-    );
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count pages', one: '$count page');
     return '$_temp0';
   }
 
@@ -958,12 +912,10 @@ class LEn extends L {
   String get menuExportFolderPdf => 'One PDF per notebook';
 
   @override
-  String get menuExportFolderPng =>
-      'One folder per notebook, with one image per page';
+  String get menuExportFolderPng => 'One folder per notebook, with one image per page';
 
   @override
-  String get menuExportFolderVynote =>
-      'One .vynote per notebook, to move to another device';
+  String get menuExportFolderVynote => 'One .vynote per notebook, to move to another device';
 
   @override
   String get menuExportFormatPdf => 'PDF';
@@ -990,8 +942,7 @@ class LEn extends L {
   String get menuExportVynoteTitle => 'Vynote notebook';
 
   @override
-  String get menuExportVynoteHint =>
-      'To move to another device or make a backup';
+  String get menuExportVynoteHint => 'To move to another device or make a backup';
 
   @override
   String get menuExportSheetPdf => 'PDF of this page';
@@ -1021,8 +972,7 @@ class LEn extends L {
   String get indexTitle => 'Index';
 
   @override
-  String get indexEmpty =>
-      'There are no titles yet.\nUse the Title tool in the toolbar to mark what you wrote.';
+  String get indexEmpty => 'There are no titles yet.\nUse the Title tool in the toolbar to mark what you wrote.';
 
   @override
   String indexLevelUp(int level) {
@@ -1191,8 +1141,7 @@ class LEn extends L {
   }
 
   @override
-  String get notebookDeleteSheetBody =>
-      'The page is deleted with everything on it (this can be undone).';
+  String get notebookDeleteSheetBody => 'The page is deleted with everything on it (this can be undone).';
 
   @override
   String notebookSheetReadFailed(String error) {
@@ -1225,8 +1174,7 @@ class LEn extends L {
   String get notebookSectionRename => 'Rename section';
 
   @override
-  String get notebookLastSection =>
-      'The notebook\'s only section can\'t be deleted';
+  String get notebookLastSection => 'The notebook\'s only section can\'t be deleted';
 
   @override
   String notebookDeleteSectionTitle(String name) {
@@ -1300,8 +1248,7 @@ class LEn extends L {
   String get notebookPinMismatch => 'The PINs don\'t match';
 
   @override
-  String get notebookLocked =>
-      'Notebook locked: the PIN is asked for when it\'s opened';
+  String get notebookLocked => 'Notebook locked: the PIN is asked for when it\'s opened';
 
   @override
   String get notebookSaved => 'Notebook saved';
@@ -1404,8 +1351,7 @@ class LEn extends L {
       'Downloading the handwriting recognizer, only the first time (you can type the name in the meantime)…';
 
   @override
-  String get headingReading =>
-      'Reading the handwriting… (you can type the name in the meantime)';
+  String get headingReading => 'Reading the handwriting… (you can type the name in the meantime)';
 
   @override
   String get headingMoreImportant => 'More important';
@@ -1513,6 +1459,9 @@ class LEn extends L {
 
   @override
   String get toolTitle => 'Title for the index';
+
+  @override
+  String get toolLaser => 'Laser pointer · fades by itself';
 
   @override
   String get toolUndo => 'Undo';
@@ -1756,8 +1705,7 @@ class LEn extends L {
   String get penFavorites => 'Favorites';
 
   @override
-  String get penFavHelp =>
-      'Tap a favorite and change its color with the wheel. Press and hold it to delete it.';
+  String get penFavHelp => 'Tap a favorite and change its color with the wheel. Press and hold it to delete it.';
 
   @override
   String get penFavAdd => 'Add color';
@@ -1770,6 +1718,9 @@ class LEn extends L {
 
   @override
   String get penPanelPencil => 'Pen';
+
+  @override
+  String get penPanelLaser => 'Laser pointer';
 
   @override
   String get penTip => 'Tip';
