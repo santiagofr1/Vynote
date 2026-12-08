@@ -1,7 +1,7 @@
 // ignore_for_file: deprecated_member_use
 import 'dart:async';
 
-import 'package:apuntes/editor/heading_dialog.dart';
+import 'package:apuntes/features/editor/panels/heading_dialog.dart';
 import 'package:apuntes/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

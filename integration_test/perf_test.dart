@@ -29,12 +29,12 @@ import 'dart:isolate';
 import 'dart:math';
 import 'dart:ui';
 
-import 'package:apuntes/app.dart';
+import 'package:apuntes/app/app.dart';
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/export.dart';
 import 'package:apuntes/data/sheet_codec.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/domain/domain.dart';
-import 'package:apuntes/editor/page_editor.dart';
+import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';

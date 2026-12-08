@@ -1,4 +1,4 @@
-import 'package:apuntes/editor/fast_scroller.dart';
+import 'package:apuntes/features/editor/page_editor/fast_scroller.dart';
 import 'package:apuntes/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

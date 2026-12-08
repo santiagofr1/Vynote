@@ -2,7 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/painting.dart';
 
-import '../domain/domain.dart';
+import '../core/domain/domain.dart';
 
 /// Color de la letra de los textos (y del lápiz por defecto).
 const kInk = Color(0xFF22211E);

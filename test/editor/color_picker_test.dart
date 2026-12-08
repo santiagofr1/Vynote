@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'dart:math' show cos, sin;
 
-import 'package:apuntes/domain/domain.dart';
-import 'package:apuntes/editor/eyedropper.dart';
-import 'package:apuntes/editor/pen_panel.dart';
+import 'package:apuntes/core/domain/domain.dart';
+import 'package:apuntes/features/editor/panels/pen_panel/pen_panel.dart';
+import 'package:apuntes/features/editor/tools/eyedropper.dart';
 import 'package:apuntes/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

@@ -3,7 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
 
-import '../domain/domain.dart';
+import '../core/domain/domain.dart';
 import 'paper.dart';
 import 'stroke_painter.dart';
 import 'text_layout.dart';

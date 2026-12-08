@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:apuntes/domain/domain.dart';
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:flutter/painting.dart' show Offset, Rect;
 import 'package:flutter_test/flutter_test.dart';
 

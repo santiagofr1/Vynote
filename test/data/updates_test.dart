@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:apuntes/core/domain/version.dart';
 import 'package:apuntes/data/updates.dart';
-import 'package:apuntes/domain/version.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Map<String, dynamic> fixture() =>

@@ -1,6 +1,6 @@
 import 'dart:ui' show Locale;
 
-import 'package:apuntes/editor/ink_model_tag.dart';
+import 'package:apuntes/features/editor/platform/ink_model_tag.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

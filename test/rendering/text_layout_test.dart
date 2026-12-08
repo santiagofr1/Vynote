@@ -1,4 +1,4 @@
-import 'package:apuntes/domain/domain.dart';
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/rendering/text_layout.dart';
 import 'package:flutter_test/flutter_test.dart';
 

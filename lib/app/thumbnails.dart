@@ -1,8 +1,8 @@
 import 'dart:ui' as ui;
 
+import '../core/domain/domain.dart';
 import '../data/export.dart';
 import '../data/storage.dart';
-import '../domain/domain.dart';
 
 /// Lo que necesitan las miniaturas de hojas y cuadernos: leer una sola hoja sin abrir el cuaderno y cargar sus
 /// imágenes y páginas de PDF al tamaño de la miniatura. Así los widgets no conocen [Storage].

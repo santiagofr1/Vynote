@@ -3,8 +3,8 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import '../core/domain/domain.dart';
 import '../core/log.dart';
-import '../domain/domain.dart';
 import '../sync/sync_paths.dart';
 import 'export.dart';
 import 'media_import.dart';

@@ -4,7 +4,7 @@ import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 
-import '../domain/domain.dart';
+import '../core/domain/domain.dart';
 import 'sheet_codec.dart';
 import 'storage.dart';
 

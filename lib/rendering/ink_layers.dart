@@ -5,7 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 
-import '../domain/domain.dart';
+import '../core/domain/domain.dart';
 import 'sheet_image_cache.dart';
 import 'stroke_painter.dart';
 

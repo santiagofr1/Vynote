@@ -2,9 +2,9 @@ import 'dart:convert';
 import 'dart:math';
 import 'dart:ui';
 
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/sheet_codec.dart';
-import 'package:apuntes/domain/domain.dart';
-import 'package:apuntes/editor/selection.dart';
+import 'package:apuntes/features/editor/tools/selection.dart';
 import 'package:apuntes/rendering/text_layout.dart';
 import 'package:flutter_test/flutter_test.dart';
 

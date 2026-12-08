@@ -1,10 +1,10 @@
 import 'dart:io';
 
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/data/system_clipboard.dart';
-import 'package:apuntes/domain/domain.dart';
-import 'package:apuntes/editor/context_menu.dart';
-import 'package:apuntes/editor/page_editor.dart';
+import 'package:apuntes/features/editor/page_editor/page_editor.dart';
+import 'package:apuntes/features/editor/panels/context_menu.dart';
 import 'package:apuntes/l10n/l10n.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';

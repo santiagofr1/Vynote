@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/rendering.dart';
 
-import '../domain/domain.dart';
+import '../core/domain/domain.dart';
 
 const _ruleColor = Color(0xFFD5DFEE);
 const _marginColor = Color(0xFFF0C9C9);

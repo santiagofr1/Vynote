@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:apuntes/domain/domain.dart';
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:image/image.dart' as im;
 
 /// Marcas para comprobar de dónde sale cada página de un export: cada hoja lleva un trazo grueso de un color único en

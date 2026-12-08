@@ -7,7 +7,7 @@
 import 'dart:convert';
 import 'dart:math';
 
-import 'package:apuntes/domain/domain.dart';
+import 'package:apuntes/core/domain/domain.dart';
 
 /// Semillas fijas de cada test: si uno falla, el nombre del test dice con cuál (y `reason` dice la iteración).
 const kSeeds = [1, 2, 3, 5, 8, 13, 21, 34];

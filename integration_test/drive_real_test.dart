@@ -12,8 +12,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/domain/domain.dart';
 import 'package:apuntes/sync/background_sync.dart';
 import 'package:apuntes/sync/drive_remote_store.dart';
 import 'package:apuntes/sync/google_auth.dart';

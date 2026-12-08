@@ -1,6 +1,6 @@
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/media_import.dart';
-import 'package:apuntes/domain/domain.dart';
-import 'package:apuntes/editor/history.dart';
+import 'package:apuntes/features/editor/tools/history.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

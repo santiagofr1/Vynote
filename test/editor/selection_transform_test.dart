@@ -1,8 +1,8 @@
 import 'dart:math';
 import 'dart:ui';
 
-import 'package:apuntes/domain/domain.dart';
-import 'package:apuntes/editor/selection.dart';
+import 'package:apuntes/core/domain/domain.dart';
+import 'package:apuntes/features/editor/tools/selection.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Rotar y escalar lo seleccionado: la transformación, el imán del ángulo y qué le pasa a trazos, elementos y textos.

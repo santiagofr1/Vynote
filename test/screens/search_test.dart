@@ -1,5 +1,5 @@
-import 'package:apuntes/domain/domain.dart';
-import 'package:apuntes/screens/notebook/search.dart';
+import 'package:apuntes/core/domain/domain.dart';
+import 'package:apuntes/features/notebook/search.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

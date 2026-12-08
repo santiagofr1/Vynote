@@ -1,8 +1,8 @@
 import 'dart:io';
 import 'dart:math';
 
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/domain/domain.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Apertura del cuaderno (lo que hace la app: `Storage.openNotebook`) con 5 hojas de ~46k puntos cada una, con

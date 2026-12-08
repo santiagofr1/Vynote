@@ -4,8 +4,8 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/painting.dart';
 
+import '../core/domain/mind_map.dart';
 import '../data/export_raster.dart';
-import '../domain/mind_map.dart';
 
 /// Colores de las ramas (suaves pero con contraste contra el texto blanco), en orden; la rama n usa el n % largo.
 const kMindMapPalette = <Color>[

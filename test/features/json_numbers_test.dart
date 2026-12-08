@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:apuntes/domain/domain.dart';
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// JSON del índice, de las carpetas y de las secciones con números escritos como decimales ("1700000000000.0"): es el

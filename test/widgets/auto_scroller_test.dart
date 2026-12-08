@@ -1,5 +1,5 @@
 import 'package:apuntes/l10n/l10n.dart';
-import 'package:apuntes/widgets/auto_scroller.dart';
+import 'package:apuntes/shared/widgets/auto_scroller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

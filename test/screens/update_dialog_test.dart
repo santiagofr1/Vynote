@@ -1,9 +1,9 @@
 import 'dart:io';
 
+import 'package:apuntes/core/domain/version.dart';
 import 'package:apuntes/data/updates.dart';
-import 'package:apuntes/domain/version.dart';
 import 'package:apuntes/l10n/l10n.dart';
-import 'package:apuntes/widgets/update_dialog.dart';
+import 'package:apuntes/shared/dialogs/update_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

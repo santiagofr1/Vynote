@@ -1,4 +1,4 @@
-import 'package:apuntes/domain/domain.dart';
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Cuaderno de [n] hojas con un texto en cada una (y = 44 de su hoja) llamado t0, t1...

@@ -9,9 +9,9 @@
 
 import 'dart:io';
 
-import 'package:apuntes/app.dart';
+import 'package:apuntes/app/app.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/editor/page_editor.dart';
+import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart' hide testWidgets;
 import 'package:integration_test/integration_test.dart';

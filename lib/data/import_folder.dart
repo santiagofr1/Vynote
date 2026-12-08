@@ -2,8 +2,8 @@ import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 
+import '../core/domain/domain.dart';
 import '../core/log.dart';
-import '../domain/domain.dart';
 import 'storage.dart';
 import 'vynote_file.dart';
 

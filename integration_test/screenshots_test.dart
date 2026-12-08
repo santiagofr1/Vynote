@@ -6,12 +6,12 @@
 import 'dart:io';
 import 'dart:math';
 
-import 'package:apuntes/app.dart';
+import 'package:apuntes/app/app.dart';
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/media_import.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/domain/domain.dart';
-import 'package:apuntes/editor/page_editor.dart';
-import 'package:apuntes/editor/pdf_page_image.dart';
+import 'package:apuntes/features/editor/page_editor/page_editor.dart';
+import 'package:apuntes/features/editor/page_editor/pdf_page_image.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';

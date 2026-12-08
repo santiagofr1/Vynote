@@ -1,8 +1,8 @@
 import 'dart:ui';
 
-import 'package:apuntes/domain/domain.dart';
-import 'package:apuntes/editor/live_layer.dart';
-import 'package:apuntes/editor/selection.dart';
+import 'package:apuntes/core/domain/domain.dart';
+import 'package:apuntes/features/editor/page_editor/live_layer.dart';
+import 'package:apuntes/features/editor/tools/selection.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

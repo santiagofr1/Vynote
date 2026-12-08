@@ -3,9 +3,9 @@ import 'dart:math';
 import 'dart:ui' as ui;
 import 'dart:ui' show Offset, Rect;
 
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/data/templates.dart';
-import 'package:apuntes/domain/domain.dart';
 import 'package:apuntes/rendering/paper.dart';
 import 'package:apuntes/rendering/sheet_render.dart';
 import 'package:apuntes/sync/sync_engine.dart';

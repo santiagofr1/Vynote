@@ -1,11 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/export.dart';
 import 'package:apuntes/data/sheet_codec.dart';
 import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/data/vynote_file.dart';
-import 'package:apuntes/domain/domain.dart';
 import 'package:apuntes/sync/sync_merge.dart';
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';

@@ -7,8 +7,8 @@ import 'package:flutter/services.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../core/domain/version.dart';
 import '../core/log.dart';
-import '../domain/version.dart';
 import '../flavor.dart';
 
 /// Plataformas donde la app se actualiza sola.

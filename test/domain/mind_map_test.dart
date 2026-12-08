@@ -1,6 +1,6 @@
 import 'dart:ui';
 
-import 'package:apuntes/domain/domain.dart';
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Mapa conceptual del índice (issue #17): árbol, acomodo y archivo FreeMind.

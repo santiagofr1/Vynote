@@ -2,11 +2,11 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/domain/domain.dart';
+import 'package:apuntes/features/notebook/menus.dart';
 import 'package:apuntes/l10n/l10n.dart';
 import 'package:apuntes/rendering/sheet_render.dart';
-import 'package:apuntes/screens/notebook/menus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

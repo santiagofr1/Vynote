@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/editor/voice_recorder.dart';
+import 'package:apuntes/features/editor/platform/voice_recorder.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fake_audio_source.dart';

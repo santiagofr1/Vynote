@@ -5,9 +5,9 @@ import 'dart:ui' show Offset;
 
 import 'package:crypto/crypto.dart';
 
+import '../core/domain/domain.dart';
 import '../data/sheet_codec.dart';
 import '../data/storage.dart';
-import '../domain/domain.dart';
 import 'live_notebook.dart';
 import 'remote_store.dart';
 import 'sync_merge.dart';

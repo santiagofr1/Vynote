@@ -5,7 +5,7 @@ import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 
-import '../domain/domain.dart';
+import '../core/domain/domain.dart';
 
 /// Máximo de vértices de un lote de trazos (índices de 16 bits y, de paso, un lote ~ un tramo de hoja que se puede
 /// descartar por zona).

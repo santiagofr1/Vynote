@@ -2,8 +2,8 @@ import 'dart:convert';
 import 'dart:math';
 import 'dart:ui';
 
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/sheet_codec.dart';
-import 'package:apuntes/domain/domain.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 List<Offset> pts(List<double> p) => [for (var i = 0; i < p.length; i += 3) Offset(p[i], p[i + 1])];

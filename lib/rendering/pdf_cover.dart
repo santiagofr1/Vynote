@@ -3,7 +3,7 @@ import 'dart:math';
 import 'dart:typed_data';
 import 'dart:ui';
 
-import '../domain/domain.dart';
+import '../core/domain/domain.dart';
 import 'pdf_pages.dart';
 
 /// Color (ARGB opaco) del fondo alrededor de (cx, cy), en píxeles de la imagen RGBA de [width] x [height]: mira el

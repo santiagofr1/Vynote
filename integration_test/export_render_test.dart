@@ -15,10 +15,10 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/export.dart';
 import 'package:apuntes/data/export_raster.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/domain/domain.dart';
 import 'package:apuntes/rendering/sheet_render.dart';
 import 'package:archive/archive.dart';
 import 'package:flutter/material.dart';

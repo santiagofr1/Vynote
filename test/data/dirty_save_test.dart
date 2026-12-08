@@ -2,13 +2,13 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/sheet_codec.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/domain/domain.dart';
-import 'package:apuntes/editor/history.dart';
-import 'package:apuntes/editor/items_layer.dart';
-import 'package:apuntes/editor/page_editor.dart';
-import 'package:apuntes/editor/text_blocks.dart';
+import 'package:apuntes/features/editor/page_editor/items_layer.dart';
+import 'package:apuntes/features/editor/page_editor/page_editor.dart';
+import 'package:apuntes/features/editor/tools/history.dart';
+import 'package:apuntes/features/editor/tools/text_blocks.dart';
 import 'package:apuntes/l10n/l10n.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/gestures.dart';

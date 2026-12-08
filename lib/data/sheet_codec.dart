@@ -4,7 +4,7 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 
-import '../domain/domain.dart';
+import '../core/domain/domain.dart';
 
 // Formato binario de una hoja (`.sheet`). Dart puro: se puede correr en un isolate.
 //

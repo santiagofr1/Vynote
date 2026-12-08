@@ -10,10 +10,10 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path_provider/path_provider.dart';
 
+import '../core/domain/domain.dart';
+import '../core/domain/ports.dart';
 import '../core/log.dart';
 import '../core/trace.dart';
-import '../domain/domain.dart';
-import '../domain/ports.dart';
 import '../sync/sync_merge.dart';
 import '../sync/sync_paths.dart';
 import 'sheet_codec.dart';

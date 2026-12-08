@@ -1,9 +1,9 @@
 import 'dart:io';
 
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/domain/domain.dart';
-import 'package:apuntes/editor/page_editor.dart';
-import 'package:apuntes/editor/rich_editing.dart';
+import 'package:apuntes/features/editor/page_editor/page_editor.dart';
+import 'package:apuntes/features/editor/tools/rich_editing/rich_editing.dart';
 import 'package:apuntes/l10n/l10n.dart';
 import 'package:apuntes/rendering/text_layout.dart';
 import 'package:flutter/material.dart';

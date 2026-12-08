@@ -7,7 +7,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
-import '../domain/domain.dart';
+import '../core/domain/domain.dart';
 import '../rendering/pdf_pages.dart';
 import '../rendering/sheet_render.dart';
 import '../rendering/text_layout.dart';

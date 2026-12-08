@@ -6,9 +6,9 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 
+import '../core/domain/domain.dart';
 import '../core/log.dart';
 import '../core/trace.dart';
-import '../domain/domain.dart';
 
 part 'sheet_image_cache/ink_image.dart';
 

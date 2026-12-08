@@ -10,7 +10,7 @@
 import 'dart:math';
 import 'dart:ui';
 
-import 'package:apuntes/domain/domain.dart';
+import 'package:apuntes/core/domain/domain.dart';
 
 const Map<String, (int, int, String)> _glyphs = {
   'a': (-6, 10, r'UUTSRRPRNSMTLVLXMZO[Q[SZTXVRUWUZV[W[YZZY\V'),

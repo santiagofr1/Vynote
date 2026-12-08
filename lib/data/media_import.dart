@@ -7,7 +7,7 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../domain/domain.dart';
+import '../core/domain/domain.dart';
 import '../rendering/pdf_pages.dart';
 import 'export.dart';
 import 'storage.dart';

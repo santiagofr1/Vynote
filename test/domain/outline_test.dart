@@ -1,6 +1,6 @@
 import 'dart:ui';
 
-import 'package:apuntes/domain/domain.dart';
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Heading head(String id, int level, double y, {String? title, List<String> ids = const [], bool hidden = false}) =>

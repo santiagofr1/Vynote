@@ -1,9 +1,9 @@
 import 'dart:io';
 import 'dart:math';
 
-import 'package:apuntes/app.dart';
+import 'package:apuntes/app/app.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/editor/dock_layout.dart';
+import 'package:apuntes/features/editor/panels/dock_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_symbols_icons/symbols.dart';

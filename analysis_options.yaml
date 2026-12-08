@@ -7,7 +7,7 @@ analyzer:
     - android/**
     - linux/**
     - windows/**
-    - tool/fdroid/**  # el stub de F-Droid solo compila copiado a lib/editor/
+    - tool/fdroid/**  # el stub de F-Droid solo compila copiado a lib/features/editor/platform/
 
 formatter:
   page_width: 120

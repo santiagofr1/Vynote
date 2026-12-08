@@ -1,5 +1,5 @@
-import 'package:apuntes/domain/domain.dart';
-import 'package:apuntes/editor/ink.dart';
+import 'package:apuntes/core/domain/domain.dart';
+import 'package:apuntes/features/editor/tools/ink.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 

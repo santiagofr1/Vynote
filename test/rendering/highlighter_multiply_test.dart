@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:apuntes/domain/domain.dart';
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/rendering/stroke_painter.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';

@@ -2,7 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../data/export.dart';
 import '../data/vynote_file.dart';
-import '../editor/voice_recorder.dart';
+import '../features/editor/platform/voice_recorder.dart';
 import '../sync/remote_store.dart';
 import '../sync/sync_crypto.dart';
 import 'app_localizations.dart';
