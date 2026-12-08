@@ -12,7 +12,7 @@ bool wantsEraser(PointerEvent e) =>
     (isStylus(e) && (e.buttons & (kPrimaryStylusButton | kSecondaryStylusButton)) != 0) ||
     (e.kind == PointerDeviceKind.mouse && (e.buttons & kSecondaryMouseButton) != 0);
 
-enum PenAction { erase, draw, select, title }
+enum PenAction { erase, draw, select, title, laser }
 
 /// Qué hace un puntero que apoya en la hoja con la herramienta [tool].
 /// null: nada (el dedo solo scrollea y así la palma se ignora; en modo texto el lápiz toca los campos).
@@ -26,6 +26,7 @@ PenAction? penActionFor(PointerDownEvent e, Tool tool) {
     Tool.text => null,
     Tool.select => PenAction.select,
     Tool.title => PenAction.title,
+    Tool.laser => PenAction.laser,
     Tool.pen || Tool.hl || Tool.paint || Tool.shape => PenAction.draw,
   };
 }

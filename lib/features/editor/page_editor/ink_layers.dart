@@ -36,7 +36,15 @@ extension InkLayers on PageEditorState {
       if (fixed.contains(t.id) || (k < first && t.y + _textExtent(t) > rangeTop)) extras.add(t);
     }
     return Listener(
-      onPointerHover: (e) => _hover = _toPage(e.localPosition),
+      onPointerHover: (e) {
+        _hover = _toPage(e.localPosition);
+        if (ts.tool == Tool.laser && (isStylus(e) || e.kind == PointerDeviceKind.mouse)) {
+          final moved = laser.dot == null || (laser.dot! - _hover!).distance > .5; // evita repintar por ruido
+          laser.hover(_hover!, _laserTime);
+          _laserKick();
+          if (moved) laserTick.value++;
+        }
+      },
       onPointerDown: _down,
       onPointerMove: _move,
       onPointerUp: _up,
@@ -87,6 +95,15 @@ extension InkLayers on PageEditorState {
                   child: CustomPaint(
                     // método y no closure: tiene que leer el trazo en curso al pintar, no al armar
                     painter: LivePainter(_paintLive, scale, liveTick),
+                  ),
+                ),
+              ),
+            ),
+            Positioned.fill(
+              child: IgnorePointer(
+                child: RepaintBoundary(
+                  child: CustomPaint(
+                    painter: LaserPainter(laser, () => _laserTime, scale, parseColor(ts.laser.color), laserTick),
                   ),
                 ),
               ),

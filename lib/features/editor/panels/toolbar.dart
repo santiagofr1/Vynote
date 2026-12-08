@@ -40,7 +40,7 @@ class EditorToolbar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final drawing = ts.drawing;
+    final colored = ts.colored;
     final cur = ts.current;
     final axis = vertical ? Axis.vertical : Axis.horizontal;
     return LayoutBuilder(
@@ -57,21 +57,22 @@ class EditorToolbar extends StatelessWidget {
           _toolBtn(cs, Tool.pen, Symbols.stylus, context.l10n.toolPen, ts.pen),
           _toolBtn(cs, Tool.hl, Symbols.ink_highlighter, context.l10n.toolHighlighter, ts.hl),
           _toolBtn(cs, Tool.paint, Symbols.brush, context.l10n.toolPaint, ts.paint),
+          _toolBtn(cs, Tool.laser, Symbols.stylus_laser_pointer, context.l10n.toolLaser, ts.laser),
           _toolBtn(cs, Tool.shape, Symbols.shapes, context.l10n.toolShapes, ts.pen),
           _toolBtn(cs, Tool.text, Symbols.keyboard, context.l10n.toolText, null),
           _toolBtn(cs, Tool.select, Symbols.highlight_alt, context.l10n.toolSelect, null),
           _toolBtn(cs, Tool.title, Symbols.format_list_numbered, context.l10n.toolTitle, null),
           _divider(cs),
           AnimatedOpacity(
-            opacity: drawing ? 1 : .38,
+            opacity: colored ? 1 : .38,
             duration: kShortAnim,
             child: Flex(
               direction: axis,
               mainAxisSize: MainAxisSize.min,
               children: [
                 for (final (i, c) in ts.favorites.take(nColors).indexed)
-                  _swatch(cs, c, drawing && ts.favSel == i, slot: i),
-                _moreColors(context, cs, drawing && ts.favSel < 0, cur.color),
+                  _swatch(cs, c, colored && ts.favSel == i, slot: i),
+                _moreColors(context, cs, colored && ts.favSel < 0, cur.color),
                 _widthBtn(context, cs, cur),
               ],
             ),
@@ -109,8 +110,8 @@ class EditorToolbar extends StatelessWidget {
     );
   }
 
-  /// Ancho (dp) de la barra horizontal sin los colores favoritos. Medido: 676 con fondo y pegar, menos 44 de Pegar y 48 del fondo, más 46 de Formas.
-  static const _fixedWidth = 632.0;
+  /// Ancho (dp) de la barra horizontal sin los colores favoritos. Medido: 676 con fondo y pegar, menos 44 de Pegar y 48 del fondo, más 46 de Formas y 46 del láser.
+  static const _fixedWidth = 678.0;
 
   Widget _lockBtn(BuildContext context, ColorScheme cs) {
     final on = ts.zoomLocked;
@@ -288,6 +289,8 @@ class EditorToolbar extends StatelessWidget {
 
   /// Muestra el grosor actual: punto para el lápiz, barrita para el resaltador.
   Widget _widthBtn(BuildContext context, ColorScheme cs, PenPreset p) {
+    // el láser no tiene grosor: un hueco del mismo tamaño para que nada salte
+    if (ts.tool == Tool.laser) return SizedBox(width: vertical ? 48 : 40, height: vertical ? 40 : 44);
     final hl = ts.tool == Tool.hl || ts.tool == Tool.paint;
     final d = hl ? (p.width / 60 * 18).clamp(5.0, 18.0) : p.width.clamp(2.5, 16.0);
     return Tooltip(

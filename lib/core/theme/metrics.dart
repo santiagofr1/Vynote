@@ -1,6 +1,8 @@
 /// Tiempos y medidas que se repiten en varios archivos de la app.
 library;
 
+import 'package:flutter/foundation.dart';
+
 /// Transición corta de un control (resaltado, cambio de color o de tamaño).
 const kFastAnim = Duration(milliseconds: 120);
 
@@ -24,3 +26,10 @@ const kScrollIdle = Duration(milliseconds: 120);
 
 /// Alto de una fila de ícono del menú ⋮ del cuaderno (también el mínimo táctil cómodo).
 const kMenuIconRowHeight = 56.0;
+
+/// Interfaz de escritorio (menú, cinta de herramientas, panel lateral a la derecha). La tablet y los tests que la
+/// simulan (plataforma android) quedan con la interfaz táctil de siempre.
+bool get desktopUi => switch (defaultTargetPlatform) {
+  TargetPlatform.linux || TargetPlatform.windows || TargetPlatform.macOS => true,
+  _ => false,
+};

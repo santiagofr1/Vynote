@@ -34,7 +34,7 @@ void main() {
   test('prefs viejas o raras: valores por defecto y límites', () {
     final t = ToolState()
       ..load({
-        'tool': 'laser',
+        'tool': 'varita',
         'dock': 'bottom',
         'zoom': 9,
         'eraserSize': 7,
@@ -199,5 +199,36 @@ void main() {
     t.clipboard.texts = [TextBlock('t', 0, 0, 100, 'x')];
     expect(t.clipboard.isEmpty, isFalse);
     expect(t.toJson().keys, isNot(contains('clipboard')));
+  });
+
+  test('láser: ida y vuelta de color, favoritos y elegido', () {
+    final a = ToolState()..tool = Tool.laser;
+    a.setColor('#123456');
+    a.laserFav = ['#ff2d2d', '#123456', '#00ff00'];
+    a.laserFavSel = 1;
+    final b = ToolState()..load(jsonDecode(jsonEncode(a.toJson())) as Map);
+    expect(b.laser.color, '#123456');
+    expect(b.laserFav, ['#ff2d2d', '#123456', '#00ff00']);
+    expect(b.laserFavSel, 1);
+    expect(b.laser.tip, 'laser');
+  });
+
+  test('láser: current, favorites y setColor; colored solo con herramientas con color', () {
+    final t = ToolState()..tool = Tool.laser;
+    expect(t.current, same(t.laser));
+    expect(t.favorites, same(t.laserFav));
+    t.useFavorite(2);
+    t.setColor('#abcdef');
+    expect(t.laser.color, '#abcdef');
+    expect(t.laserFav[2], '#abcdef');
+    expect(t.laserFavSel, 2);
+    expect(t.pen.color, isNot('#abcdef'));
+    expect(t.colored, isTrue);
+    for (final x in [Tool.text, Tool.select, Tool.title]) {
+      t.tool = x;
+      expect(t.colored, isFalse, reason: '$x');
+    }
+    t.tool = Tool.pen;
+    expect(t.colored, isTrue);
   });
 }

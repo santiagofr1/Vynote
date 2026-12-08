@@ -127,7 +127,7 @@ void main() {
 
       // 05: esquema con figuras limpias y una seleccionada (8 manijas + rotar)
       await open(nbControl);
-      await t.tap(find.byTooltip('Seleccionar'));
+      await t.tap(find.byKey(const ValueKey('tool-select')));
       await settle(t);
       final g = await t.startGesture(docToScreen(const Offset(550, 450)), kind: PointerDeviceKind.stylus);
       await g.up();

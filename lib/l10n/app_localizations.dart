@@ -63,8 +63,7 @@ import 'app_localizations_pt.dart';
 /// be consistent with the languages listed in the L.supportedLocales
 /// property.
 abstract class L {
-  L(String locale)
-    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+  L(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -84,20 +83,15 @@ abstract class L {
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
   /// of delegates is preferred or required.
-  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
-      <LocalizationsDelegate<dynamic>>[
-        delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-      ];
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = <LocalizationsDelegate<dynamic>>[
+    delegate,
+    GlobalMaterialLocalizations.delegate,
+    GlobalCupertinoLocalizations.delegate,
+    GlobalWidgetsLocalizations.delegate,
+  ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[
-    Locale('en'),
-    Locale('es'),
-    Locale('pt'),
-  ];
+  static const List<Locale> supportedLocales = <Locale>[Locale('en'), Locale('es'), Locale('pt')];
 
   /// Generic "Cancel" button in dialogs
   ///
@@ -386,6 +380,12 @@ abstract class L {
   /// In es, this message translates to:
   /// **'Seleccionar'**
   String get shortcutSelect;
+
+  /// Keyboard shortcut description in the shortcuts dialog
+  ///
+  /// In es, this message translates to:
+  /// **'Puntero láser'**
+  String get shortcutLaser;
 
   /// Keyboard shortcut description in the shortcuts dialog
   ///
@@ -2655,6 +2655,12 @@ abstract class L {
   /// **'Título para el índice'**
   String get toolTitle;
 
+  /// Tooltip of a tool in the toolbar
+  ///
+  /// In es, this message translates to:
+  /// **'Puntero láser · se borra solo'**
+  String get toolLaser;
+
   /// Toolbar tooltip: undo
   ///
   /// In es, this message translates to:
@@ -3147,6 +3153,12 @@ abstract class L {
   /// **'Lápiz'**
   String get penPanelPencil;
 
+  /// Pen panel title for the laser pointer
+  ///
+  /// In es, this message translates to:
+  /// **'Puntero láser'**
+  String get penPanelLaser;
+
   /// Pen panel: section title of the pen tips
   ///
   /// In es, this message translates to:
@@ -3548,6 +3560,294 @@ abstract class L {
   /// In es, this message translates to:
   /// **'Guardar mapa conceptual'**
   String get exportSaveMindMap;
+
+  /// Desktop menu bar: File menu
+  ///
+  /// In es, this message translates to:
+  /// **'Archivo'**
+  String get deskMenuFile;
+
+  /// Desktop interface: Edit
+  ///
+  /// In es, this message translates to:
+  /// **'Editar'**
+  String get deskMenuEdit;
+
+  /// Desktop interface: View
+  ///
+  /// In es, this message translates to:
+  /// **'Ver'**
+  String get deskMenuView;
+
+  /// Desktop interface: Insert
+  ///
+  /// In es, this message translates to:
+  /// **'Insertar'**
+  String get deskMenuInsert;
+
+  /// Desktop interface: Page
+  ///
+  /// In es, this message translates to:
+  /// **'Página'**
+  String get deskMenuPage;
+
+  /// Desktop interface: Help
+  ///
+  /// In es, this message translates to:
+  /// **'Ayuda'**
+  String get deskMenuHelp;
+
+  /// Desktop interface: Back to the library
+  ///
+  /// In es, this message translates to:
+  /// **'Volver a la biblioteca'**
+  String get deskBackToLibrary;
+
+  /// Desktop interface: Export…
+  ///
+  /// In es, this message translates to:
+  /// **'Exportar…'**
+  String get deskExport;
+
+  /// Desktop interface: Print…
+  ///
+  /// In es, this message translates to:
+  /// **'Imprimir…'**
+  String get deskPrint;
+
+  /// Desktop interface: Rename
+  ///
+  /// In es, this message translates to:
+  /// **'Cambiar nombre'**
+  String get deskRename;
+
+  /// Desktop interface: Delete notebook
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminar cuaderno'**
+  String get deskDeleteNotebook;
+
+  /// Desktop interface: Paste
+  ///
+  /// In es, this message translates to:
+  /// **'Pegar'**
+  String get deskPaste;
+
+  /// Desktop interface: Side panel
+  ///
+  /// In es, this message translates to:
+  /// **'Panel lateral'**
+  String get deskSidePanel;
+
+  /// Desktop status bar: sync state (Sincronizado)
+  ///
+  /// In es, this message translates to:
+  /// **'Sincronizado'**
+  String get deskSyncSynced;
+
+  /// Desktop status bar: sync state (Sincronizando…)
+  ///
+  /// In es, this message translates to:
+  /// **'Sincronizando…'**
+  String get deskSyncSyncing;
+
+  /// Desktop status bar: sync state (Cambios sin subir)
+  ///
+  /// In es, this message translates to:
+  /// **'Cambios sin subir'**
+  String get deskSyncPending;
+
+  /// Desktop status bar: sync state (Sin conexión)
+  ///
+  /// In es, this message translates to:
+  /// **'Sin conexión'**
+  String get deskSyncOffline;
+
+  /// Desktop status bar: sync state (Error de sincronización)
+  ///
+  /// In es, this message translates to:
+  /// **'Error de sincronización'**
+  String get deskSyncError;
+
+  /// Desktop interface: Lock zoom
+  ///
+  /// In es, this message translates to:
+  /// **'Bloquear zoom'**
+  String get deskLockZoom;
+
+  /// Desktop interface: PDF…
+  ///
+  /// In es, this message translates to:
+  /// **'PDF…'**
+  String get deskInsertPdf;
+
+  /// Desktop interface: Image…
+  ///
+  /// In es, this message translates to:
+  /// **'Imagen…'**
+  String get deskInsertImage;
+
+  /// Desktop interface: Audio…
+  ///
+  /// In es, this message translates to:
+  /// **'Audio…'**
+  String get deskInsertAudio;
+
+  /// Desktop interface: Record voice
+  ///
+  /// In es, this message translates to:
+  /// **'Grabar voz'**
+  String get deskInsertVoice;
+
+  /// Desktop interface: Sheet style…
+  ///
+  /// In es, this message translates to:
+  /// **'Estilo de la hoja…'**
+  String get deskStyle;
+
+  /// Desktop interface: Paper color…
+  ///
+  /// In es, this message translates to:
+  /// **'Color del papel…'**
+  String get deskPaperColor;
+
+  /// Desktop interface: New section
+  ///
+  /// In es, this message translates to:
+  /// **'Sección nueva'**
+  String get deskNewSection;
+
+  /// Desktop interface: Home
+  ///
+  /// In es, this message translates to:
+  /// **'Inicio'**
+  String get deskTabHome;
+
+  /// Desktop interface: Draw
+  ///
+  /// In es, this message translates to:
+  /// **'Dibujar'**
+  String get deskTabDraw;
+
+  /// Desktop interface: Insert
+  ///
+  /// In es, this message translates to:
+  /// **'Insertar'**
+  String get deskTabInsert;
+
+  /// Desktop interface: Page
+  ///
+  /// In es, this message translates to:
+  /// **'Página'**
+  String get deskTabPage;
+
+  /// Desktop interface: View
+  ///
+  /// In es, this message translates to:
+  /// **'Vista'**
+  String get deskTabView;
+
+  /// Desktop interface: Pen
+  ///
+  /// In es, this message translates to:
+  /// **'Lápiz'**
+  String get deskToolPen;
+
+  /// Desktop interface: Highlighter
+  ///
+  /// In es, this message translates to:
+  /// **'Resaltador'**
+  String get deskToolHighlighter;
+
+  /// Desktop interface: Paint
+  ///
+  /// In es, this message translates to:
+  /// **'Pintura'**
+  String get deskToolPaint;
+
+  /// Desktop interface: Shapes
+  ///
+  /// In es, this message translates to:
+  /// **'Formas'**
+  String get deskToolShapes;
+
+  /// Desktop interface: Text
+  ///
+  /// In es, this message translates to:
+  /// **'Texto'**
+  String get deskToolText;
+
+  /// Desktop interface: Select
+  ///
+  /// In es, this message translates to:
+  /// **'Seleccionar'**
+  String get deskToolSelect;
+
+  /// Desktop interface: Heading
+  ///
+  /// In es, this message translates to:
+  /// **'Título'**
+  String get deskToolTitle;
+
+  /// Desktop interface: Laser
+  ///
+  /// In es, this message translates to:
+  /// **'Láser'**
+  String get deskToolLaser;
+
+  /// Desktop interface: Template
+  ///
+  /// In es, this message translates to:
+  /// **'Plantilla'**
+  String get deskTemplate;
+
+  /// Desktop interface: Sections
+  ///
+  /// In es, this message translates to:
+  /// **'Secciones'**
+  String get deskSections;
+
+  /// Desktop status bar: current sheet and total
+  ///
+  /// In es, this message translates to:
+  /// **'Página {n} de {total}'**
+  String deskPageOf(int n, int total);
+
+  /// Desktop status bar: zoom level
+  ///
+  /// In es, this message translates to:
+  /// **'{percent} %'**
+  String deskZoomPercent(int percent);
+
+  /// Desktop interface: Search the notebook
+  ///
+  /// In es, this message translates to:
+  /// **'Buscar en el cuaderno'**
+  String get deskShortcutSearch;
+
+  /// Desktop interface: Print
+  ///
+  /// In es, this message translates to:
+  /// **'Imprimir'**
+  String get deskShortcutPrint;
+
+  /// Desktop interface: Back to the library
+  ///
+  /// In es, this message translates to:
+  /// **'Volver a la biblioteca'**
+  String get deskShortcutClose;
+
+  /// Desktop interface: Show or hide the side panel
+  ///
+  /// In es, this message translates to:
+  /// **'Mostrar u ocultar el panel lateral'**
+  String get deskShortcutSidePanel;
+
+  /// Desktop interface: Full screen (Esc exits)
+  ///
+  /// In es, this message translates to:
+  /// **'Pantalla completa (Esc sale)'**
+  String get deskShortcutFullscreen;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {
@@ -3559,8 +3859,7 @@ class _LDelegate extends LocalizationsDelegate<L> {
   }
 
   @override
-  bool isSupported(Locale locale) =>
-      <String>['en', 'es', 'pt'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>['en', 'es', 'pt'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_LDelegate old) => false;

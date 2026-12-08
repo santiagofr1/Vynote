@@ -2,7 +2,7 @@ import '../../l10n/app_localizations.dart';
 import 'elements.dart';
 import 'stroke.dart';
 
-enum Tool { pen, hl, paint, shape, text, select, title }
+enum Tool { pen, hl, paint, shape, text, select, title, laser }
 
 /// Puntas del lápiz (id guardado en el trazo, nombre en pantalla).
 final tips = <(String, String Function(L))>[
@@ -97,12 +97,15 @@ class ToolState {
   final pen = PenPreset('pen', '#22211e', 2.6, 1);
   final hl = PenPreset('hl', '#f7d22c', 22, .4);
   final paint = PenPreset('paint-stars', '#f4a7c3', 34, .85);
+  final laser = PenPreset('laser', '#ff2d2d', 4, 1); // solo usa el color
   PaintParams paintParams = const PaintParams(); // brillo, formitas (color, cantidad, tamaño) de la pintura
   // Colores favoritos de la barra (1 a [kFavMax]): lugares editables; el elegido ([penFavSel]...) sigue al color de la herramienta.
   List<String> penFav = ['#22211e', '#1d4ed8', '#b91c1c', '#15803d'];
   List<String> hlFav = ['#f7d22c', '#5ee08a', '#ff86c8', '#5bc8ff'];
   List<String> paintFav = ['#f4a7c3', '#8fd8e0', '#e3cfa0', '#c9b3ec'];
   static const kFavMax = 8;
+  List<String> laserFav = ['#ff2d2d', '#22c55e', '#3b82f6', '#f59e0b'];
+  int laserFavSel = 0;
   int penFavSel = 0, hlFavSel = 0, paintFavSel = 0; // favorito elegido de cada herramienta (-1 = ninguno)
   int eraserSize = 1;
   String dock = 'top'; // top | left | right
@@ -118,14 +121,18 @@ class ToolState {
   final clipboard = SelectionClipboard(); // no se guarda
 
   bool get drawing => tool == Tool.pen || tool == Tool.hl || tool == Tool.paint || tool == Tool.shape;
+  /// Herramientas con color en la barra (favoritos, más colores).
+  bool get colored => drawing || tool == Tool.laser;
   PenPreset get current => switch (tool) {
     Tool.hl => hl,
     Tool.paint => paint,
+    Tool.laser => laser,
     _ => pen,
   };
   List<String> get favorites => switch (tool) {
     Tool.hl => hlFav,
     Tool.paint => paintFav,
+    Tool.laser => laserFav,
     _ => penFav,
   };
   double get eraserRadius => eraserSizes[eraserSize];
@@ -134,6 +141,7 @@ class ToolState {
   int get favSel => switch (tool) {
     Tool.hl => hlFavSel,
     Tool.paint => paintFavSel,
+    Tool.laser => laserFavSel,
     _ => penFavSel,
   };
   set favSel(int v) {
@@ -142,6 +150,8 @@ class ToolState {
         hlFavSel = v;
       case Tool.paint:
         paintFavSel = v;
+      case Tool.laser:
+        laserFavSel = v;
       default:
         penFavSel = v;
     }
@@ -196,13 +206,16 @@ class ToolState {
     'pen': pen.toJson(),
     'hl': hl.toJson(),
     'paint': paint.toJson(),
+    'laser': laser.toJson(),
     'paintParams': paintParams.toJson(),
     'penFav': penFav,
     'hlFav': hlFav,
     'paintFav': paintFav,
+    'laserFav': laserFav,
     'penFavSel': penFavSel,
     'hlFavSel': hlFavSel,
     'paintFavSel': paintFavSel,
+    'laserFavSel': laserFavSel,
     'eraserSize': eraserSize,
     'dock': dock,
     'zoom': zoom,
@@ -222,6 +235,8 @@ class ToolState {
     if (!isPenTip(pen.tip)) pen.tip = 'pen'; // una punta que ya no existe (o de una versión más nueva)
     hl.load(j['hl']);
     paint.load(j['paint']);
+    laser.load(j['laser']);
+    laser.tip = 'laser';
     paintParams = j['paintParams'] is Map ? PaintParams.fromJson(j['paintParams'] as Map) : const PaintParams();
     if (paint.tip == 'paint-none') {
       // la vieja opción "Ninguna" ahora es tener las formas apagadas
@@ -232,9 +247,11 @@ class ToolState {
     penFav = _favs(j['penFav'], penFav);
     hlFav = _favs(j['hlFav'], hlFav);
     paintFav = _favs(j['paintFav'], paintFav);
+    laserFav = _favs(j['laserFav'], laserFav);
     penFavSel = _sel(j['penFavSel'], penFav, pen.color);
     hlFavSel = _sel(j['hlFavSel'], hlFav, hl.color);
     paintFavSel = _sel(j['paintFavSel'], paintFav, paint.color);
+    laserFavSel = _sel(j['laserFavSel'], laserFav, laser.color);
     final es = j['eraserSize'];
     eraserSize = es is num && es.isFinite ? es.round().clamp(0, 2) : 1;
     if (const ['top', 'left', 'right'].contains(j['dock'])) dock = j['dock'] as String;

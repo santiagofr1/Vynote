@@ -6,8 +6,8 @@ import '../../../l10n/l10n.dart';
 import '../tools/rich_editing/rich_editing.dart';
 import '../tools/text_blocks.dart';
 
-/// Colores de letra de la barra de formato (ARGB). El primero, "automático" (la tinta).
-const _textColors = [
+/// Colores de letra de la barra de formato (ARGB). El "automático" (la tinta) se agrega aparte.
+const kFormatTextColors = [
   0xFFB91C1C,
   0xFFC2410C,
   0xFFCA8A04,
@@ -18,7 +18,7 @@ const _textColors = [
   0xFFBE185D,
   0xFF7A776E,
 ];
-const _hlColors = [0xFFF7D22C, 0xFFFFB347, 0xFF5EE08A, 0xFF5BC8FF, 0xFFFF86C8, 0xFFC79bFF, 0xFFB8F35D];
+const kFormatHighlights = [0xFFF7D22C, 0xFFFFB347, 0xFF5EE08A, 0xFF5BC8FF, 0xFFFF86C8, 0xFFC79bFF, 0xFFB8F35D];
 
 /// Barra de formato tipo Word sobre el teclado mientras hay un bloque de texto con foco.
 /// Los botones no toman el foco (el campo sigue escribiendo y el teclado no se cierra).
@@ -143,7 +143,7 @@ class _FormatBarState extends State<FormatBar> {
 
   Widget _palette(BlockEditor ed, ColorScheme cs) {
     final isText = _open == 'color';
-    final colors = isText ? _textColors : _hlColors;
+    final colors = isText ? kFormatTextColors : kFormatHighlights;
     Widget swatch(Key k, Color? c, VoidCallback onTap) => InkWell(
       key: k,
       canRequestFocus: false,

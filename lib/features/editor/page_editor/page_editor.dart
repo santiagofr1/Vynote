@@ -40,6 +40,7 @@ import '../platform/voice_recorder.dart';
 import '../tools/eyedropper.dart';
 import '../tools/history.dart';
 import '../tools/ink.dart';
+import '../tools/laser.dart';
 import '../tools/pull_to_add.dart';
 import '../tools/selection.dart';
 import '../tools/selection_handles.dart';
@@ -54,6 +55,7 @@ import 'wheel_zoom.dart';
 import 'zoom_indicator.dart';
 
 part 'exact_shapes.dart';
+part 'desktop_api.dart';
 part 'eyedropper_actions.dart';
 part 'finger_gestures.dart';
 part 'handle_drag.dart';
@@ -91,6 +93,7 @@ class PageEditor extends StatefulWidget {
   final ToolState tools;
   final Storage store;
   final bool readOnly; // modo lectura: no se edita y no hay barra de herramientas
+  final bool externalToolbar; // escritorio: las herramientas están en la cinta de afuera, el editor no dibuja su barra
   final int initialSheet; // hoja a la que se va al abrir
   final ValueNotifier<int>? sheetNotifier; // hoja que se está viendo (la actualiza el editor al scrollear)
   final VoidCallback onChanged; // cambió el cuaderno (hay que guardarlo)
@@ -124,6 +127,7 @@ class PageEditor extends StatefulWidget {
     required this.tools,
     required this.store,
     this.readOnly = false,
+    this.externalToolbar = false,
     this.initialSheet = 0,
     this.sheetNotifier,
     required this.onChanged,
@@ -134,8 +138,24 @@ class PageEditor extends StatefulWidget {
   State<PageEditor> createState() => PageEditorState();
 }
 
-class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMixin {
+class PageEditorState extends State<PageEditor> with TickerProviderStateMixin {
   void _set(VoidCallback fn) => setState(fn);
+
+  /// Sube con cada cambio del editor (herramienta, colores, deshacer): la cinta de escritorio se redibuja con él.
+  final chrome = ValueNotifier(0);
+
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    // si el cambio llega en pleno armado del árbol, la cinta se avisa recién al terminar el cuadro
+    if (SchedulerBinding.instance.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (mounted) chrome.value++;
+      });
+    } else {
+      chrome.value++;
+    }
+  }
 
   NotebookDoc get doc => widget.doc;
   ToolState get ts => widget.tools;
@@ -163,6 +183,23 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
   late final texts = TextFields(onFocusChange: _rebuild, onLeftEmpty: _removeText, onEdited: _textEdited);
   late final pull = PullToAddSheet(vsync: this, onComplete: _addSheetFromPull);
   final touch = TouchTracker();
+
+  // puntero láser: la estela vive solo en memoria (no toca el documento) y un ticker la desvanece
+  final laser = LaserTrails();
+  final laserTick = ValueNotifier(0); // repinta solo la capa del láser (no la capa en vivo)
+  late final Ticker _laserTicker = createTicker(_laserTick);
+  final Stopwatch _laserClock = Stopwatch()..start(); // reloj único de los eventos y del pintado
+  Duration get _laserTime => _laserClock.elapsed;
+
+  /// Arranca el ticker que desvanece la estela (si ya corre, no hace nada).
+  void _laserKick() {
+    if (!_laserTicker.isActive) _laserTicker.start();
+  }
+
+  void _laserTick(Duration _) {
+    if (!laser.prune(_laserTime)) _laserTicker.stop();
+    laserTick.value++;
+  }
   late final stillPress = StillPressTimer(_onStillPress);
 
   /// Dedo apoyado que todavía puede ser un toque (para elegir un elemento): dónde y con qué scroll apoyó.
@@ -309,6 +346,7 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
     scroll.dispose();
     hscroll.dispose();
     pull.dispose();
+    _laserTicker.dispose();
     doc.removeRenderListener(_onSheetTouched);
     doc.removeLoadListener(_onSheetLoaded);
     _unloadTimer?.cancel();
@@ -322,8 +360,10 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
     _shapeHold?.cancel();
     _imgs.dispose();
     liveTick.dispose();
+    laserTick.dispose();
     _zoomPillTimer?.cancel();
     stillPress.cancel();
+    chrome.dispose();
     super.dispose();
   }
 
@@ -458,7 +498,7 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
   @override
   Widget build(BuildContext context) => DockLayout(
     dock: ts.dock,
-    hideToolbar: widget.readOnly,
+    hideToolbar: widget.readOnly || widget.externalToolbar,
     canvas: _canvasArea(),
     toolbar: (vertical, grip) => EditorToolbar(
       ts: ts,

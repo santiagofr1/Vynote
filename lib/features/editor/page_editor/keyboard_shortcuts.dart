@@ -8,7 +8,7 @@ extension KeyboardShortcuts on PageEditorState {
   void undo() => _undoRedo(undo: true);
   void redo() => _undoRedo(undo: false);
 
-  /// Elegir una herramienta con una tecla suelta (P, H, F, T, S). Texto abre un bloque, como el botón.
+  /// Elegir una herramienta con una tecla suelta (P, H, F, T, S, L). Texto abre un bloque, como el botón.
   void pickTool(Tool t) {
     if (widget.readOnly) return;
     if (t != Tool.text && ts.tool == t) return;
@@ -26,7 +26,7 @@ extension KeyboardShortcuts on PageEditorState {
       }
       return;
     }
-    if (ts.tool == t && ts.drawing) {
+    if (ts.tool == t && ts.colored) {
       _openPanel(); // tocar de nuevo la herramienta elegida abre sus opciones
       return;
     }
@@ -35,11 +35,14 @@ extension KeyboardShortcuts on PageEditorState {
   }
 
   Future<void> _openPanel() async {
-    final align = switch (ts.dock) {
-      'left' => Alignment.centerLeft,
-      'right' => Alignment.centerRight,
-      _ => Alignment.topCenter,
-    };
+    // con la cinta de escritorio no hay dock: el panel sale arriba, debajo de ella
+    final align = widget.externalToolbar
+        ? Alignment.topCenter
+        : switch (ts.dock) {
+            'left' => Alignment.centerLeft,
+            'right' => Alignment.centerRight,
+            _ => Alignment.topCenter,
+          };
     final eye = await showPenPanel(context, ts, () {
       if (!mounted) return; // el panel se cierra (dispose) después del editor: ya no hay a quién avisar
       _set(() {});
