@@ -27,6 +27,13 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- Vuelta desde el navegador al terminar el login de Google (la página local redirige a vynote://auth). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="vynote" android:host="auth"/>
+            </intent-filter>
         </activity>
         <!-- Comparte el APK descargado con el instalador del sistema (ver res/xml/file_paths.xml). -->
         <provider
