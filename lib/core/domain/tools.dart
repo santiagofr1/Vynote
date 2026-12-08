@@ -1,8 +1,9 @@
 import '../../l10n/app_localizations.dart';
+import '../theme/metrics.dart';
 import 'elements.dart';
 import 'stroke.dart';
 
-enum Tool { pen, hl, paint, shape, text, select, title, laser }
+enum Tool { pen, hl, paint, shape, text, select, title, laser, eraser }
 
 /// Puntas del lápiz (id guardado en el trazo, nombre en pantalla).
 final tips = <(String, String Function(L))>[
@@ -231,6 +232,7 @@ class ToolState {
   void load(Map? j) {
     if (j == null) return;
     tool = Tool.values.firstWhere((t) => t.name == j['tool'], orElse: () => Tool.pen);
+    if (tool == Tool.eraser && !desktopUi) tool = Tool.pen; // la goma como herramienta es solo de escritorio
     pen.load(j['pen']);
     if (!isPenTip(pen.tip)) pen.tip = 'pen'; // una punta que ya no existe (o de una versión más nueva)
     hl.load(j['hl']);

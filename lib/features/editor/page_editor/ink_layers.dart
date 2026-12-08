@@ -35,9 +35,22 @@ extension InkLayers on PageEditorState {
       if (k >= first && k <= last) continue;
       if (fixed.contains(t.id) || (k < first && t.y + _textExtent(t) > rangeTop)) extras.add(t);
     }
-    return Listener(
+    return MouseRegion(
+      // con la goma el círculo de la goma hace de cursor
+      cursor: ts.tool == Tool.eraser ? SystemMouseCursors.none : MouseCursor.defer,
+      onExit: (_) {
+        if (_eraserHover != null) {
+          _eraserHover = null;
+          liveTick.value++;
+        }
+      },
+      child: Listener(
       onPointerHover: (e) {
         _hover = _toPage(e.localPosition);
+        if (ts.tool == Tool.eraser && e.kind == PointerDeviceKind.mouse) {
+          _eraserHover = _hover;
+          liveTick.value++;
+        }
         if (ts.tool == Tool.laser && (isStylus(e) || e.kind == PointerDeviceKind.mouse)) {
           final moved = laser.dot == null || (laser.dot! - _hover!).distance > .5; // evita repintar por ruido
           laser.hover(_hover!, _laserTime);
@@ -110,6 +123,7 @@ extension InkLayers on PageEditorState {
             ),
           ],
         ),
+      ),
       ),
     );
   }
@@ -278,7 +292,7 @@ extension InkLayers on PageEditorState {
     scale: scale,
     sel: sel,
     live: _cover ?? live ?? _shapeEdit,
-    eraserAt: eraserAt,
+    eraserAt: eraserAt ?? (ts.tool == Tool.eraser ? _eraserHover : null),
     eraserRadius: ts.eraserRadius,
     visible: _visiblePage(),
     outline: _outline ??= buildOutline(doc.nb),

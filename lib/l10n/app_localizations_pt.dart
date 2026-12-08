@@ -2076,4 +2076,16 @@ class LPt extends L {
 
   @override
   String get deskShortcutFullscreen => 'Tela cheia (Esc sai)';
+
+  @override
+  String get deskToolEraser => 'Borracha';
+
+  @override
+  String get deskShortcutEraser => 'Borracha';
+
+  @override
+  String get deskShortcutRightClick => 'Clique direito: apaga com qualquer ferramenta';
+
+  @override
+  String get penPanelEraser => 'Borracha';
 }

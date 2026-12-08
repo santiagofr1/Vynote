@@ -38,7 +38,8 @@ class DeskColorStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final colored = ts.colored;
-    return AnimatedOpacity(
+    final eraser = ts.tool == Tool.eraser;
+    final colors = AnimatedOpacity(
       opacity: colored ? 1 : .38,
       duration: kShortAnim,
       child: Row(
@@ -46,10 +47,12 @@ class DeskColorStrip extends StatelessWidget {
         children: [
           for (final (i, c) in ts.favorites.take(maxFavorites).indexed) _swatch(cs, c, colored && ts.favSel == i, i),
           _moreColors(context, cs, colored && ts.favSel < 0, ts.current.color),
-          if (showWidth && ts.tool != Tool.laser) _widthBtn(context, cs, ts.current),
+          if (showWidth && ts.tool != Tool.laser && !eraser) _widthBtn(context, cs, ts.current),
         ],
       ),
     );
+    // con la goma el botón de tamaño (círculo vacío) queda activo aunque los colores estén atenuados
+    return eraser && showWidth ? Row(mainAxisSize: MainAxisSize.min, children: [colors, _widthBtn(context, cs, ts.current)]) : colors;
   }
 
   Widget _swatch(ColorScheme cs, String c, bool on, int slot) => InkWell(
@@ -120,8 +123,9 @@ class DeskColorStrip extends StatelessWidget {
 
   /// Grosor actual: punto para el lápiz, barrita para el resaltador (mismo dibujo que la barra de la tablet).
   Widget _widthBtn(BuildContext context, ColorScheme cs, PenPreset p) {
+    final eraser = ts.tool == Tool.eraser;
     final hl = ts.tool == Tool.hl || ts.tool == Tool.paint;
-    final d = hl ? (p.width / 60 * 18).clamp(5.0, 18.0) : p.width.clamp(2.5, 16.0);
+    final d = eraser ? const [8.0, 12.0, 16.0][ts.eraserSize] : hl ? (p.width / 60 * 18).clamp(5.0, 18.0) : p.width.clamp(2.5, 16.0);
     return Tooltip(
       message: context.l10n.toolPenOptions,
       child: InkWell(
@@ -134,11 +138,13 @@ class DeskColorStrip extends StatelessWidget {
           child: Center(
             child: Container(
               width: d,
-              height: hl ? d * .6 : d,
+              height: hl && !eraser ? d * .6 : d,
               decoration: BoxDecoration(
-                color: cs.onSurfaceVariant,
-                shape: hl ? BoxShape.rectangle : BoxShape.circle,
-                borderRadius: hl ? BorderRadius.circular(1.5) : null,
+                // la goma es un círculo vacío (como su contorno sobre la hoja)
+                color: eraser ? null : cs.onSurfaceVariant,
+                border: eraser ? Border.all(color: cs.onSurfaceVariant, width: 1.4) : null,
+                shape: hl && !eraser ? BoxShape.rectangle : BoxShape.circle,
+                borderRadius: hl && !eraser ? BorderRadius.circular(1.5) : null,
               ),
             ),
           ),

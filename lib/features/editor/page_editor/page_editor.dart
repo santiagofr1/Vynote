@@ -461,6 +461,9 @@ class PageEditorState extends State<PageEditor> with TickerProviderStateMixin {
   /// Última posición del mouse sobre la hoja, en coordenadas de la página (null si nunca pasó). Para Ctrl+V.
   Offset? _hover;
 
+  /// Dónde está el mouse (sin apretar) con la goma elegida: ahí se dibuja su contorno. null si salió de la hoja.
+  Offset? _eraserHover;
+
   Item? _coverItem; // PDF sobre el que va el gesto
   Stroke? _cover; // corrector en curso (se dibuja en vivo)
   bool _coverColored = false; // ya llegó el color real

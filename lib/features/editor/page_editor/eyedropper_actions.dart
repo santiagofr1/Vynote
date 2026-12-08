@@ -51,7 +51,7 @@ extension EyedropperActions on PageEditorState {
 
   /// Colores y grosor: desde texto/seleccionar, vuelve al lápiz.
   void _openPanelForDrawing() {
-    if (!ts.colored) _setTool(Tool.pen);
+    if (!ts.colored && ts.tool != Tool.eraser) _setTool(Tool.pen); // la goma abre su propio panel
     _openPanel();
   }
 

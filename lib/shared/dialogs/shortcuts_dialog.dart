@@ -30,6 +30,7 @@ List<(String, String)> _sheet(L l) => [
   (l.shortcutText, 'T'),
   (l.shortcutSelect, 'S'),
   (l.shortcutLaser, 'L'),
+  if (desktopUi) (l.deskShortcutEraser, 'E'),
   (l.shortcutZoom, l.shortcutZoomKeys),
   if (desktopUi) ...[
     (l.deskShortcutSearch, 'Ctrl+F'),
@@ -37,6 +38,7 @@ List<(String, String)> _sheet(L l) => [
     (l.deskShortcutClose, 'Ctrl+W'),
     (l.deskShortcutSidePanel, 'Ctrl+\\'),
     (l.deskShortcutFullscreen, 'F11'),
+    (l.deskShortcutRightClick, ''),
   ],
   (l.shortcutHelp, 'Ctrl+/'),
 ];
@@ -52,7 +54,7 @@ Future<void> showShortcutsDialog(BuildContext context) => showDialog<void>(
         children: [
           Expanded(child: Text(r.$1)),
           const SizedBox(width: 12),
-          Container(
+          if (r.$2.isNotEmpty) Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             decoration: BoxDecoration(
               color: cs.surfaceContainerHighest,

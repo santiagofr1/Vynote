@@ -2075,4 +2075,16 @@ class LEn extends L {
 
   @override
   String get deskShortcutFullscreen => 'Full screen (Esc exits)';
+
+  @override
+  String get deskToolEraser => 'Eraser';
+
+  @override
+  String get deskShortcutEraser => 'Eraser';
+
+  @override
+  String get deskShortcutRightClick => 'Right click: erases with any tool';
+
+  @override
+  String get penPanelEraser => 'Eraser';
 }

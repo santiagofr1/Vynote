@@ -391,6 +391,8 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
         ? Tool.select
         : k == LogicalKeyboardKey.keyL
         ? Tool.laser
+        : k == LogicalKeyboardKey.keyE && desktopUi
+        ? Tool.eraser
         : null;
     if (t == null) return false;
     ed.pickTool(t);

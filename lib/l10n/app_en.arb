@@ -636,5 +636,9 @@
   "deskShortcutPrint": "Print",
   "deskShortcutClose": "Back to the library",
   "deskShortcutSidePanel": "Show or hide the side panel",
-  "deskShortcutFullscreen": "Full screen (Esc exits)"
+  "deskShortcutFullscreen": "Full screen (Esc exits)",
+  "deskToolEraser": "Eraser",
+  "deskShortcutEraser": "Eraser",
+  "deskShortcutRightClick": "Right click: erases with any tool",
+  "penPanelEraser": "Eraser"
 }

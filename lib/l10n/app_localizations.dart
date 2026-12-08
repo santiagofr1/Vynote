@@ -3848,6 +3848,30 @@ abstract class L {
   /// In es, this message translates to:
   /// **'Pantalla completa (Esc sale)'**
   String get deskShortcutFullscreen;
+
+  /// Desktop interface: Eraser tool
+  ///
+  /// In es, this message translates to:
+  /// **'Goma'**
+  String get deskToolEraser;
+
+  /// Shortcut list: eraser tool
+  ///
+  /// In es, this message translates to:
+  /// **'Goma'**
+  String get deskShortcutEraser;
+
+  /// Shortcut list note: right mouse button erases
+  ///
+  /// In es, this message translates to:
+  /// **'Clic derecho: borra con cualquier herramienta'**
+  String get deskShortcutRightClick;
+
+  /// Pen panel: title when the eraser tool is selected
+  ///
+  /// In es, this message translates to:
+  /// **'Goma'**
+  String get penPanelEraser;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

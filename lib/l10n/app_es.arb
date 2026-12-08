@@ -2956,5 +2956,21 @@
   "deskShortcutFullscreen": "Pantalla completa (Esc sale)",
   "@deskShortcutFullscreen": {
     "description": "Desktop interface: Full screen (Esc exits)"
+  },
+  "deskToolEraser": "Goma",
+  "@deskToolEraser": {
+    "description": "Desktop interface: Eraser tool"
+  },
+  "deskShortcutEraser": "Goma",
+  "@deskShortcutEraser": {
+    "description": "Shortcut list: eraser tool"
+  },
+  "deskShortcutRightClick": "Clic derecho: borra con cualquier herramienta",
+  "@deskShortcutRightClick": {
+    "description": "Shortcut list note: right mouse button erases"
+  },
+  "penPanelEraser": "Goma",
+  "@penPanelEraser": {
+    "description": "Pen panel: title when the eraser tool is selected"
   }
 }

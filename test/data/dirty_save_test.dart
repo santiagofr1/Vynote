@@ -429,6 +429,7 @@ void main() {
         Tool.select => 'Seleccionar',
         Tool.title => 'Título para el índice',
         Tool.laser => 'Puntero láser · se borra solo',
+        Tool.eraser => 'Goma',
       };
       await t.tap(find.byTooltip(tip));
       await t.pump(const Duration(milliseconds: 400));

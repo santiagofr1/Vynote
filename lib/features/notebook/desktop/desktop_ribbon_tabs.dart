@@ -68,6 +68,7 @@ class DeskRibbonContent extends StatelessWidget {
         tool(Tool.select, Symbols.highlight_alt, l.deskToolSelect, key: 'S'),
         tool(Tool.pen, Symbols.stylus, l.deskToolPen, key: 'P', text: true),
         tool(Tool.hl, Symbols.ink_highlighter, l.deskToolHighlighter, key: 'H'),
+        tool(Tool.eraser, Symbols.ink_eraser, l.deskToolEraser, key: 'E'),
         tool(Tool.text, Symbols.keyboard, l.deskToolText, key: 'T', text: true),
         const DeskDivider(),
         // con un bloque de texto con foco, el formato; si no, los colores y el título
@@ -83,6 +84,7 @@ class DeskRibbonContent extends StatelessWidget {
         tool(Tool.select, Symbols.highlight_alt, l.deskToolSelect, key: 'S', text: true),
         tool(Tool.pen, Symbols.stylus, l.deskToolPen, key: 'P', text: true),
         tool(Tool.hl, Symbols.ink_highlighter, l.deskToolHighlighter, key: 'H', text: true),
+        tool(Tool.eraser, Symbols.ink_eraser, l.deskToolEraser, key: 'E', text: true),
         tool(Tool.paint, Symbols.brush, l.deskToolPaint, text: true),
         tool(Tool.shape, Symbols.shapes, l.deskToolShapes, key: 'F', text: true),
         tool(Tool.laser, Symbols.stylus_laser_pointer, l.deskToolLaser, key: 'L', text: true),

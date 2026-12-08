@@ -2077,4 +2077,16 @@ class LEs extends L {
 
   @override
   String get deskShortcutFullscreen => 'Pantalla completa (Esc sale)';
+
+  @override
+  String get deskToolEraser => 'Goma';
+
+  @override
+  String get deskShortcutEraser => 'Goma';
+
+  @override
+  String get deskShortcutRightClick => 'Clic derecho: borra con cualquier herramienta';
+
+  @override
+  String get penPanelEraser => 'Goma';
 }

@@ -636,5 +636,9 @@
   "deskShortcutPrint": "Imprimir",
   "deskShortcutClose": "Voltar à biblioteca",
   "deskShortcutSidePanel": "Mostrar ou ocultar o painel lateral",
-  "deskShortcutFullscreen": "Tela cheia (Esc sai)"
+  "deskShortcutFullscreen": "Tela cheia (Esc sai)",
+  "deskToolEraser": "Borracha",
+  "deskShortcutEraser": "Borracha",
+  "deskShortcutRightClick": "Clique direito: apaga com qualquer ferramenta",
+  "penPanelEraser": "Borracha"
 }
