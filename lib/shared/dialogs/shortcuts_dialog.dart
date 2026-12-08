@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/metrics.dart';
 import '../../l10n/l10n.dart';
 
 List<(String, String)> _typing(L l) => [
@@ -30,6 +31,13 @@ List<(String, String)> _sheet(L l) => [
   (l.shortcutSelect, 'S'),
   (l.shortcutLaser, 'L'),
   (l.shortcutZoom, l.shortcutZoomKeys),
+  if (desktopUi) ...[
+    (l.deskShortcutSearch, 'Ctrl+F'),
+    (l.deskShortcutPrint, 'Ctrl+P'),
+    (l.deskShortcutClose, 'Ctrl+W'),
+    (l.deskShortcutSidePanel, 'Ctrl+\\'),
+    (l.deskShortcutFullscreen, 'F11'),
+  ],
   (l.shortcutHelp, 'Ctrl+/'),
 ];
 
