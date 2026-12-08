@@ -51,11 +51,14 @@ class IndexPanel extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
                 child: Row(
                   children: [
+                    // en el panel de escritorio el título ya está en el selector Índice | Hojas
                     Expanded(
-                      child: Text(
-                        context.l10n.indexTitle,
-                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-                      ),
+                      child: embedded
+                          ? const SizedBox.shrink()
+                          : Text(
+                              context.l10n.indexTitle,
+                              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                            ),
                     ),
                     if (all.isNotEmpty)
                       IconButton(

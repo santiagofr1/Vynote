@@ -38,8 +38,6 @@ extension DesktopLayout on NotebookScreenState {
         DesktopTitleBar(
           actions: a,
           reading: reading,
-          sync: widget.sync,
-          onOpenSync: widget.onOpenSync,
           title: NotebookTitle(
             nb: nb,
             doc: () => doc,

@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../../../sync/sync_controller.dart';
-import '../../library/sync_indicator.dart';
 import 'desk_actions.dart';
 import 'desktop_menu_bar.dart';
 
-/// Barra de título del cuaderno de escritorio (40 px): menús, el título del cuaderno al medio, el buscador y la
-/// sincronización. La ventana del sistema ya trae su barra con minimizar y cerrar: acá no hay botones de ventana.
+/// Barra de título del cuaderno de escritorio (40 px): menús, el título del cuaderno al medio, el buscador (la
+/// sincronización está en la barra de estado). La ventana del sistema ya trae su barra con minimizar y cerrar: acá no hay botones de ventana.
 class DesktopTitleBar extends StatelessWidget {
   const DesktopTitleBar({
     super.key,
@@ -15,8 +13,6 @@ class DesktopTitleBar extends StatelessWidget {
     required this.searchField,
     required this.reading,
     this.exitReading,
-    this.sync,
-    this.onOpenSync,
   });
   final DeskActions actions;
 
@@ -26,8 +22,6 @@ class DesktopTitleBar extends StatelessWidget {
 
   /// En modo lectura la cinta se oculta y queda este botón para salir.
   final Widget? exitReading;
-  final SyncController? sync;
-  final VoidCallback? onOpenSync;
 
   @override
   Widget build(BuildContext context) {
@@ -42,7 +36,6 @@ class DesktopTitleBar extends StatelessWidget {
           Expanded(child: Center(child: title)),
           if (exitReading != null) ...[exitReading!, const SizedBox(width: 8)],
           SizedBox(width: 260, height: 32, child: searchField),
-          if (sync != null && onOpenSync != null) SyncIndicator(sync: sync!, onTap: onOpenSync!),
         ],
       ),
     );
