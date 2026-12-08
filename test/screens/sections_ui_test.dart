@@ -72,9 +72,19 @@ void main() {
       ? ''
       : (t.widget(find.byKey(const Key('sectionName'))) as Text).data!;
 
+  // Espera a que la lista esté abierta: en el CI, más lento, un tiempo fijo no alcanza.
   Future<void> openList(WidgetTester t) async {
     await t.tap(find.byKey(const Key('sectionsButton')));
+    await until(t, () => find.byKey(const Key('newSection')).evaluate().isNotEmpty);
     await settle(t, 400);
+  }
+
+  Future<void> openSectionMenu(WidgetTester t, String id) async {
+    await openList(t);
+    final menu = find.byKey(Key('sectionMenu-$id'));
+    await until(t, () => menu.evaluate().isNotEmpty);
+    await t.tap(menu);
+    await settle(t, 300);
   }
 
   Future<void> typeName(WidgetTester t, String name) async {
@@ -175,25 +185,19 @@ void main() {
     await newSection(t, 'Práctica');
     final pId = editor(t).doc.nb.activeSection.id;
 
-    await openList(t);
-    await t.tap(find.byKey(Key('sectionMenu-$pId')));
-    await settle(t, 300);
+    await openSectionMenu(t, pId);
     await t.tap(find.byKey(const Key('sectionRename')));
     await settle(t, 400);
     await typeName(t, 'Teoría');
     expect(sectionName(t), 'Teoría');
     expect(diskNotebook(t).sections.map((s) => s.name), ['General', 'Teoría']);
 
-    await openList(t);
-    await t.tap(find.byKey(Key('sectionMenu-$pId')));
-    await settle(t, 300);
+    await openSectionMenu(t, pId);
     await t.tap(find.byKey(const Key('sectionUp')));
     await settle(t, 800);
     expect(diskNotebook(t).sections.map((s) => s.name), ['Teoría', 'General']);
 
-    await openList(t);
-    await t.tap(find.byKey(Key('sectionMenu-$pId')));
-    await settle(t, 300);
+    await openSectionMenu(t, pId);
     await t.tap(find.byKey(const Key('sectionDown')));
     await settle(t, 800);
     expect(diskNotebook(t).sections.map((s) => s.name), ['General', 'Teoría']);
@@ -209,9 +213,7 @@ void main() {
     final pId = ed.doc.nb.activeSection.id, pSheet = ed.doc.sheets.single.id;
     expect(sheetFiles(), {'$gSheet.sheet', '$pSheet.sheet'});
 
-    await openList(t);
-    await t.tap(find.byKey(Key('sectionMenu-$pId')));
-    await settle(t, 300);
+    await openSectionMenu(t, pId);
     await t.tap(find.byKey(const Key('sectionDelete')));
     await settle(t, 400);
     expect(find.textContaining('Se borra 1 hoja'), findsOneWidget);
@@ -220,9 +222,7 @@ void main() {
     await settle(t, 400);
     expect(sectionName(t), 'Práctica');
 
-    await openList(t);
-    await t.tap(find.byKey(Key('sectionMenu-$pId')));
-    await settle(t, 300);
+    await openSectionMenu(t, pId);
     await t.tap(find.byKey(const Key('sectionDelete')));
     await settle(t, 400);
     await t.tap(find.byKey(const Key('confirmDelete')));
