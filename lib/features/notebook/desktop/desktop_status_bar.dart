@@ -4,9 +4,9 @@ import '../../../core/domain/domain.dart';
 import '../../../l10n/l10n.dart';
 import '../../../sync/sync_controller.dart';
 import '../../editor/page_editor/page_editor.dart';
-import '../../library/sync_indicator.dart';
+import 'desk_sync_status.dart';
 
-/// Barra de estado de abajo (26 px): "Página n de total" a la izquierda; a la derecha la sincronización y el zoom
+/// Barra de estado de abajo (28 px): "Página n de total" a la izquierda; a la derecha la sincronización y el zoom
 /// (un clic en el zoom lo bloquea o lo suelta).
 class DesktopStatusBar extends StatelessWidget {
   const DesktopStatusBar({
@@ -36,13 +36,14 @@ class DesktopStatusBar extends StatelessWidget {
     final ed = editor();
     return Container(
       key: const Key('desktopStatusBar'),
-      height: 26,
+      height: 28,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
         color: cs.surfaceContainerLow,
         border: Border(top: BorderSide(color: cs.outlineVariant)),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           if (!nb.canvas)
             ListenableBuilder(
@@ -53,7 +54,7 @@ class DesktopStatusBar extends StatelessWidget {
               },
             ),
           const Spacer(),
-          if (sync != null && onOpenSync != null) SyncIndicator(sync: sync!, onTap: onOpenSync!),
+          if (sync != null && onOpenSync != null) DeskSyncStatus(sync: sync!, onTap: onOpenSync!),
           if (ed != null)
             ListenableBuilder(
               listenable: ed.chrome,
@@ -64,7 +65,7 @@ class DesktopStatusBar extends StatelessWidget {
                   borderRadius: BorderRadius.circular(4),
                   onTap: ed.toggleZoomLock,
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     child: Text(
                       context.l10n.deskZoomPercent((ed.tools.zoom * 100).round()),
                       style: style.copyWith(fontWeight: ed.tools.zoomLocked ? FontWeight.w600 : null),

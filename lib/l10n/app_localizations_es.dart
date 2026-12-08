@@ -1970,6 +1970,21 @@ class LEs extends L {
   String get deskSidePanel => 'Panel lateral';
 
   @override
+  String get deskSyncSynced => 'Sincronizado';
+
+  @override
+  String get deskSyncSyncing => 'Sincronizando…';
+
+  @override
+  String get deskSyncPending => 'Cambios sin subir';
+
+  @override
+  String get deskSyncOffline => 'Sin conexión';
+
+  @override
+  String get deskSyncError => 'Error de sincronización';
+
+  @override
   String get deskLockZoom => 'Bloquear zoom';
 
   @override

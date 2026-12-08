@@ -5,14 +5,33 @@ import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:apuntes/features/editor/panels/toolbar.dart';
+import 'package:apuntes/features/editor/panels/format_bar.dart';
 import 'package:apuntes/features/notebook/desktop/desktop_ribbon.dart';
 import 'package:apuntes/features/notebook/desktop/desktop_sections_tabs.dart';
+import 'package:apuntes/features/notebook/desktop/desktop_status_bar.dart';
 import 'package:apuntes/features/notebook/notebook_screen.dart';
 import 'package:apuntes/features/notebook/notebook_top_bar.dart';
+import 'package:apuntes/sync/sync_controller.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../helpers/fake_backend.dart';
+import '../helpers/fake_remote_store.dart';
+import '../helpers/l10n_app.dart';
+
+/// Un controlador de sincronización con el estado que se le pida (sin conectar nada).
+class _FakeSync extends SyncController {
+  _FakeSync(Storage store, this.fake) : super(store: store, backend: FakeBackend(FakeRemoteStore()));
+  SyncStatus fake;
+  @override
+  SyncStatus get status => fake;
+  void set(SyncStatus s) {
+    fake = s;
+    notifyListeners();
+  }
+}
 
 /// El cuaderno con la interfaz de escritorio (plataforma linux): menú, cinta, pestañas de sección, panel lateral.
 /// Con la plataforma de siempre (android) tiene que verse la interfaz táctil.
@@ -147,6 +166,97 @@ void main() {
     await t.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     await settle(t, 400);
     expect(find.byKey(const Key('desktopSidePanel')), findsNothing);
+  });
+
+  /// Toca la hoja con la herramienta Texto: se crea un bloque y queda con foco.
+  Future<TextBlock> focusText(WidgetTester t) async {
+    await t.tapAt(t.getCenter(find.byType(PageEditor)) - const Offset(0, 150));
+    await until(t, () => editor(t).doc.texts.isNotEmpty && editor(t).textFields.focused != null);
+    await settle(t, 300);
+    return editor(t).doc.texts.values.single;
+  }
+
+  desk('con un bloque de texto con foco la cinta trae el formato y no hay barra de formato abajo', (t) async {
+    await open(t);
+    expect(find.byType(FormatBar), findsNothing);
+    final b = await focusText(t);
+    expect(find.byKey(const ValueKey('ribbon-fmt-bold')), findsOneWidget);
+    expect(find.byKey(const ValueKey('ribbon-fmt-style')), findsOneWidget);
+    expect(find.byType(FormatBar), findsNothing);
+    await t.enterText(find.byKey(Key('para-${b.id}-0')), 'hola mundo');
+    await t.pump();
+    editor(t).textFields.editor(b.id)!.fields[0].ctl.selection = const TextSelection(baseOffset: 1, extentOffset: 5);
+    await t.pump();
+    await t.tap(find.byKey(const ValueKey('ribbon-fmt-bold')));
+    await settle(t, 200);
+    expect(editor(t).textFields.focused, isNotNull, reason: 'tocar un botón de formato no saca el foco');
+    expect(b.body.paras[0].runs.map((r) => (r.text, r.style.bold)), [('hola', true), (' mundo', false)]);
+    // el menú de color tampoco saca el foco
+    await t.tap(find.byKey(const ValueKey('ribbon-fmt-color')));
+    await settle(t, 300);
+    await t.tap(find.byKey(const Key('color-ffb91c1c')));
+    await settle(t, 300);
+    expect(editor(t).textFields.focused, isNotNull);
+    await settle(t, 1000);
+  });
+
+  desk('sin bloque con foco la cinta no tiene formato y sí los colores; en otra pestaña tampoco', (t) async {
+    await open(t);
+    expect(editor(t).textFields.focused, isNull);
+    expect(find.byKey(const ValueKey('ribbon-fmt-bold')), findsNothing);
+    expect(find.byKey(const ValueKey('moreColors')), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('ribbon-tab-insert')));
+    await settle(t, 200);
+    await t.tap(find.byKey(const ValueKey('ribbon-tab-home')));
+    await settle(t, 200);
+    await focusText(t);
+    await t.tap(find.byKey(const ValueKey('ribbon-tab-draw')));
+    await settle(t, 200);
+    expect(find.byKey(const ValueKey('ribbon-fmt-bold')), findsNothing);
+    await settle(t, 1000);
+  });
+
+  testWidgets('la barra de estado no desborda y muestra el estado de la sincronización', (t) async {
+    t.view.physicalSize = const Size(1000, 300);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final sync = _FakeSync(Storage(root: root), SyncStatus.synced);
+    addTearDown(sync.dispose);
+    await t.pumpWidget(
+      l10nApp(
+        Scaffold(
+          body: Align(
+            alignment: Alignment.bottomCenter,
+            child: DesktopStatusBar(
+            nb: Notebook.create('x'),
+            doc: () => null,
+            curSheet: () => 0,
+            refresh: ValueNotifier(0),
+            editor: () => null,
+            sync: sync,
+            onOpenSync: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(t.takeException(), isNull);
+    expect(find.text('Sincronizado'), findsOneWidget);
+    expect(t.getSize(find.byKey(const Key('desktopStatusBar'))).height, 28);
+    for (final (st, txt) in [
+      (SyncStatus.syncing, 'Sincronizando…'),
+      (SyncStatus.pending, 'Cambios sin subir'),
+      (SyncStatus.offline, 'Sin conexión'),
+      (SyncStatus.error, 'Error de sincronización'),
+    ]) {
+      sync.set(st);
+      await t.pump();
+      expect(find.text(txt), findsOneWidget);
+      expect(t.takeException(), isNull);
+    }
+    sync.set(SyncStatus.off);
+    await t.pump();
+    expect(find.byKey(const Key('deskSyncStatus')), findsNothing);
   });
 
   testWidgets('con la plataforma de la tablet se ve la interfaz táctil de siempre', (t) async {

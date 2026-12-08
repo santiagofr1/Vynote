@@ -3,6 +3,9 @@ part of 'page_editor.dart';
 /// Lo que la cinta y el menú de escritorio (afuera del editor) necesitan del editor.
 extension DesktopApi on PageEditorState {
   ToolState get tools => ts;
+
+  /// Los campos de los bloques de texto: la cinta pregunta cuál tiene el foco y se redibuja con su `tick`.
+  TextFields get textFields => texts;
   bool get canUndo => history.canUndo;
   bool get canRedo => history.canRedo;
 

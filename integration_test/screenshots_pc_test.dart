@@ -6,6 +6,7 @@ import 'dart:io';
 
 import 'package:apuntes/app/app.dart';
 import 'package:apuntes/data/storage.dart';
+import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -42,10 +43,20 @@ void main() {
       await settle(t, 3000);
       await t.tap(find.byKey(Key('nb-$nbPhysics')));
       await settle(t, 3500);
-      for (var i = 0; i < 40 && find.byKey(const Key('syncIndicator')).evaluate().isEmpty; i++) {
+      for (var i = 0; i < 40 && find.byKey(const Key('deskSyncStatus')).evaluate().isEmpty && find.byKey(const Key('syncIndicator')).evaluate().isEmpty; i++) {
         await settle(t, 100);
       }
       await settle(t, 3000); // que termine de sincronizar
+      // PCSHOT_TEXTO=1: antes de la captura se toca un texto para que la cinta muestre el formato
+      if (Platform.environment['PCSHOT_TEXTO'] == '1') {
+        final paras = find.byWidgetPredicate((w) => w.key is Key && '${w.key}'.contains("'para-"));
+        if (paras.evaluate().isNotEmpty) {
+          await t.tap(paras.first);
+        } else {
+          await t.tapAt(t.getCenter(find.byType(PageEditor)) - const Offset(0, 150));
+        }
+        await settle(t, 1500);
+      }
       // ignore: avoid_print
       print('PCSHOT READY');
       // el reloj de pared (no el de los fotogramas) para que la ventana quede quieta y visible 20 s

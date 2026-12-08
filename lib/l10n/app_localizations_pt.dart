@@ -1969,6 +1969,21 @@ class LPt extends L {
   String get deskSidePanel => 'Painel lateral';
 
   @override
+  String get deskSyncSynced => 'Sincronizado';
+
+  @override
+  String get deskSyncSyncing => 'Sincronizando…';
+
+  @override
+  String get deskSyncPending => 'Alterações não enviadas';
+
+  @override
+  String get deskSyncOffline => 'Sem conexão';
+
+  @override
+  String get deskSyncError => 'Erro de sincronização';
+
+  @override
   String get deskLockZoom => 'Bloquear zoom';
 
   @override

@@ -2804,6 +2804,26 @@
   "@deskSidePanel": {
     "description": "Desktop interface: Side panel"
   },
+  "deskSyncSynced": "Sincronizado",
+  "@deskSyncSynced": {
+    "description": "Desktop status bar: sync state (Sincronizado)"
+  },
+  "deskSyncSyncing": "Sincronizando…",
+  "@deskSyncSyncing": {
+    "description": "Desktop status bar: sync state (Sincronizando…)"
+  },
+  "deskSyncPending": "Cambios sin subir",
+  "@deskSyncPending": {
+    "description": "Desktop status bar: sync state (Cambios sin subir)"
+  },
+  "deskSyncOffline": "Sin conexión",
+  "@deskSyncOffline": {
+    "description": "Desktop status bar: sync state (Sin conexión)"
+  },
+  "deskSyncError": "Error de sincronización",
+  "@deskSyncError": {
+    "description": "Desktop status bar: sync state (Error de sincronización)"
+  },
   "deskLockZoom": "Bloquear zoom",
   "@deskLockZoom": {
     "description": "Desktop interface: Lock zoom"

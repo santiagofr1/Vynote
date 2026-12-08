@@ -1968,6 +1968,21 @@ class LEn extends L {
   String get deskSidePanel => 'Side panel';
 
   @override
+  String get deskSyncSynced => 'Synced';
+
+  @override
+  String get deskSyncSyncing => 'Syncing…';
+
+  @override
+  String get deskSyncPending => 'Changes not uploaded';
+
+  @override
+  String get deskSyncOffline => 'Offline';
+
+  @override
+  String get deskSyncError => 'Sync error';
+
+  @override
   String get deskLockZoom => 'Lock zoom';
 
   @override

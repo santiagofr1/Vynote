@@ -3639,6 +3639,36 @@ abstract class L {
   /// **'Panel lateral'**
   String get deskSidePanel;
 
+  /// Desktop status bar: sync state (Sincronizado)
+  ///
+  /// In es, this message translates to:
+  /// **'Sincronizado'**
+  String get deskSyncSynced;
+
+  /// Desktop status bar: sync state (Sincronizando…)
+  ///
+  /// In es, this message translates to:
+  /// **'Sincronizando…'**
+  String get deskSyncSyncing;
+
+  /// Desktop status bar: sync state (Cambios sin subir)
+  ///
+  /// In es, this message translates to:
+  /// **'Cambios sin subir'**
+  String get deskSyncPending;
+
+  /// Desktop status bar: sync state (Sin conexión)
+  ///
+  /// In es, this message translates to:
+  /// **'Sin conexión'**
+  String get deskSyncOffline;
+
+  /// Desktop status bar: sync state (Error de sincronización)
+  ///
+  /// In es, this message translates to:
+  /// **'Error de sincronización'**
+  String get deskSyncError;
+
   /// Desktop interface: Lock zoom
   ///
   /// In es, this message translates to:

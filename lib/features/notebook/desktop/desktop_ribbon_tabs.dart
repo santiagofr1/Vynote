@@ -4,6 +4,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../../core/domain/domain.dart';
 import '../../../l10n/l10n.dart';
 import '../../editor/page_editor/page_editor.dart';
+import '../../editor/panels/format_controls.dart';
 import 'desk_actions.dart';
 import 'desk_button.dart';
 import 'desk_color_strip.dart';
@@ -69,9 +70,14 @@ class DeskRibbonContent extends StatelessWidget {
         tool(Tool.hl, Symbols.ink_highlighter, l.deskToolHighlighter, key: 'H'),
         tool(Tool.text, Symbols.keyboard, l.deskToolText, key: 'T', text: true),
         const DeskDivider(),
-        strip,
-        const DeskDivider(),
-        tool(Tool.title, Symbols.format_list_numbered, l.deskToolTitle, text: true),
+        // con un bloque de texto con foco, el formato; si no, los colores y el título
+        if (ed?.textFields.focused != null)
+          FormatControls(fields: ed!.textFields)
+        else ...[
+          strip,
+          const DeskDivider(),
+          tool(Tool.title, Symbols.format_list_numbered, l.deskToolTitle, text: true),
+        ],
       ],
       RibbonTab.draw => [
         tool(Tool.select, Symbols.highlight_alt, l.deskToolSelect, key: 'S', text: true),
