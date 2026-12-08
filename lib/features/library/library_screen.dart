@@ -11,6 +11,7 @@ import '../../app/sync_setup.dart';
 import '../../app/thumbnails.dart';
 import '../../core/domain/domain.dart';
 import '../../core/domain/version.dart';
+import '../../core/theme/metrics.dart';
 import '../../data/import_folder.dart';
 import '../../data/media_import.dart';
 import '../../data/storage.dart';
@@ -26,6 +27,12 @@ import '../../sync/sync_controller.dart';
 import '../notebook/menus.dart';
 import '../notebook/notebook_screen.dart';
 import '../settings/settings_screen.dart';
+import 'desktop/desk_lib_list.dart';
+import 'desktop/desk_lib_preview.dart';
+import 'desktop/desk_lib_status.dart';
+import 'desktop/desk_lib_title.dart';
+import 'desktop/desk_lib_top_bar.dart';
+import 'desktop/desk_lib_tree.dart';
 import 'folder_import_dialog.dart';
 import 'library_drag.dart';
 import 'library_grids.dart';
@@ -35,6 +42,7 @@ import 'options_menu.dart';
 import 'sync_sheet.dart';
 
 part 'library_actions.dart';
+part 'library_desktop.dart';
 part 'library_export.dart';
 part 'library_updates.dart';
 
@@ -66,6 +74,13 @@ class _LibraryState extends State<Library> with WidgetsBindingObserver {
   final _scrollKey = GlobalKey();
   late final auto = AutoScroller(scroll, _scrollKey); // scroll automático al arrastrar cerca de los bordes
   String query = '';
+
+  // Biblioteca de escritorio (ver library_desktop.dart)
+  String? deskFilter; // 'fav' | 'recent' | null: vista filtrada de todos los cuadernos
+  String? deskSel; // id del cuaderno o carpeta seleccionado en la lista
+  final deskExpanded = <String>{}; // carpetas desplegadas en el árbol
+  final deskFocus = FocusNode(debugLabel: 'bibliotecaEscritorio'); // atajos de teclado
+  final searchFocus = FocusNode(debugLabel: 'buscador');
   late final thumbnails = Thumbnails(store);
   late final syncSetup = SyncSetup(store, backend: widget.backend);
   late final SyncController sync =
@@ -84,6 +99,8 @@ class _LibraryState extends State<Library> with WidgetsBindingObserver {
     store.onSaved = null;
     sync.dispose();
     searchCtl.dispose();
+    deskFocus.dispose();
+    searchFocus.dispose();
     auto.stop();
     scroll.dispose();
     super.dispose();
@@ -302,6 +319,9 @@ class _LibraryState extends State<Library> with WidgetsBindingObserver {
 
   void _goTo(String? folder) => setState(() {
     current = folder;
+    deskFilter = null;
+    deskSel = null;
+    deskExpanded.addAll([...?index?.pathOf(folder).map((f) => f.id)]); // el árbol se abre hasta la carpeta
     searchCtl.clear();
     query = '';
   });
@@ -396,76 +416,78 @@ class _LibraryState extends State<Library> with WidgetsBindingObserver {
           _goTo(idx?.folderById(current)?.parent);
         }
       },
-      child: Scaffold(
-        backgroundColor: cs.surfaceContainerLow,
-        floatingActionButton: idx == null
-            ? null
-            : FloatingActionButton.extended(
-                key: const Key('new'),
-                onPressed: _new,
-                icon: const Icon(Symbols.add, weight: 400),
-                label: Text(context.l10n.libraryNew),
-              ),
-        body: idx == null
-            ? const Center(child: CircularProgressIndicator())
-            : CustomScrollView(
-                key: _scrollKey,
-                controller: scroll,
-                slivers: [
-                  SliverSafeArea(
-                    bottom: false,
-                    sliver: SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(28, 20, 28, 8),
-                      sliver: SliverToBoxAdapter(
-                        child: LibraryHeader(
-                          index: idx,
-                          current: current,
-                          searching: searching,
-                          query: query,
-                          searchCtl: searchCtl,
-                          sync: sync,
-                          onOpenSync: _openSyncSheet,
-                          onMenu: _settings,
-                          onGoTo: _goTo,
-                          onQuery: (v) => setState(() => query = v),
-                          onClearQuery: () => setState(() {
-                            searchCtl.clear();
-                            query = '';
-                          }),
-                          onDrop: _drop,
+      child: desktopUi && idx != null
+          ? _desktopScaffold(idx)
+          : Scaffold(
+            backgroundColor: cs.surfaceContainerLow,
+            floatingActionButton: idx == null
+                ? null
+                : FloatingActionButton.extended(
+                    key: const Key('new'),
+                    onPressed: _new,
+                    icon: const Icon(Symbols.add, weight: 400),
+                    label: Text(context.l10n.libraryNew),
+                  ),
+            body: idx == null
+                ? const Center(child: CircularProgressIndicator())
+                : CustomScrollView(
+                    key: _scrollKey,
+                    controller: scroll,
+                    slivers: [
+                      SliverSafeArea(
+                        bottom: false,
+                        sliver: SliverPadding(
+                          padding: const EdgeInsets.fromLTRB(28, 20, 28, 8),
+                          sliver: SliverToBoxAdapter(
+                            child: LibraryHeader(
+                              index: idx,
+                              current: current,
+                              searching: searching,
+                              query: query,
+                              searchCtl: searchCtl,
+                              sync: sync,
+                              onOpenSync: _openSyncSheet,
+                              onMenu: _settings,
+                              onGoTo: _goTo,
+                              onQuery: (v) => setState(() => query = v),
+                              onClearQuery: () => setState(() {
+                                searchCtl.clear();
+                                query = '';
+                              }),
+                              onDrop: _drop,
+                            ),
+                          ),
                         ),
                       ),
-                    ),
+                      if (folders.isEmpty && nbs.isEmpty) LibraryEmpty(searching: searching, inFolder: current != null),
+                      if (folders.isNotEmpty)
+                        LibraryFolderGrid(
+                          folders: folders,
+                          index: idx,
+                          searching: searching,
+                          pressed: pressed,
+                          auto: auto,
+                          onOpen: _goTo,
+                          onDrop: _drop,
+                          onHold: _folderOptions,
+                          onHoldCancel: _closeMenu,
+                        ),
+                      if (nbs.isNotEmpty)
+                        LibraryNotebookGrid(
+                          notebooks: nbs,
+                          index: idx,
+                          source: thumbnails,
+                          thumbs: thumbs,
+                          searching: searching,
+                          pressed: pressed,
+                          auto: auto,
+                          onOpen: _open,
+                          onHold: _options,
+                          onHoldCancel: _closeMenu,
+                        ),
+                    ],
                   ),
-                  if (folders.isEmpty && nbs.isEmpty) LibraryEmpty(searching: searching, inFolder: current != null),
-                  if (folders.isNotEmpty)
-                    LibraryFolderGrid(
-                      folders: folders,
-                      index: idx,
-                      searching: searching,
-                      pressed: pressed,
-                      auto: auto,
-                      onOpen: _goTo,
-                      onDrop: _drop,
-                      onHold: _folderOptions,
-                      onHoldCancel: _closeMenu,
-                    ),
-                  if (nbs.isNotEmpty)
-                    LibraryNotebookGrid(
-                      notebooks: nbs,
-                      index: idx,
-                      source: thumbnails,
-                      thumbs: thumbs,
-                      searching: searching,
-                      pressed: pressed,
-                      auto: auto,
-                      onOpen: _open,
-                      onHold: _options,
-                      onHoldCancel: _closeMenu,
-                    ),
-                ],
-              ),
-      ),
+          ),
     );
   }
 }
