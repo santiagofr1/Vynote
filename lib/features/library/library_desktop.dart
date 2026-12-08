@@ -200,6 +200,7 @@ extension _LibraryDesktop on _LibraryState {
             ),
             Expanded(
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   DeskLibTree(
                     index: idx,
