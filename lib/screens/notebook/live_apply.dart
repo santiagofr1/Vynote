@@ -1,9 +1,14 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/material.dart';
+
 import '../../core/log.dart';
 import '../../data/storage.dart';
 import '../../domain/domain.dart';
+import '../../editor/page_editor.dart';
+import '../../sync/live_notebook.dart';
+import 'notebook_screen.dart';
 
 /// Qué pasó al aplicar en vivo un `notebook.json` de la nube (ver [applyRemoteNotebook]).
 enum LiveApply {
@@ -158,4 +163,105 @@ bool _same(List<String> a, List<String> b) {
   );
   if (r == LiveApply.refused) return refused;
   return (result: r, write: store.adoptNotebookJsonLive(doc, Uint8List.fromList(utf8.encode(text))));
+}
+
+/// Lo que el motor de sincronización le pide a un cuaderno abierto (ver [LiveNotebook]). Cada método devuelve false si ahora
+/// no se puede aplicar sin riesgo (el motor lo deja para después: aparece el aviso de siempre). Mientras el documento no está
+/// cargado o se está cambiando de sección (el documento se reemplaza) siempre dan false.
+mixin LiveNotebookOps on State<NotebookScreen> implements LiveNotebook {
+  /// El documento abierto, o null si no se puede tocar ahora (cargando, cambiando de sección, borrado o desmontado).
+  NotebookDoc? get liveDoc;
+
+  GlobalKey<PageEditorState> get editorKey;
+  int get curSheet;
+  ValueNotifier<int> get sheetNotifier;
+
+  /// Hay algo sin guardar (cambios pendientes o un guardado programado).
+  bool get hasPendingSave;
+
+  /// Se aplicó algo de la nube: refresca miniaturas, índice, paneles y la pantalla.
+  void afterLiveApply();
+
+  @override
+  String get id => widget.nb.id;
+
+  @override
+  Set<String> get sheetIds => {for (final m in widget.nb.allSheets) m.id};
+
+  @override
+  Future<bool> replaceSheet(String sheetId, Uint8List bytes, String expectDiskMd5) async {
+    final d = liveDoc;
+    if (d == null) return false;
+    try {
+      // el editor repinta solo: soltar y volver a cargar la hoja avisa por los oyentes del documento
+      return await widget.store.replaceSheetLive(
+        d,
+        sheetId,
+        bytes,
+        expectDiskMd5,
+        canUnload: (id) => mounted && !(editorKey.currentState?.pinnedSheets().contains(id) ?? false),
+      );
+    } catch (e, st) {
+      Log.w('live', 'no se pudo reemplazar la hoja de la nube', e, st);
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> putNewSheetFile(String sheetId, Uint8List bytes) async {
+    if (liveDoc == null) return false;
+    try {
+      return await widget.store.writeNewSheetLive(widget.nb, sheetId, bytes);
+    } catch (e, st) {
+      Log.w('live', 'no se pudo escribir la hoja nueva de la nube', e, st);
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> deleteSheetFile(String sheetId, String expectDiskMd5) async {
+    if (liveDoc == null) return false;
+    try {
+      return await widget.store.deleteSheetLive(widget.nb, sheetId, expectDiskMd5);
+    } catch (e, st) {
+      Log.w('live', 'no se pudo borrar la hoja de la nube', e, st);
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> applyNotebookJson(String text, String expectDiskMd5) async {
+    // Todo lo que decide y aplica pasa en el mismo turno, sin awaits en el medio: no se puede colar una edición.
+    final d = liveDoc;
+    if (d == null) return false;
+    final ed = editorKey.currentState;
+    final seen = d.sheets.isEmpty ? null : d.sheets[curSheet].id;
+    final (:result, :write) = applyNotebookJsonNow(
+      widget.store,
+      d,
+      text,
+      expectDiskMd5,
+      pinned: ed?.pinnedSheets() ?? const {},
+      editing: ed?.busyEditing ?? false,
+      saveBusy: hasPendingSave,
+    );
+    if (result == LiveApply.refused) return false;
+    if (result == LiveApply.structure) {
+      ed?.clearHistory(); // las acciones del historial guardan índices de hoja: ya no valen
+      final k = seen == null ? -1 : d.indexOfSheet(seen);
+      final to = k >= 0 ? k : curSheet.clamp(0, d.sheetCount - 1); // si se borró la que se veía: el mismo lugar
+      sheetNotifier.value = to;
+      ed?.liveStructureChanged();
+      WidgetsBinding.instance.addPostFrameCallback((_) => editorKey.currentState?.scrollToSheet(to, animate: false));
+    } else {
+      ed?.refresh();
+    }
+    afterLiveApply();
+    try {
+      await write;
+    } catch (_) {
+      // ya está aplicado en memoria; el próximo guardado reescribe el archivo
+    }
+    return true;
+  }
 }
