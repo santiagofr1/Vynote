@@ -1928,4 +1928,152 @@ class LPt extends L {
 
   @override
   String get exportSaveMindMap => 'Salvar mapa conceitual';
+
+  @override
+  String get deskMenuFile => 'Arquivo';
+
+  @override
+  String get deskMenuEdit => 'Editar';
+
+  @override
+  String get deskMenuView => 'Exibir';
+
+  @override
+  String get deskMenuInsert => 'Inserir';
+
+  @override
+  String get deskMenuPage => 'Página';
+
+  @override
+  String get deskMenuHelp => 'Ajuda';
+
+  @override
+  String get deskBackToLibrary => 'Voltar à biblioteca';
+
+  @override
+  String get deskExport => 'Exportar…';
+
+  @override
+  String get deskPrint => 'Imprimir…';
+
+  @override
+  String get deskRename => 'Alterar nome';
+
+  @override
+  String get deskDeleteNotebook => 'Excluir caderno';
+
+  @override
+  String get deskPaste => 'Colar';
+
+  @override
+  String get deskSidePanel => 'Painel lateral';
+
+  @override
+  String get deskSyncSynced => 'Sincronizado';
+
+  @override
+  String get deskSyncSyncing => 'Sincronizando…';
+
+  @override
+  String get deskSyncPending => 'Alterações não enviadas';
+
+  @override
+  String get deskSyncOffline => 'Sem conexão';
+
+  @override
+  String get deskSyncError => 'Erro de sincronização';
+
+  @override
+  String get deskLockZoom => 'Bloquear zoom';
+
+  @override
+  String get deskInsertPdf => 'PDF…';
+
+  @override
+  String get deskInsertImage => 'Imagem…';
+
+  @override
+  String get deskInsertAudio => 'Áudio…';
+
+  @override
+  String get deskInsertVoice => 'Gravar voz';
+
+  @override
+  String get deskStyle => 'Estilo da folha…';
+
+  @override
+  String get deskPaperColor => 'Cor do papel…';
+
+  @override
+  String get deskNewSection => 'Nova seção';
+
+  @override
+  String get deskTabHome => 'Início';
+
+  @override
+  String get deskTabDraw => 'Desenhar';
+
+  @override
+  String get deskTabInsert => 'Inserir';
+
+  @override
+  String get deskTabPage => 'Página';
+
+  @override
+  String get deskTabView => 'Exibição';
+
+  @override
+  String get deskToolPen => 'Caneta';
+
+  @override
+  String get deskToolHighlighter => 'Marca-texto';
+
+  @override
+  String get deskToolPaint => 'Pintura';
+
+  @override
+  String get deskToolShapes => 'Formas';
+
+  @override
+  String get deskToolText => 'Texto';
+
+  @override
+  String get deskToolSelect => 'Selecionar';
+
+  @override
+  String get deskToolTitle => 'Título';
+
+  @override
+  String get deskToolLaser => 'Laser';
+
+  @override
+  String get deskTemplate => 'Modelo';
+
+  @override
+  String get deskSections => 'Seções';
+
+  @override
+  String deskPageOf(int n, int total) {
+    return 'Página $n de $total';
+  }
+
+  @override
+  String deskZoomPercent(int percent) {
+    return '$percent %';
+  }
+
+  @override
+  String get deskShortcutSearch => 'Buscar no caderno';
+
+  @override
+  String get deskShortcutPrint => 'Imprimir';
+
+  @override
+  String get deskShortcutClose => 'Voltar à biblioteca';
+
+  @override
+  String get deskShortcutSidePanel => 'Mostrar ou ocultar o painel lateral';
+
+  @override
+  String get deskShortcutFullscreen => 'Tela cheia (Esc sai)';
 }

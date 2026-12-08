@@ -13,6 +13,7 @@ class NotebookTitle extends StatelessWidget {
     required this.curSheet,
     required this.refresh,
     required this.onRename,
+    this.desktop = false,
   });
   final Notebook nb;
 
@@ -24,14 +25,18 @@ class NotebookTitle extends StatelessWidget {
   final Listenable refresh;
   final VoidCallback onRename;
 
+  /// Barra de título de escritorio: va centrado y sin el contador de hojas (lo muestra la barra de estado).
+  final bool desktop;
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: desktop ? CrossAxisAlignment.center : CrossAxisAlignment.start,
       children: [
         Row(
+          mainAxisSize: desktop ? MainAxisSize.min : MainAxisSize.max,
           children: [
             Flexible(
               child: Tooltip(
@@ -65,7 +70,7 @@ class NotebookTitle extends StatelessWidget {
               ),
           ],
         ),
-        if (doc() != null && !nb.canvas)
+        if (!desktop && doc() != null && !nb.canvas)
           ListenableBuilder(
             listenable: refresh,
             builder: (_, _) {
@@ -84,23 +89,54 @@ class NotebookTitle extends StatelessWidget {
   }
 }
 
-/// Campo de búsqueda de la barra de arriba.
+/// Campo de búsqueda de la barra de arriba. En escritorio ([desktop]) es más bajo, no toma el foco solo
+/// (se lo da Ctrl+F con [focusNode]) y trae una X para cerrar la búsqueda ([onClose]).
 class NotebookSearchField extends StatelessWidget {
-  const NotebookSearchField({super.key, required this.controller, required this.nbName, required this.onChanged});
+  const NotebookSearchField({
+    super.key,
+    required this.controller,
+    required this.nbName,
+    required this.onChanged,
+    this.desktop = false,
+    this.focusNode,
+    this.onClose,
+  });
   final TextEditingController controller;
   final String nbName;
   final ValueChanged<String> onChanged;
+  final bool desktop;
+  final FocusNode? focusNode;
+  final VoidCallback? onClose;
 
   @override
   Widget build(BuildContext context) => TextField(
     key: const Key('searchField'),
     controller: controller,
-    autofocus: true,
+    focusNode: focusNode,
+    autofocus: !desktop,
+    style: desktop ? const TextStyle(fontSize: 13) : null,
     decoration: InputDecoration(
       hintText: context.l10n.notebookSearchIn(nbName),
-      prefixIcon: const Icon(Symbols.search, weight: 300),
+      prefixIcon: Icon(Symbols.search, weight: 300, size: desktop ? 18 : 24),
+      prefixIconConstraints: desktop ? const BoxConstraints(minWidth: 36, minHeight: 32) : null,
+      suffixIcon: desktop && onClose != null
+          ? ListenableBuilder(
+              listenable: controller,
+              builder: (_, _) => controller.text.isEmpty
+                  ? const SizedBox.shrink()
+                  : IconButton(
+                      key: const Key('searchClear'),
+                      tooltip: context.l10n.notebookSearchClose,
+                      iconSize: 16,
+                      padding: EdgeInsets.zero,
+                      onPressed: onClose,
+                      icon: const Icon(Symbols.close, weight: 300),
+                    ),
+            )
+          : null,
+      suffixIconConstraints: desktop ? const BoxConstraints(minWidth: 32, minHeight: 32) : null,
       isDense: true,
-      contentPadding: const EdgeInsets.symmetric(vertical: 10),
+      contentPadding: EdgeInsets.symmetric(vertical: desktop ? 6 : 10),
     ),
     onChanged: onChanged,
   );

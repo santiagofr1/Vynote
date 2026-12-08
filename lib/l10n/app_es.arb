@@ -2751,5 +2751,210 @@
   "exportSaveMindMap": "Guardar mapa conceptual",
   "@exportSaveMindMap": {
     "description": "Title of the system dialog that saves the mind map"
+  },
+  "deskMenuFile": "Archivo",
+  "@deskMenuFile": {
+    "description": "Desktop menu bar: File menu"
+  },
+  "deskMenuEdit": "Editar",
+  "@deskMenuEdit": {
+    "description": "Desktop interface: Edit"
+  },
+  "deskMenuView": "Ver",
+  "@deskMenuView": {
+    "description": "Desktop interface: View"
+  },
+  "deskMenuInsert": "Insertar",
+  "@deskMenuInsert": {
+    "description": "Desktop interface: Insert"
+  },
+  "deskMenuPage": "Página",
+  "@deskMenuPage": {
+    "description": "Desktop interface: Page"
+  },
+  "deskMenuHelp": "Ayuda",
+  "@deskMenuHelp": {
+    "description": "Desktop interface: Help"
+  },
+  "deskBackToLibrary": "Volver a la biblioteca",
+  "@deskBackToLibrary": {
+    "description": "Desktop interface: Back to the library"
+  },
+  "deskExport": "Exportar…",
+  "@deskExport": {
+    "description": "Desktop interface: Export…"
+  },
+  "deskPrint": "Imprimir…",
+  "@deskPrint": {
+    "description": "Desktop interface: Print…"
+  },
+  "deskRename": "Cambiar nombre",
+  "@deskRename": {
+    "description": "Desktop interface: Rename"
+  },
+  "deskDeleteNotebook": "Eliminar cuaderno",
+  "@deskDeleteNotebook": {
+    "description": "Desktop interface: Delete notebook"
+  },
+  "deskPaste": "Pegar",
+  "@deskPaste": {
+    "description": "Desktop interface: Paste"
+  },
+  "deskSidePanel": "Panel lateral",
+  "@deskSidePanel": {
+    "description": "Desktop interface: Side panel"
+  },
+  "deskSyncSynced": "Sincronizado",
+  "@deskSyncSynced": {
+    "description": "Desktop status bar: sync state (Sincronizado)"
+  },
+  "deskSyncSyncing": "Sincronizando…",
+  "@deskSyncSyncing": {
+    "description": "Desktop status bar: sync state (Sincronizando…)"
+  },
+  "deskSyncPending": "Cambios sin subir",
+  "@deskSyncPending": {
+    "description": "Desktop status bar: sync state (Cambios sin subir)"
+  },
+  "deskSyncOffline": "Sin conexión",
+  "@deskSyncOffline": {
+    "description": "Desktop status bar: sync state (Sin conexión)"
+  },
+  "deskSyncError": "Error de sincronización",
+  "@deskSyncError": {
+    "description": "Desktop status bar: sync state (Error de sincronización)"
+  },
+  "deskLockZoom": "Bloquear zoom",
+  "@deskLockZoom": {
+    "description": "Desktop interface: Lock zoom"
+  },
+  "deskInsertPdf": "PDF…",
+  "@deskInsertPdf": {
+    "description": "Desktop interface: PDF…"
+  },
+  "deskInsertImage": "Imagen…",
+  "@deskInsertImage": {
+    "description": "Desktop interface: Image…"
+  },
+  "deskInsertAudio": "Audio…",
+  "@deskInsertAudio": {
+    "description": "Desktop interface: Audio…"
+  },
+  "deskInsertVoice": "Grabar voz",
+  "@deskInsertVoice": {
+    "description": "Desktop interface: Record voice"
+  },
+  "deskStyle": "Estilo de la hoja…",
+  "@deskStyle": {
+    "description": "Desktop interface: Sheet style…"
+  },
+  "deskPaperColor": "Color del papel…",
+  "@deskPaperColor": {
+    "description": "Desktop interface: Paper color…"
+  },
+  "deskNewSection": "Sección nueva",
+  "@deskNewSection": {
+    "description": "Desktop interface: New section"
+  },
+  "deskTabHome": "Inicio",
+  "@deskTabHome": {
+    "description": "Desktop interface: Home"
+  },
+  "deskTabDraw": "Dibujar",
+  "@deskTabDraw": {
+    "description": "Desktop interface: Draw"
+  },
+  "deskTabInsert": "Insertar",
+  "@deskTabInsert": {
+    "description": "Desktop interface: Insert"
+  },
+  "deskTabPage": "Página",
+  "@deskTabPage": {
+    "description": "Desktop interface: Page"
+  },
+  "deskTabView": "Vista",
+  "@deskTabView": {
+    "description": "Desktop interface: View"
+  },
+  "deskToolPen": "Lápiz",
+  "@deskToolPen": {
+    "description": "Desktop interface: Pen"
+  },
+  "deskToolHighlighter": "Resaltador",
+  "@deskToolHighlighter": {
+    "description": "Desktop interface: Highlighter"
+  },
+  "deskToolPaint": "Pintura",
+  "@deskToolPaint": {
+    "description": "Desktop interface: Paint"
+  },
+  "deskToolShapes": "Formas",
+  "@deskToolShapes": {
+    "description": "Desktop interface: Shapes"
+  },
+  "deskToolText": "Texto",
+  "@deskToolText": {
+    "description": "Desktop interface: Text"
+  },
+  "deskToolSelect": "Seleccionar",
+  "@deskToolSelect": {
+    "description": "Desktop interface: Select"
+  },
+  "deskToolTitle": "Título",
+  "@deskToolTitle": {
+    "description": "Desktop interface: Heading"
+  },
+  "deskToolLaser": "Láser",
+  "@deskToolLaser": {
+    "description": "Desktop interface: Laser"
+  },
+  "deskTemplate": "Plantilla",
+  "@deskTemplate": {
+    "description": "Desktop interface: Template"
+  },
+  "deskSections": "Secciones",
+  "@deskSections": {
+    "description": "Desktop interface: Sections"
+  },
+  "deskPageOf": "Página {n} de {total}",
+  "@deskPageOf": {
+    "description": "Desktop status bar: current sheet and total",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "deskZoomPercent": "{percent} %",
+  "@deskZoomPercent": {
+    "description": "Desktop status bar: zoom level",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "deskShortcutSearch": "Buscar en el cuaderno",
+  "@deskShortcutSearch": {
+    "description": "Desktop interface: Search the notebook"
+  },
+  "deskShortcutPrint": "Imprimir",
+  "@deskShortcutPrint": {
+    "description": "Desktop interface: Print"
+  },
+  "deskShortcutClose": "Volver a la biblioteca",
+  "@deskShortcutClose": {
+    "description": "Desktop interface: Back to the library"
+  },
+  "deskShortcutSidePanel": "Mostrar u ocultar el panel lateral",
+  "@deskShortcutSidePanel": {
+    "description": "Desktop interface: Show or hide the side panel"
+  },
+  "deskShortcutFullscreen": "Pantalla completa (Esc sale)",
+  "@deskShortcutFullscreen": {
+    "description": "Desktop interface: Full screen (Esc exits)"
   }
 }

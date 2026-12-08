@@ -1,0 +1,270 @@
+import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
+
+import '../../../core/domain/domain.dart';
+import '../../../core/theme/metrics.dart';
+import '../../../l10n/l10n.dart';
+import '../tools/rich_editing/rich_editing.dart';
+import '../tools/text_blocks.dart';
+import 'format_bar.dart' show kFormatHighlights, kFormatTextColors;
+
+/// Controles de formato de texto en UNA fila, para la cinta de escritorio (el equivalente de la `FormatBar` táctil).
+/// Actúan sobre el bloque con foco de [fields]; si no hay ninguno, no dibujan nada. Los botones no toman el foco (el
+/// bloque sigue escribiendo) y las paletas / la lista de tamaños / los estilos se abren en un menú debajo del botón.
+class FormatControls extends StatefulWidget {
+  final TextFields fields;
+  const FormatControls({super.key, required this.fields});
+
+  @override
+  State<FormatControls> createState() => _FormatControlsState();
+}
+
+class _FormatControlsState extends State<FormatControls> {
+  final _style = MenuController(), _color = MenuController(), _hl = MenuController(), _size = MenuController();
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return TextFieldTapRegion(
+      child: ValueListenableBuilder<int>(
+        valueListenable: widget.fields.tick,
+        builder: (context, _, _) {
+          final ed = widget.fields.focused;
+          if (ed == null) return const SizedBox.shrink();
+          return Row(mainAxisSize: MainAxisSize.min, children: [if (ed.across != null) ..._across(ed, cs), ..._row(ed, cs)]);
+        },
+      ),
+    );
+  }
+
+  List<Widget> _row(BlockEditor ed, ColorScheme cs) {
+    final l = context.l10n;
+    final p = ed.activePara;
+    Widget fmt(String k, IconData i, String tip, Fmt f) => _btn(cs, 'ribbon-fmt-$k', i, tip, ed.fmtActive(f), () => ed.toggleFmt(f));
+    Widget list(String k, IconData i, String tip, ListKind kind) =>
+        _btn(cs, 'ribbon-fmt-$k', i, tip, p.list == kind, () => ed.setList(kind));
+    Widget al(String k, IconData i, String tip, ParaAlign a) => _btn(cs, 'ribbon-fmt-$k', i, tip, p.align == a, () => ed.setAlign(a));
+    final c = ed.currentColor, h = ed.currentHighlight;
+    final auto = autoPt(ed.line), cur = ed.currentSize;
+    final sizeLabel = cur != null ? _pt(cur) : (ed.mixedSize ? '' : _pt(auto));
+    return [
+      fmt('bold', Symbols.format_bold, l.formatBold, Fmt.bold),
+      fmt('italic', Symbols.format_italic, l.formatItalic, Fmt.italic),
+      fmt('underline', Symbols.format_underlined, l.formatUnderline, Fmt.underline),
+      fmt('strike', Symbols.format_strikethrough, l.formatStrike, Fmt.strike),
+      _sep(cs),
+      _menu(
+        _color,
+        (open) => _btn(cs, 'ribbon-fmt-color', Symbols.format_color_text, l.formatColor, false, open, dot: c == null ? null : Color(c)),
+        [_palette(cs, _color, kFormatTextColors, 'color', 'color-auto', ed.setColor)],
+      ),
+      _menu(
+        _hl,
+        (open) => _btn(cs, 'ribbon-fmt-hl', Symbols.format_ink_highlighter, l.formatHighlight, false, open, dot: h == null ? null : Color(h)),
+        [_palette(cs, _hl, kFormatHighlights, 'hl', 'hl-none', ed.setHighlight)],
+      ),
+      _sep(cs),
+      _btn(cs, 'ribbon-fmt-size-down', Symbols.text_decrease, l.formatSizeDown, false, () => ed.stepSize(-1, auto)),
+      _menu(
+        _size,
+        (open) => _box(
+          cs,
+          'ribbon-fmt-size',
+          Tooltip(
+            message: l.formatSizeAuto,
+            child: Container(
+              width: 40,
+              alignment: Alignment.center,
+              child: Text(
+                sizeLabel,
+                style: TextStyle(fontSize: 13, fontStyle: cur == null ? FontStyle.italic : null, color: cs.onSurfaceVariant),
+              ),
+            ),
+          ),
+          open,
+        ),
+        [
+          _item(cs, const Key('fmt-size-auto'), l.formatSizeAuto, cur == null, () {
+            _size.close();
+            ed.setSize(null);
+          }),
+          for (final n in kSizes)
+            _item(cs, Key('fmt-size-${_pt(n)}'), _pt(n), cur == n, () {
+              _size.close();
+              ed.setSize(n);
+            }),
+        ],
+      ),
+      _btn(cs, 'ribbon-fmt-size-up', Symbols.text_increase, l.formatSizeUp, false, () => ed.stepSize(1, auto)),
+      _sep(cs),
+      _menu(
+        _style,
+        (open) => _box(
+          cs,
+          'ribbon-fmt-style',
+          Padding(
+            padding: const EdgeInsets.only(left: 10, right: 2),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(_styleName(p.style), style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant)),
+                Icon(Symbols.arrow_drop_down, size: 20, weight: 300, color: cs.onSurfaceVariant),
+              ],
+            ),
+          ),
+          open,
+        ),
+        [
+          for (final s in ParaStyle.values)
+            _item(cs, Key('ribbon-fmt-style-${s.name}'), _styleName(s), p.style == s, () {
+              _style.close();
+              ed.setParaStyle(s);
+            }),
+        ],
+      ),
+      _sep(cs),
+      list('bullet', Symbols.format_list_bulleted, l.formatBullets, ListKind.bullet),
+      list('numbered', Symbols.format_list_numbered, l.formatNumbered, ListKind.numbered),
+      list('check', Symbols.checklist, l.formatTodo, ListKind.checklist),
+      _sep(cs),
+      _btn(cs, 'ribbon-fmt-outdent', Symbols.format_indent_decrease, l.formatOutdent, false, () => ed.indentBy(-1)),
+      _btn(cs, 'ribbon-fmt-indent', Symbols.format_indent_increase, l.formatIndent, false, () => ed.indentBy(1)),
+      _sep(cs),
+      al('left', Symbols.format_align_left, l.formatAlignLeft, ParaAlign.left),
+      al('center', Symbols.format_align_center, l.formatCenter, ParaAlign.center),
+      al('right', Symbols.format_align_right, l.formatAlignRight, ParaAlign.right),
+      al('justify', Symbols.format_align_justify, l.formatJustify, ParaAlign.justify),
+    ];
+  }
+
+  String _styleName(ParaStyle s) => switch (s) {
+    ParaStyle.title => context.l10n.formatTitle,
+    ParaStyle.subtitle => context.l10n.formatSubtitle,
+    _ => context.l10n.formatNormal,
+  };
+
+  /// Copiar / cortar / borrar sobre la selección que cruza párrafos, antes de todo.
+  List<Widget> _across(BlockEditor ed, ColorScheme cs) {
+    final l = context.l10n;
+    return [
+      _btn(cs, 'across-copy', Symbols.content_copy, l.commonCopy, false, ed.copyAcross, label: l.commonCopy),
+      _btn(cs, 'across-cut', Symbols.content_cut, l.formatCut, false, ed.cutAcross, label: l.formatCut),
+      _btn(cs, 'across-delete', Symbols.delete, l.commonDelete, false, ed.deleteAcross, label: l.commonDelete),
+      _sep(cs),
+    ];
+  }
+
+  String _pt(double pt) => pt == pt.roundToDouble() ? '${pt.round()}' : pt.toStringAsFixed(1);
+
+  /// Botón con menú debajo. Los hijos del menú van dentro de un `TextFieldTapRegion` para que tocarlos no desenfoque.
+  Widget _menu(MenuController c, Widget Function(VoidCallback open) button, List<Widget> children) => MenuAnchor(
+    controller: c,
+    consumeOutsideTap: false,
+    style: MenuStyle(
+      padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(vertical: 6, horizontal: 6)),
+      backgroundColor: WidgetStatePropertyAll(Theme.of(context).colorScheme.surfaceContainerHigh),
+    ),
+    menuChildren: [TextFieldTapRegion(child: Column(mainAxisSize: MainAxisSize.min, children: children))],
+    builder: (context, ctl, _) => button(() => ctl.isOpen ? ctl.close() : ctl.open()),
+  );
+
+  Widget _palette(ColorScheme cs, MenuController ctl, List<int> colors, String prefix, String autoKey, void Function(int?) set) {
+    Widget swatch(Key k, Color? c, int? v) => InkWell(
+      key: k,
+      canRequestFocus: false,
+      customBorder: const CircleBorder(),
+      onTap: () {
+        ctl.close();
+        set(v);
+      },
+      child: Container(
+        width: 20,
+        height: 20,
+        decoration: BoxDecoration(color: c, shape: BoxShape.circle, border: Border.all(color: cs.outline.withValues(alpha: .6))),
+        child: c == null ? Icon(Symbols.format_color_reset, size: 14, color: cs.onSurfaceVariant) : null,
+      ),
+    );
+    return SizedBox(
+      width: 5 * 20 + 4 * 8 + 12,
+      child: Padding(
+        padding: const EdgeInsets.all(6),
+        child: Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            swatch(Key(autoKey), null, null),
+            for (final c in colors) swatch(Key('$prefix-${c.toRadixString(16)}'), Color(c), c),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _item(ColorScheme cs, Key k, String label, bool on, VoidCallback onTap) => InkWell(
+    key: k,
+    canRequestFocus: false,
+    borderRadius: BorderRadius.circular(7),
+    onTap: onTap,
+    child: Container(
+      height: 32,
+      width: 140,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      alignment: Alignment.centerLeft,
+      decoration: BoxDecoration(color: on ? cs.secondaryContainer : null, borderRadius: BorderRadius.circular(7)),
+      child: Text(label, style: TextStyle(fontSize: 13, color: on ? cs.onSecondaryContainer : cs.onSurfaceVariant)),
+    ),
+  );
+
+  Widget _sep(ColorScheme cs) =>
+      Container(width: 1, height: 22, margin: const EdgeInsets.symmetric(horizontal: 8), color: cs.outlineVariant);
+
+  /// Casilla de 32 px de alto sin foco, con [child] adentro.
+  Widget _box(ColorScheme cs, String key, Widget child, VoidCallback onTap, {bool on = false}) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 1),
+    child: Material(
+      color: on ? cs.secondaryContainer : Colors.transparent,
+      borderRadius: BorderRadius.circular(7),
+      child: InkWell(
+        key: ValueKey(key),
+        canRequestFocus: false,
+        borderRadius: BorderRadius.circular(7),
+        onTap: onTap,
+        child: SizedBox(height: 32, child: Center(child: child)),
+      ),
+    ),
+  );
+
+  Widget _btn(ColorScheme cs, String key, IconData icon, String tip, bool on, VoidCallback onTap, {Color? dot, String? label}) {
+    final fg = on ? cs.onSecondaryContainer : cs.onSurfaceVariant;
+    return Tooltip(
+      message: tip,
+      waitDuration: kTooltipWait,
+      child: _box(
+        cs,
+        key,
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: label == null ? 6 : 9),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Stack(
+                alignment: Alignment.center,
+                children: [
+                  Icon(icon, size: 20, weight: 300, color: fg),
+                  if (dot != null)
+                    Positioned(
+                      bottom: 0,
+                      child: Container(width: 12, height: 3, decoration: BoxDecoration(color: dot, borderRadius: BorderRadius.circular(2))),
+                    ),
+                ],
+              ),
+              if (label != null) ...[const SizedBox(width: 6), Text(label, style: TextStyle(fontSize: 13, color: fg))],
+            ],
+          ),
+        ),
+        onTap,
+        on: on,
+      ),
+    );
+  }
+}

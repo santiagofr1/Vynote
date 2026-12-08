@@ -35,11 +35,14 @@ extension KeyboardShortcuts on PageEditorState {
   }
 
   Future<void> _openPanel() async {
-    final align = switch (ts.dock) {
-      'left' => Alignment.centerLeft,
-      'right' => Alignment.centerRight,
-      _ => Alignment.topCenter,
-    };
+    // con la cinta de escritorio no hay dock: el panel sale arriba, debajo de ella
+    final align = widget.externalToolbar
+        ? Alignment.topCenter
+        : switch (ts.dock) {
+            'left' => Alignment.centerLeft,
+            'right' => Alignment.centerRight,
+            _ => Alignment.topCenter,
+          };
     final eye = await showPenPanel(context, ts, () {
       if (!mounted) return; // el panel se cierra (dispose) después del editor: ya no hay a quién avisar
       _set(() {});
