@@ -104,8 +104,7 @@ void main() {
 
   group('index.json dañado o de otra versión', () {
     test('de un formato FUTURO (format: 4) no se toca ningún cuaderno', () async {
-      // `loadIndex` manda a migrar todo lo que no sea `format == 3`: un índice más nuevo (otra versión instalada en
-      // paralelo, backup de una app más nueva) se trata como "formato viejo" y `migrateLegacy` hace removeNotebookFiles.
+      // un índice más nuevo (otra versión instalada en paralelo, backup de una app más nueva) no puede hacer perder datos.
       final d = await persisted(2);
       final before = sheetFiles(store, d.nb);
       final j = jsonDecode(store.indexFile.readAsStringSync()) as Map;

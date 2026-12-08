@@ -13,7 +13,6 @@ import 'package:path_provider/path_provider.dart';
 import '../domain/domain.dart';
 import '../sync/sync_merge.dart';
 import '../sync/sync_paths.dart';
-import 'migration.dart';
 import 'sheet_codec.dart';
 
 /// Guarda todo en archivos (formato 3):
@@ -154,7 +153,7 @@ class Storage {
   /// El último índice conocido (para sacar el camino de carpetas de cada cuaderno al escribir su notebook.json).
   NotesIndex? _idx;
 
-  /// Lee el índice. Si está en el formato viejo (páginas), lo convierte antes (ver [migrateLegacy]).
+  /// Lee el índice.
   ///
   /// Si index.json no se puede leer se aparta como `.corrupto-*` y la biblioteca se rearma (ver [_recoverLibrary]): primero
   /// con la copia de respaldo `index.json.bak`, y si tampoco sirve, con los notebook.json de los cuadernos que hay en disco.
@@ -191,13 +190,11 @@ class Storage {
     final fmt = j['format'];
     var future = false;
     if (fmt is int && fmt > Notebook.kFormat) {
-      // De una versión más nueva de la app: NO es el formato viejo, no se migra (migrar vacía los cuadernos). Se lee lo que
+      // De una versión más nueva de la app: se lee lo que
       // se entiende, los archivos de los cuadernos no se tocan, y se deja una copia del índice por si esta versión lo pisa.
       future = true;
       final keep = File('${indexFile.path}.formato-$fmt');
       if (!await keep.exists()) await indexFile.copy(keep.path);
-    } else if (fmt != Notebook.kFormat) {
-      return migrateLegacy(this, j);
     }
     final idx = NotesIndex.fromJson(j);
     for (final nb in idx.notebooks) {
@@ -207,7 +204,6 @@ class Storage {
     if (!future) {
       unawaited(_syncMetas(idx, onlyMissing: true)); // los cuadernos viejos (sin copia de sus datos) la reciben acá
     }
-    await archiveLegacyPages(this); // por si la migración se cortó justo antes de mover `pages/`
     return idx;
   }
 
