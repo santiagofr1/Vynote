@@ -2,8 +2,8 @@ import 'dart:convert';
 import 'dart:math';
 import 'dart:ui';
 
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/sheet_codec.dart';
-import 'package:apuntes/domain/domain.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 List<Offset> pts(List<double> p) => [for (var i = 0; i < p.length; i += 3) Offset(p[i], p[i + 1])];
@@ -119,7 +119,12 @@ void main() {
 
     test('rectángulo: pasa por sus 4 esquinas y cierra', () {
       final p = pts(exactShapePoints('rect', b, a)); // al revés: da igual
-      for (final c in [const Offset(100, 100), const Offset(300, 100), const Offset(300, 220), const Offset(100, 220)]) {
+      for (final c in [
+        const Offset(100, 100),
+        const Offset(300, 100),
+        const Offset(300, 220),
+        const Offset(100, 220),
+      ]) {
         expect(p.contains(c), isTrue, reason: '$c');
       }
       expect(p.first, p.last);
@@ -159,7 +164,7 @@ void main() {
     test('esquina: la opuesta queda fija', () {
       const a = Offset(100, 100), b = Offset(300, 200);
       final (na, nb) = dragShapeHandle('rect', a, b, 0, const Offset(50, 60));
-      expect(Rect.fromPoints(na, nb), Rect.fromLTRB(50, 60, 300, 200));
+      expect(Rect.fromPoints(na, nb), const Rect.fromLTRB(50, 60, 300, 200));
     });
 
     test('triángulo: arrastrar una esquina de arriba no lo da vuelta', () {
@@ -170,7 +175,10 @@ void main() {
 
     test('círculo: el centro mueve todo, el borde cambia el radio', () {
       const a = Offset(100, 100), b = Offset(130, 100);
-      expect(dragShapeHandle('circle', a, b, 0, const Offset(200, 200)), (const Offset(200, 200), const Offset(230, 200)));
+      expect(dragShapeHandle('circle', a, b, 0, const Offset(200, 200)), (
+        const Offset(200, 200),
+        const Offset(230, 200),
+      ));
       expect(dragShapeHandle('circle', a, b, 1, const Offset(100, 150)), (a, const Offset(100, 150)));
     });
   });

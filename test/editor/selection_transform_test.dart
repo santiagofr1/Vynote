@@ -1,8 +1,8 @@
 import 'dart:math';
 import 'dart:ui';
 
-import 'package:apuntes/domain/domain.dart';
-import 'package:apuntes/editor/selection.dart';
+import 'package:apuntes/core/domain/domain.dart';
+import 'package:apuntes/features/editor/tools/selection.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Rotar y escalar lo seleccionado: la transformación, el imán del ángulo y qué le pasa a trazos, elementos y textos.
@@ -70,7 +70,11 @@ void main() {
       expect(m.w, 8);
       expect(m.k, s.k);
       expect(m.id, s.id);
-      expect(m.bounds.width, closeTo(s.bounds.width * 2, 1e-9), reason: 'el rectángulo se recalcula (no hereda el viejo)');
+      expect(
+        m.bounds.width,
+        closeTo(s.bounds.width * 2, 1e-9),
+        reason: 'el rectángulo se recalcula (no hereda el viejo)',
+      );
       expect(s.w, 4, reason: 'el original no se toca');
     });
 
@@ -153,7 +157,7 @@ void main() {
       sel.startHandle(d, Handle.br, r0.bottomRight);
       sel.drag!.xf = Xform(pivot: r0.topLeft, scale: 2);
       sel.applyToBlocks(d);
-      expect(it.rect, Rect.fromLTWH(300, 100, 200, 160));
+      expect(it.rect, const Rect.fromLTWH(300, 100, 200, 160));
       sel.drag = null;
 
       sel.startHandle(d, Handle.rotate, const Offset(100, 100));

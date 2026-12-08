@@ -5,7 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 
-import '../domain/domain.dart';
+import '../core/domain/domain.dart';
 import 'sheet_image_cache.dart';
 import 'stroke_painter.dart';
 
@@ -39,13 +39,25 @@ class InkPainter extends CustomPainter {
   int? _points;
   int? _stripN;
 
-  InkPainter(this.doc, this.strokes, this.sheet, this.scale, this.version, this.hidden,
-      {this.cache, this.cacheKey = '', this.sheetId = '', this.dpr = 1, this.maxPx = 4096, this.multiply = false})
-      : _img = cache?.entry(cacheKey, sheetId),
-        super(repaint: cache == null ? version : Listenable.merge([version, cache.entry(cacheKey, sheetId)]));
+  InkPainter(
+    this.doc,
+    this.strokes,
+    this.sheet,
+    this.scale,
+    this.version,
+    this.hidden, {
+    this.cache,
+    this.cacheKey = '',
+    this.sheetId = '',
+    this.dpr = 1,
+    this.maxPx = 4096,
+    this.multiply = false,
+  }) : _img = cache?.entry(cacheKey, sheetId),
+       super(repaint: cache == null ? version : Listenable.merge([version, cache.entry(cacheKey, sheetId)]));
 
   /// Trazos vivos de la tanda (los borrados desde que se armó la lista se saltean).
-  Iterable<Stroke> _alive(Set<String> skip) => strokes.where((s) => identical(doc.strokes[s.id], s) && !skip.contains(s.id));
+  Iterable<Stroke> _alive(Set<String> skip) =>
+      strokes.where((s) => identical(doc.strokes[s.id], s) && !skip.contains(s.id));
 
   @override
   void paint(Canvas c, Size size) {
@@ -66,9 +78,15 @@ class InkPainter extends CustomPainter {
     if (img != null && cache != null) {
       final w = (size.width * dpr).round(), h = (size.height * dpr).round();
       _points ??= strokes.fold<int>(0, (a, s) => a + s.n);
-      _stripN ??= cache!.stripCount ??
-          SheetImageCache.stripCountFor(strokes, sheet,
-              maxPoints: cache!.maxPointsPerStrip, min: cache!.minStrips, max: cache!.maxStrips);
+      _stripN ??=
+          cache!.stripCount ??
+          SheetImageCache.stripCountFor(
+            strokes,
+            sheet,
+            maxPoints: cache!.maxPointsPerStrip,
+            min: cache!.minStrips,
+            max: cache!.maxStrips,
+          );
       img.cacheable = _points! >= cache!.minPoints;
       // con trazos arrastrándose (ocultos), muy ampliada o con poca tinta: vectorial y sin imagen
       if (skip.isNotEmpty || w > maxPx || !img.cacheable) {
@@ -95,11 +113,14 @@ class InkPainter extends CustomPainter {
             continue;
           }
           final (y0, y1) = SheetImageCache.stripRange(s.fullH, n, i);
-          c.drawImageRect(s.image, Rect.fromLTWH(0, 0, s.image.width.toDouble(), s.image.height.toDouble()),
-              Rect.fromLTRB(0, size.height * y0 / s.fullH, size.width, size.height * y1 / s.fullH),
-              Paint()
-                ..filterQuality = FilterQuality.low
-                ..blendMode = multiply ? BlendMode.multiply : BlendMode.srcOver);
+          c.drawImageRect(
+            s.image,
+            Rect.fromLTWH(0, 0, s.image.width.toDouble(), s.image.height.toDouble()),
+            Rect.fromLTRB(0, size.height * y0 / s.fullH, size.width, size.height * y1 / s.fullH),
+            Paint()
+              ..filterQuality = FilterQuality.low
+              ..blendMode = multiply ? BlendMode.multiply : BlendMode.srcOver,
+          );
         }
         img.schedule();
         // hoja que todavía no se ve y con franjas sin generar: solo van las listas, sin trazos (el prefetch genera el
@@ -147,8 +168,12 @@ class InkPainter extends CustomPainter {
       // lo que toca la franja (con margen por el grosor); la franja se recorta sola al hacer la imagen. Se recorta
       // con `cull` y no filtrando la lista: así los lotes de trazos son siempre los mismos y se reusan.
       const margin = 60.0;
-      cull = Rect.fromLTRB(sheet.left, sheet.top + y0 * sheet.height / h - margin, sheet.right,
-          sheet.top + y1 * sheet.height / h + margin);
+      cull = Rect.fromLTRB(
+        sheet.left,
+        sheet.top + y0 * sheet.height / h - margin,
+        sheet.right,
+        sheet.top + y1 * sheet.height / h + margin,
+      );
     }
     paintStrokes(c, _alive(skip), cull: cull);
     return rec.endRecording();
@@ -156,7 +181,12 @@ class InkPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(InkPainter o) =>
-      o.doc != doc || o.scale != scale || o.sheet != sheet || o.dpr != dpr || o.multiply != multiply || !InkImage.sameStrokes(o.strokes, strokes);
+      o.doc != doc ||
+      o.scale != scale ||
+      o.sheet != sheet ||
+      o.dpr != dpr ||
+      o.multiply != multiply ||
+      !InkImage.sameStrokes(o.strokes, strokes);
 }
 
 /// Capa de lo que pasa "ahora": trazo en curso, goma, selección.

@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:apuntes/core/domain/version.dart';
 import 'package:apuntes/data/updates.dart';
-import 'package:apuntes/domain/version.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Map<String, dynamic> fixture() =>
@@ -36,9 +36,18 @@ void main() {
       'size': 1,
       'browser_download_url': 'https://github.com/santiagofr1/Vynote/releases/download/v1.0.12/vynote_1.0.12_amd64.deb',
     };
-    final u = parseRelease({...j, 'assets': [deb, ...assets]})!;
+    final u = parseRelease({
+      ...j,
+      'assets': [deb, ...assets],
+    })!;
     expect(u.url, endsWith('/Vynote-v1.0.12.apk'));
-    expect(parseRelease({...j, 'assets': [deb]}), isNull);
+    expect(
+      parseRelease({
+        ...j,
+        'assets': [deb],
+      }),
+      isNull,
+    );
   });
 
   test('release: en Linux elige el .deb y en Windows el setup.exe', () {
@@ -60,7 +69,10 @@ void main() {
     final w = parseRelease(j, platform: UpdatePlatform.windows)!;
     expect(w.url, '$base/Vynote-v1.0.12-windows-setup.exe');
     expect((w.fileName, w.size), ('Vynote-v1.0.12-windows-setup.exe', 30));
-    final onlyApk = {...j, 'assets': [asset('Vynote-v1.0.12.apk', 10)]};
+    final onlyApk = {
+      ...j,
+      'assets': [asset('Vynote-v1.0.12.apk', 10)],
+    };
     expect(parseRelease(onlyApk, platform: UpdatePlatform.linux), isNull);
     expect(parseRelease(onlyApk, platform: UpdatePlatform.windows), isNull);
   });

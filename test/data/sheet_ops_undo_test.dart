@@ -1,12 +1,12 @@
 import 'dart:convert';
-import 'dart:typed_data';
 import 'dart:io';
+import 'dart:typed_data';
 
-import 'package:apuntes/data/vynote_file.dart';
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/sheet_codec.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/domain/domain.dart';
-import 'package:apuntes/editor/history.dart';
+import 'package:apuntes/data/vynote_file.dart';
+import 'package:apuntes/features/editor/tools/history.dart';
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -41,7 +41,14 @@ void main() {
     nb.sheets[1].bookmark = true;
     final d = NotebookDoc(nb);
     for (var k = 0; k < n; k++) {
-      d.strokes['s$k'] = Stroke('s$k', 'pen', '#22211e', 2.6, [10, k * kSheetStep + 100, .5, 50, k * kSheetStep + 130, .8]);
+      d.strokes['s$k'] = Stroke('s$k', 'pen', '#22211e', 2.6, [
+        10,
+        k * kSheetStep + 100,
+        .5,
+        50,
+        k * kSheetStep + 130,
+        .8,
+      ]);
       d.texts['t$k'] = TextBlock('t$k', 90, k * kSheetStep + 44, 800, 'hoja $k');
     }
     return d;
@@ -52,7 +59,7 @@ void main() {
     final parts = d.allLoaded ? d.splitBySheet() : null;
     return [
       for (var k = 0; k < d.sheetCount; k++)
-        '${d.sheets[k].id}|${d.sheets[k].title}|${d.sheets[k].bookmark}|${parts == null ? '?' : sheetDigest(parts[k])}'
+        '${d.sheets[k].id}|${d.sheets[k].title}|${d.sheets[k].bookmark}|${parts == null ? '?' : sheetDigest(parts[k])}',
     ];
   }
 
@@ -122,7 +129,10 @@ void main() {
     undo(h, d);
     expect(shape(d), before);
     final back = d.sheets[1];
-    expect((back.id, back.title, back.bookmark, back.bg, back.paper), (meta.id, meta.title, meta.bookmark, meta.bg, meta.paper));
+    expect(
+      (back.id, back.title, back.bookmark, back.bg, back.paper),
+      (meta.id, meta.title, meta.bookmark, meta.bg, meta.paper),
+    );
     expect(d.texts['t1']!.text, 'hoja 1');
     expect(d.texts['t1']!.y, 1 * kSheetStep + 44);
     expect(d.strokes.containsKey('s1'), isTrue);
@@ -216,27 +226,30 @@ void main() {
     expect(Directory('${store.nbDir(d.id).path}/sheets').listSync().whereType<File>().length, 4);
   });
 
-  test('borrar una hoja que no estaba cargada: se carga, se borra, y deshacer devuelve su contenido de disco', () async {
-    final src = sample(6);
-    await store.saveNotebook(src);
-    final nb = Notebook(src.id, src.nb.name)..sheets.addAll(src.sheets.map((m) => m.copy()));
-    final doc = await store.openNotebook(nb, radius: 0); // solo la hoja 0 cargada
-    expect(doc.isLoadedAt(4), isFalse);
-    final id = doc.sheets[4].id, disk = store.sheetFile(doc.id, id), bytes = await disk.readAsBytes();
-    // igual que la pantalla: primero se carga
-    await store.loadSheets(doc, [id]);
-    final h = History();
-    run(h, doc, [SheetPresenceOp.delete(doc, 4)!]);
-    await store.saveNotebook(doc);
-    expect(await disk.exists(), isFalse);
-    undo(h, doc);
-    await store.saveNotebook(doc);
-    expect(await disk.exists(), isTrue);
-    expect(sheetDigest(decodeSheet(await disk.readAsBytes())), sheetDigest(decodeSheet(bytes)));
-    expect(doc.texts['t4']!.text, 'hoja 4');
-    // las demás hojas sin cargar no se escribieron
-    expect(doc.isLoadedAt(5), isFalse);
-  });
+  test(
+    'borrar una hoja que no estaba cargada: se carga, se borra, y deshacer devuelve su contenido de disco',
+    () async {
+      final src = sample(6);
+      await store.saveNotebook(src);
+      final nb = Notebook(src.id, src.nb.name)..sheets.addAll(src.sheets.map((m) => m.copy()));
+      final doc = await store.openNotebook(nb, radius: 0); // solo la hoja 0 cargada
+      expect(doc.isLoadedAt(4), isFalse);
+      final id = doc.sheets[4].id, disk = store.sheetFile(doc.id, id), bytes = await disk.readAsBytes();
+      // igual que la pantalla: primero se carga
+      await store.loadSheets(doc, [id]);
+      final h = History();
+      run(h, doc, [SheetPresenceOp.delete(doc, 4)!]);
+      await store.saveNotebook(doc);
+      expect(await disk.exists(), isFalse);
+      undo(h, doc);
+      await store.saveNotebook(doc);
+      expect(await disk.exists(), isTrue);
+      expect(sheetDigest(decodeSheet(await disk.readAsBytes())), sheetDigest(decodeSheet(bytes)));
+      expect(doc.texts['t4']!.text, 'hoja 4');
+      // las demás hojas sin cargar no se escribieron
+      expect(doc.isLoadedAt(5), isFalse);
+    },
+  );
 
   test('con hojas sin cargar: mover y deshacer no tocan los archivos de las no cargadas', () async {
     final src = sample(6);
@@ -283,7 +296,9 @@ void main() {
       expect(nb2.id, isNot(d.nb.id));
       expect(nb2.name, 'Física');
       expect(await store2.media('m_foto.png').readAsBytes(), [1, 2, 3, 4]);
-      final back = await store2.loadNotebook(Notebook(nb2.id, nb2.name)..sheets.addAll(nb2.sheets.map((m) => m.copy())));
+      final back = await store2.loadNotebook(
+        Notebook(nb2.id, nb2.name)..sheets.addAll(nb2.sheets.map((m) => m.copy())),
+      );
       expect(shape(back), shape(d));
       expect(back.items['i1']!.file, 'm_foto.png');
 
@@ -306,9 +321,11 @@ void main() {
 
       final old = Archive();
       for (final f in zip) {
-        old.add(f.name == 'manifest.json'
-            ? ArchiveFile.bytes(f.name, utf8.encode(jsonEncode({...manifest, 'app': 'OpenNote'})))
-            : ArchiveFile.bytes(f.name, f.readBytes()!));
+        old.add(
+          f.name == 'manifest.json'
+              ? ArchiveFile.bytes(f.name, utf8.encode(jsonEncode({...manifest, 'app': 'OpenNote'})))
+              : ArchiveFile.bytes(f.name, f.readBytes()!),
+        );
       }
       final nb = await importNotebookBytes(store, Uint8List.fromList(ZipEncoder().encode(old)), taken: {});
       expect(nb.name, 'Física');
@@ -345,24 +362,48 @@ void main() {
         'vacío': Uint8List(0),
         'zip cortado': Uint8List.sublistView(good, 0, good.length ~/ 2),
         'sin manifest': zipOf({...parts()}..remove('manifest.json')),
-        'manifest de otra app': zipOf({...parts(), 'manifest.json': json({'app': 'Otra', 'format': 1})}),
-        'versión más nueva': zipOf({...parts(), 'manifest.json': json({'app': 'Vynote', 'format': 99})}),
-        'manifest ilegible': zipOf({...parts(), 'manifest.json': [0xff, 0xfe, 1]}),
+        'manifest de otra app': zipOf({
+          ...parts(),
+          'manifest.json': json({'app': 'Otra', 'format': 1}),
+        }),
+        'versión más nueva': zipOf({
+          ...parts(),
+          'manifest.json': json({'app': 'Vynote', 'format': 99}),
+        }),
+        'manifest ilegible': zipOf({
+          ...parts(),
+          'manifest.json': [0xff, 0xfe, 1],
+        }),
         'sin notebook.json': zipOf({...parts()}..remove('notebook.json')),
-        'sin hojas': zipOf({...parts(), 'notebook.json': json({'format': 3, 'sheets': []})}),
+        'sin hojas': zipOf({
+          ...parts(),
+          'notebook.json': json({'format': 3, 'sheets': []}),
+        }),
         'id de hoja con ruta': zipOf({
           ...parts(),
-          'notebook.json': json({'format': 3, 'sheets': [{'id': '../../x'}]})
+          'notebook.json': json({
+            'format': 3,
+            'sheets': [
+              {'id': '../../x'},
+            ],
+          }),
         }),
         'hoja rota': zipOf({
-          for (final e in parts().entries) e.key: e.key.endsWith('.sheet') ? [1, 2, 3, 4, 5, 6, 7, 8] : e.value
+          for (final e in parts().entries) e.key: e.key.endsWith('.sheet') ? [1, 2, 3, 4, 5, 6, 7, 8] : e.value,
         }),
-        'media con ruta': zipOf({...parts(), 'media/../../evil.txt': [1]}),
+        'media con ruta': zipOf({
+          ...parts(),
+          'media/../../evil.txt': [1],
+        }),
       };
       for (final e in bad.entries) {
         expect(() => importNotebookBytes(store, e.value, taken: {}), throwsA(isA<VynoteException>()), reason: e.key);
       }
-      expect(Directory('${root.path}/notebooks').listSync().length, before, reason: 'no quedó ningún cuaderno a medias');
+      expect(
+        Directory('${root.path}/notebooks').listSync().length,
+        before,
+        reason: 'no quedó ningún cuaderno a medias',
+      );
       expect(File('${root.path}/evil.txt').existsSync(), isFalse);
     });
   });

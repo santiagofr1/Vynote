@@ -55,24 +55,30 @@ class RemoteException implements Exception {
 /// Sin red (o el servidor no responde): la pasada se corta y se reintenta después.
 class RemoteOfflineException extends RemoteException {
   const RemoteOfflineException([String? message])
-      : super(message ?? 'Sin conexión', kind: message == null ? SyncError.offline : SyncError.other);
+    : super(message ?? 'Sin conexión', kind: message == null ? SyncError.offline : SyncError.other);
 }
 
 /// La sesión venció o se revocó: hay que volver a conectar.
 class RemoteAuthException extends RemoteException {
   const RemoteAuthException([String? message])
-      : super(message ?? 'La sesión de Google venció. Volvé a conectar.', kind: message == null ? SyncError.authExpired : SyncError.other);
+    : super(
+        message ?? 'La sesión de Google venció. Volvé a conectar.',
+        kind: message == null ? SyncError.authExpired : SyncError.other,
+      );
 }
 
 /// El archivo cambió en el remoto desde lo que se creía (otro dispositivo escribió en el medio).
 class RemoteConflictException extends RemoteException {
   const RemoteConflictException([String? message])
-      : super(message ?? 'El archivo cambió en la nube mientras se subía; se reintenta', kind: message == null ? SyncError.conflict : SyncError.other);
+    : super(
+        message ?? 'El archivo cambió en la nube mientras se subía; se reintenta',
+        kind: message == null ? SyncError.conflict : SyncError.other,
+      );
 }
 
 class RemoteNotFoundException extends RemoteException {
   const RemoteNotFoundException([String? message])
-      : super(message ?? 'No existe en la nube', kind: message == null ? SyncError.notFound : SyncError.other);
+    : super(message ?? 'No existe en la nube', kind: message == null ? SyncError.notFound : SyncError.other);
 }
 
 /// El otro lado de la sincronización: un almacén de archivos por ruta. Nada acá sabe de Google (ver

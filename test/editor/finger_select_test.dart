@@ -1,10 +1,10 @@
 import 'dart:io';
 
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/data/system_clipboard.dart';
-import 'package:apuntes/domain/domain.dart';
-import 'package:apuntes/editor/page_editor.dart';
-import 'package:apuntes/editor/context_menu.dart';
+import 'package:apuntes/features/editor/page_editor/page_editor.dart';
+import 'package:apuntes/features/editor/panels/context_menu.dart';
 import 'package:apuntes/l10n/l10n.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -25,8 +25,12 @@ void main() {
     return doc;
   }
 
-  Future<({PageEditorState ed, ToolState tools, Offset Function(double, double) at})> open(WidgetTester t, NotebookDoc doc,
-      {Tool tool = Tool.pen, bool locked = false}) async {
+  Future<({PageEditorState ed, ToolState tools, Offset Function(double, double) at})> open(
+    WidgetTester t,
+    NotebookDoc doc, {
+    Tool tool = Tool.pen,
+    bool locked = false,
+  }) async {
     t.view.physicalSize = const Size(1600, 1000);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
@@ -35,15 +39,17 @@ void main() {
     final tools = ToolState()
       ..tool = tool
       ..zoomLocked = locked;
-    await t.pumpWidget(MaterialApp(
-      localizationsDelegates: L.localizationsDelegates,
-      supportedLocales: L.supportedLocales,
-      locale: const Locale('es'),
-      
-      home: Scaffold(
-        body: PageEditor(doc: doc, tools: tools, store: store, onChanged: () {}, onPrefsChanged: () {}),
+    await t.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: L.localizationsDelegates,
+        supportedLocales: L.supportedLocales,
+        locale: const Locale('es'),
+
+        home: Scaffold(
+          body: PageEditor(doc: doc, tools: tools, store: store, onChanged: () {}, onPrefsChanged: () {}),
+        ),
       ),
-    ));
+    );
     await t.pump(const Duration(milliseconds: 300));
     final ed = t.state<PageEditorState>(find.byType(PageEditor));
     final layers = find
@@ -73,21 +79,23 @@ void main() {
   }
 
   for (final tool in [Tool.pen, Tool.hl, Tool.select]) {
-    testWidgets('con el dedo, un toque elige imagen, nota y audio (herramienta ${tool.name}) y la herramienta no cambia',
-        (t) async {
-      final h = await open(t, armado(), tool: tool);
-      await fingerTap(t, h.at(350, 400));
-      expect(h.ed.sel.items, {'img'});
-      expect(h.tools.tool, tool, reason: 'elegir con el dedo no cambia de herramienta');
-      expect(find.text('Copiar'), findsOneWidget, reason: 'la misma barrita que con el lápiz');
-      for (final n in ['tl', 'tr', 'br', 'bl']) {
-        expect(find.byKey(ValueKey('selHandle-$n')), findsOneWidget, reason: 'manija $n');
-      }
-      await fingerTap(t, h.at(800, 380));
-      expect(h.ed.sel.items, {'nota'});
-      await fingerTap(t, h.at(450, 730)); // el audio, afuera del botón de reproducir
-      expect(h.ed.sel.items, {'aud'});
-    });
+    testWidgets(
+      'con el dedo, un toque elige imagen, nota y audio (herramienta ${tool.name}) y la herramienta no cambia',
+      (t) async {
+        final h = await open(t, armado(), tool: tool);
+        await fingerTap(t, h.at(350, 400));
+        expect(h.ed.sel.items, {'img'});
+        expect(h.tools.tool, tool, reason: 'elegir con el dedo no cambia de herramienta');
+        expect(find.text('Copiar'), findsOneWidget, reason: 'la misma barrita que con el lápiz');
+        for (final n in ['tl', 'tr', 'br', 'bl']) {
+          expect(find.byKey(ValueKey('selHandle-$n')), findsOneWidget, reason: 'manija $n');
+        }
+        await fingerTap(t, h.at(800, 380));
+        expect(h.ed.sel.items, {'nota'});
+        await fingerTap(t, h.at(450, 730)); // el audio, afuera del botón de reproducir
+        expect(h.ed.sel.items, {'aud'});
+      },
+    );
   }
 
   testWidgets('en modo texto un toque del dedo es para escribir: no elige', (t) async {
@@ -198,17 +206,27 @@ void main() {
     SystemClipboard.hasImage = () async => false; // el canal nativo no responde dentro del reloj falso del test
     addTearDown(() => SystemClipboard.hasImage = hasImage);
     final h = await open(t, armado());
-    h.tools.clipboard.strokes = [Stroke('c', 'pen', '#000000', 1, [0, 0, .5, 1, 1, .5])];
+    h.tools.clipboard.strokes = [
+      Stroke('c', 'pen', '#000000', 1, [0, 0, .5, 1, 1, .5]),
+    ];
     await mantener(t, h.at(350, 400));
     expect(find.text('Pegar acá'), findsWidgets, reason: 'se abrió el menú de la hoja');
-    for (final x in ['Escribir acá', 'Seleccionar todo', 'Seleccionar todo el cuaderno', 'Agregar hoja al final', 'Zoom al ancho de la hoja']) {
+    for (final x in [
+      'Escribir acá',
+      'Seleccionar todo',
+      'Seleccionar todo el cuaderno',
+      'Agregar hoja al final',
+      'Zoom al ancho de la hoja',
+    ]) {
       expect(find.text(x), findsNothing, reason: '"$x" ya no está en el menú');
     }
     while (t.takeException() != null) {} // (con la fuente de los tests el menú desborda unos píxeles)
     expect(h.ed.sel.isEmpty, isTrue, reason: 'mantener apretado no elige');
   });
 
-  testWidgets('mantener el dedo quieto sobre la hoja con el portapapeles vacío no abre ningún menú ni elige', (t) async {
+  testWidgets('mantener el dedo quieto sobre la hoja con el portapapeles vacío no abre ningún menú ni elige', (
+    t,
+  ) async {
     final h = await open(t, armado());
     expect(h.tools.clipboard.isEmpty, isTrue);
     await mantener(t, h.at(350, 400));
@@ -226,8 +244,15 @@ void main() {
     return (g1, g2);
   }
 
-  Future<void> twoDrag(WidgetTester t, (TestGesture, TestGesture) g, Offset a, Offset b, Offset by,
-      {int steps = 10, int ms = 16}) async {
+  Future<void> twoDrag(
+    WidgetTester t,
+    (TestGesture, TestGesture) g,
+    Offset a,
+    Offset b,
+    Offset by, {
+    int steps = 10,
+    int ms = 16,
+  }) async {
     // los eventos de prueba llevan marca de tiempo 0: se la ponemos para que haya velocidad
     var now = Duration.zero;
     for (var i = 1; i <= steps; i++) {

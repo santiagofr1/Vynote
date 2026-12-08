@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/domain/domain.dart';
-import 'package:apuntes/editor/page_editor.dart';
+import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:apuntes/l10n/l10n.dart';
 import 'package:apuntes/rendering/pdf_cover.dart';
 import 'package:flutter/gestures.dart';
@@ -22,11 +22,13 @@ void main() {
     root.deleteSync(recursive: true);
   });
 
-  final pdfRect = const Rect.fromLTWH(100, 200, 400, 500);
+  const pdfRect = Rect.fromLTWH(100, 200, 400, 500);
 
   NotebookDoc armado({bool withPdf = true}) {
     final doc = NotebookDoc(Notebook.create('T'));
-    if (withPdf) doc.items['pdf'] = Item('pdf', 'pdf', pdfRect.left, pdfRect.top, pdfRect.width, pdfRect.height, file: 'x.pdf');
+    if (withPdf) {
+      doc.items['pdf'] = Item('pdf', 'pdf', pdfRect.left, pdfRect.top, pdfRect.width, pdfRect.height, file: 'x.pdf');
+    }
     return doc;
   }
 
@@ -39,15 +41,17 @@ void main() {
     addTearDown(t.view.reset);
     final store = Storage(root: root);
     await t.runAsync(store.init);
-    await t.pumpWidget(MaterialApp(
-      localizationsDelegates: L.localizationsDelegates,
-      supportedLocales: L.supportedLocales,
-      locale: const Locale('es'),
-      
-      home: Scaffold(
-        body: PageEditor(doc: doc, tools: ToolState(), store: store, onChanged: () {}, onPrefsChanged: () {}),
+    await t.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: L.localizationsDelegates,
+        supportedLocales: L.supportedLocales,
+        locale: const Locale('es'),
+
+        home: Scaffold(
+          body: PageEditor(doc: doc, tools: ToolState(), store: store, onChanged: () {}, onPrefsChanged: () {}),
+        ),
       ),
-    ));
+    );
     await t.pump(const Duration(milliseconds: 300));
     final ed = t.state<PageEditorState>(find.byType(PageEditor));
     final layers = find
@@ -70,9 +74,14 @@ void main() {
     if (wait) await t.pump(const Duration(milliseconds: 10));
   }
 
-  List<Stroke> covers(PageEditorState ed) => [for (final s in ed.doc.strokes.values) if (s.k == kCoverTip) s];
+  List<Stroke> covers(PageEditorState ed) => [
+    for (final s in ed.doc.strokes.values)
+      if (s.k == kCoverTip) s,
+  ];
 
-  testWidgets('goma que arranca sobre el PDF sin tinta: deja un corrector del color del fondo; deshacer lo saca', (t) async {
+  testWidgets('goma que arranca sobre el PDF sin tinta: deja un corrector del color del fondo; deshacer lo saca', (
+    t,
+  ) async {
     final h = await open(t, armado());
     final r = h.ed.widget.tools.eraserRadius;
     await erase(t, h, [const Offset(150, 300), const Offset(300, 300), const Offset(600, 300)]);
@@ -101,7 +110,9 @@ void main() {
     expect(covers(h.ed), isEmpty);
   });
 
-  testWidgets('modo corrector que pasa por tinta: la borra y deshacer devuelve la tinta y saca el corrector', (t) async {
+  testWidgets('modo corrector que pasa por tinta: la borra y deshacer devuelve la tinta y saca el corrector', (
+    t,
+  ) async {
     final doc = armado();
     doc.strokes['a'] = ink('a', const Offset(200, 500), const Offset(300, 500));
     final h = await open(t, doc);

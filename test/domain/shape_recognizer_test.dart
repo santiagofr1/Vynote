@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:apuntes/domain/domain.dart';
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:flutter/painting.dart' show Offset, Rect;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -8,7 +8,9 @@ import 'package:flutter_test/flutter_test.dart';
 List<double> _stroke(List<Offset> path, int seed, {double noise = 1.5}) {
   final r = Random(seed);
   double n() => (r.nextDouble() * 2 - 1) * noise;
-  return [for (final o in path) ...[o.dx + n(), o.dy + n(), .5]];
+  return [
+    for (final o in path) ...[o.dx + n(), o.dy + n(), .5],
+  ];
 }
 
 /// Puntos cada ~3 unidades sobre la polilínea [v] (cerrada si [close]).
@@ -38,8 +40,9 @@ List<Offset> _arc(Offset c, double rx, double ry, double rot, double t0, double 
   ];
 }
 
-List<Offset> _regular(Offset c, double r, int k, [double a0 = -pi / 2]) =>
-    [for (var i = 0; i < k; i++) c + Offset(cos(a0 + 2 * pi * i / k), sin(a0 + 2 * pi * i / k)) * r];
+List<Offset> _regular(Offset c, double r, int k, [double a0 = -pi / 2]) => [
+  for (var i = 0; i < k; i++) c + Offset(cos(a0 + 2 * pi * i / k), sin(a0 + 2 * pi * i / k)) * r,
+];
 
 /// Rectángulo [w]x[h] con esquinas redondeadas de radio [r], centrado en (300, 300), puntos cada ~3 unidades.
 List<Offset> _rounded(double w, double h, double r) {
@@ -120,8 +123,11 @@ void main() {
     });
 
     test('rectángulo rotado 25 grados', () {
-      final rot = 25 * pi / 180;
-      final v = [for (final o in [Offset.zero, const Offset(240, 0), const Offset(240, 140), const Offset(0, 140)]) c + Offset(o.dx * cos(rot) - o.dy * sin(rot), o.dx * sin(rot) + o.dy * cos(rot))];
+      const rot = 25 * pi / 180;
+      final v = [
+        for (final o in [Offset.zero, const Offset(240, 0), const Offset(240, 140), const Offset(0, 140)])
+          c + Offset(o.dx * cos(rot) - o.dy * sin(rot), o.dx * sin(rot) + o.dy * cos(rot)),
+      ];
       final f = recognizeShape(_stroke(_poly(v), 5))!;
       expect(f.kind, ShapeKind.rect);
       final d = f.vertices[1] - f.vertices[0];
@@ -129,7 +135,9 @@ void main() {
     });
 
     test('triángulo y pentágono', () {
-      final t = recognizeShape(_stroke(_poly([const Offset(300, 200), const Offset(450, 430), const Offset(150, 410)]), 6))!;
+      final t = recognizeShape(
+        _stroke(_poly([const Offset(300, 200), const Offset(450, 430), const Offset(150, 410)]), 6),
+      )!;
       expect(t.kind, ShapeKind.triangle);
       expect(t.vertices.length, 3);
       final p = recognizeShape(_stroke(_poly(_regular(c, 100, 5)), 7))!;
@@ -198,12 +206,17 @@ void main() {
     });
 
     test('letra S', () {
-      final s = [..._arc(const Offset(300, 250), 50, 50, 0, -pi / 4, 3 * pi / 2), ..._arc(const Offset(300, 350), 50, 50, 0, -pi / 2, pi * .75).reversed];
+      final s = [
+        ..._arc(const Offset(300, 250), 50, 50, 0, -pi / 4, 3 * pi / 2),
+        ..._arc(const Offset(300, 350), 50, 50, 0, -pi / 2, pi * .75).reversed,
+      ];
       expect(recognizeShape(_stroke(s, 12)), isNull);
     });
 
     test('garabato cerrado tipo estrella de 8 puntas', () {
-      final v = [for (var i = 0; i < 16; i++) c + Offset(cos(2 * pi * i / 16), sin(2 * pi * i / 16)) * (i.isEven ? 100 : 45)];
+      final v = [
+        for (var i = 0; i < 16; i++) c + Offset(cos(2 * pi * i / 16), sin(2 * pi * i / 16)) * (i.isEven ? 100 : 45),
+      ];
       expect(recognizeShape(_stroke(_poly(v), 13, noise: 6)), isNull);
     });
 
@@ -222,8 +235,8 @@ void main() {
 
     test('toPoints: cerradas terminan en el primer punto y el espaciado respeta step', () {
       final fits = [
-        ShapeFit(ShapeKind.circle, const [], c, rx: 50, ry: 50),
-        ShapeFit(ShapeKind.ellipse, const [], c, rx: 90, ry: 30, angle: .4),
+        const ShapeFit(ShapeKind.circle, [], c, rx: 50, ry: 50),
+        const ShapeFit(ShapeKind.ellipse, [], c, rx: 90, ry: 30, angle: .4),
         ShapeFit(ShapeKind.rect, [c, c + const Offset(100, 0), c + const Offset(100, 60), c + const Offset(0, 60)], c),
         ShapeFit(ShapeKind.triangle, [c, c + const Offset(100, 0), c + const Offset(50, 80)], c),
       ];
@@ -250,9 +263,13 @@ void main() {
     });
 
     test('scaled(2) duplica rx y ry y se aleja del centro', () {
-      final e = ShapeFit(ShapeKind.ellipse, const [], c, rx: 90, ry: 30, angle: .4).scaled(2);
+      final e = const ShapeFit(ShapeKind.ellipse, [], c, rx: 90, ry: 30, angle: .4).scaled(2);
       expect([e.rx, e.ry, e.angle], [180, 60, .4]);
-      final t = ShapeFit(ShapeKind.triangle, [c, c + const Offset(100, 0), c + const Offset(50, 80)], c + const Offset(50, 27));
+      final t = ShapeFit(ShapeKind.triangle, [
+        c,
+        c + const Offset(100, 0),
+        c + const Offset(50, 80),
+      ], c + const Offset(50, 27));
       final s = t.scaled(2);
       expect((s.vertices[1] - s.center).distance, closeTo(2 * (t.vertices[1] - t.center).distance, 1e-9));
     });
@@ -261,7 +278,7 @@ void main() {
       final f = ShapeFit(ShapeKind.line, [c, c + const Offset(100, 0)], c + const Offset(50, 0));
       final h = f.withLineEnd(c + const Offset(200, 6)); // ~1.7 grados: se pega a la horizontal
       expect(h.vertices.last.dy, closeTo(c.dy, 1e-6));
-      expect((h.vertices.last - c).distance, closeTo(Offset(200, 6).distance, 1e-6));
+      expect((h.vertices.last - c).distance, closeTo(const Offset(200, 6).distance, 1e-6));
       final d = f.withLineEnd(c + const Offset(100, 100)); // 45 grados: no se toca
       expect(d.vertices.last.dx, closeTo(c.dx + 100, 1e-6));
       expect(d.vertices.last.dy, closeTo(c.dy + 100, 1e-6));

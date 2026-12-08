@@ -1,9 +1,9 @@
 import 'dart:io';
 
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/domain/domain.dart';
-import 'package:apuntes/editor/ink.dart';
-import 'package:apuntes/editor/page_editor.dart';
+import 'package:apuntes/features/editor/page_editor/page_editor.dart';
+import 'package:apuntes/features/editor/tools/ink.dart';
 import 'package:apuntes/l10n/l10n.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -29,12 +29,22 @@ void main() {
     }
     final tools = ToolState()..zoom = 1;
     final changes = <int>[];
-    await t.pumpWidget(MaterialApp(
-      localizationsDelegates: L.localizationsDelegates,
-      supportedLocales: L.supportedLocales,
-      locale: const Locale('es'),
-      home: Scaffold(body: PageEditor(doc: doc, tools: tools, store: store, onChanged: () => changes.add(1), onPrefsChanged: () {})),
-    ));
+    await t.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: L.localizationsDelegates,
+        supportedLocales: L.supportedLocales,
+        locale: const Locale('es'),
+        home: Scaffold(
+          body: PageEditor(
+            doc: doc,
+            tools: tools,
+            store: store,
+            onChanged: () => changes.add(1),
+            onPrefsChanged: () {},
+          ),
+        ),
+      ),
+    );
     await t.pump(const Duration(milliseconds: 300));
     return (ed: t.state<PageEditorState>(find.byType(PageEditor)), doc: doc, tools: tools, changes: changes);
   }
@@ -48,7 +58,11 @@ void main() {
     expect(t.takeException(), isNull, reason: reason);
     expect(ed.scale.isFinite && ed.scale > 0, isTrue, reason: '$reason: escala ${ed.scale}');
     expect(ed.scroll.offset.isFinite, isTrue, reason: '$reason: scroll ${ed.scroll.offset}');
-    expect(ed.scroll.offset, inInclusiveRange(ed.scroll.position.minScrollExtent - 1, ed.scroll.position.maxScrollExtent + 1), reason: reason);
+    expect(
+      ed.scroll.offset,
+      inInclusiveRange(ed.scroll.position.minScrollExtent - 1, ed.scroll.position.maxScrollExtent + 1),
+      reason: reason,
+    );
     for (final s in doc.strokes.values) {
       expect(s.pts.every((v) => v.isFinite), isTrue, reason: '$reason: trazo ${s.id} con valores no finitos');
       expect(s.pts.length % 3, 0, reason: '$reason: trazo ${s.id} con puntos a medias');
@@ -86,7 +100,9 @@ void main() {
     sano(t, h.ed, h.doc, 'segundo trazo');
   });
 
-  testWidgets('la rotación cancela el gesto (pointer cancel): no queda un trazo fantasma ni un gesto trabado', (t) async {
+  testWidgets('la rotación cancela el gesto (pointer cancel): no queda un trazo fantasma ni un gesto trabado', (
+    t,
+  ) async {
     final h = await open(t);
     final g = await t.startGesture(const Offset(300, 300), kind: PointerDeviceKind.stylus);
     await g.moveTo(const Offset(400, 350));
@@ -114,7 +130,13 @@ void main() {
     const c = Offset(700, 500);
     final a = await t.startGesture(c - const Offset(100, 0), kind: PointerDeviceKind.touch);
     final b = await t.startGesture(c + const Offset(100, 0), kind: PointerDeviceKind.touch);
-    final sizes = [const Size(1600, 1000), const Size(1000, 1600), const Size(1200, 1200), const Size(900, 700), const Size(2000, 1000)];
+    final sizes = [
+      const Size(1600, 1000),
+      const Size(1000, 1600),
+      const Size(1200, 1200),
+      const Size(900, 700),
+      const Size(2000, 1000),
+    ];
     for (var i = 1; i <= 40; i++) {
       await a.moveTo(c - Offset(100.0 + i * 3, 0));
       await b.moveTo(c + Offset(100.0 + i * 3, 0));
@@ -165,8 +187,12 @@ void main() {
 
   group('valores no finitos desde el hardware', () {
     test('pressureOf nunca devuelve NaN aunque el driver mande presión NaN', () {
-      final e = PointerDownEvent(kind: PointerDeviceKind.stylus, pressure: double.nan, pressureMin: 0, pressureMax: 1);
-      expect(pressureOf(e).isFinite, isTrue, reason: 'NaN.clamp(0, 1) es NaN: el trazo entero queda con presión NaN y no se puede guardar');
+      const e = PointerDownEvent(kind: PointerDeviceKind.stylus, pressure: double.nan, pressureMin: 0, pressureMax: 1);
+      expect(
+        pressureOf(e).isFinite,
+        isTrue,
+        reason: 'NaN.clamp(0, 1) es NaN: el trazo entero queda con presión NaN y no se puede guardar',
+      );
     });
 
     test('appendInkPoint ignora puntos NaN / infinitos (un punto malo no puede arruinar el trazo ni el guardado)', () {

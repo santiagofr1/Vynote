@@ -1,10 +1,10 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:apuntes/domain/domain.dart';
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/rendering/stroke_painter.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// El resaltador se compone multiplicando con lo que ya está dibujado: sobre blanco queda el color y sobre negro
@@ -68,25 +68,40 @@ void main() {
 
   testWidgets('un RepaintBoundary entre el trazo y el fondo no corta la mezcla', (t) async {
     final key = GlobalKey();
-    await t.pumpWidget(Directionality(
-      textDirection: TextDirection.ltr,
-      child: Align(
-        alignment: Alignment.topLeft,
-        child: RepaintBoundary(
-        key: key,
-        child: SizedBox(
-          width: 100,
-          height: 100,
-          child: Stack(children: [
-            Positioned.fill(child: Column(children: [
-              Expanded(child: Container(color: const Color(0xFFFFFFFF))),
-              Expanded(child: Container(color: const Color(0xFF000000))),
-            ])),
-            Positioned.fill(child: RepaintBoundary(child: CustomPaint(painter: _HlPainter(Stroke('h', 'hl', '#f7d22c', 20, [5, 50, .5, 95, 50, .5]))))),
-          ]),
+    await t.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: RepaintBoundary(
+            key: key,
+            child: SizedBox(
+              width: 100,
+              height: 100,
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: Column(
+                      children: [
+                        Expanded(child: Container(color: const Color(0xFFFFFFFF))),
+                        Expanded(child: Container(color: const Color(0xFF000000))),
+                      ],
+                    ),
+                  ),
+                  Positioned.fill(
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        painter: _HlPainter(Stroke('h', 'hl', '#f7d22c', 20, [5, 50, .5, 95, 50, .5])),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
-      )),
-    ));
+      ),
+    );
     final d = (await t.runAsync(() async {
       final b = t.renderObject<RenderRepaintBoundary>(find.byKey(key));
       final img = await b.toImage();

@@ -2,16 +2,17 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/media_import.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/domain/domain.dart';
 import 'package:apuntes/sync/drive_remote_store.dart';
-import 'package:apuntes/sync/fake_remote_store.dart';
 import 'package:apuntes/sync/sync_engine.dart';
 import 'package:apuntes/sync/sync_paths.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+
+import '../helpers/fake_remote_store.dart';
 
 /// Imágenes y audios (`media/`) en la sincronización: de dónde salen los nombres, qué se sube y cómo (issue #11b).
 void main() {
@@ -135,13 +136,13 @@ void main() {
       var n = 0, got = 0, total = 0;
       http.Response json(Object o) => http.Response(jsonEncode(o), 200, headers: {'content-type': 'application/json'});
       Map file(String name, {bool folder = false}) => {
-            'id': 'id${n++}',
-            'name': name,
-            'mimeType': folder ? 'application/vnd.google-apps.folder' : 'application/octet-stream',
-            if (!folder) 'md5Checksum': 'abc',
-            'modifiedTime': '2026-11-21T10:00:00.000Z',
-            'createdTime': '2026-11-21T09:00:00.000Z',
-          };
+        'id': 'id${n++}',
+        'name': name,
+        'mimeType': folder ? 'application/vnd.google-apps.folder' : 'application/octet-stream',
+        if (!folder) 'md5Checksum': 'abc',
+        'modifiedTime': '2026-11-21T10:00:00.000Z',
+        'createdTime': '2026-11-21T09:00:00.000Z',
+      };
       final c = MockClient((req) async {
         final p = req.url.path;
         if (p.endsWith('/changes/startPageToken')) return json({'startPageToken': 'T1'});
@@ -155,7 +156,11 @@ void main() {
           if (type == 'resumable') {
             got = 0;
             total = int.parse(req.headers['x-upload-content-length'] ?? '0');
-            return http.Response('', 200, headers: {'location': 'https://www.googleapis.com/upload/drive/v3/files?upload_id=u1'});
+            return http.Response(
+              '',
+              200,
+              headers: {'location': 'https://www.googleapis.com/upload/drive/v3/files?upload_id=u1'},
+            );
           }
           uploads.add((type: type, bytes: req.bodyBytes.length));
           return json(file('m.bin'));
@@ -177,7 +182,11 @@ void main() {
       final big = Uint8List(6 * 1024 * 1024)..fillRange(0, 6 * 1024 * 1024, 9);
       await store.upload('media/mbig.mp3', big);
       expect(uploads, hasLength(1));
-      expect(uploads.single.type, 'resumable', reason: 'multipart junta todo en un solo POST: se corta con archivos grandes');
+      expect(
+        uploads.single.type,
+        'resumable',
+        reason: 'multipart junta todo en un solo POST: se corta con archivos grandes',
+      );
       expect(uploads.single.bytes, big.length);
     });
 

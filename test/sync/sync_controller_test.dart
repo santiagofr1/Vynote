@@ -1,17 +1,18 @@
-import 'dart:ui' show AppLifecycleState;
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
+import 'dart:ui' show AppLifecycleState;
 
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/sync/fake_backend.dart';
-import 'package:apuntes/sync/fake_remote_store.dart';
 import 'package:apuntes/sync/live_notebook.dart';
 import 'package:apuntes/sync/remote_store.dart';
 import 'package:apuntes/sync/sync_controller.dart';
 import 'package:apuntes/sync/sync_engine.dart';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../helpers/fake_backend.dart';
+import '../helpers/fake_remote_store.dart';
 
 /// El planificador de la sincronización (cuándo corre una pasada), con reloj falso: la pasada real del motor se
 /// reemplaza por una que cuenta y tarda [passTime] de reloj falso.
@@ -46,16 +47,20 @@ void main() {
     waiting = {};
     fakeAsync((a) {
       fa = a;
-      c = SyncController(store: Storage(root: Directory.systemTemp), backend: FakeBackend(FakeRemoteStore()))
-        ..passOverride = (s) async {
-          passes++;
-          running++;
-          if (running > maxRunning) maxRunning = running;
-          await Future<void>.delayed(passTime);
-          running--;
-          if (failWith != null) throw failWith!;
-          return SyncReport()..remoteWaiting.addAll(waiting);
-        };
+      c =
+          SyncController(
+              store: Storage(root: Directory.systemTemp),
+              backend: FakeBackend(FakeRemoteStore()),
+            )
+            ..passOverride = (s) async {
+              passes++;
+              running++;
+              if (running > maxRunning) maxRunning = running;
+              await Future<void>.delayed(passTime);
+              running--;
+              if (failWith != null) throw failWith!;
+              return SyncReport()..remoteWaiting.addAll(waiting);
+            };
       unawaited(c.connect());
       a.flushMicrotasks();
       a.elapse(const Duration(seconds: 2)); // la pasada de la conexión

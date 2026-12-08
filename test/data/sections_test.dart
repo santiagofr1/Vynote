@@ -1,11 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/export.dart';
-import 'package:apuntes/data/vynote_file.dart';
 import 'package:apuntes/data/sheet_codec.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/domain/domain.dart';
+import 'package:apuntes/data/vynote_file.dart';
 import 'package:apuntes/sync/sync_merge.dart';
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -131,7 +131,7 @@ void main() {
       final nb = Notebook('x', 'N')
         ..loadSheetsJson({
           'sections': [
-            {'id': 'a', 'name': 'A'}
+            {'id': 'a', 'name': 'A'},
           ],
           'active': 'zzz',
           'sheets': [],
@@ -146,7 +146,11 @@ void main() {
       expect(nb.moveSection(c.id, -1), isTrue);
       expect(nb.sections.map((s) => s.name), ['General', 'C', 'B']);
       expect(nb.moveSection(nb.sections.first.id, -1), isFalse);
-      expect(nb.allSheets.map((m) => m.section), [kGeneralSection, c.id, b.id], reason: 'las hojas siguen el orden de las secciones');
+      expect(nb.allSheets.map((m) => m.section), [
+        kGeneralSection,
+        c.id,
+        b.id,
+      ], reason: 'las hojas siguen el orden de las secciones');
       nb.renameSection(b.id, 'Teoría');
       expect(nb.sectionById(b.id)!.name, 'Teoría');
       expect(nb.removeSection(kGeneralSection), isNull, reason: 'es la activa');
@@ -379,7 +383,10 @@ void main() {
     });
 
     test('un notebook.json viejo (sin secciones) sigue fusionando', () {
-      final old = jsonEncode({'format': 3, 'sheets': [sh('h1', '')..remove('section')]});
+      final old = jsonEncode({
+        'format': 3,
+        'sheets': [sh('h1', '')..remove('section')],
+      });
       final m = merge(old, old, old);
       expect(m.containsKey('sections'), isFalse);
       expect((m['sheets'] as List).length, 1);

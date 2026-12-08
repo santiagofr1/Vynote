@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/sheet_codec.dart';
-import 'package:apuntes/domain/domain.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Stroke wave(String k, {double w = 34, int n = 60, PaintParams? pp}) {
@@ -97,7 +97,17 @@ void main() {
   }
 
   test('dos puntos muy lejanos (un tramo larguísimo) tampoco pasan el tope', () {
-    final m = buildStrokeMesh(Stroke('l', 'paint-stars', '#000000', 70, [0, 0, .5, 500000, 0, .5], 1, const PaintParams(glitter: 1, density: 1)))!;
+    final m = buildStrokeMesh(
+      Stroke(
+        'l',
+        'paint-stars',
+        '#000000',
+        70,
+        [0, 0, .5, 500000, 0, .5],
+        1,
+        const PaintParams(glitter: 1, density: 1),
+      ),
+    )!;
     for (final p in m.parts) {
       expect(p.vertexCount, lessThan(StrokeMesh.maxVertices));
       expect(p.idx.reduce(max), lessThan(p.vertexCount));
@@ -105,7 +115,8 @@ void main() {
   });
 
   test('brillo 0 no deja puntitos; más brillo, más vértices', () {
-    int count(double g) => buildStrokeMesh(wave('paint-stars', pp: PaintParams(glitter: g, shapes: false)))!.vertexCount;
+    int count(double g) =>
+        buildStrokeMesh(wave('paint-stars', pp: PaintParams(glitter: g, shapes: false)))!.vertexCount;
     expect(count(0), lessThan(count(.5)));
     expect(count(.5), lessThan(count(1)));
   });
@@ -140,7 +151,8 @@ void main() {
       expect(j['pp'], {'g': .3, 'sd': .7, 'ss': .2, 'sc': 'light'}); // los valores por defecto nuevos no se guardan
       expect(Stroke.fromJson(j).pp, pp);
       const nuevo = PaintParams(style: 'marker', bg: false, shapes: false);
-      final jn = jsonDecode(jsonEncode(Stroke('a', 'paint-moons', '#e3cfa0', 40, [1, 2, .5], .6, nuevo).toJson())) as Map;
+      final jn =
+          jsonDecode(jsonEncode(Stroke('a', 'paint-moons', '#e3cfa0', 40, [1, 2, .5], .6, nuevo).toJson())) as Map;
       expect((jn['pp'] as Map)['st'], 'marker');
       expect((jn['pp'] as Map)['bg'], false);
       expect((jn['pp'] as Map)['sh'], false);
@@ -152,7 +164,10 @@ void main() {
 
     test('claves faltantes: valores por defecto', () {
       final q = PaintParams.fromJson({'g': .9});
-      expect((q.glitter, q.density, q.size, q.shapeColor, q.style, q.bg, q.shapes), (.9, .5, .5, null, 'brush', true, true));
+      expect(
+        (q.glitter, q.density, q.size, q.shapeColor, q.style, q.bg, q.shapes),
+        (.9, .5, .5, null, 'brush', true, true),
+      );
     });
 
     test('moved y transformed conservan pp', () {
@@ -163,18 +178,22 @@ void main() {
     });
 
     test('la hoja guarda y lee pp (y la huella lo ve)', () {
-      final c = SheetContent(strokes: [
-        Stroke('a', 'paint-hearts', '#8fd8e0', 34, [10, 20, .5, 30, 40, .5], .85, pp),
-        Stroke('b', 'pen', '#000000', 2, [1, 2, .5]),
-      ]);
+      final c = SheetContent(
+        strokes: [
+          Stroke('a', 'paint-hearts', '#8fd8e0', 34, [10, 20, .5, 30, 40, .5], .85, pp),
+          Stroke('b', 'pen', '#000000', 2, [1, 2, .5]),
+        ],
+      );
       final back = decodeSheet(encodeSheet(c));
       expect(back.strokes[0].pp, pp);
       expect(back.strokes[1].pp, isNull);
       expect(sheetDigest(back), sheetDigest(c));
-      final other = SheetContent(strokes: [
-        Stroke('a', 'paint-hearts', '#8fd8e0', 34, [10, 20, .5, 30, 40, .5], .85, const PaintParams(glitter: 1)),
-        Stroke('b', 'pen', '#000000', 2, [1, 2, .5]),
-      ]);
+      final other = SheetContent(
+        strokes: [
+          Stroke('a', 'paint-hearts', '#8fd8e0', 34, [10, 20, .5, 30, 40, .5], .85, const PaintParams(glitter: 1)),
+          Stroke('b', 'pen', '#000000', 2, [1, 2, .5]),
+        ],
+      );
       expect(sheetDigest(other), isNot(sheetDigest(c)));
     });
   });
@@ -185,15 +204,31 @@ void main() {
       ..paint.width = 50
       ..paintParams = const PaintParams(glitter: .3, density: .7, size: .2, shapeColor: 'light');
     final back = ToolState()..load(jsonDecode(jsonEncode(ts.toJson())) as Map);
-    expect((back.paint.tip, back.paint.width, back.paintParams), ('paint-clouds', 50, const PaintParams(glitter: .3, density: .7, size: .2, shapeColor: 'light')));
+    expect(
+      (back.paint.tip, back.paint.width, back.paintParams),
+      ('paint-clouds', 50, const PaintParams(glitter: .3, density: .7, size: .2, shapeColor: 'light')),
+    );
     final old = ToolState()..load({'tool': 'pen'});
     expect((old.paint.tip, old.paintParams), ('paint-stars', const PaintParams()));
-    expect((ToolState()..load({'paint': {'tip': 'paint-glitter'}})).paint.tip, 'paint-stars');
+    expect(
+      (ToolState()..load({
+            'paint': {'tip': 'paint-glitter'},
+          }))
+          .paint
+          .tip,
+      'paint-stars',
+    );
     // la vieja opción "Ninguna" pasa a formas apagadas
-    final ninguna = ToolState()..load({'paint': {'tip': 'paint-none'}});
+    final ninguna = ToolState()
+      ..load({
+        'paint': {'tip': 'paint-none'},
+      });
     expect((ninguna.paint.tip, ninguna.paintParams.shapes), ('paint-stars', false));
     final nuevos = ToolState()..paintParams = const PaintParams(style: 'hl', bg: false);
-    expect((ToolState()..load(jsonDecode(jsonEncode(nuevos.toJson())) as Map)).paintParams, const PaintParams(style: 'hl', bg: false));
+    expect(
+      (ToolState()..load(jsonDecode(jsonEncode(nuevos.toJson())) as Map)).paintParams,
+      const PaintParams(style: 'hl', bg: false),
+    );
   });
 
   test('con la herramienta de pintura: current, favoritos y drawing', () {
@@ -211,7 +246,8 @@ void main() {
 
     test('los tres tipos arman mallas válidas y distintas', () {
       final meshes = {
-        for (final st in paintStyleIds) st: buildStrokeMesh(wave('paint-stars', pp: PaintParams(style: st, glitter: 0, shapes: false)))!
+        for (final st in paintStyleIds)
+          st: buildStrokeMesh(wave('paint-stars', pp: PaintParams(style: st, glitter: 0, shapes: false)))!,
       };
       for (final m in meshes.values) {
         for (final p in m.parts) {
@@ -233,7 +269,9 @@ void main() {
         expect(sin, lessThan(full), reason: st);
         expect(sin, greaterThan(0));
       }
-      final solo = buildStrokeMesh(wave('paint-stars', pp: const PaintParams(bg: false, glitter: 0, shapeColor: '#d4a937')))!;
+      final solo = buildStrokeMesh(
+        wave('paint-stars', pp: const PaintParams(bg: false, glitter: 0, shapeColor: '#d4a937')),
+      )!;
       expect(rgbs(solo), {0xd4a937}); // ni una cerda: todo es de las formas
       final nada = buildStrokeMesh(wave('paint-stars', pp: const PaintParams(bg: false, glitter: 0, shapes: false)))!;
       expect(nada.vertexCount, greaterThan(0));
@@ -263,8 +301,8 @@ void main() {
   group('dibujo en vivo y curvas', () {
     // S larga a lo largo de x: los N primeros puntos de la misma curva
     List<double> sCurve(int n) => [
-          for (var i = 0; i < n; i++) ...[100 + i * 5.0, 300 + 60 * sin(i * 5.0 / 80), .5]
-        ];
+      for (var i = 0; i < n; i++) ...[100 + i * 5.0, 300 + 60 * sin(i * 5.0 / 80), .5],
+    ];
 
     test('al seguir dibujando, brillo y formas de la primera mitad del arco no se mueven', () {
       for (final st in paintStyleIds) {
@@ -277,7 +315,7 @@ void main() {
             return [
               for (final p in m.parts)
                 for (var i = 0; i < p.pos.length; i += 2)
-                  if (p.pos[i] < xHalf) Offset(p.pos[i].toDouble(), p.pos[i + 1].toDouble())
+                  if (p.pos[i] < xHalf) Offset(p.pos[i].toDouble(), p.pos[i + 1].toDouble()),
             ]..sort((a, b) => a.dx != b.dx ? a.dx.compareTo(b.dx) : a.dy.compareTo(b.dy));
           }
 
@@ -298,7 +336,8 @@ void main() {
       for (final part in buildStrokeMesh(s)!.parts) {
         for (var i = 0; i < part.idx.length; i += 3) {
           final a = part.idx[i] * 2, b = part.idx[i + 1] * 2, c = part.idx[i + 2] * 2;
-          final ar = ((part.pos[b] - part.pos[a]) * (part.pos[c + 1] - part.pos[a + 1]) -
+          final ar =
+              ((part.pos[b] - part.pos[a]) * (part.pos[c + 1] - part.pos[a + 1]) -
                   (part.pos[b + 1] - part.pos[a + 1]) * (part.pos[c] - part.pos[a])) /
               2;
           if (ar < -1) neg++; // (un pliegue de verdad es de varias unidades de área; el miter de una esquina, no)
@@ -310,7 +349,11 @@ void main() {
     List<double> arcPts(double cx, double cy, double r, double a0, double a1) {
       final n = (((a1 - a0).abs() * r) / 4).ceil();
       return [
-        for (var i = 0; i <= n; i++) ...[cx + r * cos(a0 + (a1 - a0) * i / n), cy + r * sin(a0 + (a1 - a0) * i / n), .5]
+        for (var i = 0; i <= n; i++) ...[
+          cx + r * cos(a0 + (a1 - a0) * i / n),
+          cy + r * sin(a0 + (a1 - a0) * i / n),
+          .5,
+        ],
       ];
     }
 
@@ -343,7 +386,15 @@ void main() {
       for (var i = 0; i < 700; i++) {
         pts.addAll([300 + 120 * cos(i * .03), 300 + 120 * sin(i * .03), .5]);
       }
-      final s = Stroke('t', 'paint-stars', '#f4a7c3', 34, pts, .85, const PaintParams(style: 'hl', glitter: 0, shapes: false));
+      final s = Stroke(
+        't',
+        'paint-stars',
+        '#f4a7c3',
+        34,
+        pts,
+        .85,
+        const PaintParams(style: 'hl', glitter: 0, shapes: false),
+      );
       final m = buildStrokeMesh(s)!;
       expect(m.parts.length, 3);
       // el borde exterior de la banda (vértices pares) del último vértice de una parte = el primero de la siguiente

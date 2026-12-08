@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
-import 'app.dart';
-import 'editor/handwriting.dart';
+import 'app/app.dart';
+import 'features/editor/platform/handwriting.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();

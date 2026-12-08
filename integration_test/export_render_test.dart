@@ -15,10 +15,10 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/export.dart';
 import 'package:apuntes/data/export_raster.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/domain/domain.dart';
 import 'package:apuntes/rendering/sheet_render.dart';
 import 'package:archive/archive.dart';
 import 'package:flutter/material.dart';
@@ -45,14 +45,19 @@ Future<im.Image?> _legacy(NotebookDoc doc, int sheet) async {
 }
 
 /// ¿La imagen es la hoja [k] y nada más? (su marca, y ninguna de las de las demás)
-bool _ok(im.Image? page, int k) => page != null && Marks.found(page, [for (var m = 0; m < _n; m++) m]).join(',') == '$k';
+bool _ok(im.Image? page, int k) =>
+    page != null && Marks.found(page, [for (var m = 0; m < _n; m++) m]).join(',') == '$k';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('dibujar hojas para exportar: viejo vs nuevo', (t) async {
     // la pantalla tiene que estar renderizando (es cuando el motor se equivoca)
-    await t.pumpWidget(const MaterialApp(home: Scaffold(body: Center(child: CircularProgressIndicator()))));
+    await t.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(body: Center(child: CircularProgressIndicator())),
+      ),
+    );
     final root = await Directory.systemTemp.createTemp('export_render');
     final store = Storage(root: root);
     await store.init();
@@ -83,7 +88,9 @@ void main() {
         final png = await renderSheetPng(doc, k);
         if (!_ok(im.decodePng(png), k)) badNew++;
       }
-      p('ronda $round: camino NUEVO: $badNew de $_n mal, ${rasterRetries - retries} lecturas repetidas, ${sw.elapsedMilliseconds} ms');
+      p(
+        'ronda $round: camino NUEVO: $badNew de $_n mal, ${rasterRetries - retries} lecturas repetidas, ${sw.elapsedMilliseconds} ms',
+      );
       expect(badNew, 0, reason: 'el camino nuevo no puede dar hojas rotas');
     }
 

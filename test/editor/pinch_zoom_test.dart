@@ -1,9 +1,9 @@
 import 'dart:io';
 import 'dart:math';
 
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/domain/domain.dart';
-import 'package:apuntes/editor/page_editor.dart';
+import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:apuntes/l10n/l10n.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -23,22 +23,32 @@ void main() {
     await t.runAsync(store.init);
     final doc = NotebookDoc(Notebook.create('T'));
     final tools = ToolState()..zoom = 1;
-    await t.pumpWidget(MaterialApp(
-      localizationsDelegates: L.localizationsDelegates,
-      supportedLocales: L.supportedLocales,
-      locale: const Locale('es'),
-      
-      home: Scaffold(body: PageEditor(doc: doc, tools: tools, store: store, onChanged: () {}, onPrefsChanged: () {})),
-    ));
+    await t.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: L.localizationsDelegates,
+        supportedLocales: L.supportedLocales,
+        locale: const Locale('es'),
+
+        home: Scaffold(
+          body: PageEditor(doc: doc, tools: tools, store: store, onChanged: () {}, onPrefsChanged: () {}),
+        ),
+      ),
+    );
     await t.pump(const Duration(milliseconds: 300));
     return (ed: t.state<PageEditorState>(find.byType(PageEditor)), tools: tools);
   }
 
   /// Pellizco como en la mano: el primer dedo apoya y se corre un poco antes de que baje el segundo.
   /// Devuelve una fila por cuadro: zoom, scroll y el punto de la hoja que queda bajo el foco.
-  Future<List<({double zoom, double y, double x, Offset anchor})>> pinch(WidgetTester t, PageEditorState ed,
-      {double from = 100, double to = 300, double slip = 15, bool inercia = false}) async {
-    final c = const Offset(800, 500);
+  Future<List<({double zoom, double y, double x, Offset anchor})>> pinch(
+    WidgetTester t,
+    PageEditorState ed, {
+    double from = 100,
+    double to = 300,
+    double slip = 15,
+    bool inercia = false,
+  }) async {
+    const c = Offset(800, 500);
     final rows = <({double zoom, double y, double x, Offset anchor})>[];
     void rec() {
       final off = Offset(ed.hscroll.hasClients ? ed.hscroll.offset : 0, ed.scroll.offset);

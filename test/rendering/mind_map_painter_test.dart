@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:apuntes/domain/domain.dart';
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/rendering/mind_map_painter.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -12,14 +12,15 @@ void main() {
     final list = [
       for (var i = 0; i < count; i++)
         OutlineEntry(
-            sectionId: secs[i % secs.length].id,
-            headingId: 'h$i',
-            sheetId: 's',
-            sheet: 0,
-            y: 0,
-            level: 1 + i % 3 == 0 ? 1 : 2,
-            number: '1',
-            title: i % 7 == 0 ? 'Un título larguísimo ' * 12 : 'Título $i')
+          sectionId: secs[i % secs.length].id,
+          headingId: 'h$i',
+          sheetId: 's',
+          sheet: 0,
+          y: 0,
+          level: 1 + i % 3 == 0 ? 1 : 2,
+          number: '1',
+          title: i % 7 == 0 ? 'Un título larguísimo ' * 12 : 'Título $i',
+        ),
     ];
     return buildMindTree(nb, list, 'Sin título');
   }

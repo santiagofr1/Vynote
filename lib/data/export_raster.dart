@@ -8,7 +8,8 @@ import 'package:image/image.dart' as im;
 /// Lectura de los píxeles de una imagen ya dibujada (RGBA sin premultiplicar). Es una variable para que los tests (y las
 /// pruebas en la tablet) la reemplacen y simulen un motor que devuelve basura.
 @visibleForTesting
-Future<ByteData?> Function(ui.Image img) rasterReader = (img) => img.toByteData(format: ui.ImageByteFormat.rawStraightRgba);
+Future<ByteData?> Function(ui.Image img) rasterReader = (img) =>
+    img.toByteData(format: ui.ImageByteFormat.rawStraightRgba);
 
 /// Dibuja [pic] en una imagen de [w] x [h]. También reemplazable (ver [rasterReader]).
 @visibleForTesting
@@ -91,12 +92,12 @@ Future<Uint8List> rasterizeStable(ui.Picture pic, int w, int h) async {
 
 /// PNG (RGB, sin alfa: la hoja es opaca) de píxeles RGBA de [w] x [h]. Se arma en otro isolate.
 Future<Uint8List> opaquePng(Uint8List rgba, int w, int h) => Isolate.run(() {
-      final rgb = Uint8List(w * h * 3);
-      for (var i = 0, j = 0; i < rgba.length; i += 4, j += 3) {
-        rgb[j] = rgba[i];
-        rgb[j + 1] = rgba[i + 1];
-        rgb[j + 2] = rgba[i + 2];
-      }
-      final image = im.Image.fromBytes(width: w, height: h, bytes: rgb.buffer, numChannels: 3);
-      return Uint8List.fromList(im.PngEncoder(level: 3).encode(image));
-    });
+  final rgb = Uint8List(w * h * 3);
+  for (var i = 0, j = 0; i < rgba.length; i += 4, j += 3) {
+    rgb[j] = rgba[i];
+    rgb[j + 1] = rgba[i + 1];
+    rgb[j + 2] = rgba[i + 2];
+  }
+  final image = im.Image.fromBytes(width: w, height: h, bytes: rgb.buffer, numChannels: 3);
+  return Uint8List.fromList(im.PngEncoder(level: 3).encode(image));
+});

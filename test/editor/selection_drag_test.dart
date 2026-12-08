@@ -1,8 +1,8 @@
 import 'dart:io';
 
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/domain/domain.dart';
-import 'package:apuntes/editor/page_editor.dart';
+import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:apuntes/l10n/l10n.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -18,8 +18,9 @@ void main() {
   // zona del recuadro, en coordenadas del documento
   const zone = Rect.fromLTRB(100, 300, 400, 600);
 
-  Stroke line(String id, List<Offset> pts) =>
-      Stroke(id, 'pen', '#000000', 2, [for (final p in pts) ...[p.dx, p.dy, .5]]);
+  Stroke line(String id, List<Offset> pts) => Stroke(id, 'pen', '#000000', 2, [
+    for (final p in pts) ...[p.dx, p.dy, .5],
+  ]);
 
   List<Offset> seg(Offset a, Offset b, int n) => [for (var i = 0; i < n; i++) Offset.lerp(a, b, i / (n - 1))!];
 
@@ -28,15 +29,23 @@ void main() {
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     final tools = ToolState()..tool = Tool.select;
-    await t.pumpWidget(MaterialApp(
-      localizationsDelegates: L.localizationsDelegates,
-      supportedLocales: L.supportedLocales,
-      locale: const Locale('es'),
-      
-      home: Scaffold(
-        body: PageEditor(doc: doc, tools: tools, store: Storage(root: root), onChanged: () {}, onPrefsChanged: () {}),
+    await t.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: L.localizationsDelegates,
+        supportedLocales: L.supportedLocales,
+        locale: const Locale('es'),
+
+        home: Scaffold(
+          body: PageEditor(
+            doc: doc,
+            tools: tools,
+            store: Storage(root: root),
+            onChanged: () {},
+            onPrefsChanged: () {},
+          ),
+        ),
       ),
-    ));
+    );
     await t.pump(const Duration(milliseconds: 300));
     final ed = t.state<PageEditorState>(find.byType(PageEditor));
     // el Listener de las capas es el que mide exactamente la hoja (ancho kW * escala)
@@ -74,14 +83,21 @@ void main() {
 
   Offset at(dynamic h, double x, double y) => h.toGlobal(Offset(x, y)) as Offset;
 
-  testWidgets('ventana (izquierda a derecha): solo lo que queda adentro; durante el arrastre capture == false', (t) async {
+  testWidgets('ventana (izquierda a derecha): solo lo que queda adentro; durante el arrastre capture == false', (
+    t,
+  ) async {
     final h = await open(t, armado());
     var duringCapture = true;
     var duringBand = false;
-    await drag(t, at(h, zone.left, zone.top), at(h, zone.right, zone.bottom), during: () {
-      duringCapture = h.ed.sel.capture;
-      duringBand = h.ed.sel.band != null;
-    });
+    await drag(
+      t,
+      at(h, zone.left, zone.top),
+      at(h, zone.right, zone.bottom),
+      during: () {
+        duringCapture = h.ed.sel.capture;
+        duringBand = h.ed.sel.band != null;
+      },
+    );
     expect(duringBand, isTrue);
     expect(duringCapture, isFalse);
     expect(h.ed.sel.strokes, {'A'});
@@ -92,7 +108,12 @@ void main() {
   testWidgets('captura (derecha a izquierda): todo lo que toca; durante el arrastre capture == true', (t) async {
     final h = await open(t, armado());
     var duringCapture = false;
-    await drag(t, at(h, zone.right, zone.bottom), at(h, zone.left, zone.top), during: () => duringCapture = h.ed.sel.capture);
+    await drag(
+      t,
+      at(h, zone.right, zone.bottom),
+      at(h, zone.left, zone.top),
+      during: () => duringCapture = h.ed.sel.capture,
+    );
     expect(duringCapture, isTrue);
     expect(h.ed.sel.strokes, {'A', 'B'});
     expect(h.ed.sel.strokes, isNot(contains('C')));

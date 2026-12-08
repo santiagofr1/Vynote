@@ -2,9 +2,9 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/export.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/domain/domain.dart';
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as im;
@@ -59,7 +59,9 @@ void main() {
         final files = zipFiles(res.bytes);
         expect([for (final f in files) f.name], [for (var k = 1; k <= 9; k++) 'Marcas - hoja 0$k.png']);
         for (var k = 0; k < 9; k++) {
-          expect(Marks.found(png(files[k]), List.generate(9, (i) => i)), [k], reason: 'PNG ${k + 1} (semilla $seed, fondo $bg)');
+          expect(Marks.found(png(files[k]), List.generate(9, (i) => i)), [
+            k,
+          ], reason: 'PNG ${k + 1} (semilla $seed, fondo $bg)');
         }
       }
     }
@@ -92,13 +94,16 @@ void main() {
     final doc = await store.openNotebook(nb, radius: 0);
     final res = (await buildNotebookPngs(store, doc))!;
     final files = zipFiles(res.bytes);
-    expect([for (final f in files) f.name], [
-      'Cuad-erno-- - Igual - hoja 01.png',
-      'Cuad-erno-- - Igual - hoja 02.png',
-      'Cuad-erno-- - Igual - hoja 01 (2).png',
-      'Cuad-erno-- - a-b--c - hoja 01.png',
-      'Cuad-erno-- - a-b--c - hoja 02.png',
-    ]);
+    expect(
+      [for (final f in files) f.name],
+      [
+        'Cuad-erno-- - Igual - hoja 01.png',
+        'Cuad-erno-- - Igual - hoja 02.png',
+        'Cuad-erno-- - Igual - hoja 01 (2).png',
+        'Cuad-erno-- - a-b--c - hoja 01.png',
+        'Cuad-erno-- - a-b--c - hoja 02.png',
+      ],
+    );
     const marks = [0, 1, 10, 20, 21];
     for (var i = 0; i < 5; i++) {
       expect(Marks.found(png(files[i]), marks), [marks[i]], reason: 'PNG ${i + 1}');

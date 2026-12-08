@@ -1,9 +1,9 @@
 import 'dart:io';
 
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/domain/domain.dart';
-import 'package:apuntes/editor/page_editor.dart';
-import 'package:apuntes/editor/viewport.dart';
+import 'package:apuntes/features/editor/page_editor/page_editor.dart';
+import 'package:apuntes/features/editor/page_editor/viewport.dart';
 import 'package:apuntes/l10n/l10n.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -16,10 +16,14 @@ void main() {
   setUp(() => root = Directory.systemTemp.createTempSync('apuntes_autoscroll'));
   tearDown(() => root.deleteSync(recursive: true));
 
-  Stroke line(String id, List<Offset> pts) => Stroke(id, 'pen', '#000000', 2, [for (final p in pts) ...[p.dx, p.dy, .5]]);
+  Stroke line(String id, List<Offset> pts) => Stroke(id, 'pen', '#000000', 2, [
+    for (final p in pts) ...[p.dx, p.dy, .5],
+  ]);
 
-  Future<({PageEditorState ed, NotebookDoc doc, Offset Function(double, double) at})> open(WidgetTester t,
-      {bool locked = false}) async {
+  Future<({PageEditorState ed, NotebookDoc doc, Offset Function(double, double) at})> open(
+    WidgetTester t, {
+    bool locked = false,
+  }) async {
     t.view.physicalSize = const Size(1600, 1000);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
@@ -33,15 +37,17 @@ void main() {
     final tools = ToolState()
       ..tool = Tool.select
       ..zoomLocked = locked;
-    await t.pumpWidget(MaterialApp(
-      localizationsDelegates: L.localizationsDelegates,
-      supportedLocales: L.supportedLocales,
-      locale: const Locale('es'),
-      
-      home: Scaffold(
-        body: PageEditor(doc: doc, tools: tools, store: store, onChanged: () {}, onPrefsChanged: () {}),
+    await t.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: L.localizationsDelegates,
+        supportedLocales: L.supportedLocales,
+        locale: const Locale('es'),
+
+        home: Scaffold(
+          body: PageEditor(doc: doc, tools: tools, store: store, onChanged: () {}, onPrefsChanged: () {}),
+        ),
       ),
-    ));
+    );
     await t.pump(const Duration(milliseconds: 300));
     final ed = t.state<PageEditorState>(find.byType(PageEditor));
     final layers = find
@@ -70,8 +76,15 @@ void main() {
   }
 
   // lleva el puntero hasta [to], se queda quieto ~1 s y suelta; el scroll no se mueve tras soltar
-  Future<void> dragAndHold(WidgetTester t, PageEditorState ed, Offset from, Offset to, PointerDeviceKind kind,
-      {required bool scrolls, required Rect Function() bounds}) async {
+  Future<void> dragAndHold(
+    WidgetTester t,
+    PageEditorState ed,
+    Offset from,
+    Offset to,
+    PointerDeviceKind kind, {
+    required bool scrolls,
+    required Rect Function() bounds,
+  }) async {
     final y0 = ed.scroll.offset, b0 = bounds();
     final g = await t.startGesture(from, kind: kind);
     for (var i = 1; i <= 8; i++) {
@@ -94,15 +107,26 @@ void main() {
     expect(ed.scroll.offset, y2, reason: 'al soltar el scroll para');
   }
 
-  testWidgets('con el lápiz, llevar la selección al borde de abajo desplaza el cuaderno y el trazo viaja con él', (t) async {
+  testWidgets('con el lápiz, llevar la selección al borde de abajo desplaza el cuaderno y el trazo viaja con él', (
+    t,
+  ) async {
     final h = await open(t);
     await select(t, h.at(450, 400));
     expect(h.ed.sel.strokes, {'s'});
-    await dragAndHold(t, h.ed, h.at(450, 400), const Offset(800, 980), PointerDeviceKind.stylus,
-        scrolls: true, bounds: () => bounds(h));
+    await dragAndHold(
+      t,
+      h.ed,
+      h.at(450, 400),
+      const Offset(800, 980),
+      PointerDeviceKind.stylus,
+      scrolls: true,
+      bounds: () => bounds(h),
+    );
   });
 
-  testWidgets('con el lápiz temblando en el borde, lo seleccionado sigue bajando y pasa a la hoja siguiente', (t) async {
+  testWidgets('con el lápiz temblando en el borde, lo seleccionado sigue bajando y pasa a la hoja siguiente', (
+    t,
+  ) async {
     final h = await open(t);
     await select(t, h.at(450, 400));
     final from = h.at(450, 400), to = const Offset(800, 980);
@@ -127,22 +151,43 @@ void main() {
   testWidgets('con el dedo sobre lo seleccionado pasa lo mismo', (t) async {
     final h = await open(t);
     await select(t, h.at(450, 400));
-    await dragAndHold(t, h.ed, h.at(450, 400), const Offset(800, 980), PointerDeviceKind.touch,
-        scrolls: true, bounds: () => bounds(h));
+    await dragAndHold(
+      t,
+      h.ed,
+      h.at(450, 400),
+      const Offset(800, 980),
+      PointerDeviceKind.touch,
+      scrolls: true,
+      bounds: () => bounds(h),
+    );
   });
 
   testWidgets('con el zoom fijado también desplaza', (t) async {
     final h = await open(t, locked: true);
     await select(t, h.at(450, 400));
-    await dragAndHold(t, h.ed, h.at(450, 400), const Offset(800, 980), PointerDeviceKind.stylus,
-        scrolls: true, bounds: () => bounds(h));
+    await dragAndHold(
+      t,
+      h.ed,
+      h.at(450, 400),
+      const Offset(800, 980),
+      PointerDeviceKind.stylus,
+      scrolls: true,
+      bounds: () => bounds(h),
+    );
   });
 
   testWidgets('con la manija de escalar llevada al borde el cuaderno NO se desplaza', (t) async {
     final h = await open(t);
     await select(t, h.at(450, 400));
     final br = t.getCenter(find.byKey(const ValueKey('selHandle-br')));
-    await dragAndHold(t, h.ed, br, const Offset(800, 980), PointerDeviceKind.stylus,
-        scrolls: false, bounds: () => bounds(h));
+    await dragAndHold(
+      t,
+      h.ed,
+      br,
+      const Offset(800, 980),
+      PointerDeviceKind.stylus,
+      scrolls: false,
+      bounds: () => bounds(h),
+    );
   });
 }

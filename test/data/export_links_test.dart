@@ -1,8 +1,8 @@
 import 'dart:io';
 
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/export.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/domain/domain.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Los links de Vynote siguen andando en el PDF exportado.
@@ -41,7 +41,11 @@ void main() {
     expect(s, contains('https://ejemplo.com/uno'));
     // una hoja de este cuaderno: un destino con nombre (anchor) por hoja y un link a la tercera
     expect(s, contains('sheet-${doc.sheets[2].id}'));
-    expect(RegExp(r'/Subtype\s*/Link').allMatches(s).length, 2, reason: 'web y hoja; ni la que ya no está ni la de otro cuaderno');
+    expect(
+      RegExp(r'/Subtype\s*/Link').allMatches(s).length,
+      2,
+      reason: 'web y hoja; ni la que ya no está ni la de otro cuaderno',
+    );
     expect(s, isNot(contains('no-esta')));
   });
 

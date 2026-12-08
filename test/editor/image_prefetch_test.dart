@@ -3,9 +3,9 @@ import 'dart:math';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/domain/domain.dart';
-import 'package:apuntes/editor/page_editor.dart';
+import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:apuntes/l10n/l10n.dart';
 import 'package:apuntes/rendering/ink_layers.dart';
 import 'package:apuntes/rendering/sheet_image_cache.dart';
@@ -44,7 +44,10 @@ void main() {
         SheetImageCache.prefetchPlan(first: first, last: last, dir: dir, count: count);
 
     test('hacia abajo: las visibles y las 2 siguientes', () => expect(plan(3, 4, 1), [3, 4, 5, 6]));
-    test('hacia arriba: las visibles y las 2 anteriores (la más cercana primero)', () => expect(plan(3, 4, -1), [3, 4, 2, 1]));
+    test(
+      'hacia arriba: las visibles y las 2 anteriores (la más cercana primero)',
+      () => expect(plan(3, 4, -1), [3, 4, 2, 1]),
+    );
     test('quieto: solo las visibles', () => expect(plan(3, 4, 0), [3, 4]));
     test('en los bordes del cuaderno no se pasa', () {
       expect(plan(8, 9, 1), [8, 9]);
@@ -73,15 +76,23 @@ void main() {
       t.view.devicePixelRatio = 1;
       addTearDown(t.view.reset);
       tools.zoom = 1;
-      await t.pumpWidget(MaterialApp(
-      localizationsDelegates: L.localizationsDelegates,
-      supportedLocales: L.supportedLocales,
-      locale: const Locale('es'),
-      
-        home: Scaffold(
-          body: PageEditor(doc: doc, tools: tools, store: Storage(root: root), onChanged: () {}, onPrefsChanged: () {}),
+      await t.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: L.localizationsDelegates,
+          supportedLocales: L.supportedLocales,
+          locale: const Locale('es'),
+
+          home: Scaffold(
+            body: PageEditor(
+              doc: doc,
+              tools: tools,
+              store: Storage(root: root),
+              onChanged: () {},
+              onPrefsChanged: () {},
+            ),
+          ),
         ),
-      ));
+      );
       // el trabajo de la caché va por scheduleTask (un Timer.run): se suelta el editor para que no quede pendiente
       addTearDown(() => t.pumpWidget(const SizedBox(), duration: const Duration(milliseconds: 1)));
       await t.pump(const Duration(milliseconds: 300));
@@ -96,7 +107,8 @@ void main() {
       }
     }
 
-    bool ready(PageEditorState ed, NotebookDoc doc, int k) => ed.imageCache.entriesOf(doc.sheets[k].id).any((e) => e.hasImage);
+    bool ready(PageEditorState ed, NotebookDoc doc, int k) =>
+        ed.imageCache.entriesOf(doc.sheets[k].id).any((e) => e.hasImage);
 
     testWidgets('scrolleando hacia abajo se genera la de adelante (sin esperar quietud) ', (t) async {
       final doc = armado(8);
@@ -168,15 +180,25 @@ void main() {
 
   group('InkPainter con franjas', () {
     const scale = .5;
-    final size = Size(kW * scale, kSheetH * scale);
+    const size = Size(kW * scale, kSheetH * scale);
     const sheet = Rect.fromLTWH(0, 0, kW, kSheetH);
 
     InkPainter painter(NotebookDoc doc, SheetImageCache cache, {String id = 'h', Set<String> hidden = const {}}) =>
-        InkPainter(doc, doc.strokes.values.toList(), sheet, scale, ValueNotifier(0), () => hidden,
-            cache: cache, cacheKey: 'k-$id', sheetId: id, dpr: 1);
+        InkPainter(
+          doc,
+          doc.strokes.values.toList(),
+          sheet,
+          scale,
+          ValueNotifier(0),
+          () => hidden,
+          cache: cache,
+          cacheKey: 'k-$id',
+          sheetId: id,
+          dpr: 1,
+        );
 
-    SheetImageCache nuevo({int strips = 4}) => SheetImageCache(minPoints: 0, quiet: const Duration(milliseconds: 20), stripCount: strips)
-      ..framePaced = false;
+    SheetImageCache nuevo({int strips = 4}) =>
+        SheetImageCache(minPoints: 0, quiet: const Duration(milliseconds: 20), stripCount: strips)..framePaced = false;
 
     Future<ui.Image> render(InkPainter p) async {
       final rec = ui.PictureRecorder();
@@ -235,7 +257,7 @@ void main() {
         for (var i = 0; i < 700; i++) {
           final x = r.nextDouble() * 900, y = r.nextDouble() * 1300;
           doc.strokes['s$i'] = Stroke('s$i', 'pen', '#000000', 3, [
-            for (var j = 0; j < 60; j++) ...[x + j * 2.0, y + sin(j / 4) * 12, .6]
+            for (var j = 0; j < 60; j++) ...[x + j * 2.0, y + sin(j / 4) * 12, .6],
           ]);
         }
         final p = InkPainter(doc, doc.strokes.values.toList(), sheet, 1, ValueNotifier(0), () => const {});
@@ -288,7 +310,11 @@ void main() {
         for (var i = 0; i < sinImagen.length; i++) {
           if ((sinImagen[i] - vectorial[i]).abs() > 6) bad++;
         }
-        expect(bad / sinImagen.length, lessThan(.002), reason: 'sin imagen se ve igual que el vectorial, no una versión borrosa');
+        expect(
+          bad / sinImagen.length,
+          lessThan(.002),
+          reason: 'sin imagen se ve igual que el vectorial, no una versión borrosa',
+        );
 
         // llega la buena: se vuelve a la imagen
         e.refused = false;
@@ -312,7 +338,9 @@ void main() {
       });
     });
 
-    testWidgets('con franjas a medias: las listas van como imagen y el resto vectorial recortado, sin huecos', (t) async {
+    testWidgets('con franjas a medias: las listas van como imagen y el resto vectorial recortado, sin huecos', (
+      t,
+    ) async {
       await t.runAsync(() async {
         final doc = armado(1);
         final cache = nuevo();
@@ -343,7 +371,9 @@ void main() {
       await t.runAsync(() async {
         final doc = armado(1);
         final cache = nuevo(strips: 2)..maxImages = 3;
-        final ps = {for (final id in ['s0', 's1', 's2', 's3', 's4']) id: painter(doc, cache, id: id)};
+        final ps = {
+          for (final id in ['s0', 's1', 's2', 's3', 's4']) id: painter(doc, cache, id: id),
+        };
         for (final p in ps.values) {
           await render(p);
         }
@@ -355,7 +385,10 @@ void main() {
         expect(cache.entriesOf('s0').first.hasImage, isTrue, reason: 'la protegida sigue');
         expect(cache.imageCount, lessThanOrEqualTo(3));
         expect(cache.entriesOf('s4').first.hasImage, isTrue, reason: 'la última pedida entró');
-        final sinImagen = [for (final id in ps.keys) if (!cache.entriesOf(id).first.hasImage) id];
+        final sinImagen = [
+          for (final id in ps.keys)
+            if (!cache.entriesOf(id).first.hasImage) id,
+        ];
         expect(sinImagen, isNotEmpty);
         cache.dispose();
       });

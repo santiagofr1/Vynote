@@ -41,7 +41,9 @@ Future<bool> _hasImage() async {
       return pickImageType(await _linuxTypes()) != null;
     }
     if (Platform.isWindows) return (await _powershell(_winHas)).trim() == '1';
-  } catch (_) {}
+  } catch (_) {
+    // sin herramienta de portapapeles: se toma como que no hay imagen
+  }
   return false;
 }
 
@@ -58,9 +60,11 @@ Future<Uint8List?> _readImage() async {
       }
       final type = pickImageType(await _linuxTypes());
       if (type == null) return null;
-      final r = await _run(_wayland ? 'wl-paste' : 'xclip',
-          _wayland ? ['--no-newline', '--type', type] : ['-selection', 'clipboard', '-t', type, '-o'],
-          bytes: true);
+      final r = await _run(
+        _wayland ? 'wl-paste' : 'xclip',
+        _wayland ? ['--no-newline', '--type', type] : ['-selection', 'clipboard', '-t', type, '-o'],
+        bytes: true,
+      );
       final out = r?.stdout;
       return out is List<int> && out.isNotEmpty ? Uint8List.fromList(out) : null;
     }
@@ -68,23 +72,32 @@ Future<Uint8List?> _readImage() async {
       final f = File('${Directory.systemTemp.path}/vynote_clip_${DateTime.now().microsecondsSinceEpoch}.png');
       try {
         final path = f.path.replaceAll("'", "''");
-        await _powershell("$_winAsm; \$i = [System.Windows.Forms.Clipboard]::GetImage(); "
-            "if (\$i) { \$i.Save('$path', [System.Drawing.Imaging.ImageFormat]::Png) }");
+        await _powershell(
+          '$_winAsm; \$i = [System.Windows.Forms.Clipboard]::GetImage(); '
+          "if (\$i) { \$i.Save('$path', [System.Drawing.Imaging.ImageFormat]::Png) }",
+        );
         return await f.exists() ? await f.readAsBytes() : null;
       } finally {
         try {
           if (await f.exists()) await f.delete();
-        } catch (_) {}
+        } catch (_) {
+          // el temporal ya no estaba
+        }
       }
     }
-  } catch (_) {}
+  } catch (_) {
+    // sin herramienta de portapapeles: no hay imagen
+  }
   return null;
 }
 
 bool get _wayland => (Platform.environment['WAYLAND_DISPLAY'] ?? '').isNotEmpty;
 
 Future<List<String>> _linuxTypes() async {
-  final r = await _run(_wayland ? 'wl-paste' : 'xclip', _wayland ? ['--list-types'] : ['-selection', 'clipboard', '-t', 'TARGETS', '-o']);
+  final r = await _run(
+    _wayland ? 'wl-paste' : 'xclip',
+    _wayland ? ['--list-types'] : ['-selection', 'clipboard', '-t', 'TARGETS', '-o'],
+  );
   final out = r?.stdout;
   return out is String ? const LineSplitter().convert(out) : const [];
 }
@@ -95,12 +108,14 @@ Future<ProcessResult?> _run(String exe, List<String> args, {bool bytes = false})
     final r = await Process.run(exe, args, stdoutEncoding: bytes ? null : utf8).timeout(_cmdTimeout);
     return r.exitCode == 0 ? r : null;
   } catch (_) {
+    // no está instalado o falló: se toma como sin resultado
     return null;
   }
 }
 
 const _winAsm = 'Add-Type -AssemblyName System.Windows.Forms; Add-Type -AssemblyName System.Drawing';
-const _winHas = "Add-Type -AssemblyName System.Windows.Forms; if ([System.Windows.Forms.Clipboard]::ContainsImage()) {'1'} else {'0'}";
+const _winHas =
+    "Add-Type -AssemblyName System.Windows.Forms; if ([System.Windows.Forms.Clipboard]::ContainsImage()) {'1'} else {'0'}";
 
 Future<String> _powershell(String cmd) async {
   final r = await _run('powershell', ['-NoProfile', '-STA', '-Command', cmd]);
