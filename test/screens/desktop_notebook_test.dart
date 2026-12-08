@@ -16,6 +16,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../helpers/fake_backend.dart';
 import '../helpers/fake_remote_store.dart';
@@ -125,6 +126,33 @@ void main() {
     await t.tap(find.byKey(const ValueKey('ribbon-pen')));
     await settle(t, 200);
     expect(editor(t).tools.tool, Tool.pen);
+  });
+
+  desk('(10) la goma: botón en Inicio y Dibujar, la elige y la tecla E también', (t) async {
+    await open(t);
+    expect(find.byKey(const ValueKey('ribbon-eraser')), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('ribbon-eraser')));
+    await settle(t, 200);
+    expect(editor(t).tools.tool, Tool.eraser);
+    await t.tap(find.byKey(const ValueKey('ribbon-tab-draw')));
+    await settle(t, 200);
+    expect(find.byKey(const ValueKey('ribbon-eraser')), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('ribbon-pen')));
+    await settle(t, 200);
+    expect(editor(t).tools.tool, Tool.pen);
+    await t.sendKeyEvent(LogicalKeyboardKey.keyE);
+    await settle(t, 200);
+    expect(editor(t).tools.tool, Tool.eraser);
+    // con la goma, el botón de tamaño abre el panel de la goma
+    await t.tap(find.byKey(const ValueKey('ribbon-tab-draw')));
+    await settle(t, 200);
+    await t.ensureVisible(find.byKey(const ValueKey('penWidth')));
+    await t.tap(find.byKey(const ValueKey('penWidth')));
+    await settle(t, 300);
+    expect(find.byKey(const ValueKey('eraserSize-2')), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('eraserSize-2')));
+    await settle(t, 200);
+    expect(editor(t).tools.eraserSize, 2);
   });
 
   desk('la barra de menús tiene sus seis menús y Insertar > Nota adhesiva agrega una nota', (t) async {
@@ -264,5 +292,12 @@ void main() {
     expect(find.byType(NotebookTopBar), findsOneWidget);
     expect(find.byType(EditorToolbar), findsOneWidget);
     expect(find.byType(DesktopRibbon), findsNothing);
+  });
+
+  testWidgets('(11) en la tablet no hay botón de goma', (t) async {
+    await open(t);
+    expect(find.byKey(const ValueKey('ribbon-eraser')), findsNothing);
+    expect(find.descendant(of: find.byType(EditorToolbar), matching: find.byIcon(Symbols.ink_eraser)), findsNothing);
+    expect(find.byIcon(Symbols.ink_eraser), findsNothing);
   });
 }

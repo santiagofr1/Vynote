@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:apuntes/core/domain/domain.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -21,6 +22,26 @@ void main() {
     expect(b.hl.color, '#5bc8ff');
     expect(b.hlFav[0], '#5bc8ff', reason: 'el favorito elegido sigue al color');
     expect([b.eraserSize, b.dock, b.zoom, b.zoomLocked], [2, 'left', 1.5, true]);
+  });
+
+  test('prefs: la goma se guarda y se carga (en escritorio); una herramienta desconocida sigue en lápiz', () {
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    final a = ToolState()..tool = Tool.eraser;
+    expect(a.toJson()['tool'], 'eraser');
+    expect((ToolState()..load(jsonDecode(jsonEncode(a.toJson())) as Map)).tool, Tool.eraser);
+    expect((ToolState()..load({'tool': 'goma-vieja'})).tool, Tool.pen);
+    expect((ToolState()..load({'dock': 'left'})).tool, Tool.pen, reason: 'prefs viejas sin la herramienta');
+  });
+
+  test('prefs: en la tablet una herramienta guardada como goma vuelve al lápiz', () {
+    expect((ToolState()..load({'tool': 'eraser'})).tool, Tool.pen);
+  });
+
+  test('la goma no es herramienta de dibujo ni de color', () {
+    final t = ToolState()..tool = Tool.eraser;
+    expect(t.drawing, isFalse);
+    expect(t.colored, isFalse);
   });
 
   test('prefs: figuras inteligentes, ida y vuelta y por defecto prendidas', () {
