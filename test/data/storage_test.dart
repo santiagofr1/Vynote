@@ -1,8 +1,8 @@
 import 'dart:io';
 
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/sheet_codec.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/domain/domain.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -27,7 +27,14 @@ void main() {
     }
     final d = NotebookDoc(nb);
     for (var k = 0; k < n; k++) {
-      d.strokes['s$k'] = Stroke('s$k', 'pen', '#22211e', 2.6, [10, k * kSheetStep + 100, .5, 50, k * kSheetStep + 130, .8]);
+      d.strokes['s$k'] = Stroke('s$k', 'pen', '#22211e', 2.6, [
+        10,
+        k * kSheetStep + 100,
+        .5,
+        50,
+        k * kSheetStep + 130,
+        .8,
+      ]);
       d.texts['t$k'] = TextBlock('t$k', 90, k * kSheetStep + 44, 800, 'hoja $k');
     }
     return d;
@@ -38,8 +45,8 @@ void main() {
 
   /// Fecha de modificación (con espera para que dos escrituras seguidas se distingan).
   Future<Map<String, DateTime>> mtimes(Notebook nb) async => {
-        for (final e in store.nbDir(nb.id).listSync(recursive: true).whereType<File>()) e.path: e.statSync().modified,
-      };
+    for (final e in store.nbDir(nb.id).listSync(recursive: true).whereType<File>()) e.path: e.statSync().modified,
+  };
 
   test('carpetas: ida y vuelta por index.json, con el cuaderno dentro de su carpeta', () async {
     final d = sample(1, name: 'Dentro');
@@ -49,7 +56,10 @@ void main() {
     await store.saveNotebook(d);
     await store.saveIndex(NotesIndex(notebooks: [d.nb], folders: [f1, f2]));
     final idx = await store.loadIndex();
-    expect(idx.folders.map((f) => (f.name, f.parent, f.color)), [('Facultad', null, null), ('Análisis', f1.id, '#336699')]);
+    expect(idx.folders.map((f) => (f.name, f.parent, f.color)), [
+      ('Facultad', null, null),
+      ('Análisis', f1.id, '#336699'),
+    ]);
     expect(idx.notebooks.single.folder, f2.id);
     expect(idx.pathLabel(f2.id), 'Inicio / Facultad / Análisis');
   });
@@ -89,13 +99,26 @@ void main() {
     await store.saveNotebook(d);
     final idx = NotesIndex(notebooks: [d.nb]);
     await store.saveIndex(idx);
-    final files = store.nbDir(d.nb.id).listSync(recursive: true).whereType<File>().map((f) => f.path.split('/${d.nb.id}/').last).toSet();
+    final files = store
+        .nbDir(d.nb.id)
+        .listSync(recursive: true)
+        .whereType<File>()
+        .map((f) => f.path.split('/${d.nb.id}/').last)
+        .toSet();
     expect(files, {'notebook.json', for (final s in d.sheets) 'sheets/${s.id}.sheet'});
     expect(await File('${root.path}/media').exists() || await Directory('${root.path}/media').exists(), isTrue);
     expect(await File('${root.path}/index.json').readAsString(), contains('"format":3'));
-    expect(await File('${root.path}/index.json').readAsString(), isNot(contains('"sheets"')), reason: 'las hojas no van en el índice');
+    expect(
+      await File('${root.path}/index.json').readAsString(),
+      isNot(contains('"sheets"')),
+      reason: 'las hojas no van en el índice',
+    );
     expect(await nbJson(d.nb).readAsString(), contains('"format":3'));
-    expect(store.nbDir(d.nb.id).listSync(recursive: true).where((e) => e.path.endsWith('.tmp')), isEmpty, reason: 'los temporales se renombran');
+    expect(
+      store.nbDir(d.nb.id).listSync(recursive: true).where((e) => e.path.endsWith('.tmp')),
+      isEmpty,
+      reason: 'los temporales se renombran',
+    );
   });
 
   test('guardar y leer devuelve lo mismo (en el documento global)', () async {
@@ -134,11 +157,24 @@ void main() {
     expect(await mtimes(d.nb), before, reason: 'nada cambió: ningún archivo se toca');
 
     // un trazo nuevo en la hoja 2
-    d.strokes['nuevo'] = Stroke('nuevo', 'pen', '#22211e', 2, [20, 2 * kSheetStep + 300, .5, 90, 2 * kSheetStep + 310, .5]);
+    d.strokes['nuevo'] = Stroke('nuevo', 'pen', '#22211e', 2, [
+      20,
+      2 * kSheetStep + 300,
+      .5,
+      90,
+      2 * kSheetStep + 310,
+      .5,
+    ]);
     await store.saveNotebook(d);
     final after = await mtimes(d.nb);
-    final changed = {for (final e in after.entries) if (before[e.key] != e.value) e.key.split('/').last};
-    expect(changed, {'${d.sheets[2].id}.sheet', 'notebook.json'}, reason: 'solo la hoja tocada y el rev en notebook.json');
+    final changed = {
+      for (final e in after.entries)
+        if (before[e.key] != e.value) e.key.split('/').last,
+    };
+    expect(changed, {
+      '${d.sheets[2].id}.sheet',
+      'notebook.json',
+    }, reason: 'solo la hoja tocada y el rev en notebook.json');
     expect(d.sheets[2].rev, 2);
     expect(d.sheets[0].rev, 1);
 
@@ -148,7 +184,13 @@ void main() {
     d.sheets[0].bookmark = true;
     await store.saveNotebook(d);
     final a2 = await mtimes(d.nb);
-    expect({for (final e in a2.entries) if (b2[e.key] != e.value) e.key.split('/').last}, {'notebook.json'});
+    expect(
+      {
+        for (final e in a2.entries)
+          if (b2[e.key] != e.value) e.key.split('/').last,
+      },
+      {'notebook.json'},
+    );
   });
 
   test('después de leer, guardar sin cambios tampoco escribe (releer y reencodear da los mismos bytes)', () async {
@@ -172,7 +214,10 @@ void main() {
     d.deleteSheet(1);
     await store.saveNotebook(d);
     expect(await gone.exists(), isFalse);
-    expect(store.nbDir(d.nb.id).listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.sheet')).length, 2);
+    expect(
+      store.nbDir(d.nb.id).listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.sheet')).length,
+      2,
+    );
   });
 
   test('mover hojas: cambia notebook.json y las hojas cuyo contenido corrió', () async {
@@ -183,7 +228,7 @@ void main() {
     await store.saveNotebook(d);
     final store2 = Storage(root: root);
     await store2.init();
-    final nb = (await store2.loadNotebook(Notebook(d.nb.id, 'x')..sheets.addAll(d.sheets.map((s) => s.copy()))));
+    final nb = await store2.loadNotebook(Notebook(d.nb.id, 'x')..sheets.addAll(d.sheets.map((s) => s.copy())));
     expect(nb.sheets.map((s) => s.id), [ids[1], ids[2], ids[0]]);
     expect(nb.texts['t0']!.y, 2 * kSheetStep + 44);
   });
@@ -212,7 +257,10 @@ void main() {
     expect(back.sheetCount, 3);
     expect(back.texts.keys, ['t2'], reason: 'solo queda la hoja sana');
     expect(await File('${sheet(d.nb, 1).path}.roto').exists(), isTrue);
-    expect(() => decodeSheet(File('${sheet(d.nb, 1).path}.roto').readAsBytesSync()), throwsA(isA<SheetFormatException>()));
+    expect(
+      () => decodeSheet(File('${sheet(d.nb, 1).path}.roto').readAsBytesSync()),
+      throwsA(isA<SheetFormatException>()),
+    );
   });
 
   test('loadSheetDoc: una sola hoja para la miniatura', () async {

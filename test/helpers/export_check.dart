@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:apuntes/domain/domain.dart';
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:image/image.dart' as im;
 
 /// Marcas para comprobar de dónde sale cada página de un export: cada hoja lleva un trazo grueso de un color único en
@@ -22,7 +22,20 @@ class Marks {
   /// El trazo de la marca [m] en la hoja que empieza en [top] (coordenada global).
   static Stroke stroke(String id, int m, double top) {
     final (x, y) = pos(m);
-    return Stroke(id, 'pen', hex(m), 40, [x - 30, top + y, .5, x - 10, top + y, .5, x + 10, top + y, .5, x + 30, top + y, .5]);
+    return Stroke(id, 'pen', hex(m), 40, [
+      x - 30,
+      top + y,
+      .5,
+      x - 10,
+      top + y,
+      .5,
+      x + 10,
+      top + y,
+      .5,
+      x + 30,
+      top + y,
+      .5,
+    ]);
   }
 
   /// Agrega la marca [m] en la hoja [sheet] de [doc].
@@ -42,7 +55,10 @@ class Marks {
   }
 
   /// Los números de marca (de [candidates]) que tiene la página.
-  static List<int> found(im.Image page, Iterable<int> candidates) => [for (final m in candidates) if (has(page, m)) m];
+  static List<int> found(im.Image page, Iterable<int> candidates) => [
+    for (final m in candidates)
+      if (has(page, m)) m,
+  ];
 }
 
 /// ¿Está `pdfimages` (poppler)? Sin eso los tests que miran las imágenes del PDF se saltean.
@@ -78,6 +94,6 @@ int pdfPageCount(Uint8List pdf) => RegExp(r'/Type\s*/Page\b(?!s)').allMatches(St
 
 /// Los `/MediaBox` de las páginas, en orden: (ancho, alto) en puntos.
 List<(double, double)> pdfMediaBoxes(Uint8List pdf) => [
-      for (final m in RegExp(r'/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]').allMatches(String.fromCharCodes(pdf)))
-        (double.parse(m.group(1)!), double.parse(m.group(2)!))
-    ];
+  for (final m in RegExp(r'/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]').allMatches(String.fromCharCodes(pdf)))
+    (double.parse(m.group(1)!), double.parse(m.group(2)!)),
+];

@@ -2,11 +2,11 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/domain/domain.dart';
+import 'package:apuntes/features/notebook/menus.dart';
 import 'package:apuntes/l10n/l10n.dart';
 import 'package:apuntes/rendering/sheet_render.dart';
-import 'package:apuntes/screens/notebook/menus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -84,14 +84,19 @@ void main() {
     await t.runAsync(store.init);
     final ts = ToolState();
     late BuildContext ctx;
-    await t.pumpWidget(MaterialApp(
-      localizationsDelegates: L.localizationsDelegates,
-      supportedLocales: L.supportedLocales,
-      locale: const Locale('es'),
-      home: Builder(builder: (c) {
-      ctx = c;
-      return const SizedBox();
-    })));
+    await t.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: L.localizationsDelegates,
+        supportedLocales: L.supportedLocales,
+        locale: const Locale('es'),
+        home: Builder(
+          builder: (c) {
+            ctx = c;
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
     unawaited(showExportSheet(ctx, store, ts));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('exportBg')), findsOneWidget);
@@ -104,7 +109,7 @@ void main() {
       // deja terminar el guardado (E/S real)
       await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
       await t.pump(const Duration(milliseconds: 100));
-      prefs = await t.runAsync<Map?>(() => store.loadPrefs());
+      prefs = await t.runAsync<Map?>(store.loadPrefs);
     }
     expect(prefs?['exportBg'], false);
   });

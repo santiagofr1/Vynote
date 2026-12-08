@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:apuntes/data/system_clipboard.dart';
 import 'package:flutter/services.dart';
@@ -29,7 +28,10 @@ void main() {
     TestWidgetsFlutterBinding.ensureInitialized();
     final png = Uint8List.fromList([0x89, 0x50, 0x4E, 0x47, 9, 9]);
     final m = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-    m.setMockMethodCallHandler(const MethodChannel('vynote/clipboard'), (c) async => c.method == 'hasImage' ? true : png);
+    m.setMockMethodCallHandler(
+      const MethodChannel('vynote/clipboard'),
+      (c) async => c.method == 'hasImage' ? true : png,
+    );
     addTearDown(() => m.setMockMethodCallHandler(const MethodChannel('vynote/clipboard'), null));
     expect(await SystemClipboard.hasImage(), isTrue);
     expect(await SystemClipboard.readImage(), png);

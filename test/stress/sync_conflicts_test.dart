@@ -2,14 +2,14 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/sheet_codec.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/domain/domain.dart';
-import 'package:apuntes/sync/fake_remote_store.dart';
 import 'package:apuntes/sync/remote_store.dart';
 import 'package:apuntes/sync/sync_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../helpers/fake_remote_store.dart';
 import '../helpers/stress.dart';
 
 /// Sincronización con dos dispositivos contra un remoto en memoria, a la mala: ediciones concurrentes de las mismas hojas,
@@ -74,16 +74,17 @@ void main() {
     final idx = await s.loadIndex();
     return [
       for (final nb in idx.notebooks)
-        for (final m in nb.allSheets) ...[for (final t in await s.readSheetTexts(nb, m)) t.text]
+        for (final m in nb.allSheets) ...[for (final t in await s.readSheetTexts(nb, m)) t.text],
     ];
   }
 
   /// Todos los archivos de cuadernos y media (lo que se sincroniza, menos el índice, que tiene datos propios de cada lado).
   Map<String, String> files(Storage s) => {
-        for (final e in s.dir.listSync(recursive: true).whereType<File>())
-          if (e.path.substring(s.dir.path.length + 1).startsWith('notebooks/') || e.path.substring(s.dir.path.length + 1).startsWith('media/'))
-            e.path.substring(s.dir.path.length + 1): base64.encode(e.readAsBytesSync())
-      };
+    for (final e in s.dir.listSync(recursive: true).whereType<File>())
+      if (e.path.substring(s.dir.path.length + 1).startsWith('notebooks/') ||
+          e.path.substring(s.dir.path.length + 1).startsWith('media/'))
+        e.path.substring(s.dir.path.length + 1): base64.encode(e.readAsBytesSync()),
+  };
 
   /// Sincroniza A y B alternando hasta que los dos digan que no hay nada que hacer (máximo [max] vueltas).
   Future<int> converge(Storage a, Storage b, FakeRemoteStore r, {int max = 8}) async {
@@ -113,44 +114,55 @@ void main() {
         enArchivos += (await a.readSheetTexts(n, m)).length;
       }
       final doc = await a.loadNotebook(n);
-      expect(doc.texts.length, enArchivos,
-          reason: 'la hoja de conflicto es una copia de la remota con los MISMOS ids: al abrir el cuaderno las dos hojas se pisan en doc.texts '
-              'y al guardar se pierde contenido');
+      expect(
+        doc.texts.length,
+        enArchivos,
+        reason:
+            'la hoja de conflicto es una copia de la remota con los MISMOS ids: al abrir el cuaderno las dos hojas se pisan en doc.texts '
+            'y al guardar se pierde contenido',
+      );
     });
 
     for (final seed in kSeeds) {
-      test('rondas de ediciones concurrentes al azar (semilla $seed): no se pierde ningún texto y los dos lados convergen', () async {
-        final r = Random(seed);
-        final a = await device(), b = await device();
-        final remote = FakeRemoteStore();
-        final nb = await create(a, 'N', n: 3);
-        await sync(a, remote);
-        await sync(b, remote);
-        final devs = [a, b];
-        final expected = <String>{for (var k = 0; k < 3; k++) 'base $k'};
-        var next = 0;
-        for (var round = 0; round < 5; round++) {
-          for (var d = 0; d < 2; d++) {
-            for (var e = 0; e < r.nextInt(3); e++) {
-              final k = r.nextInt(3), text = 'r$round-d$d-${next++}';
-              // en la hoja k de ESE dispositivo (si hubo conflictos, las hojas se corrieron; se busca por índice válido)
-              final idx = await devs[d].loadIndex();
-              final sheets = idx.notebooks.firstWhere((x) => x.id == nb.id).sheets.length;
-              await addText(devs[d], nb.id, min(k, sheets - 1), 'x${next}_$d', text);
-              expected.add(text);
+      test(
+        'rondas de ediciones concurrentes al azar (semilla $seed): no se pierde ningún texto y los dos lados convergen',
+        () async {
+          final r = Random(seed);
+          final a = await device(), b = await device();
+          final remote = FakeRemoteStore();
+          final nb = await create(a, 'N', n: 3);
+          await sync(a, remote);
+          await sync(b, remote);
+          final devs = [a, b];
+          final expected = <String>{for (var k = 0; k < 3; k++) 'base $k'};
+          var next = 0;
+          for (var round = 0; round < 5; round++) {
+            for (var d = 0; d < 2; d++) {
+              for (var e = 0; e < r.nextInt(3); e++) {
+                final k = r.nextInt(3), text = 'r$round-d$d-${next++}';
+                // en la hoja k de ESE dispositivo (si hubo conflictos, las hojas se corrieron; se busca por índice válido)
+                final idx = await devs[d].loadIndex();
+                final sheets = idx.notebooks.firstWhere((x) => x.id == nb.id).sheets.length;
+                await addText(devs[d], nb.id, min(k, sheets - 1), 'x${next}_$d', text);
+                expected.add(text);
+              }
+            }
+            final order = r.nextBool() ? [a, b, a, b] : [b, a, b, a];
+            for (final s in order) {
+              await sync(s, remote);
             }
           }
-          final order = r.nextBool() ? [a, b, a, b] : [b, a, b, a];
-          for (final s in order) {
-            await sync(s, remote);
-          }
-        }
-        final vueltas = await converge(a, b, remote, max: 10);
-        expect(vueltas, greaterThan(0), reason: 'semilla $seed: no converge: la sync sigue encontrando trabajo');
-        expect(files(a), files(b), reason: 'semilla $seed: los dispositivos quedaron con archivos distintos');
-        final textos = (await allTexts(a)).toSet();
-        expect(textos.containsAll(expected), isTrue, reason: 'semilla $seed: se perdieron ${expected.difference(textos)}');
-      });
+          final vueltas = await converge(a, b, remote, max: 10);
+          expect(vueltas, greaterThan(0), reason: 'semilla $seed: no converge: la sync sigue encontrando trabajo');
+          expect(files(a), files(b), reason: 'semilla $seed: los dispositivos quedaron con archivos distintos');
+          final textos = (await allTexts(a)).toSet();
+          expect(
+            textos.containsAll(expected),
+            isTrue,
+            reason: 'semilla $seed: se perdieron ${expected.difference(textos)}',
+          );
+        },
+      );
     }
 
     for (final seed in kSeeds) {
@@ -186,7 +198,11 @@ void main() {
         expect(await converge(a, b, remote, max: 12), greaterThan(0), reason: 'semilla $seed');
         expect(files(a), files(b), reason: 'semilla $seed');
         final textos = (await allTexts(a)).toSet();
-        expect(textos.containsAll(expected), isTrue, reason: 'semilla $seed: se perdieron ${expected.difference(textos)}');
+        expect(
+          textos.containsAll(expected),
+          isTrue,
+          reason: 'semilla $seed: se perdieron ${expected.difference(textos)}',
+        );
       });
     }
   });
@@ -203,13 +219,28 @@ void main() {
       // se rompe lo de la nube
       final sheet0 = 'notebooks/${nb.id}/sheets/${nb.sheets[0].id}.sheet';
       remote.put(sheet0, [1, 2, 3, 4]);
-      remote.put('notebooks/${nb.id}/notebook.json', utf8.encode(jsonEncode({'format': 3, 'sheets': [{'sin': 'id'}, 5]})));
+      remote.put(
+        'notebooks/${nb.id}/notebook.json',
+        utf8.encode(
+          jsonEncode({
+            'format': 3,
+            'sheets': [
+              {'sin': 'id'},
+              5,
+            ],
+          }),
+        ),
+      );
       remote.put('index.json', utf8.encode('{"format":3,"notebooks":[{"id":'));
       // y a la vez hay algo bueno para subir
       final otro = await create(a, 'Otro');
 
       SyncReport? rep;
-      await expectLater(sync(a, remote).then((v) => rep = v), completes, reason: 'una sola pasada con archivos malos no puede tirar');
+      await expectLater(
+        sync(a, remote).then((v) => rep = v),
+        completes,
+        reason: 'una sola pasada con archivos malos no puede tirar',
+      );
       expect(rep!.errors, isNotEmpty);
       // lo local que estaba bien sigue entero
       final despues = files(a);
@@ -219,23 +250,30 @@ void main() {
       expect(a.indexFile.readAsStringSync(), contains(nb.id), reason: 'el índice local ya no tiene el cuaderno');
       expect(a.indexFile.readAsStringSync().length, greaterThanOrEqualTo(idxAntes.length));
       // el cuaderno bueno nuevo SÍ llegó a la nube
-      expect(remote.has('notebooks/${otro.id}/notebook.json'), isTrue, reason: 'un archivo malo bloqueó subir el resto');
+      expect(
+        remote.has('notebooks/${otro.id}/notebook.json'),
+        isTrue,
+        reason: 'un archivo malo bloqueó subir el resto',
+      );
       expect(() => decodeSheet(a.sheetFile(nb.id, nb.sheets[0].id).readAsBytesSync()), returnsNormally);
     });
 
-    test('device nuevo que baja una nube con una hoja rota: baja lo demás y la hoja rota queda vacía (sin tirar)', () async {
-      final a = await device(), b = await device();
-      final remote = FakeRemoteStore();
-      final nb = await create(a, 'N', n: 3);
-      await sync(a, remote);
-      remote.put('notebooks/${nb.id}/sheets/${nb.sheets[1].id}.sheet', List.filled(50, 7));
-      final rep = await sync(b, remote);
-      expect(rep.errors.length, 1);
-      final idx = await b.loadIndex();
-      final doc = await b.loadNotebook(idx.notebooks.single);
-      expect(doc.sheetCount, 3);
-      expect(doc.texts.length, 2, reason: 'las hojas 0 y 2 tienen su texto; la rota, vacía');
-    });
+    test(
+      'device nuevo que baja una nube con una hoja rota: baja lo demás y la hoja rota queda vacía (sin tirar)',
+      () async {
+        final a = await device(), b = await device();
+        final remote = FakeRemoteStore();
+        final nb = await create(a, 'N', n: 3);
+        await sync(a, remote);
+        remote.put('notebooks/${nb.id}/sheets/${nb.sheets[1].id}.sheet', List.filled(50, 7));
+        final rep = await sync(b, remote);
+        expect(rep.errors.length, 1);
+        final idx = await b.loadIndex();
+        final doc = await b.loadNotebook(idx.notebooks.single);
+        expect(doc.sheetCount, 3);
+        expect(doc.texts.length, 2, reason: 'las hojas 0 y 2 tienen su texto; la rota, vacía');
+      },
+    );
   });
 
   test('guardar y sincronizar a la vez: lo que se guarda mientras sube no se pierde ni se sube a medias', () async {

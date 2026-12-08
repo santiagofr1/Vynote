@@ -1,5 +1,5 @@
 import 'package:apuntes/l10n/l10n.dart';
-import 'package:apuntes/widgets/auto_scroller.dart';
+import 'package:apuntes/shared/widgets/auto_scroller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -14,25 +14,27 @@ void main() {
 
   Future<(ScrollController, GlobalKey)> build(WidgetTester t, Axis axis) async {
     final c = ScrollController(), key = GlobalKey();
-    await t.pumpWidget(MaterialApp(
-      localizationsDelegates: L.localizationsDelegates,
-      supportedLocales: L.supportedLocales,
-      locale: const Locale('es'),
-      
-      home: Align(
-        alignment: Alignment.topLeft,
-        child: SizedBox(
-          key: key,
-          width: 400,
-          height: 400,
-          child: ListView(
-            controller: c,
-            scrollDirection: axis,
-            children: [SizedBox(width: 2000, height: 2000)],
+    await t.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: L.localizationsDelegates,
+        supportedLocales: L.supportedLocales,
+        locale: const Locale('es'),
+
+        home: Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            key: key,
+            width: 400,
+            height: 400,
+            child: ListView(
+              controller: c,
+              scrollDirection: axis,
+              children: const [SizedBox(width: 2000, height: 2000)],
+            ),
           ),
         ),
       ),
-    ));
+    );
     return (c, key);
   }
 

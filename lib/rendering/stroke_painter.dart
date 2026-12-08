@@ -5,7 +5,7 @@ import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 
-import '../domain/domain.dart';
+import '../core/domain/domain.dart';
 
 /// Máximo de vértices de un lote de trazos (índices de 16 bits y, de paso, un lote ~ un tramo de hoja que se puede
 /// descartar por zona).
@@ -55,7 +55,10 @@ void _drawParts(Canvas c, Iterable<MeshPart> parts, Color color, bool colored) {
   }
 }
 
-bool _layered(Stroke s) => s.o < .999 && !tipHasVertexAlpha(s.k) && !isPaint(s.k); // lápiz, tiza, neón, puntos, guiones y pintura llevan el alfa en los vértices
+bool _layered(Stroke s) =>
+    s.o < .999 &&
+    !tipHasVertexAlpha(s.k) &&
+    !isPaint(s.k); // lápiz, tiza, neón, puntos, guiones y pintura llevan el alfa en los vértices
 
 /// Relleno de una forma exacta: el polígono de sus puntos a 35 % de opacidad (por la opacidad del trazo), debajo del borde.
 void _paintFill(Canvas c, Stroke s) {
@@ -83,7 +86,6 @@ void paintStroke(Canvas c, Stroke s, {Rect? cull}) {
   _drawParts(c, m.parts, s.color, m.colored);
   if (layered) c.restore();
 }
-
 
 /// Dibuja varios trazos: primero los resaltadores, así quedan debajo de la tinta.
 /// Los trazos seguidos opacos del mismo color se juntan en lotes (los resaltadores, los de capa y los con relleno van solos) (un `drawVertices` por ~[kBatchVertices] vértices).
@@ -182,7 +184,6 @@ _Batch _batchOf(List<Stroke> g) {
 
 // ---------------- el dibujo de antes (solo para los tests) ----------------
 
-
 /// El dibujo de antes (un `drawLine`/`Path` por tramo). Solo para comparar en los tests con el de mallas.
 @visibleForTesting
 void paintStrokeLegacy(Canvas c, Stroke s) {
@@ -207,7 +208,13 @@ void paintStrokeLegacy(Canvas c, Stroke s) {
       return;
     case 'neon':
       _pathStroke(c, s, s.color.withValues(alpha: s.o * .3), StrokeCap.round, s.w * 3.4);
-      _pathStroke(c, s, Color.lerp(s.color, const Color(0xFFFFFFFF), .85)!.withValues(alpha: s.o), StrokeCap.round, s.w * .4);
+      _pathStroke(
+        c,
+        s,
+        Color.lerp(s.color, const Color(0xFFFFFFFF), .85)!.withValues(alpha: s.o),
+        StrokeCap.round,
+        s.w * .4,
+      );
       return;
     case 'double':
       // aproximación: una sola línea gruesa (el dibujo viejo no tenía esta punta)
@@ -349,4 +356,3 @@ void _calli(Canvas c, Stroke s) {
     c.drawLine(a, b, line);
   }
 }
-

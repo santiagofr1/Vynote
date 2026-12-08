@@ -1,8 +1,8 @@
 import 'dart:io';
 
-import 'package:apuntes/app.dart';
+import 'package:apuntes/app/app.dart';
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/domain/domain.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

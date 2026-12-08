@@ -2,7 +2,7 @@ import 'dart:math';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:apuntes/domain/domain.dart';
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/rendering/stroke_painter.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -23,7 +23,11 @@ Stroke scribble(String k, {double w = 6}) {
   final pts = <double>[];
   for (var i = 0; i < 300; i++) {
     final t = i / 299;
-    pts.addAll([30 + t * 330 + 30 * cos(t * 2 * pi * 5), 200 + 60 * sin(t * 2 * pi * 5), .3 + .6 * (.5 + .5 * sin(t * 9))]);
+    pts.addAll([
+      30 + t * 330 + 30 * cos(t * 2 * pi * 5),
+      200 + 60 * sin(t * 2 * pi * 5),
+      .3 + .6 * (.5 + .5 * sin(t * 9)),
+    ]);
   }
   pts.addAll([360, 140, .5, 330, 138, .5, 360, 136, .5]);
   return Stroke('s', k, '#1e63e9', w, pts);
@@ -117,7 +121,12 @@ void main() {
         });
 
         test('$k: lo que se arma entra en el rectángulo del trazo (también con el halo del neón)', () {
-          for (final s in [wave(k), scribble(k), scribble(k, w: 20), Stroke('p', k, '#000000', 12, [100, 100, .5])]) {
+          for (final s in [
+            wave(k),
+            scribble(k),
+            scribble(k, w: 20),
+            Stroke('p', k, '#000000', 12, [100, 100, .5]),
+          ]) {
             final b = s.bounds, m = buildStrokeMesh(s, feather: feather)!;
             for (final p in m.parts) {
               for (var i = 0; i < p.pos.length; i += 2) {
@@ -137,7 +146,8 @@ void main() {
 
         test('$k: es determinística (mismo trazo, misma malla)', () {
           final s = scribble(k);
-          final a = buildStrokeMesh(s, feather: feather)!.parts.first, b = buildStrokeMesh(s, feather: feather)!.parts.first;
+          final a = buildStrokeMesh(s, feather: feather)!.parts.first,
+              b = buildStrokeMesh(s, feather: feather)!.parts.first;
           expect(a.pos, orderedEquals(b.pos));
           expect(a.colors?.toList(), b.colors?.toList());
         });
@@ -207,25 +217,36 @@ void main() {
 
   test('al cargar los ajustes una punta que no existe cae a pen (y las nuevas se conservan)', () {
     final t = ToolState();
-    t.load({'pen': {'tip': 'laser', 'color': '#ff0000', 'width': 3, 'opacity': 1}});
+    t.load({
+      'pen': {'tip': 'laser', 'color': '#ff0000', 'width': 3, 'opacity': 1},
+    });
     expect(t.pen.tip, 'pen');
     for (final k in newTips) {
       final u = ToolState();
-      u.load({'pen': {'tip': k, 'color': '#ff0000', 'width': 3, 'opacity': 1}});
+      u.load({
+        'pen': {'tip': k, 'color': '#ff0000', 'width': 3, 'opacity': 1},
+      });
       expect(u.pen.tip, k);
     }
     final h = ToolState();
-    h.load({'hl': {'tip': 'hl', 'color': '#f7d22c', 'width': 22, 'opacity': .4}});
+    h.load({
+      'hl': {'tip': 'hl', 'color': '#f7d22c', 'width': 22, 'opacity': .4},
+    });
     expect(h.hl.tip, 'hl');
   });
 
   group('forma que se ve', () {
     test('el punteado tiene huecos y el discontinuo guiones (no una línea continua)', () {
       for (final k in ['dotted', 'dashed']) {
-        final s = Stroke('l', k, '#000000', 6, [for (var i = 0; i <= 100; i++) ...[20 + i * 3.0, 100, .5]]);
+        final s = Stroke('l', k, '#000000', 6, [
+          for (var i = 0; i <= 100; i++) ...[20 + i * 3.0, 100, .5],
+        ]);
         final m = buildStrokeMesh(s, feather: 0)!;
         // proyecta los vértices sobre x: tiene que haber huecos de al menos medio grosor sin vértices
-        final xs = <double>[for (final p in m.parts) for (var i = 0; i < p.pos.length; i += 2) p.pos[i]]..sort();
+        final xs = <double>[
+          for (final p in m.parts)
+            for (var i = 0; i < p.pos.length; i += 2) p.pos[i],
+        ]..sort();
         var gaps = 0;
         for (var i = 1; i < xs.length; i++) {
           if (xs[i] - xs[i - 1] > 3) gaps++;
@@ -235,7 +256,9 @@ void main() {
     });
 
     test('el punteado y el discontinuo siguen el mismo ritmo al crecer (puntos a 2.2 grosores)', () {
-      final s = Stroke('l', 'dotted', '#000000', 4, [for (var i = 0; i <= 200; i++) ...[10 + i * 2.0, 50, .5]]);
+      final s = Stroke('l', 'dotted', '#000000', 4, [
+        for (var i = 0; i <= 200; i++) ...[10 + i * 2.0, 50, .5],
+      ]);
       final m = buildStrokeMesh(s, feather: 0)!;
       final centers = <double>[];
       final p = m.parts.first;
@@ -248,7 +271,9 @@ void main() {
     });
 
     test('la doble línea tiene dos líneas separadas por el grosor (sin cruzarse en una recta)', () {
-      final s = Stroke('l', 'double', '#000000', 10, [for (var i = 0; i <= 40; i++) ...[10 + i * 5.0, 100, .5]]);
+      final s = Stroke('l', 'double', '#000000', 10, [
+        for (var i = 0; i <= 40; i++) ...[10 + i * 5.0, 100, .5],
+      ]);
       final m = buildStrokeMesh(s, feather: 0)!;
       final ys = <double>{};
       for (final p in m.parts) {
@@ -262,7 +287,9 @@ void main() {
     });
 
     test('el neón: núcleo casi blanco y el borde del halo transparente', () {
-      final s = Stroke('l', 'neon', '#0000ff', 8, [for (var i = 0; i <= 40; i++) ...[10 + i * 5.0, 100, .5]]);
+      final s = Stroke('l', 'neon', '#0000ff', 8, [
+        for (var i = 0; i <= 40; i++) ...[10 + i * 5.0, 100, .5],
+      ]);
       final p = buildStrokeMesh(s, feather: 0)!.parts.first;
       final cols = p.colors!;
       var maxA = 0, minA = 255, whitish = false;
@@ -278,7 +305,9 @@ void main() {
     });
 
     test('el rotulador biselado no cambia con la presión', () {
-      Stroke at(double pr) => Stroke('l', 'chisel', '#000000', 6, [for (var i = 0; i <= 30; i++) ...[10 + i * 5.0, 100 + sin(i / 4) * 30, pr]]);
+      Stroke at(double pr) => Stroke('l', 'chisel', '#000000', 6, [
+        for (var i = 0; i <= 30; i++) ...[10 + i * 5.0, 100 + sin(i / 4) * 30, pr],
+      ]);
       final a = buildStrokeMesh(at(.1), feather: 0)!.parts.first, b = buildStrokeMesh(at(.95), feather: 0)!.parts.first;
       expect(a.pos, orderedEquals(b.pos));
     });
@@ -286,7 +315,10 @@ void main() {
 
   test('el dibujo viejo de prueba acepta las puntas nuevas', () async {
     for (final k in newTips) {
-      for (final s in [scribble(k), Stroke('p', k, '#000000', 4, [5, 5, .5])]) {
+      for (final s in [
+        scribble(k),
+        Stroke('p', k, '#000000', 4, [5, 5, .5]),
+      ]) {
         final rec = ui.PictureRecorder();
         paintStrokeLegacy(ui.Canvas(rec), s);
         rec.endRecording().dispose();
@@ -298,18 +330,20 @@ void main() {
     await tester.runAsync(() async {
       final ss = [
         for (var i = 0; i < newTips.length; i++)
-          Stroke('s$i', newTips[i], i.isEven ? '#1e63e9' : '#c0392b', 4,
-              [for (var j = 0; j < 60; j++) ...[20 + j * 5.0, 30 + i * 50 + sin(j / 5) * 12, .5]])
-            ..z = i,
+          Stroke('s$i', newTips[i], i.isEven ? '#1e63e9' : '#c0392b', 4, [
+            for (var j = 0; j < 60; j++) ...[20 + j * 5.0, 30 + i * 50 + sin(j / 5) * 12, .5],
+          ])..z = i,
       ];
       final one = ui.PictureRecorder();
-      final c1 = ui.Canvas(one)..drawRect(const ui.Rect.fromLTWH(0, 0, 400, 400), ui.Paint()..color = const ui.Color(0xFFFFFFFF));
+      final c1 = ui.Canvas(one)
+        ..drawRect(const ui.Rect.fromLTWH(0, 0, 400, 400), ui.Paint()..color = const ui.Color(0xFFFFFFFF));
       for (final s in ss) {
         paintStroke(c1, s);
       }
       final i1 = await one.endRecording().toImage(400, 400);
       final batched = ui.PictureRecorder();
-      final c2 = ui.Canvas(batched)..drawRect(const ui.Rect.fromLTWH(0, 0, 400, 400), ui.Paint()..color = const ui.Color(0xFFFFFFFF));
+      final c2 = ui.Canvas(batched)
+        ..drawRect(const ui.Rect.fromLTWH(0, 0, 400, 400), ui.Paint()..color = const ui.Color(0xFFFFFFFF));
       paintStrokes(c2, ss);
       final i2 = await batched.endRecording().toImage(400, 400);
       final a = (await i1.toByteData())!, b = (await i2.toByteData())!;

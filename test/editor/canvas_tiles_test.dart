@@ -1,9 +1,9 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/domain/domain.dart';
-import 'package:apuntes/editor/page_editor.dart';
+import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:apuntes/l10n/l10n.dart';
 import 'package:apuntes/rendering/ink_layers.dart';
 import 'package:apuntes/rendering/sheet_image_cache.dart';
@@ -32,27 +32,36 @@ void main() {
     t.view.physicalSize = const Size(1600, 1000);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
-    await t.pumpWidget(MaterialApp(
-      localizationsDelegates: L.localizationsDelegates,
-      supportedLocales: L.supportedLocales,
-      locale: const Locale('es'),
-      home: Scaffold(
-        body: PageEditor(
-            doc: doc, tools: ToolState()..tool = Tool.pen, store: Storage(root: root), onChanged: () {}, onPrefsChanged: () {}),
+    await t.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: L.localizationsDelegates,
+        supportedLocales: L.supportedLocales,
+        locale: const Locale('es'),
+        home: Scaffold(
+          body: PageEditor(
+            doc: doc,
+            tools: ToolState()..tool = Tool.pen,
+            store: Storage(root: root),
+            onChanged: () {},
+            onPrefsChanged: () {},
+          ),
+        ),
       ),
-    ));
+    );
     await t.pump(const Duration(milliseconds: 300));
   }
 
   Set<String> inkKeys(WidgetTester t) => {
-        for (final w in t.widgetList(find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key as ValueKey<String>).value.startsWith('ink-'))))
-          (w.key as ValueKey<String>).value
-      };
+    for (final w in t.widgetList(
+      find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key as ValueKey<String>).value.startsWith('ink-')),
+    ))
+      (w.key as ValueKey<String>).value,
+  };
 
   Map<String, InkPainter> painters(WidgetTester t) => {
-        for (final w in t.widgetList<CustomPaint>(find.byType(CustomPaint)))
-          if (w.painter is InkPainter) (w.painter as InkPainter).cacheKey: w.painter as InkPainter
-      };
+    for (final w in t.widgetList<CustomPaint>(find.byType(CustomPaint)))
+      if (w.painter is InkPainter) (w.painter as InkPainter).cacheKey: w.painter as InkPainter,
+  };
 
   testWidgets('lienzo: una capa de tinta por columna con trazos; el trazo que cruza va en las dos', (t) async {
     final doc = canvasDoc();
@@ -64,7 +73,7 @@ void main() {
     expect(p['ink-$id-0-c0']!.strokes.map((s) => s.id), ['a', 'b']);
     expect(p['ink-$id-0-c1']!.strokes.map((s) => s.id), ['b']);
     expect(p['ink-$id-0-c2']!.strokes.map((s) => s.id), ['c']);
-    expect(p['ink-$id-0-c1']!.sheet, Rect.fromLTWH(kCanvasTileW, 0, kCanvasTileW, kSheetStep));
+    expect(p['ink-$id-0-c1']!.sheet, const Rect.fromLTWH(kCanvasTileW, 0, kCanvasTileW, kSheetStep));
     expect(p['ink-$id-0-c2']!.sheetId, tileId(id, 2));
   });
 
@@ -152,7 +161,9 @@ void main() {
     }
   }
 
-  testWidgets('lienzo ancho: en los ratos libres se arman las mallas del rango y de las columnas por entrar', (t) async {
+  testWidgets('lienzo ancho: en los ratos libres se arman las mallas del rango y de las columnas por entrar', (
+    t,
+  ) async {
     final doc = wide();
     final ed = await openEd(t, doc);
     await idle(t);
@@ -261,8 +272,14 @@ void main() {
     final rec = ui.PictureRecorder();
     final c = Canvas(rec);
     c.drawRect(const Rect.fromLTWH(0, 0, 1000, 300), Paint()..color = const Color(0xFFFFFFFF));
-    InkPainter(doc, [s], const Rect.fromLTWH(1000, 0, 1000, kSheetStep), 1, ValueNotifier(0), () => const {})
-        .paint(c, const Size(1000, kSheetStep));
+    InkPainter(
+      doc,
+      [s],
+      const Rect.fromLTWH(1000, 0, 1000, kSheetStep),
+      1,
+      ValueNotifier(0),
+      () => const {},
+    ).paint(c, const Size(1000, kSheetStep));
     final img = await rec.endRecording().toImage(1000, 300);
     final d = (await img.toByteData())!;
     int px(int x, int y) => d.getUint32((y * 1000 + x) * 4) >> 8;

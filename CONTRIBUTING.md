@@ -51,7 +51,7 @@ Without a tablet you can also use an Android emulator that mimics it (1200 x 200
 size): `tool/emulador.sh` creates and boots it headless (it needs KVM), then `DEV=emulator-5554 ./run_tests.sh` runs the
 full suite on it, and `tool/emulador.sh parar` shuts it down.
 
-Rule for new features: **every new feature adds a case to `integration_test/app_test.dart`.** If needed, also add a
+Rule for new features: **every new feature adds a case to the matching file in `integration_test/cases/` (registered from `integration_test/app_test.dart`, the single entry point).** If needed, also add a
 pure-logic test in `test/`.
 
 ## Google Drive Sync
@@ -73,18 +73,17 @@ Paste the numbers from before and after into the PR.
 ## Where Everything Lives
 
 ```
-lib/domain/      pure data without Flutter: pages, strokes, notebooks, folders, tools (with tests)
-lib/sync/        Google Drive sync: engine, fake remote, Drive, login
-lib/data/        storage (Storage), binary format, migration, PDF/PNG export, import
-lib/rendering/   stroke drawing (meshes), paper, full pages, editor layers
-lib/editor/      page-strip editor, pen input, selection, undo, zoom, toolbar
-lib/screens/     library and open notebook
-lib/widgets/     shared dialogs
-lib/theme/       theme and colors
+lib/core/        domain (pure data without Flutter: pages, strokes, notebooks, folders, tools), theme, log
+lib/data/        storage (Storage), binary format, PDF/PNG export, import
+lib/sync/        Google Drive sync: engine, Drive, login
+lib/rendering/   stroke drawing (meshes), paper, full pages
+lib/app/         application layer: app widget, sync setup, thumbnails, export flows
+lib/features/    editor (page_editor, tools, panels, platform), notebook, library, settings
+lib/shared/      widgets and dialogs used by several features
 lib/l10n/        translations (.arb files) and the generated `L` class
 ```
 
-Each layer only uses the ones above it. If a piece of logic can go in `lib/domain/` without depending on Flutter,
+Features use `app`, `data`, `sync`, `rendering` and `core`, never the other way around. If a piece of logic can go in `lib/core/domain/` without depending on Flutter,
 put it there and cover it with tests.
 
 ## Translations

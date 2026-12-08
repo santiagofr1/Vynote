@@ -12,8 +12,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/domain/domain.dart';
 import 'package:apuntes/sync/background_sync.dart';
 import 'package:apuntes/sync/drive_remote_store.dart';
 import 'package:apuntes/sync/google_auth.dart';
@@ -31,11 +31,17 @@ void main() {
 
   testWidgets('sincronización contra Google Drive real (carpeta "Vynote Test")', (t) async {
     // 0) Seguro: solo con la carpeta de pruebas, y con las credenciales de Google compiladas.
-    expect(DriveRemoteStore.kDefaultRoot, _kTestRoot,
-        reason: 'este test solo corre en debug (carpeta "$_kTestRoot"); no toco la carpeta real');
+    expect(
+      DriveRemoteStore.kDefaultRoot,
+      _kTestRoot,
+      reason: 'este test solo corre en debug (carpeta "$_kTestRoot"); no toco la carpeta real',
+    );
     final backend = GoogleBackend();
-    expect(backend.configured, isTrue,
-        reason: 'faltan las credenciales de Google (${backend.missingConfig}): --dart-define-from-file=google_oauth.json');
+    expect(
+      backend.configured,
+      isTrue,
+      reason: 'faltan las credenciales de Google (${backend.missingConfig}): --dart-define-from-file=google_oauth.json',
+    );
 
     final dirs = <Directory>[];
     Future<Storage> newDevice() async {
@@ -132,8 +138,10 @@ void main() {
     // 4) Un store nuevo (otro dispositivo) ve en Drive el índice y el cuaderno, con los mismos bytes.
     final nbJson = notebookJsonPath(nb.id);
     final sheetJson = sheetPath(nb.id, nb.sheets.first.id);
-    final remote1 = await listRemote((m) => m.containsKey('index.json') && m.containsKey(nbJson) && m.containsKey(sheetJson),
-        why: 'índice, notebook.json y hoja');
+    final remote1 = await listRemote(
+      (m) => m.containsKey('index.json') && m.containsKey(nbJson) && m.containsKey(sheetJson),
+      why: 'índice, notebook.json y hoja',
+    );
     final check = await freshStore();
     final remoteNb = await check.download(nbJson);
     final localNb = await a.syncFile(nbJson).readAsBytes();
@@ -172,14 +180,18 @@ void main() {
     expect((await a.loadIndex()).notebooks.map((n) => n.name), contains(renamed), reason: 'A ve el nombre nuevo');
 
     // 7) A borra el cuaderno: desaparece de Drive y B también lo pierde.
-    var idxA = await a.loadIndex();
+    final idxA = await a.loadIndex();
     await a.deleteNotebook(idxA, idxA.notebooks.firstWhere((n) => n.id == nb.id));
     rep = await engineA.sync();
     expect(rep.errors, isEmpty, reason: rep.errors.join('\n'));
-    final remote2 = await listRemote((m) => !m.keys.any((p) => p.startsWith('notebooks/${nb.id}/')),
-        why: 'sin archivos del cuaderno borrado');
+    final remote2 = await listRemote(
+      (m) => !m.keys.any((p) => p.startsWith('notebooks/${nb.id}/')),
+      why: 'sin archivos del cuaderno borrado',
+    );
     expect(remote2.keys.where((p) => p.contains(nb.id)), isEmpty);
-    final indexAfterDelete = remote2.containsKey('index.json') ? utf8.decode(await (await freshStore()).download('index.json')) : '';
+    final indexAfterDelete = remote2.containsKey('index.json')
+        ? utf8.decode(await (await freshStore()).download('index.json'))
+        : '';
     expect(indexAfterDelete, isNot(contains(nb.id)), reason: 'el índice de Drive ya no lo tiene');
     rep = await engineB.sync();
     expect(rep.errors, isEmpty, reason: rep.errors.join('\n'));

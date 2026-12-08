@@ -2,13 +2,13 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/sheet_codec.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/domain/domain.dart';
-import 'package:apuntes/editor/history.dart';
-import 'package:apuntes/editor/items_layer.dart';
-import 'package:apuntes/editor/page_editor.dart';
-import 'package:apuntes/editor/text_blocks.dart';
+import 'package:apuntes/features/editor/page_editor/items_layer.dart';
+import 'package:apuntes/features/editor/page_editor/page_editor.dart';
+import 'package:apuntes/features/editor/tools/history.dart';
+import 'package:apuntes/features/editor/tools/text_blocks.dart';
 import 'package:apuntes/l10n/l10n.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/gestures.dart';
@@ -41,13 +41,13 @@ void main() {
     for (var k = 0; k < nb.sheets.length; k++) {
       final f = store.sheetFile(nb.id, nb.sheets[k].id);
       expect(f.existsSync(), isTrue, reason: '$ctx: falta el archivo de la hoja $k');
-      expect(md5of(f.readAsBytesSync()), md5of(encodeSheet(full[k])),
-          reason: '$ctx: la hoja $k en disco no es igual a la de memoria (¿no se marcó sucia?)');
+      expect(
+        md5of(f.readAsBytesSync()),
+        md5of(encodeSheet(full[k])),
+        reason: '$ctx: la hoja $k en disco no es igual a la de memoria (¿no se marcó sucia?)',
+      );
     }
-    final files = Directory('${store.nbDir(nb.id).path}/sheets')
-        .listSync()
-        .map((e) => e.uri.pathSegments.last)
-        .toSet();
+    final files = Directory('${store.nbDir(nb.id).path}/sheets').listSync().map((e) => e.uri.pathSegments.last).toSet();
     expect(files, {for (final m in nb.sheets) '${m.id}.sheet'}, reason: '$ctx: sobran o faltan archivos de hojas');
     final j = jsonDecode(File('${store.nbDir(nb.id).path}/notebook.json').readAsStringSync()) as Map;
     expect(jsonEncode(j..remove('meta')), jsonEncode(nb.sheetsJson()), reason: '$ctx: notebook.json distinto');
@@ -94,11 +94,25 @@ void main() {
     test('un trazo nuevo reescribe solo su hoja', () async {
       final doc = armado(5);
       for (var k = 0; k < 5; k++) {
-        doc.strokes['s$k'] = Stroke('s$k', 'pen', '#000000', 2, [10, k * kSheetStep + 100, .5, 90, k * kSheetStep + 140, .5]);
+        doc.strokes['s$k'] = Stroke('s$k', 'pen', '#000000', 2, [
+          10,
+          k * kSheetStep + 100,
+          .5,
+          90,
+          k * kSheetStep + 140,
+          .5,
+        ]);
       }
       await saveAndVerify(doc, 'base');
       final revs = [for (final m in doc.sheets) m.rev];
-      doc.strokes['nuevo'] = Stroke('nuevo', 'pen', '#000000', 2, [10, 2 * kSheetStep + 300, .5, 90, 2 * kSheetStep + 340, .5]);
+      doc.strokes['nuevo'] = Stroke('nuevo', 'pen', '#000000', 2, [
+        10,
+        2 * kSheetStep + 300,
+        .5,
+        90,
+        2 * kSheetStep + 340,
+        .5,
+      ]);
       await saveAndVerify(doc, 'un trazo');
       expect([for (final m in doc.sheets) m.rev], [for (var k = 0; k < 5; k++) k == 2 ? revs[k] + 1 : revs[k]]);
     });
@@ -218,8 +232,13 @@ void main() {
               }
             case 4: // texto nuevo
               name = 'texto nuevo';
-              final t = TextBlock(newId('t'), 40 + r.nextDouble() * 400, doc.snapTextY(anyY()), 500, 'texto ${r.nextInt(99)}')
-                ..z = doc.nextZ();
+              final t = TextBlock(
+                newId('t'),
+                40 + r.nextDouble() * 400,
+                doc.snapTextY(anyY()),
+                500,
+                'texto ${r.nextInt(99)}',
+              )..z = doc.nextZ();
               doc.texts[t.id] = t;
               undo.add(EditAction(doc, textBefore: {t.id: null}, textAfter: {t.id: t.copy()}));
               redo.clear();
@@ -240,8 +259,16 @@ void main() {
               doc.markDirtyElement(t);
             case 7: // nota / imagen
               name = 'item';
-              final it = Item(newId('i'), r.nextBool() ? 'sticky' : 'image', 100, anyY(), 200, 150, text: 'n${r.nextInt(9)}', file: 'x.png')
-                ..z = doc.nextZ();
+              final it = Item(
+                newId('i'),
+                r.nextBool() ? 'sticky' : 'image',
+                100,
+                anyY(),
+                200,
+                150,
+                text: 'n${r.nextInt(9)}',
+                file: 'x.png',
+              )..z = doc.nextZ();
               doc.items[it.id] = it;
               undo.add(EditAction(doc, itemBefore: {it.id: null}, itemAfter: {it.id: it.copy()}));
               redo.clear();
@@ -273,13 +300,17 @@ void main() {
               name = 'orden';
               final ids = {
                 for (final id in [...doc.strokes.keys, ...doc.texts.keys, ...doc.items.keys])
-                  if (r.nextInt(5) == 0) id
+                  if (r.nextInt(5) == 0) id,
               };
-              final ch = doc.reorder(ids, ZMove.values[r.nextInt(4)], (e) => switch (e) {
-                    Stroke s => s.bounds,
-                    Item i => i.rect,
-                    _ => Rect.fromLTWH((e as TextBlock).x, e.y, 100, 40),
-                  });
+              final ch = doc.reorder(
+                ids,
+                ZMove.values[r.nextInt(4)],
+                (e) => switch (e) {
+                  Stroke s => s.bounds,
+                  Item i => i.rect,
+                  _ => Rect.fromLTWH((e as TextBlock).x, e.y, 100, 40),
+                },
+              );
               if (ch != null) {
                 undo.add(EditAction(doc, zBefore: ch.before, zAfter: ch.after));
                 redo.clear();
@@ -290,13 +321,17 @@ void main() {
               if (from.isEmpty) continue;
               final a = from.removeLast();
               to.add(a);
-              a.apply(doc, undo: op == 11, putText: (id, t) {
-                if (t == null) {
-                  doc.texts.remove(id);
-                } else {
-                  doc.texts[id] = t;
-                }
-              });
+              a.apply(
+                doc,
+                undo: op == 11,
+                putText: (id, t) {
+                  if (t == null) {
+                    doc.texts.remove(id);
+                  } else {
+                    doc.texts[id] = t;
+                  }
+                },
+              );
             case 13: // operaciones de hojas
               name = 'hojas';
               switch (r.nextInt(5)) {
@@ -316,7 +351,9 @@ void main() {
             case 14: // estilo y datos de la hoja (van en notebook.json)
               name = 'estilo';
               final m = doc.sheets[r.nextInt(doc.sheetCount)];
-              r.nextBool() ? m.setBg(const ['grid', 'dots', 'lined', 'blank'][r.nextInt(4)]) : m.title = 'h${r.nextInt(9)}';
+              r.nextBool()
+                  ? m.setBg(const ['grid', 'dots', 'lined', 'blank'][r.nextInt(4)])
+                  : m.title = 'h${r.nextInt(9)}';
           }
           // a veces se juntan varias operaciones en un solo guardado
           if (r.nextInt(4) != 0) await saveAndVerify(doc, 'semilla $seed, paso $step ($name)');
@@ -341,15 +378,17 @@ void main() {
       t.view.devicePixelRatio = 1;
       addTearDown(t.view.reset);
       final tools = ToolState()..tool = Tool.pen;
-      await t.pumpWidget(MaterialApp(
-      localizationsDelegates: L.localizationsDelegates,
-      supportedLocales: L.supportedLocales,
-      locale: const Locale('es'),
-      
-        home: Scaffold(
-          body: PageEditor(doc: doc, tools: tools, store: store, onChanged: () {}, onPrefsChanged: () {}),
+      await t.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: L.localizationsDelegates,
+          supportedLocales: L.supportedLocales,
+          locale: const Locale('es'),
+
+          home: Scaffold(
+            body: PageEditor(doc: doc, tools: tools, store: store, onChanged: () {}, onPrefsChanged: () {}),
+          ),
         ),
-      ));
+      );
       await t.pump(const Duration(milliseconds: 300));
       return t.state<PageEditorState>(find.byType(PageEditor));
     }
@@ -415,7 +454,9 @@ void main() {
       await save(t, doc, 'agarradera');
     });
 
-    testWidgets('arrastrar un texto seleccionado dos hojas más abajo, guardando a mitad; deshacer y rehacer', (t) async {
+    testWidgets('arrastrar un texto seleccionado dos hojas más abajo, guardando a mitad; deshacer y rehacer', (
+      t,
+    ) async {
       final doc = armado();
       doc.texts['t'] = TextBlock('t', 100, doc.snapTextY(300), 600, 'hola');
       doc.items['i'] = Item('i', 'sticky', 500, 2 * kSheetStep + 600, 200, 150, text: 'nota');
@@ -484,7 +525,8 @@ void main() {
         final ed = await open(t, doc);
         await save(t, doc, 'semilla $seed, base');
 
-        Offset pt(Offset Function(Offset) map) => map(Offset(60 + r.nextDouble() * 880, r.nextDouble() * 3 * kSheetStep * .92));
+        Offset pt(Offset Function(Offset) map) =>
+            map(Offset(60 + r.nextDouble() * 880, r.nextDouble() * 3 * kSheetStep * .92));
         Future<void> pump() => t.pump(const Duration(milliseconds: 150));
         Future<void> unfocus() async {
           FocusManager.instance.primaryFocus?.unfocus();
@@ -534,7 +576,9 @@ void main() {
               if (accion == 4) {
                 await t.tap(find.byKey(const Key('selOrder')), warnIfMissed: false);
                 await t.pump(const Duration(milliseconds: 300));
-                final f = find.text(const ['Traer al frente', 'Subir uno', 'Bajar uno', 'Enviar al fondo'][r.nextInt(4)]);
+                final f = find.text(
+                  const ['Traer al frente', 'Subir uno', 'Bajar uno', 'Enviar al fondo'][r.nextInt(4)],
+                );
                 if (f.evaluate().isEmpty) continue;
                 await t.tap(f);
               } else {

@@ -1,9 +1,9 @@
 import 'dart:io';
 
+import 'package:apuntes/core/domain/version.dart';
 import 'package:apuntes/data/updates.dart';
-import 'package:apuntes/domain/version.dart';
 import 'package:apuntes/l10n/l10n.dart';
-import 'package:apuntes/widgets/update_dialog.dart';
+import 'package:apuntes/shared/dialogs/update_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -57,10 +57,10 @@ void main() {
     addTearDown(t.view.reset);
     await t.pumpWidget(
       MaterialApp(
-      localizationsDelegates: L.localizationsDelegates,
-      supportedLocales: L.supportedLocales,
-      locale: const Locale('es'),
-      
+        localizationsDelegates: L.localizationsDelegates,
+        supportedLocales: L.supportedLocales,
+        locale: const Locale('es'),
+
         theme: ThemeData(snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating)),
         home: Builder(
           builder: (ctx) => Scaffold(
@@ -142,7 +142,8 @@ void main() {
     expect(find.byType(AlertDialog), findsNothing);
   });
 
-  UpdateInfo withNotes(String n) => UpdateInfo(version: info.version, notes: n, url: info.url, fileName: info.fileName, size: 10);
+  UpdateInfo withNotes(String n) =>
+      UpdateInfo(version: info.version, notes: n, url: info.url, fileName: info.fileName, size: 10);
 
   testWidgets('muestra "Tenés la X → nueva Y" con la instalada', (t) async {
     await open(t, installed: AppVersion.tryParse('1.0.4'));

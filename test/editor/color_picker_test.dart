@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'dart:math' show cos, sin;
 
-import 'package:apuntes/domain/domain.dart';
-import 'package:apuntes/editor/eyedropper.dart';
-import 'package:apuntes/editor/pen_panel.dart';
+import 'package:apuntes/core/domain/domain.dart';
+import 'package:apuntes/features/editor/panels/pen_panel/pen_panel.dart';
+import 'package:apuntes/features/editor/tools/eyedropper.dart';
 import 'package:apuntes/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,27 +12,38 @@ void main() {
   late ToolState ts;
   EyeTarget? eye;
 
-  Future<void> open(WidgetTester t, {double h = 1600, double w = 800, Tool tool = Tool.pen, double textScale = 1}) async {
+  Future<void> open(
+    WidgetTester t, {
+    double h = 1600,
+    double w = 800,
+    Tool tool = Tool.pen,
+    double textScale = 1,
+  }) async {
     ts = ToolState()..tool = tool;
     eye = null;
     await t.binding.setSurfaceSize(Size(w, h));
     t.view.devicePixelRatio = 1;
     addTearDown(() => t.binding.setSurfaceSize(null));
-    await t.pumpWidget(MaterialApp(
-      localizationsDelegates: L.localizationsDelegates,
-      supportedLocales: L.supportedLocales,
-      locale: const Locale('es'),
-      builder: (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)), child: child!),
-      home: Builder(
-        builder: (ctx) => Scaffold(
-          body: TextButton(
-            key: const Key('open'),
-            onPressed: () async => eye = await showPenPanel(ctx, ts, () {}),
-            child: const Text('abrir'),
+    await t.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: L.localizationsDelegates,
+        supportedLocales: L.supportedLocales,
+        locale: const Locale('es'),
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
+          child: child!,
+        ),
+        home: Builder(
+          builder: (ctx) => Scaffold(
+            body: TextButton(
+              key: const Key('open'),
+              onPressed: () async => eye = await showPenPanel(ctx, ts, () {}),
+              child: const Text('abrir'),
+            ),
           ),
         ),
       ),
-    ));
+    );
     await t.tap(find.byKey(const Key('open')));
     await t.pumpAndSettle();
   }
@@ -272,7 +283,10 @@ void main() {
       await open(t);
       expect(find.byKey(const Key('favEdit')), findsNothing);
       expect(find.text('Cambiar'), findsNothing);
-      expect(find.text('Tocá un favorito y cambiale el color con la rueda. Mantenelo apretado para borrarlo.'), findsOneWidget);
+      expect(
+        find.text('Tocá un favorito y cambiale el color con la rueda. Mantenelo apretado para borrarlo.'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('tocar un favorito lo elige y usa su color sin tocar los favoritos', (t) async {
@@ -402,16 +416,30 @@ void main() {
           await t.binding.setSurfaceSize(const Size(320, 700));
           t.view.devicePixelRatio = 1;
           addTearDown(() => t.binding.setSurfaceSize(null));
-          await t.pumpWidget(MaterialApp(
-            localizationsDelegates: L.localizationsDelegates,
-            supportedLocales: L.supportedLocales,
-            locale: const Locale('es'),
-            builder: (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.6)), child: child!),
-            home: Builder(builder: (ctx) => Scaffold(body: TextButton(key: const Key('open'), onPressed: () => showPenPanel(ctx, ts, () {}), child: const Text('abrir')))),
-          ));
+          await t.pumpWidget(
+            MaterialApp(
+              localizationsDelegates: L.localizationsDelegates,
+              supportedLocales: L.supportedLocales,
+              locale: const Locale('es'),
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.6)),
+                child: child!,
+              ),
+              home: Builder(
+                builder: (ctx) => Scaffold(
+                  body: TextButton(
+                    key: const Key('open'),
+                    onPressed: () => showPenPanel(ctx, ts, () {}),
+                    child: const Text('abrir'),
+                  ),
+                ),
+              ),
+            ),
+          );
           await t.tap(find.byKey(const Key('open')));
           await t.pumpAndSettle();
-          final ex = t.takeException(); expect(ex == null ? null : (ex as FlutterError).toStringDeep(), isNull);
+          final ex = t.takeException();
+          expect(ex == null ? null : (ex as FlutterError).toStringDeep(), isNull);
           expect(find.byKey(const Key('eyedropper')), findsWidgets);
         });
       }

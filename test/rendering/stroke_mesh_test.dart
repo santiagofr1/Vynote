@@ -2,7 +2,7 @@ import 'dart:math';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:apuntes/domain/domain.dart';
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/rendering/stroke_painter.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -22,7 +22,10 @@ Stroke wave(String k, {double w = 6, double o = 1, String color = '#22211e', int
 Future<ByteData> render(void Function(ui.Canvas) draw) async {
   final rec = ui.PictureRecorder();
   final c = ui.Canvas(rec);
-  c.drawRect(ui.Rect.fromLTWH(0, 0, _size.toDouble(), _size.toDouble()), ui.Paint()..color = const ui.Color(0xFFFFFFFF));
+  c.drawRect(
+    ui.Rect.fromLTWH(0, 0, _size.toDouble(), _size.toDouble()),
+    ui.Paint()..color = const ui.Color(0xFFFFFFFF),
+  );
   draw(c);
   final img = await rec.endRecording().toImage(_size, _size);
   final d = (await img.toByteData())!;
@@ -101,8 +104,7 @@ void main() {
         for (var i = 0; i < 12; i++)
           Stroke('s$i', i % 4 == 3 ? 'fine' : 'pen', i % 5 == 4 ? '#c0392b' : '#22211e', 3, [
             for (var j = 0; j < 40; j++) ...[20 + j * 8.0, 20 + i * 30 + sin(j / 4 + i) * 12, .5],
-          ])
-            ..z = i,
+          ])..z = i,
       ];
       final one = await render((c) {
         for (final s in ss) {
@@ -147,19 +149,22 @@ void main() {
       }
     });
 
-    test('lápiz: grano estable (mismo trazo, mismos colores), con variación de alfa entre vértices, y bytes acotados', () {
-      final s = wave('pencil', w: 5, n: 2000, sharp: false);
-      final a = buildStrokeMesh(s)!, b = buildStrokeMesh(s)!;
-      final ca = a.parts.first.colors!, cb = b.parts.first.colors!;
-      expect(ca.toList(), orderedEquals(cb.toList()), reason: 'pseudoaleatorio pero estable');
-      // la tira principal: el alfa de los vértices de los puntos (pares de a 2 vértices) no es constante
-      final alphas = {for (var i = 0; i < 400; i++) ca[i] >>> 24};
-      expect(alphas.length, greaterThan(20), reason: 'hay grano');
-      final perPoint = a.bytes / s.n;
-      // ignore: avoid_print
-      print('lápiz: ${perPoint.toStringAsFixed(1)} B/punto');
-      expect(perPoint, lessThan(200));
-    });
+    test(
+      'lápiz: grano estable (mismo trazo, mismos colores), con variación de alfa entre vértices, y bytes acotados',
+      () {
+        final s = wave('pencil', w: 5, n: 2000, sharp: false);
+        final a = buildStrokeMesh(s)!, b = buildStrokeMesh(s)!;
+        final ca = a.parts.first.colors!, cb = b.parts.first.colors!;
+        expect(ca.toList(), orderedEquals(cb.toList()), reason: 'pseudoaleatorio pero estable');
+        // la tira principal: el alfa de los vértices de los puntos (pares de a 2 vértices) no es constante
+        final alphas = {for (var i = 0; i < 400; i++) ca[i] >>> 24};
+        expect(alphas.length, greaterThan(20), reason: 'hay grano');
+        final perPoint = a.bytes / s.n;
+        // ignore: avoid_print
+        print('lápiz: ${perPoint.toStringAsFixed(1)} B/punto');
+        expect(perPoint, lessThan(200));
+      },
+    );
 
     test('un trazo larguísimo se parte en partes de menos de 65k vértices', () {
       final s = wave('pencil', n: 40000, sharp: false);
@@ -293,7 +298,11 @@ void main() {
         expect(soft.vertexCount, greaterThan(plain.vertexCount), reason: k);
         // un solo toque también
         final dot = Stroke('p', k, '#22211e', 6, [100, 100, .6]);
-        expect(buildStrokeMesh(dot, feather: .7)!.vertexCount, greaterThanOrEqualTo(buildStrokeMesh(dot, feather: 0)!.vertexCount), reason: '$k punto');
+        expect(
+          buildStrokeMesh(dot, feather: .7)!.vertexCount,
+          greaterThanOrEqualTo(buildStrokeMesh(dot, feather: 0)!.vertexCount),
+          reason: '$k punto',
+        );
       }
     });
 
@@ -321,7 +330,11 @@ void main() {
 
       expect(span(plain, opaqueOnly: false), closeTo(4, 1e-4));
       expect(span(soft, opaqueOnly: true), closeTo(3, 1e-4), reason: 'el núcleo opaco pierde medio borde de cada lado');
-      expect(span(soft, opaqueOnly: false), closeTo(5, 1e-4), reason: 'y el borde transparente suma medio borde afuera');
+      expect(
+        span(soft, opaqueOnly: false),
+        closeTo(5, 1e-4),
+        reason: 'y el borde transparente suma medio borde afuera',
+      );
     });
   });
 }

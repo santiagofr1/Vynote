@@ -6,20 +6,20 @@
 import 'dart:io';
 import 'dart:math';
 
-import 'package:apuntes/app.dart';
+import 'package:apuntes/app/app.dart';
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/media_import.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/domain/domain.dart';
-import 'package:apuntes/editor/page_editor.dart';
-import 'package:apuntes/editor/pdf_page_image.dart';
-import 'package:apuntes/sync/fake_backend.dart';
-import 'package:apuntes/sync/fake_remote_store.dart';
+import 'package:apuntes/features/editor/page_editor/page_editor.dart';
+import 'package:apuntes/features/editor/page_editor/pdf_page_image.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart' hide testWidgets;
 import 'package:integration_test/integration_test.dart';
 
+import '../test/helpers/fake_backend.dart';
+import '../test/helpers/fake_remote_store.dart';
 import 'screenshots_data.dart';
 import 'tablet_sim.dart';
 
@@ -158,7 +158,13 @@ void main() {
         for (final st in [
           highlighter(84, 545, top + 7 * k),
           ...write(r, practiceTop[1]! * k + 62, 'lim (3x + 1) = 3.2 + 1 = 7', x0: 110, color: '#1d4ed8'),
-          ...write(r, top + 62, tr('lim sen(x)/x = 1   (límite notable)', 'lim sin(x)/x = 1   (standard limit)'), x0: 110, color: '#1d4ed8'),
+          ...write(
+            r,
+            top + 62,
+            tr('lim sen(x)/x = 1   (límite notable)', 'lim sin(x)/x = 1   (standard limit)'),
+            x0: 110,
+            color: '#1d4ed8',
+          ),
           ...write(r, practiceTop[3]! * k + 62, 'a = 2  =>  f(1) = 3', x0: 110, color: '#1d4ed8'),
         ]) {
           st.z = ed.doc.nextZ();
@@ -181,7 +187,13 @@ void main() {
       }
 
       // 07a: la hoja de sincronización con Google Drive (remoto y cuenta de mentira; nunca el Google real)
-      await t.pumpWidget(ApuntesApp(key: UniqueKey(), root: root, backend: FakeBackend(FakeRemoteStore(), account: 'ana@example.com')));
+      await t.pumpWidget(
+        ApuntesApp(
+          key: UniqueKey(),
+          root: root,
+          backend: FakeBackend(FakeRemoteStore(), account: 'ana@example.com'),
+        ),
+      );
       await settle(t, 2500);
       await t.tap(find.byKey(const Key('libraryMenu')));
       await settle(t);

@@ -2,11 +2,12 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:apuntes/app/thumbnails.dart';
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/export.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/domain/domain.dart';
 import 'package:apuntes/rendering/sheet_render.dart';
-import 'package:apuntes/widgets/sheet_thumb.dart';
+import 'package:apuntes/shared/widgets/sheet_thumb.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -22,7 +23,7 @@ void main() {
     await store.init();
   });
   tearDown(() async {
-    thumbImagesLoader = loadThumbImages;
+    thumbImagesLoader = loadThumbImagesFrom;
     await root.delete(recursive: true);
   });
 
@@ -40,18 +41,22 @@ void main() {
   }
 
   Widget host(GlobalKey key, NotebookDoc doc, {int version = 0}) => Directionality(
-        textDirection: TextDirection.ltr,
-        child: Center(
-          child: RepaintBoundary(
-            key: key,
-            child: SizedBox(width: 200, height: 283, child: SheetThumb(doc: doc, version: version, store: store)),
-          ),
+    textDirection: TextDirection.ltr,
+    child: Center(
+      child: RepaintBoundary(
+        key: key,
+        child: SizedBox(
+          width: 200,
+          height: 283,
+          child: SheetThumb(doc: doc, version: version, source: Thumbnails(store)),
         ),
-      );
+      ),
+    ),
+  );
 
   Future<ui.Image> capture(WidgetTester t, GlobalKey key) async {
     final b = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-    return (await t.runAsync(() => b.toImage()))!;
+    return (await t.runAsync(b.toImage))!;
   }
 
   Future<int> pixel(WidgetTester t, ui.Image img, int x, int y) async {
@@ -141,7 +146,9 @@ void main() {
 
   testWidgets('loadThumbImages decodifica la imagen al ancho de la miniatura, no al original', (t) async {
     final src = await solid(2000, 1000, const Color(0xFF00FF00));
-    final png = (await t.runAsync(() async => (await src.toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List()))!;
+    final png = (await t.runAsync(
+      () async => (await src.toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List(),
+    ))!;
     await t.runAsync(() async {
       await Directory('${root.path}/media').create(recursive: true);
       await store.media('foto.png').writeAsBytes(png);

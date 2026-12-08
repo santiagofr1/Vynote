@@ -184,8 +184,8 @@ Some good first contributions:
 
 - [ ] Try Vynote on another tablet or with another pen (USI, newer Galaxy Tab S) and report what works
 - [ ] Translate Vynote into your language (one `.arb` file in `lib/l10n/`; see [CONTRIBUTING.md](CONTRIBUTING.md))
-- [ ] New page backgrounds or templates (`lib/domain/paper_layout.dart`, `lib/widgets/backgrounds.dart`)
-- [ ] New pen tips (`lib/domain/tools.dart`, drawing in `lib/domain/stroke_mesh.dart`)
+- [ ] New page backgrounds or templates (`lib/core/domain/paper_layout.dart`, `lib/shared/widgets/backgrounds.dart`)
+- [ ] New pen tips (`lib/core/domain/tools.dart`, drawing in `lib/core/domain/stroke_mesh.dart`)
 - [ ] PC app: Linux (.deb) and Windows (.exe) are already there; macOS is missing, along with mouse and graphics tablet input, shortcuts and packaging
 - [ ] More pure-logic tests in `test/`
 
