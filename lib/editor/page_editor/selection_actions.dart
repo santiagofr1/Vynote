@@ -41,8 +41,6 @@ extension SelectionActions on PageEditorState {
     liveTick.value++;
   }
 
-
-
   /// Toque con "seleccionar" en [p]: elige UN elemento, el de más arriba que se ve bajo el lápiz. Si ya era lo único
   /// seleccionado ([current]) y el toque cae en el mismo lugar (~12 px), pasa al siguiente hacia abajo (cíclico).
   /// Sin nada bajo el lápiz queda deseleccionado (salvo con [keepIfEmpty]). No entra al historial.

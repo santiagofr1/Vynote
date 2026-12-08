@@ -189,7 +189,6 @@ extension SheetLoading on PageEditorState {
 
   Offset _toPage(Offset local) => local / scale;
 
-
   /// Agrega hojas si [y] quedó cerca del final del cuaderno.
   /// En un lienzo, [right] (borde derecho de lo nuevo) también hace crecer el ancho (ver [grownCanvasW]); se guarda
   /// con el índice, que `_changed` ya manda a guardar.
