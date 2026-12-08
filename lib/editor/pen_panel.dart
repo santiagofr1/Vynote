@@ -238,127 +238,15 @@ class _PenPanelState extends State<_PenPanel> with _PanelParts<_PenPanel> {
   @override
   Widget build(BuildContext context) {
     final p = ts.current;
-    final minW = isHl ? 6.0 : .6, maxW = isHl ? 60.0 : 16.0;
     final wide = _wideLayout(context);
     final header = Text(
       isHl ? context.l10n.penPanelHighlighter : context.l10n.penPanelPencil,
       style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
     );
-
     // punta, vista previa, grosor, opacidad y figuras inteligentes
-    final tipsAndSliders = <Widget>[
-      if (!isHl) ...[
-        _label(context.l10n.penTip),
-        // las puntas van de a 4 por fila (con 11 no entran en una)
-        for (var i = 0; i < tips.length; i += 4)
-          Padding(
-            padding: EdgeInsets.only(top: i == 0 ? 0 : 6),
-            child: Row(
-              children: [
-                for (var j = i; j < i + 4; j++)
-                  if (j < tips.length)
-                    _tipCell(p, tips[j].$1, tips[j].$2(context.l10n))
-                  else
-                    const Expanded(child: SizedBox()),
-              ],
-            ),
-          ),
-        const SizedBox(height: 12),
-      ],
-
-      // vista previa con los valores actuales
-      Container(
-        height: wide ? 48 : 64,
-        decoration: BoxDecoration(
-          color: const Color(0xFFFFFEFB),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFFDCD9D0)),
-        ),
-        child: CustomPaint(painter: _SamplePainter(p.tip, p.color, p.width, p.opacity), size: Size.infinite),
-      ),
-      const SizedBox(height: 10),
-
-      _sliderRow(
-        context.l10n.penWidth,
-        p.width.toStringAsFixed(p.width < 10 ? 1 : 0),
-        Slider(
-          value: p.width.clamp(minW, maxW),
-          min: minW,
-          max: maxW,
-          onChanged: (v) => _set(() => p.width = (v * 10).round() / 10),
-        ),
-      ),
-      _sliderRow(
-        context.l10n.penOpacity,
-        '${(p.opacity * 100).round()}%',
-        Slider(value: p.opacity, min: .1, max: 1, onChanged: (v) => _set(() => p.opacity = (v * 100).round() / 100)),
-      ),
-      const SizedBox(height: 6),
-
-      Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _label(context.l10n.penSmartShapes),
-                Text(
-                  context.l10n.penSmartShapesHint,
-                  style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
-                ),
-              ],
-            ),
-          ),
-          Switch(
-            key: const Key('shapeSnapSwitch'),
-            value: ts.shapeSnap,
-            onChanged: (v) => _set(() => ts.shapeSnap = v),
-          ),
-        ],
-      ),
-    ];
-
-    // goma, abajo del color (en horizontal sin divisor: la columna derecha, con la rueda, es la más alta)
-    final eraser = <Widget>[
-      if (!isHl) ...[
-        if (wide)
-          const SizedBox(height: 8)
-        else ...[
-          const SizedBox(height: 14),
-          const Divider(height: 1),
-          const SizedBox(height: 12),
-        ],
-        _label(context.l10n.penEraser),
-        Wrap(
-          runSpacing: 6,
-          children: [
-            for (var i = 0; i < 3; i++)
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: ChoiceChip(
-                  showCheckmark: false,
-                  label: Text(
-                    [context.l10n.penEraserSmall, context.l10n.penEraserMedium, context.l10n.penEraserLarge][i],
-                  ),
-                  selected: ts.eraserSize == i,
-                  onSelected: (_) => _set(() => ts.eraserSize = i),
-                ),
-              ),
-          ],
-        ),
-      ],
-    ];
-
-    // favoritos y color
-    final colors = <Widget>[
-      _favSection(ts, _set),
-      SizedBox(height: wide ? 6 : 12),
-      ColorChooser(
-        color: p.color,
-        onPick: (hex, {required fromWheel}) => _set(() => ts.setColor(hex)),
-        onEyedropper: () => Navigator.of(context).pop(EyeTarget.tool),
-      ),
-    ];
+    final tipsAndSliders = [..._tips(p), ..._previewAndSliders(p, wide), _smartShapes()];
+    // goma, abajo del color; favoritos y color
+    final eraser = _eraser(wide), colors = _colors(p, wide);
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
@@ -392,6 +280,123 @@ class _PenPanelState extends State<_PenPanel> with _PanelParts<_PenPanel> {
             ),
     );
   }
+
+  /// Las puntas (solo el lápiz; el resaltador no tiene).
+  List<Widget> _tips(PenPreset p) => [
+    if (!isHl) ...[
+      _label(context.l10n.penTip),
+      // las puntas van de a 4 por fila (con 11 no entran en una)
+      for (var i = 0; i < tips.length; i += 4)
+        Padding(
+          padding: EdgeInsets.only(top: i == 0 ? 0 : 6),
+          child: Row(
+            children: [
+              for (var j = i; j < i + 4; j++)
+                if (j < tips.length)
+                  _tipCell(p, tips[j].$1, tips[j].$2(context.l10n))
+                else
+                  const Expanded(child: SizedBox()),
+            ],
+          ),
+        ),
+      const SizedBox(height: 12),
+    ],
+  ];
+
+  /// Vista previa con los valores actuales, grosor y opacidad.
+  List<Widget> _previewAndSliders(PenPreset p, bool wide) {
+    final minW = isHl ? 6.0 : .6, maxW = isHl ? 60.0 : 16.0;
+    return [
+      // vista previa con los valores actuales
+      Container(
+        height: wide ? 48 : 64,
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFFEFB),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: const Color(0xFFDCD9D0)),
+        ),
+        child: CustomPaint(painter: _SamplePainter(p.tip, p.color, p.width, p.opacity), size: Size.infinite),
+      ),
+      const SizedBox(height: 10),
+
+      _sliderRow(
+        context.l10n.penWidth,
+        p.width.toStringAsFixed(p.width < 10 ? 1 : 0),
+        Slider(
+          value: p.width.clamp(minW, maxW),
+          min: minW,
+          max: maxW,
+          onChanged: (v) => _set(() => p.width = (v * 10).round() / 10),
+        ),
+      ),
+      _sliderRow(
+        context.l10n.penOpacity,
+        '${(p.opacity * 100).round()}%',
+        Slider(value: p.opacity, min: .1, max: 1, onChanged: (v) => _set(() => p.opacity = (v * 100).round() / 100)),
+      ),
+      const SizedBox(height: 6),
+    ];
+  }
+
+  Widget _smartShapes() => Row(
+    children: [
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _label(context.l10n.penSmartShapes),
+            Text(
+              context.l10n.penSmartShapesHint,
+              style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
+            ),
+          ],
+        ),
+      ),
+      Switch(key: const Key('shapeSnapSwitch'), value: ts.shapeSnap, onChanged: (v) => _set(() => ts.shapeSnap = v)),
+    ],
+  );
+
+  /// La goma, abajo del color (en horizontal sin divisor: la columna derecha, con la rueda, es la más alta).
+  List<Widget> _eraser(bool wide) => [
+    if (!isHl) ...[
+      if (wide)
+        const SizedBox(height: 8)
+      else ...[
+        const SizedBox(height: 14),
+        const Divider(height: 1),
+        const SizedBox(height: 12),
+      ],
+      _label(context.l10n.penEraser),
+      Wrap(
+        runSpacing: 6,
+        children: [
+          for (var i = 0; i < 3; i++)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: ChoiceChip(
+                showCheckmark: false,
+                label: Text(
+                  [context.l10n.penEraserSmall, context.l10n.penEraserMedium, context.l10n.penEraserLarge][i],
+                ),
+                selected: ts.eraserSize == i,
+                onSelected: (_) => _set(() => ts.eraserSize = i),
+              ),
+            ),
+        ],
+      ),
+    ],
+  ];
+
+  /// Favoritos y color.
+  List<Widget> _colors(PenPreset p, bool wide) => [
+    _favSection(ts, _set),
+    SizedBox(height: wide ? 6 : 12),
+    ColorChooser(
+      color: p.color,
+      onPick: (hex, {required fromWheel}) => _set(() => ts.setColor(hex)),
+      onEyedropper: () => Navigator.of(context).pop(EyeTarget.tool),
+    ),
+  ];
 
   /// Una punta de la lista con su muestra.
   Widget _tipCell(PenPreset p, String id, String name) {
