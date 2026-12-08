@@ -1,15 +1,16 @@
 import 'dart:io';
 
-import 'package:apuntes/app.dart';
+import 'package:apuntes/app/app.dart';
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/domain/domain.dart';
-import 'package:apuntes/editor/fake_audio_source.dart';
-import 'package:apuntes/editor/page_editor.dart';
-import 'package:apuntes/editor/voice_recorder.dart';
-import 'package:apuntes/screens/notebook/notebook_screen.dart';
+import 'package:apuntes/features/editor/page_editor/page_editor.dart';
+import 'package:apuntes/features/editor/platform/voice_recorder.dart';
+import 'package:apuntes/features/notebook/notebook_screen.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../helpers/fake_audio_source.dart';
 
 /// Grabación de voz con el cuaderno abierto (issue #10), con un micrófono falso: la etiqueta "Grabando" en la hoja, se sigue
 /// escribiendo mientras graba, solo una a la vez, parar guarda, deshacer / borrar tira lo grabado, y cerrar guarda lo grabado.
@@ -78,77 +79,80 @@ void main() {
     await t.pump(const Duration(milliseconds: 100));
   }
 
-  testWidgets('grabar voz no bloquea: aparece la etiqueta "Grabando", se puede dibujar, scrollear y mover, y parar guarda', (t) async {
-    VoiceRecorder.sourceFactory = FakeAudioSource.new;
-    final s = await open(t);
-    await startVoice(t, s);
+  testWidgets(
+    'grabar voz no bloquea: aparece la etiqueta "Grabando", se puede dibujar, scrollear y mover, y parar guarda',
+    (t) async {
+      VoiceRecorder.sourceFactory = FakeAudioSource.new;
+      final s = await open(t);
+      await startVoice(t, s);
 
-    // la etiqueta ya está en la hoja, sin ningún diálogo
-    expect(find.byType(AlertDialog), findsNothing);
-    final it = audio(t)!;
-    expect(it.dur, 0);
-    expect(it.file, endsWith('.m4a'));
-    expect(find.byKey(const ValueKey('recordingChip')), findsOneWidget);
-    expect(find.byKey(const ValueKey('recordingTime')), findsOneWidget);
-    expect(find.byKey(const ValueKey('recordingDot')), findsOneWidget);
-    expect(find.byKey(const ValueKey('recordingStop')), findsOneWidget);
-    expect(s.recorder.recording, isTrue);
-    expect(media(), ['${it.file}.tmp'], reason: 'graba a un temporal');
-    expect(editor(t).selI, {it.id}, reason: 'queda elegida, como cualquier elemento insertado');
+      // la etiqueta ya está en la hoja, sin ningún diálogo
+      expect(find.byType(AlertDialog), findsNothing);
+      final it = audio(t)!;
+      expect(it.dur, 0);
+      expect(it.file, endsWith('.m4a'));
+      expect(find.byKey(const ValueKey('recordingChip')), findsOneWidget);
+      expect(find.byKey(const ValueKey('recordingTime')), findsOneWidget);
+      expect(find.byKey(const ValueKey('recordingDot')), findsOneWidget);
+      expect(find.byKey(const ValueKey('recordingStop')), findsOneWidget);
+      expect(s.recorder.recording, isTrue);
+      expect(media(), ['${it.file}.tmp'], reason: 'graba a un temporal');
+      expect(editor(t).selI, {it.id}, reason: 'queda elegida, como cualquier elemento insertado');
 
-    // el cronómetro avanza
-    final t0 = s.recorder.elapsedMs;
-    await settle(t, 500);
-    expect(s.recorder.elapsedMs, greaterThan(t0));
+      // el cronómetro avanza
+      final t0 = s.recorder.elapsedMs;
+      await settle(t, 500);
+      expect(s.recorder.elapsedMs, greaterThan(t0));
 
-    // se puede escribir (dibujar con el lápiz, cambiar de herramienta) y scrollear mientras graba
-    final ed = editor(t);
-    await t.tap(find.byTooltip('Lápiz · tocá de nuevo para opciones'));
-    await t.pump(const Duration(milliseconds: 200));
-    final c = t.getCenter(find.byType(PageEditor)) + const Offset(0, 200);
-    final g = await t.startGesture(c, kind: PointerDeviceKind.stylus);
-    for (var i = 1; i <= 10; i++) {
-      await g.moveTo(c + Offset(i * 12.0, 0));
-      await t.pump(const Duration(milliseconds: 16));
-    }
-    await g.up();
-    await t.pump(const Duration(milliseconds: 200));
-    expect(ed.doc.strokes.length, 1, reason: 'el lápiz dibujó con la grabación en curso');
-    ed.scroll.jumpTo(300);
-    await t.pump(const Duration(milliseconds: 100));
-    expect(s.recorder.recording, isTrue);
+      // se puede escribir (dibujar con el lápiz, cambiar de herramienta) y scrollear mientras graba
+      final ed = editor(t);
+      await t.tap(find.byTooltip('Lápiz · tocá de nuevo para opciones'));
+      await t.pump(const Duration(milliseconds: 200));
+      final c = t.getCenter(find.byType(PageEditor)) + const Offset(0, 200);
+      final g = await t.startGesture(c, kind: PointerDeviceKind.stylus);
+      for (var i = 1; i <= 10; i++) {
+        await g.moveTo(c + Offset(i * 12.0, 0));
+        await t.pump(const Duration(milliseconds: 16));
+      }
+      await g.up();
+      await t.pump(const Duration(milliseconds: 200));
+      expect(ed.doc.strokes.length, 1, reason: 'el lápiz dibujó con la grabación en curso');
+      ed.scroll.jumpTo(300);
+      await t.pump(const Duration(milliseconds: 100));
+      expect(s.recorder.recording, isTrue);
 
-    // una segunda grabación no arranca
-    await t.runAsync(() => s.runInsert('voice'));
-    await t.pump(const Duration(milliseconds: 200));
-    expect(find.text('Ya hay una grabación en curso'), findsOneWidget);
-    expect(ed.doc.items.values.where((i) => i.type == 'audio').length, 1);
+      // una segunda grabación no arranca
+      await t.runAsync(() => s.runInsert('voice'));
+      await t.pump(const Duration(milliseconds: 200));
+      expect(find.text('Ya hay una grabación en curso'), findsOneWidget);
+      expect(ed.doc.items.values.where((i) => i.type == 'audio').length, 1);
 
-    // la etiqueta se mueve como cualquier elemento (acá, directo por el modelo de selección: arrastre del dedo ya probado aparte)
-    ed.sel.replace(items: [it.id]);
-    final x0 = it.x;
-    it.x += 50;
-    ed.doc.markDirtyElement(it);
-    expect(s.recorder.recording, isTrue);
+      // la etiqueta se mueve como cualquier elemento (acá, directo por el modelo de selección: arrastre del dedo ya probado aparte)
+      ed.sel.replace(items: [it.id]);
+      final x0 = it.x;
+      it.x += 50;
+      ed.doc.markDirtyElement(it);
+      expect(s.recorder.recording, isTrue);
 
-    // parar con el botón: renombra, pone la duración y guarda
-    await t.tap(find.byKey(const ValueKey('recordingStop')));
-    await settle(t, 2500);
-    expect(s.recorder.recording, isFalse);
-    expect(find.byKey(const ValueKey('recordingChip')), findsNothing);
-    expect(find.textContaining('Audio 1 ·'), findsOneWidget, reason: 'vuelve a ser un audio común');
-    expect(media(), [it.file], reason: 'el .tmp pasó a .m4a');
-    expect(it.dur, greaterThan(400));
-    expect(it.x, x0 + 50);
-    final saved = await t.runAsync(() async {
-      final st = Storage(root: root);
-      await st.init();
-      final nb = (await st.loadIndex()).notebooks.single;
-      return (await st.loadNotebook(nb)).items.values.single;
-    });
-    expect(saved!.file, it.file);
-    expect(saved.dur, it.dur, reason: 'la duración quedó guardada en la hoja');
-  });
+      // parar con el botón: renombra, pone la duración y guarda
+      await t.tap(find.byKey(const ValueKey('recordingStop')));
+      await settle(t, 2500);
+      expect(s.recorder.recording, isFalse);
+      expect(find.byKey(const ValueKey('recordingChip')), findsNothing);
+      expect(find.textContaining('Audio 1 ·'), findsOneWidget, reason: 'vuelve a ser un audio común');
+      expect(media(), [it.file], reason: 'el .tmp pasó a .m4a');
+      expect(it.dur, greaterThan(400));
+      expect(it.x, x0 + 50);
+      final saved = await t.runAsync(() async {
+        final st = Storage(root: root);
+        await st.init();
+        final nb = (await st.loadIndex()).notebooks.single;
+        return (await st.loadNotebook(nb)).items.values.single;
+      });
+      expect(saved!.file, it.file);
+      expect(saved.dur, it.dur, reason: 'la duración quedó guardada en la hoja');
+    },
+  );
 
   testWidgets('deshacer la inserción mientras graba: para y descarta el archivo; es UN paso', (t) async {
     final fake = FakeAudioSource();

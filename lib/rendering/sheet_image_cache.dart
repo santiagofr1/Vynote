@@ -6,7 +6,11 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 
-import '../domain/domain.dart';
+import '../core/domain/domain.dart';
+import '../core/log.dart';
+import '../core/trace.dart';
+
+part 'sheet_image_cache/ink_image.dart';
 
 /// Cómo se dibujó por última vez una tanda de tinta (lo mira el benchmark; no se usa para decidir nada).
 enum InkPaintMode {
@@ -66,7 +70,8 @@ String tileId(String sheetId, int col) => '$sheetId#c$col';
 /// pasa del tope de ancho que pone el editor (2x el ancho de pantalla): más zoom que eso se dibuja vectorial.
 class SheetImageCache {
   /// ¿La entrada de id [entrySheet] es de la hoja [sheetId] (ella misma o una de sus columnas)?
-  static bool ofSheet(String entrySheet, String sheetId) => entrySheet == sheetId || entrySheet.startsWith('$sheetId#c');
+  static bool ofSheet(String entrySheet, String sheetId) =>
+      entrySheet == sheetId || entrySheet.startsWith('$sheetId#c');
 
   int maxImages;
   int maxBytes;
@@ -201,8 +206,17 @@ class SheetImageCache {
 
   /// Qué hojas (índices) conviene tener con imagen: las visibles [first]..[last] y, si el scroll va para un lado
   /// ([dir] > 0 abajo, < 0 arriba), las [ahead] siguientes en esa dirección. Quieto: solo las visibles.
-  static List<int> prefetchPlan({required int first, required int last, required int dir, required int count, int ahead = prefetchAhead}) {
-    final r = <int>[for (var k = first; k <= last; k++) if (k >= 0 && k < count) k];
+  static List<int> prefetchPlan({
+    required int first,
+    required int last,
+    required int dir,
+    required int count,
+    int ahead = prefetchAhead,
+  }) {
+    final r = <int>[
+      for (var k = first; k <= last; k++)
+        if (k >= 0 && k < count) k,
+    ];
     if (dir == 0) return r;
     for (var i = 1; i <= ahead; i++) {
       final k = dir > 0 ? last + i : first - i;
@@ -213,12 +227,12 @@ class SheetImageCache {
 
   /// Entrada de la tanda [key] de la hoja [sheetId] (se crea vacía).
   InkImage entry(String key, String sheetId) => _entries.putIfAbsent(key, () {
-        final e = InkImage._(this, key, sheetId);
-        (_bySheet[sheetId] ??= []).add(e);
-        final h = sheetId.indexOf('#c');
-        if (h > 0) (_tilesOf[sheetId.substring(0, h)] ??= {}).add(sheetId);
-        return e;
-      });
+    final e = InkImage._(this, key, sheetId);
+    (_bySheet[sheetId] ??= []).add(e);
+    final h = sheetId.indexOf('#c');
+    if (h > 0) (_tilesOf[sheetId.substring(0, h)] ??= {}).add(sheetId);
+    return e;
+  });
 
   /// Las tandas de una hoja, con las de sus columnas si es un lienzo (para los tests y el benchmark). Con el id de
   /// una columna ([tileId]) solo las de esa columna.
@@ -335,10 +349,14 @@ class SheetImageCache {
       }
       _deferrals = 0;
       // fuera del cuadro: no se suma a su build (prioridad de animación: con idle no corre mientras hay un fling)
-      sb.scheduleTask(() {
-        _stepPending = false;
-        _step();
-      }, Priority.animation, debugLabel: 'ON cache job');
+      sb.scheduleTask(
+        () {
+          _stepPending = false;
+          _step();
+        },
+        Priority.animation,
+        debugLabel: 'ON cache job',
+      );
     });
     sb.scheduleFrame();
   }
@@ -368,7 +386,7 @@ class SheetImageCache {
     return _jobsThisFrame < maxJobsPerFrame && _lastFrameUiMs + _jobMs < maxFrameMs;
   }
 
-  void _step() => developer.Timeline.timeSync('ON cache step', _stepImpl);
+  void _step() => trace('ON cache step', _stepImpl);
 
   void _stepImpl() {
     if (_disposed || _running) return;
@@ -461,7 +479,7 @@ class SheetImageCache {
     final (y0, y1) = stripRange(h, n, i);
     final strokes = e.recStrokes;
     final sw = Stopwatch()..start();
-    final pic = developer.Timeline.timeSync('ON cache grabar franja', () => e.record?.call(w, h, y0, y1));
+    final pic = trace('ON cache grabar franja', () => e.record?.call(w, h, y0, y1));
     _jobMs += sw.elapsedMicroseconds / 1000;
     if (pic == null || strokes == null) {
       e.blocked = true; // hay trazos ocultos: se vuelve a pedir al pintar
@@ -474,7 +492,7 @@ class SheetImageCache {
     try {
       img = await pic.toImage(w, y1 - y0);
     } catch (err) {
-      developer.log('no se pudo rasterizar la tanda ${e.key}: $err', name: 'editor', level: 900);
+      Log.w('editor', 'no se pudo rasterizar la tanda ${e.key}', err);
       e.refused = true;
       return;
     } finally {
@@ -506,7 +524,10 @@ class SheetImageCache {
   /// Suelta imágenes viejas de hojas fuera de la ventana hasta que [need] bytes más entren. false si no se puede.
   bool _makeRoom(InkImage e, int need) {
     while (true) {
-      final others = [for (final o in _entries.values) if (o != e && o.hasImage) o];
+      final others = [
+        for (final o in _entries.values)
+          if (o != e && o.hasImage) o,
+      ];
       final total = others.fold(need + e.bytes, (a, o) => a + o.bytes);
       if (others.length + 1 <= maxImages && total <= maxBytes) return true;
       InkImage? victim;
@@ -517,163 +538,5 @@ class SheetImageCache {
       if (victim == null) return false;
       victim.evict();
     }
-  }
-}
-
-/// Una franja ya generada: [fullW] x [fullH] es el tamaño de la hoja entera para la que se hizo.
-class InkStrip {
-  final ui.Image image;
-  final int fullW, fullH;
-  InkStrip(this.image, this.fullW, this.fullH);
-  int get bytes => image.width * image.height * 4;
-}
-
-/// Imágenes de una tanda de tinta de una hoja. Es un [Listenable]: avisa cuando hay algo nuevo para dibujar.
-class InkImage extends ChangeNotifier {
-  final SheetImageCache _cache;
-  final String key, sheetId;
-  List<InkStrip?> strips = [];
-
-  /// Trazos con los que se generaron las franjas (solo valen mientras la tanda tenga esos mismos).
-  List<Stroke>? imageStrokes;
-
-  /// Tamaño en píxeles que haría falta ahora.
-  int wantW = 0, wantH = 0;
-
-  /// Graba las filas [y0, y1) de la tanda (con los trazos de la última pintura) a [w] x [h] píxeles; null si ahora no
-  /// se puede (trazos ocultos).
-  ui.Picture? Function(int w, int h, int y0, int y1)? record;
-
-  /// Franjas de esta tanda (las fija el pintor según los puntos).
-  int stripN = 4;
-  List<Stroke>? recStrokes;
-
-  /// No entró en el presupuesto de memoria (o falló): queda vectorial hasta que cambie algo.
-  bool refused = false;
-
-  /// Había trazos ocultos al grabar: no se genera hasta la próxima pintura.
-  bool blocked = false;
-
-  /// Lo desalojó otra tanda: no se regenera solo por quietud mientras su hoja esté fuera de la ventana (si no, las
-  /// hojas de afuera se desalojarían una a otra sin parar).
-  bool evicted = false;
-  int stamp = 0;
-
-  /// Cómo se dibujó la última vez y si valía una imagen (para el benchmark).
-  InkPaintMode mode = InkPaintMode.small;
-  bool cacheable = false;
-  Timer? _timer;
-  bool _gone = false;
-  int _gen = 0;
-
-  InkImage._(this._cache, this.key, this.sheetId);
-
-  String stripKey(int i) => '$key#$i';
-  Iterable<String> get readyStripKeys => [for (var i = 0; i < strips.length; i++) if (strips[i] != null) stripKey(i)];
-  bool get hasImage => strips.any((s) => s != null);
-  int get bytes => strips.fold(0, (a, s) => a + (s?.bytes ?? 0));
-
-  /// Cambió la cantidad de franjas de la tanda: lo generado no encaja.
-  void ensureStrips() {
-    if (strips.length == stripN) return;
-    for (final s in strips) {
-      s?.image.dispose();
-    }
-    strips = List.filled(stripN, null);
-    _gen++;
-  }
-
-  bool stripCurrent(int i) {
-    ensureStrips();
-    final s = strips[i];
-    return s != null && s.fullW == wantW && s.fullH == wantH;
-  }
-
-  bool get stripCurrentAll {
-    ensureStrips();
-    for (var i = 0; i < strips.length; i++) {
-      if (!stripCurrent(i)) return false;
-    }
-    return true;
-  }
-
-  /// Falta alguna franja, o alguna es de otro tamaño (zoom).
-  bool get needsImage => !stripCurrentAll;
-
-  /// Cambió el tamaño pedido (zoom): se espera a que quede quieto para regenerar.
-  void want(int w, int h) {
-    if (w == wantW && h == wantH) return;
-    wantW = w;
-    wantH = h;
-    _cancelTimer();
-    refused = false;
-  }
-
-  /// Programa la generación (a los [SheetImageCache.quiet] ms) si hace falta y todavía no está programada.
-  void schedule() {
-    if (_gone || _cache._disposed || _timer != null || _cache._ready.contains(this) || refused || !needsImage) return;
-    if (evicted && !_cache.protectedSheets.contains(sheetId)) return;
-    _timer = Timer(_cache.quiet, () {
-      _timer = null;
-      if (_gone || _cache._disposed) return;
-      _cache._ready.add(this);
-      _cache._kick();
-    });
-  }
-
-  void _cancelTimer() {
-    _timer?.cancel();
-    _timer = null;
-  }
-
-  /// Suelta todo y cancela lo pendiente. No avisa: se llama también al pintar.
-  void invalidate() {
-    _gen++;
-    _cancelTimer();
-    _cache._ready.remove(this);
-    for (var i = 0; i < strips.length; i++) {
-      strips[i]?.image.dispose();
-      strips[i] = null;
-    }
-    imageStrokes = null;
-    refused = false;
-    evicted = false;
-    blocked = false;
-  }
-
-  /// Desalojo por falta de lugar: suelta las franjas y avisa (el pintor deja de usarlas).
-  void evict({bool notify = true}) {
-    _gen++;
-    for (var i = 0; i < strips.length; i++) {
-      strips[i]?.image.dispose();
-      strips[i] = null;
-    }
-    imageStrokes = null;
-    refused = false;
-    evicted = true;
-    if (notify) notifyListeners();
-  }
-
-  void _dispose() {
-    _gone = true;
-    invalidate();
-    record = null;
-    recStrokes = null;
-    dispose();
-  }
-
-  @override
-  void notifyListeners() {
-    if (!_gone) super.notifyListeners();
-  }
-
-  static bool sameStrokes(List<Stroke>? a, List<Stroke> b) {
-    if (a == null) return false;
-    if (identical(a, b)) return true;
-    if (a.length != b.length) return false;
-    for (var i = 0; i < a.length; i++) {
-      if (!identical(a[i], b[i])) return false;
-    }
-    return true;
   }
 }

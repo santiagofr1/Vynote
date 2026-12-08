@@ -1,15 +1,16 @@
 import 'dart:io';
 
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/export_folder.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/domain/domain.dart';
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Exportar una carpeta entera en un .zip: rutas de los cuadernos y armado del archivo.
 void main() {
-  List<String> paths(NotesIndex idx, String folder) =>
-      [for (final e in folderExportEntries(idx, idx.folders.firstWhere((f) => f.id == folder))) e.path];
+  List<String> paths(NotesIndex idx, String folder) => [
+    for (final e in folderExportEntries(idx, idx.folders.firstWhere((f) => f.id == folder))) e.path,
+  ];
 
   group('folderExportEntries', () {
     test('cuadernos primero, después subcarpetas a fondo; nombres saneados', () {
@@ -40,7 +41,11 @@ void main() {
 
     test('repetidos sin importar mayúsculas llevan (2), (3); cuaderno y subcarpeta chocan', () {
       final idx = NotesIndex(
-        folders: [Folder('f1', 'Raíz'), Folder('f2', 'Apuntes', parent: 'f1'), Folder('f3', 'apuntes', parent: 'f1')],
+        folders: [
+          Folder('f1', 'Raíz'),
+          Folder('f2', 'Apuntes', parent: 'f1'),
+          Folder('f3', 'apuntes', parent: 'f1'),
+        ],
         notebooks: [
           Notebook('n1', 'Clase', folder: 'f1'),
           Notebook('n2', 'clase', folder: 'f1'),
@@ -62,8 +67,14 @@ void main() {
 
     test('nombres vacíos', () {
       final idx = NotesIndex(
-        folders: [Folder('f1', '  '), Folder('f2', '', parent: 'f1')],
-        notebooks: [Notebook('n1', '', folder: 'f1'), Notebook('n2', ' ', folder: 'f2')],
+        folders: [
+          Folder('f1', '  '),
+          Folder('f2', '', parent: 'f1'),
+        ],
+        notebooks: [
+          Notebook('n1', '', folder: 'f1'),
+          Notebook('n2', ' ', folder: 'f2'),
+        ],
       );
       expect(paths(idx, 'f1'), ['Carpeta/Cuaderno', 'Carpeta/Carpeta/Cuaderno']);
     });
@@ -98,9 +109,21 @@ void main() {
       await tmp.delete(recursive: true);
     });
 
-    Future<List<ArchiveFile>> zipOf(WidgetTester t, FolderExportFormat fmt, {List<(int, int, String)>? progress}) async {
-      final f = await t.runAsync(() => buildFolderZip(store, idx, fac, fmt,
-          tmp: tmp, onProgress: progress == null ? null : (a, b, n) => progress.add((a, b, n))));
+    Future<List<ArchiveFile>> zipOf(
+      WidgetTester t,
+      FolderExportFormat fmt, {
+      List<(int, int, String)>? progress,
+    }) async {
+      final f = await t.runAsync(
+        () => buildFolderZip(
+          store,
+          idx,
+          fac,
+          fmt,
+          tmp: tmp,
+          onProgress: progress == null ? null : (a, b, n) => progress.add((a, b, n)),
+        ),
+      );
       expect(f, isNotNull);
       final bytes = await t.runAsync(() => f!.readAsBytes());
       return ZipDecoder().decodeBytes(bytes!).where((e) => e.isFile).toList();
@@ -133,7 +156,9 @@ void main() {
     });
 
     testWidgets('cancelar devuelve null y no deja el archivo', (t) async {
-      final f = await t.runAsync(() => buildFolderZip(store, idx, fac, FolderExportFormat.vynote, tmp: tmp, cancelled: () => true));
+      final f = await t.runAsync(
+        () => buildFolderZip(store, idx, fac, FolderExportFormat.vynote, tmp: tmp, cancelled: () => true),
+      );
       expect(f, isNull);
       final left = await t.runAsync(() => Directory('${tmp.path}/vynote-export').list().toList());
       expect(left, isEmpty);

@@ -1,8 +1,8 @@
 import 'dart:io';
 
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/domain/domain.dart';
-import 'package:apuntes/editor/page_editor.dart';
+import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:apuntes/l10n/l10n.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -23,15 +23,23 @@ void main() {
       ..tool = Tool.shape
       ..shapeKind = 'rect'
       ..shapeGrid = false;
-    await t.pumpWidget(MaterialApp(
-      localizationsDelegates: L.localizationsDelegates,
-      supportedLocales: L.supportedLocales,
-      locale: const Locale('es'),
-      
-      home: Scaffold(
-        body: PageEditor(doc: doc, tools: tools, store: Storage(root: root), onChanged: () {}, onPrefsChanged: () {}),
+    await t.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: L.localizationsDelegates,
+        supportedLocales: L.supportedLocales,
+        locale: const Locale('es'),
+
+        home: Scaffold(
+          body: PageEditor(
+            doc: doc,
+            tools: tools,
+            store: Storage(root: root),
+            onChanged: () {},
+            onPrefsChanged: () {},
+          ),
+        ),
       ),
-    ));
+    );
     await t.pump(const Duration(milliseconds: 300));
     final ed = t.state<PageEditorState>(find.byType(PageEditor));
     final layers = find
@@ -52,34 +60,37 @@ void main() {
     await t.pump();
   }
 
-  testWidgets('arrastrar crea un trazo, aparecen las manijas y la medida; una manija lo cambia y deshacer lo devuelve', (t) async {
-    final h = await open(t);
-    final ed = h.ed;
-    await drag(t, h.toGlobal(const Offset(200, 300)), h.toGlobal(const Offset(500, 500)));
-    expect(ed.doc.strokes.length, 1);
-    final s = ed.doc.strokes.values.single;
-    expect(s.k, 'fine');
-    expect(s.fill, isNull);
-    expect(find.byKey(const ValueKey('shapeHandle-0')), findsOneWidget);
-    expect(find.byKey(const ValueKey('shapeHandle-3')), findsOneWidget);
-    expect(find.byKey(const Key('shapeMeasure')), findsOneWidget);
-    expect(find.textContaining('×'), findsOneWidget);
+  testWidgets(
+    'arrastrar crea un trazo, aparecen las manijas y la medida; una manija lo cambia y deshacer lo devuelve',
+    (t) async {
+      final h = await open(t);
+      final ed = h.ed;
+      await drag(t, h.toGlobal(const Offset(200, 300)), h.toGlobal(const Offset(500, 500)));
+      expect(ed.doc.strokes.length, 1);
+      final s = ed.doc.strokes.values.single;
+      expect(s.k, 'fine');
+      expect(s.fill, isNull);
+      expect(find.byKey(const ValueKey('shapeHandle-0')), findsOneWidget);
+      expect(find.byKey(const ValueKey('shapeHandle-3')), findsOneWidget);
+      expect(find.byKey(const Key('shapeMeasure')), findsOneWidget);
+      expect(find.textContaining('×'), findsOneWidget);
 
-    final antes = List<double>.of(s.pts);
-    final hd = find.byKey(const ValueKey('shapeHandle-2')); // esquina de abajo a la derecha
-    final c = t.getCenter(hd);
-    await drag(t, c, c + const Offset(60, 40));
-    expect(ed.doc.strokes.length, 1, reason: 'el mismo trazo, no uno nuevo');
-    final despues = ed.doc.strokes.values.single;
-    expect(despues.id, s.id);
-    expect(despues.pts, isNot(antes));
-    expect(despues.bounds.right, greaterThan(s.bounds.right + 20));
+      final antes = List<double>.of(s.pts);
+      final hd = find.byKey(const ValueKey('shapeHandle-2')); // esquina de abajo a la derecha
+      final c = t.getCenter(hd);
+      await drag(t, c, c + const Offset(60, 40));
+      expect(ed.doc.strokes.length, 1, reason: 'el mismo trazo, no uno nuevo');
+      final despues = ed.doc.strokes.values.single;
+      expect(despues.id, s.id);
+      expect(despues.pts, isNot(antes));
+      expect(despues.bounds.right, greaterThan(s.bounds.right + 20));
 
-    ed.undo();
-    await t.pump();
-    expect(ed.doc.strokes.values.single.pts, antes, reason: 'un solo paso de deshacer por arrastre');
-    expect(find.byKey(const ValueKey('shapeHandle-0')), findsNothing, reason: 'al deshacer ya no hay manijas');
-  });
+      ed.undo();
+      await t.pump();
+      expect(ed.doc.strokes.values.single.pts, antes, reason: 'un solo paso de deshacer por arrastre');
+      expect(find.byKey(const ValueKey('shapeHandle-0')), findsNothing, reason: 'al deshacer ya no hay manijas');
+    },
+  );
 
   testWidgets('tocar afuera saca las manijas; un arrastre corto no crea nada', (t) async {
     final h = await open(t);
@@ -106,7 +117,12 @@ void main() {
     final h = await open(t);
     h.tools.shapeKind = 'line';
     final y0 = h.ed.scroll.offset;
-    await drag(t, h.toGlobal(const Offset(200, 300)), h.toGlobal(const Offset(500, 340)), kind: PointerDeviceKind.touch);
+    await drag(
+      t,
+      h.toGlobal(const Offset(200, 300)),
+      h.toGlobal(const Offset(500, 340)),
+      kind: PointerDeviceKind.touch,
+    );
     await t.pump(const Duration(milliseconds: 400));
     expect(h.ed.doc.strokes.length, 1);
     expect(h.ed.scroll.offset, y0);

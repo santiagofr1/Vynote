@@ -1,9 +1,9 @@
 import 'dart:io';
 
-import 'package:apuntes/app.dart';
+import 'package:apuntes/app/app.dart';
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/domain/domain.dart';
-import 'package:apuntes/editor/page_editor.dart';
+import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -66,8 +66,9 @@ void main() {
     await t.pump();
   }
 
-  testWidgets('Ctrl+Z / Ctrl+Y deshacen y rehacen un trazo; P/H/T/S eligen herramienta; Ctrl+/ abre los atajos',
-      (t) async {
+  testWidgets('Ctrl+Z / Ctrl+Y deshacen y rehacen un trazo; P/H/T/S eligen herramienta; Ctrl+/ abre los atajos', (
+    t,
+  ) async {
     final ed = await openNotebook(t);
     // un trazo con el mouse (el dedo no dibuja)
     final g = await t.startGesture(const Offset(600, 400), kind: PointerDeviceKind.mouse, buttons: kPrimaryMouseButton);

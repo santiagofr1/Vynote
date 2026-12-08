@@ -2,7 +2,8 @@ import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 
-import '../domain/domain.dart';
+import '../core/domain/domain.dart';
+import '../core/log.dart';
 import 'storage.dart';
 import 'vynote_file.dart';
 
@@ -13,12 +14,19 @@ typedef FolderImportResult = ({Folder? folder, int imported, List<String> failed
 /// Importa el .zip que genera "Exportar carpeta" en formato Vynote: recrea las carpetas (bajo [parent]) y mete cada
 /// cuaderno en su lugar. Las carpetas de primer nivel que chocan de nombre con las que ya hay no se fusionan: se crean
 /// como "nombre (2)". NO guarda el índice (lo hace quien llama). Si [cancelled] da true entre cuadernos, deshace todo.
-Future<FolderImportResult> importFolderZip(Storage store, NotesIndex idx, Uint8List zipBytes,
-    {String? parent, void Function(int done, int total, String name)? onProgress, bool Function()? cancelled}) async {
+Future<FolderImportResult> importFolderZip(
+  Storage store,
+  NotesIndex idx,
+  Uint8List zipBytes, {
+  String? parent,
+  void Function(int done, int total, String name)? onProgress,
+  bool Function()? cancelled,
+}) async {
   final Archive zip;
   try {
     zip = ZipDecoder().decodeBytes(zipBytes);
   } catch (_) {
+    // no es un zip: se informa con un error propio
     throw VynoteException('El archivo no es un .zip.', kind: VynoteError.notZip);
   }
   final valid = <ArchiveFile>[];
@@ -27,14 +35,19 @@ Future<FolderImportResult> importFolderZip(Storage store, NotesIndex idx, Uint8L
     if (!f.isFile) continue;
     final lower = f.name.toLowerCase();
     final last = f.name.split('/').last;
-    if (lower.startsWith('__macosx/') || last.startsWith('.') || !(lower.endsWith('.vynote') || lower.endsWith('.opennote'))) {
+    if (lower.startsWith('__macosx/') ||
+        last.startsWith('.') ||
+        !(lower.endsWith('.vynote') || lower.endsWith('.opennote'))) {
       skipped++;
     } else {
       valid.add(f);
     }
   }
   if (valid.isEmpty) {
-    throw VynoteException('El .zip no tiene cuadernos de Vynote. ¿Lo exportaste en PDF o PNG?', kind: VynoteError.noNotebooks);
+    throw VynoteException(
+      'El .zip no tiene cuadernos de Vynote. ¿Lo exportaste en PDF o PNG?',
+      kind: VynoteError.noNotebooks,
+    );
   }
 
   final folders = <String, Folder>{}; // por ruta acumulada
@@ -95,7 +108,8 @@ Future<FolderImportResult> importFolderZip(Storage store, NotesIndex idx, Uint8L
       idx.notebooks.add(nb);
       newNotebooks.add(nb);
       if (folder == null) looseNotebooks = true;
-    } catch (_) {
+    } catch (e, st) {
+      Log.w('import', 'no se pudo importar el cuaderno $nbName', e, st);
       failed.add(nbName);
     }
   }

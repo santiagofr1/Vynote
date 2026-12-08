@@ -1,6 +1,10 @@
+AntiFeatures:
+  NonFreeNet:
+    en-US: Optional sync with Google Drive.
 Categories:
   - Writing
 License: GPL-3.0-or-later
+AuthorName: santiagofr1
 SourceCode: https://github.com/santiagofr1/Vynote
 IssueTracker: https://github.com/santiagofr1/Vynote/issues
 Changelog: https://github.com/santiagofr1/Vynote/releases
@@ -13,7 +17,7 @@ Repo: https://github.com/santiagofr1/Vynote.git
 Builds:
   - versionName: 1.5.0
     versionCode: 10050001
-    commit: v1.5.0
+    commit: ebf02adfd6f57dcc254fa5e6f6d3949bcc797c7c
     sudo:
       - apt-get update
       - apt-get install -y gcc libc-dev ninja-build unzip
@@ -41,7 +45,7 @@ Builds:
 
   - versionName: 1.5.0
     versionCode: 10050002
-    commit: v1.5.0
+    commit: ebf02adfd6f57dcc254fa5e6f6d3949bcc797c7c
     sudo:
       - apt-get update
       - apt-get install -y gcc libc-dev ninja-build unzip
@@ -69,7 +73,7 @@ Builds:
 
   - versionName: 1.5.0
     versionCode: 10050003
-    commit: v1.5.0
+    commit: ebf02adfd6f57dcc254fa5e6f6d3949bcc797c7c
     sudo:
       - apt-get update
       - apt-get install -y gcc libc-dev ninja-build unzip
@@ -94,10 +98,6 @@ Builds:
       - $$flutter$$/bin/flutter build apk --release --split-per-abi --target-platform=android-x64
         --build-number=$$VERCODE$$ -P force-version-code-ignoring-abi=true --dart-define-from-file=google_oauth.json
     ndk: r28c
-
-AntiFeatures:
-  NonFreeNet:
-    en-US: Optional sync with Google Drive.
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags ^v[0-9]+\.[0-9]+\.[0-9]+$

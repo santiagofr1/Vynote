@@ -1,8 +1,8 @@
 import 'dart:io';
 import 'dart:math';
 
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/domain/domain.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Apertura del cuaderno (lo que hace la app: `Storage.openNotebook`) con 5 hojas de ~46k puntos cada una, con
@@ -32,8 +32,10 @@ void main() {
         final y0 = k * kSheetStep + 100 + r.nextDouble() * 1000;
         final pts = <double>[
           for (var j = 0; j < ptsPerStroke; j++) ...[
-            (100 + j * .5 + sin(j / 20) * 30).roundToDouble() , (y0 + cos(j / 15) * 40 + i * 2).roundToDouble(), .6,
-          ]
+            (100 + j * .5 + sin(j / 20) * 30).roundToDouble(),
+            (y0 + cos(j / 15) * 40 + i * 2).roundToDouble(),
+            .6,
+          ],
         ];
         d.strokes[id] = Stroke(id, i % 3 == 0 ? 'pencil' : 'pen', '#22211e', 2.6, pts)..z = d.nextZ();
       }
@@ -69,7 +71,9 @@ void main() {
     final strokes = doc.strokes.values.toList();
     expect(strokes, hasLength(sheets * strokesPerSheet));
     for (final s in strokes) {
-      if (doc.sheets[doc.sheetOfElement(s)].id == initial) expect(s.mesh, isNotNull, reason: 'trazo ${s.id} de la hoja inicial sin malla');
+      if (doc.sheets[doc.sheetOfElement(s)].id == initial) {
+        expect(s.mesh, isNotNull, reason: 'trazo ${s.id} de la hoja inicial sin malla');
+      }
     }
   });
 
@@ -125,9 +129,11 @@ void main() {
     final paralelo = await run(all: true); // isolates en paralelo, todas antes de devolver
     final ahora = await run(); // lo que hace la app: inicial con malla, vecinas después
     // ignore: avoid_print
-    print('abrir 5 hojas ~46k puntos: sin mallas ${sinMallas.toStringAsFixed(0)} ms, ANTES (etapa 5, 1 isolate) '
-        '${antes.toStringAsFixed(0)} ms, 4 isolates ${paralelo.toStringAsFixed(0)} ms, AHORA (inicial + segundo plano) '
-        '${ahora.toStringAsFixed(0)} ms');
+    print(
+      'abrir 5 hojas ~46k puntos: sin mallas ${sinMallas.toStringAsFixed(0)} ms, ANTES (etapa 5, 1 isolate) '
+      '${antes.toStringAsFixed(0)} ms, 4 isolates ${paralelo.toStringAsFixed(0)} ms, AHORA (inicial + segundo plano) '
+      '${ahora.toStringAsFixed(0)} ms',
+    );
     expect(ahora, lessThan(antes), reason: 'abrir no puede ser más lento que armar todo en serie');
   });
 }

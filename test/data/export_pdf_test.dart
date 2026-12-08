@@ -3,10 +3,10 @@ import 'dart:math';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/export.dart';
 import 'package:apuntes/data/export_raster.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/domain/domain.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as im;
 
@@ -100,8 +100,11 @@ void main() {
         final paper = parseColor(doc.sheets[0].paper);
         // el borde de abajo y de la derecha puede quedar a medio cubrir: se compara contra el papel, que lo cubre igual
         expect(nonPaper(noBg, 255, 255, 255), lessThan(3000), reason: 'sin fondo $bgName: papel liso y blanco');
-        expect(nonPaper(withBg, (paper.r * 255).round(), (paper.g * 255).round(), (paper.b * 255).round()), greaterThan(2000),
-            reason: 'con fondo $bgName: se ven las líneas del papel');
+        expect(
+          nonPaper(withBg, (paper.r * 255).round(), (paper.g * 255).round(), (paper.b * 255).round()),
+          greaterThan(2000),
+          reason: 'con fondo $bgName: se ven las líneas del papel',
+        );
       }
     }, skip: skip != null);
 
@@ -145,7 +148,9 @@ void main() {
         }
         final pattern = [for (var k = 0; k < n; k++) doc.isLoadedAt(k) ? 'X' : '.'].join();
         final pdf = await real(t, () => buildNotebookPdf(store, doc));
-        expectMarks(await real(t, () => pdfPageImages(pdf)), [for (var k = 0; k < n; k++) k], why: 'con las hojas $pattern');
+        expectMarks(await real(t, () => pdfPageImages(pdf)), [
+          for (var k = 0; k < n; k++) k,
+        ], why: 'con las hojas $pattern');
         // el export no cambia lo que está cargado
         expect([for (var k = 0; k < n; k++) doc.isLoadedAt(k) ? 'X' : '.'].join(), pattern);
       }, skip: skip != null);
@@ -179,7 +184,20 @@ void main() {
     rt('un trazo que cruza de una hoja a la siguiente se ve en las dos, esté cargada o no', (t) async {
       final ref = await saved(4);
       // vertical de x=700 desde abajo de la hoja 1 hasta arriba de la hoja 2 (cruza el hueco entre hojas)
-      final cross = Stroke('cruza', 'pen', '#aa0000', 40, [700, 1 * kSheetStep + 1300, .5, 700, 1 * kSheetStep + 1380, .5, 700, 2 * kSheetStep + 40, .5, 700, 2 * kSheetStep + 120, .5]);
+      final cross = Stroke('cruza', 'pen', '#aa0000', 40, [
+        700,
+        1 * kSheetStep + 1300,
+        .5,
+        700,
+        1 * kSheetStep + 1380,
+        .5,
+        700,
+        2 * kSheetStep + 40,
+        .5,
+        700,
+        2 * kSheetStep + 120,
+        .5,
+      ]);
       for (final pattern in ['XXXX', 'XX..', '.X.X', '....', 'X..X']) {
         final doc = await reopen(ref);
         doc.strokes[cross.id] = cross.moved(Offset.zero)..z = doc.nextZ();
@@ -231,7 +249,9 @@ void main() {
       expect(pdfPageCount(pdf), expected.length);
       final pages = await real(t, () => pdfPageImages(pdf));
       for (var i = 0; i < expected.length; i++) {
-        expect(Marks.found(pages[i], [0, 1, 2, 3, 4, 10, 11]), [expected[i]], reason: 'página ${i + 1}, orden esperado $expected');
+        expect(Marks.found(pages[i], [0, 1, 2, 3, 4, 10, 11]), [
+          expected[i],
+        ], reason: 'página ${i + 1}, orden esperado $expected');
       }
     }, skip: skip != null);
 
@@ -253,7 +273,11 @@ void main() {
       final pages = await real(t, () => pdfPageImages(pdf));
       expect(pages.length, expected.length);
       for (var i = 0; i < expected.length; i++) {
-        expect(Marks.found(pages[i], [0, 1, 2, 3, 4, 5, 6, 7]), expected[i] < 0 ? isEmpty : [expected[i]], reason: 'página ${i + 1}, orden esperado $expected');
+        expect(
+          Marks.found(pages[i], [0, 1, 2, 3, 4, 5, 6, 7]),
+          expected[i] < 0 ? isEmpty : [expected[i]],
+          reason: 'página ${i + 1}, orden esperado $expected',
+        );
       }
     }, skip: skip != null);
   });
@@ -301,7 +325,12 @@ void main() {
         final pdf = await real(t, () => buildNotebookPdf(store, doc));
         expectMarks(await real(t, () => pdfPageImages(pdf)), all, all: all, why: '(abierta la sección $active)');
         final two = await real(t, () => buildNotebookPdf(store, doc, sections: {nb.sections[2].id, nb.sections[0].id}));
-        expectMarks(await real(t, () => pdfPageImages(two)), [0, 1, 2, 20, 21, 22, 23], all: all, why: '(secciones 0 y 2, abierta $active)');
+        expectMarks(
+          await real(t, () => pdfPageImages(two)),
+          [0, 1, 2, 20, 21, 22, 23],
+          all: all,
+          why: '(secciones 0 y 2, abierta $active)',
+        );
         final one = await real(t, () => buildNotebookPdf(store, doc, sections: {nb.sections[1].id}));
         expectMarks(await real(t, () => pdfPageImages(one)), [10, 11], all: all, why: '(sección 1, abierta $active)');
       }
@@ -358,7 +387,9 @@ void main() {
     final original = rasterReader;
     tearDown(() => rasterReader = original);
 
-    rt('si la primera lectura de cada hoja es la de la hoja anterior (o transparente), el PDF igual sale bien', (t) async {
+    rt('si la primera lectura de cada hoja es la de la hoja anterior (o transparente), el PDF igual sale bien', (
+      t,
+    ) async {
       final doc = await saved(6);
       ByteData? prev;
       ui.Image? last;
@@ -396,10 +427,18 @@ void main() {
       };
       final pdf = await buildNotebookPdf(store, doc);
       final pages = await pdfPageImages(pdf);
-      expect([for (final p in pages) Marks.found(p, [0, 1, 2, 3]).single], [0, 0, 1, 2], reason: 'cada página muestra la hoja anterior');
+      expect(
+        [
+          for (final p in pages) Marks.found(p, [0, 1, 2, 3]).single,
+        ],
+        [0, 0, 1, 2],
+        reason: 'cada página muestra la hoja anterior',
+      );
     }, skip: skip != null);
 
-    rt('si el motor SIEMPRE devuelve basura, el export falla con un error claro en vez de dar páginas rotas', (t) async {
+    rt('si el motor SIEMPRE devuelve basura, el export falla con un error claro en vez de dar páginas rotas', (
+      t,
+    ) async {
       final doc = await saved(2);
       var n = 0;
       rasterReader = (img) async => ByteData(1654 * 2339 * 4)..setUint8(0, n++ % 250); // nunca opaca ni dos veces igual

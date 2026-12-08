@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
 
+import '../core/log.dart';
 import 'remote_store.dart';
 
 /// Cifrado de extremo a extremo de los archivos que se suben a la nube.
@@ -26,7 +27,10 @@ const _macLen = 16;
 /// La frase no sirve para abrir la nube (o el archivo no se pudo descifrar con esta clave).
 class WrongPassphraseException extends RemoteException {
   const WrongPassphraseException([String? message])
-      : super(message ?? 'La frase de cifrado es incorrecta', kind: message == null ? SyncError.wrongPassphrase : SyncError.other);
+    : super(
+        message ?? 'La frase de cifrado es incorrecta',
+        kind: message == null ? SyncError.wrongPassphrase : SyncError.other,
+      );
 }
 
 /// Un archivo de la nube no está cifrado como se esperaba o está dañado.
@@ -43,7 +47,8 @@ class KdfParams {
   /// Para los tests (rápido, nada seguro).
   static const fast = KdfParams(8, 1, 1);
 
-  factory KdfParams.fromJson(Map j) => KdfParams(j['memoryKiB'] as int, j['iterations'] as int, j['parallelism'] as int);
+  factory KdfParams.fromJson(Map j) =>
+      KdfParams(j['memoryKiB'] as int, j['iterations'] as int, j['parallelism'] as int);
   Map<String, dynamic> toJson() => {'memoryKiB': memoryKiB, 'iterations': iterations, 'parallelism': parallelism};
 }
 
@@ -61,7 +66,13 @@ class VaultInfo {
 
   /// Si hay un cambio de cifrado a medias (se están subiendo los archivos cifrados / descifrados de a uno).
   final CryptoMigration? migrating;
-  const VaultInfo({required this.version, required this.kdf, required this.salt, required this.verifier, this.migrating});
+  const VaultInfo({
+    required this.version,
+    required this.kdf,
+    required this.salt,
+    required this.verifier,
+    this.migrating,
+  });
 
   factory VaultInfo.fromJson(Map j) {
     if (j['app'] != 'opennote' || j['kdf'] is! Map) throw const CorruptEncryptedException('crypto.json inválido');
@@ -70,7 +81,9 @@ class VaultInfo {
       throw const CorruptEncryptedException('La nube usa un cifrado que esta versión de Vynote no conoce');
     }
     final v = j['version'] as int;
-    if (v > _formatVersion) throw const CorruptEncryptedException('La nube se cifró con una versión más nueva de Vynote');
+    if (v > _formatVersion) {
+      throw const CorruptEncryptedException('La nube se cifró con una versión más nueva de Vynote');
+    }
     final m = j['migrating'];
     return VaultInfo(
       version: v,
@@ -86,7 +99,8 @@ class VaultInfo {
       return VaultInfo.fromJson(jsonDecode(utf8.decode(bytes)) as Map);
     } on RemoteException {
       rethrow;
-    } catch (_) {
+    } catch (e, st) {
+      Log.w('crypto', 'crypto.json no se pudo leer', e, st);
       throw const CorruptEncryptedException('crypto.json inválido');
     }
   }
@@ -94,7 +108,9 @@ class VaultInfo {
   VaultInfo withMigrating(CryptoMigration? m) =>
       VaultInfo(version: version, kdf: kdf, salt: salt, verifier: verifier, migrating: m);
 
-  Uint8List toBytes() => Uint8List.fromList(utf8.encode(const JsonEncoder.withIndent(' ').convert({
+  Uint8List toBytes() => Uint8List.fromList(
+    utf8.encode(
+      const JsonEncoder.withIndent(' ').convert({
         'app': 'opennote',
         'version': version,
         'cipher': 'xchacha20-poly1305',
@@ -102,12 +118,18 @@ class VaultInfo {
         'salt': base64Encode(salt),
         'verifier': base64Encode(verifier),
         'migrating': migrating?.name,
-      })));
+      }),
+    ),
+  );
 }
 
 /// ¿Estos bytes tienen la cabecera de un archivo cifrado de Vynote?
 bool hasEncryptedHeader(List<int> b) =>
-    b.length >= _headerLen + _nonceLen + _macLen && b[0] == _magic[0] && b[1] == _magic[1] && b[2] == _magic[2] && b[3] == _magic[3];
+    b.length >= _headerLen + _nonceLen + _macLen &&
+    b[0] == _magic[0] &&
+    b[1] == _magic[1] &&
+    b[2] == _magic[2] &&
+    b[3] == _magic[3];
 
 Uint8List _randomBytes(int n) {
   final r = Random.secure();
@@ -116,10 +138,14 @@ Uint8List _randomBytes(int n) {
 
 /// Deriva la clave de 32 bytes. Argon2id en Dart puro tarda: va en otro isolate para no trabar la interfaz.
 Future<Uint8List> deriveKey(String passphrase, Uint8List salt, KdfParams p) => Isolate.run(() async {
-      final k = await Argon2id(parallelism: p.parallelism, memory: p.memoryKiB, iterations: p.iterations, hashLength: 32)
-          .deriveKeyFromPassword(password: passphrase, nonce: salt);
-      return Uint8List.fromList(await k.extractBytes());
-    });
+  final k = await Argon2id(
+    parallelism: p.parallelism,
+    memory: p.memoryKiB,
+    iterations: p.iterations,
+    hashLength: 32,
+  ).deriveKeyFromPassword(password: passphrase, nonce: salt);
+  return Uint8List.fromList(await k.extractBytes());
+});
 
 /// Una clave ya derivada, con la que se cifra y descifra archivo por archivo.
 class Vault {
@@ -149,7 +175,8 @@ class Vault {
   Future<bool> checks(VaultInfo info) async {
     try {
       return utf8.decode(await decrypt(kCryptoFile, info.verifier)) == _verifierText;
-    } catch (_) {
+    } catch (e, st) {
+      Log.w('crypto', 'la clave no abrió el verificador de la nube', e, st);
       return false;
     }
   }
@@ -178,7 +205,11 @@ class Vault {
     final cipher = data.sublist(_headerLen + _nonceLen, data.length - _macLen);
     final mac = Mac(data.sublist(data.length - _macLen));
     try {
-      final plain = await _algo.decrypt(SecretBox(cipher, nonce: nonce, mac: mac), secretKey: SecretKey(key), aad: _aad(path));
+      final plain = await _algo.decrypt(
+        SecretBox(cipher, nonce: nonce, mac: mac),
+        secretKey: SecretKey(key),
+        aad: _aad(path),
+      );
       return Uint8List.fromList(plain);
     } on SecretBoxAuthenticationError {
       throw CorruptEncryptedException('$path no se pudo descifrar (dañado o de otra clave)');

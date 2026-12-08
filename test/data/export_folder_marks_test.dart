@@ -1,10 +1,10 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/export_folder.dart';
 import 'package:apuntes/data/import_folder.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/domain/domain.dart';
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as im;
@@ -22,7 +22,8 @@ void main() {
   setUpAll(() => Storage.useIsolates = false);
   tearDownAll(() => Storage.useIsolates = true);
 
-  void rt(String name, Future<void> Function() body, {bool skip = false}) => testWidgets(name, (t) async => t.runAsync(body), skip: skip);
+  void rt(String name, Future<void> Function() body, {bool skip = false}) =>
+      testWidgets(name, (t) async => t.runAsync(body), skip: skip);
 
   // cada cuaderno de la carpeta lleva marcas distintas: (nombre, carpeta, hojas, primera marca)
   Future<void> build() async {
@@ -107,7 +108,12 @@ void main() {
       if (f.name.contains('analisis/Final')) {
         expect(pdfPageCount(pdf), 2);
         final pages = await pdfPageImages(pdf);
-        expect([for (final p in pages) Marks.found(p, [40, 41]).single], [40, 41]);
+        expect(
+          [
+            for (final p in pages) Marks.found(p, [40, 41]).single,
+          ],
+          [40, 41],
+        );
       } else if (base == 'Vacío') {
         expect(pdfPageCount(pdf), 1);
         expect(Marks.found((await pdfPageImages(pdf)).single, List.generate(60, (i) => i)), isEmpty);
@@ -127,7 +133,14 @@ void main() {
     await build();
     final files = await zipOf(FolderExportFormat.png);
     final byName = {for (final f in files) f.name: f};
-    expect(byName.keys, containsAll(['Facu-ltad/Parcial/Parcial - hoja 01.png', 'Facu-ltad/parcial (2)/parcial - hoja 02.png', 'Facu-ltad/Análisis/Final/Final - hoja 04.png']));
+    expect(
+      byName.keys,
+      containsAll([
+        'Facu-ltad/Parcial/Parcial - hoja 01.png',
+        'Facu-ltad/parcial (2)/parcial - hoja 02.png',
+        'Facu-ltad/Análisis/Final/Final - hoja 04.png',
+      ]),
+    );
     const bases = {
       'Facu-ltad/Parcial': 0,
       'Facu-ltad/parcial (2)': 10,
@@ -142,7 +155,11 @@ void main() {
       final img = im.decodePng(Uint8List.fromList(e.value.content as List<int>))!;
       if (base == null) {
         // el cuaderno vacío y el lienzo
-        expect(Marks.found(img, List.generate(60, (i) => i)), m.group(1)!.endsWith('Lienzo') ? [50] : isEmpty, reason: e.key);
+        expect(
+          Marks.found(img, List.generate(60, (i) => i)),
+          m.group(1)!.endsWith('Lienzo') ? [50] : isEmpty,
+          reason: e.key,
+        );
         continue;
       }
       expect(Marks.found(img, List.generate(60, (i) => i)), [base + int.parse(m.group(2)!) - 1], reason: e.key);
@@ -162,11 +179,25 @@ void main() {
     expect(r.failed, isEmpty);
     expect(r.imported, 7);
     for (final a in idx.notebooks) {
-      final b = idx2.notebooks.singleWhere((n) => n.name == a.name && n.sheets.length == a.sheets.length && n.canvas == a.canvas && (idx2.folders.firstWhere((f) => f.id == n.folder).name.toLowerCase() == idx.folders.firstWhere((f) => f.id == a.folder).name.toLowerCase().replaceAll('/', '-')));
+      final b = idx2.notebooks.singleWhere(
+        (n) =>
+            n.name == a.name &&
+            n.sheets.length == a.sheets.length &&
+            n.canvas == a.canvas &&
+            (idx2.folders.firstWhere((f) => f.id == n.folder).name.toLowerCase() ==
+                idx.folders.firstWhere((f) => f.id == a.folder).name.toLowerCase().replaceAll('/', '-')),
+      );
       for (var k = 0; k < a.sheets.length; k++) {
-        expect(await store2.sheetFile(b.id, b.sheets[k].id).exists(), await store.sheetFile(a.id, a.sheets[k].id).exists());
+        expect(
+          await store2.sheetFile(b.id, b.sheets[k].id).exists(),
+          await store.sheetFile(a.id, a.sheets[k].id).exists(),
+        );
         if (await store.sheetFile(a.id, a.sheets[k].id).exists()) {
-          expect(await store2.sheetFile(b.id, b.sheets[k].id).readAsBytes(), await store.sheetFile(a.id, a.sheets[k].id).readAsBytes(), reason: '${a.name} hoja ${k + 1}');
+          expect(
+            await store2.sheetFile(b.id, b.sheets[k].id).readAsBytes(),
+            await store.sheetFile(a.id, a.sheets[k].id).readAsBytes(),
+            reason: '${a.name} hoja ${k + 1}',
+          );
         }
       }
     }

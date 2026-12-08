@@ -1,10 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:apuntes/app.dart';
+import 'package:apuntes/app/app.dart';
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/domain/domain.dart';
-import 'package:apuntes/editor/page_editor.dart';
+import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -68,12 +68,23 @@ void main() {
 
   PageEditorState editor(WidgetTester t) => t.state<PageEditorState>(find.byType(PageEditor));
   // (mientras se cambia de sección el panel está vacío un momento)
-  String sectionName(WidgetTester t) =>
-      find.byKey(const Key('sectionName')).evaluate().isEmpty ? '' : (t.widget(find.byKey(const Key('sectionName'))) as Text).data!;
+  String sectionName(WidgetTester t) => find.byKey(const Key('sectionName')).evaluate().isEmpty
+      ? ''
+      : (t.widget(find.byKey(const Key('sectionName'))) as Text).data!;
 
+  // Espera a que la lista esté abierta: en el CI, más lento, un tiempo fijo no alcanza.
   Future<void> openList(WidgetTester t) async {
     await t.tap(find.byKey(const Key('sectionsButton')));
+    await until(t, () => find.byKey(const Key('newSection')).evaluate().isNotEmpty);
     await settle(t, 400);
+  }
+
+  Future<void> openSectionMenu(WidgetTester t, String id) async {
+    await openList(t);
+    final menu = find.byKey(Key('sectionMenu-$id'));
+    await until(t, () => menu.evaluate().isNotEmpty);
+    await t.tap(menu);
+    await settle(t, 300);
   }
 
   Future<void> typeName(WidgetTester t, String name) async {
@@ -92,14 +103,18 @@ void main() {
   }
 
   Notebook diskNotebook(WidgetTester t) {
-    final j = jsonDecode(File('${root.path}/notebooks/${Directory('${root.path}/notebooks').listSync().single.uri.pathSegments.where((e) => e.isNotEmpty).last}/notebook.json').readAsStringSync()) as Map;
+    final j = jsonDecode(
+      File(
+        '${root.path}/notebooks/${Directory('${root.path}/notebooks').listSync().single.uri.pathSegments.where((e) => e.isNotEmpty).last}/notebook.json',
+      ).readAsStringSync(),
+    ) as Map;
     return Notebook('x', 'x')..loadSheetsJson(j);
   }
 
   Set<String> sheetFiles() => {
-        for (final f in Directory('${root.path}/notebooks').listSync(recursive: true).whereType<File>())
-          if (f.path.endsWith('.sheet')) f.uri.pathSegments.last
-      };
+    for (final f in Directory('${root.path}/notebooks').listSync(recursive: true).whereType<File>())
+      if (f.path.endsWith('.sheet')) f.uri.pathSegments.last,
+  };
 
   testWidgets('el botón siempre está, muestra la sección activa y abre la lista', (t) async {
     await open(t);
@@ -170,31 +185,27 @@ void main() {
     await newSection(t, 'Práctica');
     final pId = editor(t).doc.nb.activeSection.id;
 
-    await openList(t);
-    await t.tap(find.byKey(Key('sectionMenu-$pId')));
-    await settle(t, 300);
+    await openSectionMenu(t, pId);
     await t.tap(find.byKey(const Key('sectionRename')));
     await settle(t, 400);
     await typeName(t, 'Teoría');
     expect(sectionName(t), 'Teoría');
     expect(diskNotebook(t).sections.map((s) => s.name), ['General', 'Teoría']);
 
-    await openList(t);
-    await t.tap(find.byKey(Key('sectionMenu-$pId')));
-    await settle(t, 300);
+    await openSectionMenu(t, pId);
     await t.tap(find.byKey(const Key('sectionUp')));
     await settle(t, 800);
     expect(diskNotebook(t).sections.map((s) => s.name), ['Teoría', 'General']);
 
-    await openList(t);
-    await t.tap(find.byKey(Key('sectionMenu-$pId')));
-    await settle(t, 300);
+    await openSectionMenu(t, pId);
     await t.tap(find.byKey(const Key('sectionDown')));
     await settle(t, 800);
     expect(diskNotebook(t).sections.map((s) => s.name), ['General', 'Teoría']);
   });
 
-  testWidgets('borrar: confirma diciendo cuántas hojas, borra solo sus archivos, y si era la activa abre otra', (t) async {
+  testWidgets('borrar: confirma diciendo cuántas hojas, borra solo sus archivos, y si era la activa abre otra', (
+    t,
+  ) async {
     final ed0 = await open(t);
     final gSheet = ed0.doc.sheets.single.id;
     await newSection(t, 'Práctica');
@@ -202,9 +213,7 @@ void main() {
     final pId = ed.doc.nb.activeSection.id, pSheet = ed.doc.sheets.single.id;
     expect(sheetFiles(), {'$gSheet.sheet', '$pSheet.sheet'});
 
-    await openList(t);
-    await t.tap(find.byKey(Key('sectionMenu-$pId')));
-    await settle(t, 300);
+    await openSectionMenu(t, pId);
     await t.tap(find.byKey(const Key('sectionDelete')));
     await settle(t, 400);
     expect(find.textContaining('Se borra 1 hoja'), findsOneWidget);
@@ -213,9 +222,7 @@ void main() {
     await settle(t, 400);
     expect(sectionName(t), 'Práctica');
 
-    await openList(t);
-    await t.tap(find.byKey(Key('sectionMenu-$pId')));
-    await settle(t, 300);
+    await openSectionMenu(t, pId);
     await t.tap(find.byKey(const Key('sectionDelete')));
     await settle(t, 400);
     await t.tap(find.byKey(const Key('confirmDelete')));

@@ -1,4 +1,4 @@
-import 'package:apuntes/editor/fast_scroller.dart';
+import 'package:apuntes/features/editor/page_editor/fast_scroller.dart';
 import 'package:apuntes/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,22 +12,36 @@ void main() {
     t.view.physicalSize = const Size(800, 600);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
-    await t.pumpWidget(MaterialApp(
-      localizationsDelegates: L.localizationsDelegates,
-      supportedLocales: L.supportedLocales,
-      locale: const Locale('es'),
-      
-      home: Scaffold(
-        body: Stack(children: [
-          ListView.builder(controller: c, itemExtent: 100, itemCount: items, itemBuilder: (_, i) => Text('$i')),
-          Positioned(top: 0, bottom: 0, right: 0, width: 200, child: FastScroller(controller: c, label: () => 'L')),
-        ]),
+    await t.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: L.localizationsDelegates,
+        supportedLocales: L.supportedLocales,
+        locale: const Locale('es'),
+
+        home: Scaffold(
+          body: Stack(
+            children: [
+              ListView.builder(controller: c, itemExtent: 100, itemCount: items, itemBuilder: (_, i) => Text('$i')),
+              Positioned(
+                top: 0,
+                bottom: 0,
+                right: 0,
+                width: 200,
+                child: FastScroller(controller: c, label: () => 'L'),
+              ),
+            ],
+          ),
+        ),
       ),
-    ));
+    );
   }
 
   final thumb = find.byKey(const Key('fastScrollThumb'));
-  IgnorePointer ignorer() => find.ancestor(of: thumb, matching: find.byType(IgnorePointer)).evaluate().map((e) => e.widget as IgnorePointer).first;
+  IgnorePointer ignorer() => find
+      .ancestor(of: thumb, matching: find.byType(IgnorePointer))
+      .evaluate()
+      .map((e) => e.widget as IgnorePointer)
+      .first;
   double opacidad(WidgetTester t) => t.widget<AnimatedOpacity>(find.byType(AnimatedOpacity)).opacity;
 
   testWidgets('al principio el pulgar no recibe toques y está transparente', (t) async {

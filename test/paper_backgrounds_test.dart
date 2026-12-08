@@ -3,15 +3,16 @@ import 'dart:math';
 import 'dart:ui' as ui;
 import 'dart:ui' show Offset, Rect;
 
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/data/templates.dart';
-import 'package:apuntes/domain/domain.dart';
 import 'package:apuntes/rendering/paper.dart';
 import 'package:apuntes/rendering/sheet_render.dart';
-import 'package:apuntes/sync/fake_remote_store.dart';
 import 'package:apuntes/sync/sync_engine.dart';
 import 'package:apuntes/sync/sync_paths.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'helpers/fake_remote_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -95,7 +96,23 @@ void main() {
 
   test('paintPaperPattern no tira con ningún fondo nuevo', () {
     for (final size in ['a5', 'a4', 'a3']) {
-      for (final bg in ['mm', 'axes', 'cornell', 'todo', 'staff', 'weekly', 'monthly', 'iso', 'hex', 'polar', 'semilog', 'calli', 'storyboard', 'guitartab', 'daily']) {
+      for (final bg in [
+        'mm',
+        'axes',
+        'cornell',
+        'todo',
+        'staff',
+        'weekly',
+        'monthly',
+        'iso',
+        'hex',
+        'polar',
+        'semilog',
+        'calli',
+        'storyboard',
+        'guitartab',
+        'daily',
+      ]) {
         for (final sp in [...spacingsFor(bg), if (spacingsFor(bg).isEmpty) 8.0]) {
           final rec = ui.PictureRecorder();
           paintPaperPattern(ui.Canvas(rec), bg, sp, size: size, ruleWidth: 1, marginWidth: 1.2);
@@ -271,7 +288,10 @@ void main() {
       expect(await readTemplates(a), isEmpty);
       final file = await a.addMedia([1, 2, 3], 'png');
       await a.writeSyncFile(templatePath('t1'), '{"id":"t1","name":"Mia","file":"$file","created":5}'.codeUnits);
-      await a.writeSyncFile(templatePath('t2'), '{"id":"otro","name":"x","file":"$file"}'.codeUnits); // id distinto: se ignora
+      await a.writeSyncFile(
+        templatePath('t2'),
+        '{"id":"otro","name":"x","file":"$file"}'.codeUnits,
+      ); // id distinto: se ignora
       expect([for (final t in await readTemplates(a)) t.id], ['t1']);
       await SyncEngine(a, r, account: 'a@b.c').sync();
       await SyncEngine(b, r, account: 'a@b.c').sync();

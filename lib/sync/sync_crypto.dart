@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 
+import '../core/log.dart';
 import '../data/storage.dart';
 import 'e2e_crypto.dart';
 import 'encrypted_remote_store.dart';
@@ -36,7 +37,7 @@ enum CryptoStep { deriving, syncBeforeEncrypt, syncBeforeDecrypt, encrypting, de
 
 class SyncCrypto extends ChangeNotifier {
   SyncCrypto({required this.store, TokenStore? tokens, this.kdf = KdfParams.standard})
-      : tokens = tokens ?? const SecureTokenStore();
+    : tokens = tokens ?? const SecureTokenStore();
   final Storage store;
   final TokenStore tokens;
 
@@ -104,7 +105,9 @@ class SyncCrypto extends ChangeNotifier {
   Future<void> forget() async {
     try {
       await tokens.delete(keyName);
-    } catch (_) {} // sin almacenamiento seguro (tests, Linux sin llavero): no hay nada guardado que borrar
+    } catch (_) {
+      // sin almacenamiento seguro (tests, Linux sin llavero): no hay nada guardado que borrar
+    }
     _vault = _info = null;
     _vaultMd5 = null;
     _cache = null;
@@ -141,7 +144,8 @@ class SyncCrypto extends ChangeNotifier {
       final raw = await tokens.read(keyName);
       if (raw == null) return null;
       return Vault(Uint8List.fromList(base64Decode(raw)));
-    } catch (_) {
+    } catch (e, st) {
+      Log.w('crypto', 'no se pudo leer la clave guardada en este dispositivo', e, st);
       return null;
     }
   }
@@ -153,14 +157,18 @@ class SyncCrypto extends ChangeNotifier {
     String? text;
     try {
       text = await store.syncFile(kSyncCryptoCacheFile).readAsString();
-    } catch (_) {}
+    } catch (_) {
+      // sin caché o ilegible: se rearma sola
+    }
     return _cache = HashCache.parse(text)..persist = (j) => store.writeSyncFile(kSyncCryptoCacheFile, utf8.encode(j));
   }
 
   Future<void> _deleteCache() async {
     try {
       await store.deleteSyncFile(kSyncCryptoCacheFile);
-    } catch (_) {}
+    } catch (_) {
+      // no había caché que borrar
+    }
   }
 
   // ---------- operaciones ----------
@@ -182,8 +190,10 @@ class SyncCrypto extends ChangeNotifier {
       _vaultMd5 = rf.md5;
     } on RemoteConflictException {
       invalidate();
-      throw const RemoteException('Otro dispositivo activó el cifrado al mismo tiempo. Ingresá su frase.',
-          kind: SyncError.cryptoOtherDevice);
+      throw const RemoteException(
+        'Otro dispositivo activó el cifrado al mismo tiempo. Ingresá su frase.',
+        kind: SyncError.cryptoOtherDevice,
+      );
     }
     await tokens.write(keyName, base64Encode(vault.key));
     _vault = vault;
@@ -211,7 +221,9 @@ class SyncCrypto extends ChangeNotifier {
   /// La nube está cifrada y se tiene la frase: arma la clave, la verifica y la guarda.
   Future<void> unlock(RemoteStore raw, String passphrase) async {
     await _detect(raw);
-    if (state == CryptoState.off) throw const RemoteException('La nube no está cifrada', kind: SyncError.cloudNotEncrypted);
+    if (state == CryptoState.off) {
+      throw const RemoteException('La nube no está cifrada', kind: SyncError.cloudNotEncrypted);
+    }
     if (state == CryptoState.on) return;
     _progress('Derivando la clave (puede tardar unos segundos)…', step: CryptoStep.deriving);
     final v = await Vault.open(_info!, passphrase); // WrongPassphraseException si no es
@@ -232,11 +244,18 @@ class SyncCrypto extends ChangeNotifier {
     try {
       final cache = dir == CryptoMigration.encrypting ? (_cache ??= await _loadCache()) : null;
       final enc = cache == null ? null : EncryptedRemoteStore(raw, vault, info, cache: cache, vaultMd5: _vaultMd5);
-      final paths = [for (final f in (await raw.changes(null)).files) if (isSyncPath(f.path)) f.path]..sort();
+      final paths = [
+        for (final f in (await raw.changes(null)).files)
+          if (isSyncPath(f.path)) f.path,
+      ]..sort();
       for (var i = 0; i < paths.length; i++) {
         final p = paths[i];
-        _progress('${dir == CryptoMigration.encrypting ? 'Cifrando' : 'Descifrando'} ${i + 1}/${paths.length}…',
-            step: dir == CryptoMigration.encrypting ? CryptoStep.encrypting : CryptoStep.decrypting, done: i + 1, total: paths.length);
+        _progress(
+          '${dir == CryptoMigration.encrypting ? 'Cifrando' : 'Descifrando'} ${i + 1}/${paths.length}…',
+          step: dir == CryptoMigration.encrypting ? CryptoStep.encrypting : CryptoStep.decrypting,
+          done: i + 1,
+          total: paths.length,
+        );
         final bytes = await raw.download(p);
         final isEnc = hasEncryptedHeader(bytes);
         if (dir == CryptoMigration.encrypting) {

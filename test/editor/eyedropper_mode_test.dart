@@ -1,9 +1,9 @@
 import 'dart:io';
 
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/domain/domain.dart';
-import 'package:apuntes/editor/eyedropper.dart';
-import 'package:apuntes/editor/page_editor.dart';
+import 'package:apuntes/features/editor/page_editor/page_editor.dart';
+import 'package:apuntes/features/editor/tools/eyedropper.dart';
 import 'package:apuntes/l10n/l10n.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -17,21 +17,32 @@ void main() {
   setUp(() => root = Directory.systemTemp.createTempSync('apuntes_eye'));
   tearDown(() => root.deleteSync(recursive: true));
 
-  Future<({PageEditorState ed, ToolState tools, int Function() prefs})> open(WidgetTester t, {Tool tool = Tool.pen}) async {
+  Future<({PageEditorState ed, ToolState tools, int Function() prefs})> open(
+    WidgetTester t, {
+    Tool tool = Tool.pen,
+  }) async {
     t.view.physicalSize = const Size(1600, 1000);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     final doc = NotebookDoc(Notebook.create('T'));
     final tools = ToolState()..tool = tool;
     var prefs = 0;
-    await t.pumpWidget(MaterialApp(
-      localizationsDelegates: L.localizationsDelegates,
-      supportedLocales: L.supportedLocales,
-      locale: const Locale('es'),
-      home: Scaffold(
-        body: PageEditor(doc: doc, tools: tools, store: Storage(root: root), onChanged: () {}, onPrefsChanged: () => prefs++),
+    await t.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: L.localizationsDelegates,
+        supportedLocales: L.supportedLocales,
+        locale: const Locale('es'),
+        home: Scaffold(
+          body: PageEditor(
+            doc: doc,
+            tools: tools,
+            store: Storage(root: root),
+            onChanged: () {},
+            onPrefsChanged: () => prefs++,
+          ),
+        ),
       ),
-    ));
+    );
     await t.pump(const Duration(milliseconds: 300));
     return (ed: t.state<PageEditorState>(find.byType(PageEditor)), tools: tools, prefs: () => prefs);
   }
@@ -78,10 +89,12 @@ void main() {
     expect(h.tools.pen.color, c0);
   });
 
-  testWidgets('apoyar muestra la lupa arriba del dedo; soltar toma el color, lo aplica y vuelve a abrir el panel', (t) async {
+  testWidgets('apoyar muestra la lupa arriba del dedo; soltar toma el color, lo aplica y vuelve a abrir el panel', (
+    t,
+  ) async {
     final h = await open(t);
     await enter(t);
-    final at = const Offset(700, 500);
+    const at = Offset(700, 500);
     final g = await t.startGesture(at, kind: PointerDeviceKind.stylus);
     await t.pump();
     final loupe = find.byKey(const Key('eyedropperLoupe'));
@@ -166,7 +179,8 @@ void main() {
         .evaluate()
         .map((e) => e.renderObject as RenderBox)
         .firstWhere((b) => b.hasSize && (b.size.width - kW * h.ed.scale).abs() < .5);
-    final a = layers.localToGlobal(const Offset(200, 300) * 1.0 * h.ed.scale), b = layers.localToGlobal(const Offset(600, 300) * 1.0 * h.ed.scale);
+    final a = layers.localToGlobal(const Offset(200, 300) * 1.0 * h.ed.scale),
+        b = layers.localToGlobal(const Offset(600, 300) * 1.0 * h.ed.scale);
     final g = await t.startGesture(a, kind: PointerDeviceKind.stylus);
     for (var i = 1; i <= 10; i++) {
       await g.moveTo(Offset.lerp(a, b, i / 10)!);

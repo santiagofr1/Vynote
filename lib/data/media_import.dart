@@ -6,7 +6,8 @@ import 'dart:ui' show Size;
 import 'package:audioplayers/audioplayers.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
-import '../domain/domain.dart';
+
+import '../core/domain/domain.dart';
 import '../rendering/pdf_pages.dart';
 import 'export.dart';
 import 'storage.dart';
@@ -15,8 +16,11 @@ import 'storage.dart';
 /// (los tests no pueden tocar la galería ni la cámara de verdad).
 class Pickers {
   static Future<File?> Function(bool camera) image = (camera) async {
-    final x = await ImagePicker()
-        .pickImage(source: camera ? ImageSource.camera : ImageSource.gallery, maxWidth: 2400, imageQuality: 88);
+    final x = await ImagePicker().pickImage(
+      source: camera ? ImageSource.camera : ImageSource.gallery,
+      maxWidth: 2400,
+      imageQuality: 88,
+    );
     return x == null ? null : File(x.path);
   };
 
@@ -49,7 +53,7 @@ class Pickers {
   };
 
   /// Cuánto dura un audio (ms); variable para que los tests no necesiten el plugin de audio.
-  static Future<int> Function(File) audioLength = (f) => audioDuration(f);
+  static Future<int> Function(File) audioLength = audioDuration;
 
   static Future<File?> Function() audio = () async {
     final r = await FilePicker.pickFiles(type: FileType.audio);
@@ -98,6 +102,7 @@ Future<int> audioDuration(File f) async {
     final d = await p.getDuration().timeout(const Duration(seconds: 4), onTimeout: () => null);
     return d?.inMilliseconds ?? 0;
   } catch (_) {
+    // sin duración legible: se guarda 0
     return 0;
   } finally {
     await p.dispose();
@@ -134,13 +139,17 @@ Future<List<(SheetMeta, SheetContent)>> importPdf(Storage store, {void Function(
   if (sizes.isEmpty) {
     try {
       await store.media(file).delete(); // roto o sin páginas: no queda el archivo huérfano
-    } catch (_) {}
+    } catch (_) {
+      // de mejor esfuerzo: el archivo huérfano no molesta
+    }
     return [];
   }
   final out = <(SheetMeta, SheetContent)>[];
   for (var i = 0; i < sizes.length; i++) {
     var s = sizes[i];
-    if (!(s.width > 0 && s.height > 0) || !s.width.isFinite || !s.height.isFinite) s = const Size(595, 842); // página sin tamaño: A4
+    if (!(s.width > 0 && s.height > 0) || !s.width.isFinite || !s.height.isFinite) {
+      s = const Size(595, 842); // página sin tamaño: A4
+    }
     // que entre en la hoja respetando la proporción
     var w = kW, h = kW * s.height / s.width;
     if (h > kSheetH) {

@@ -1,6 +1,6 @@
 import 'dart:ui';
 
-import 'package:apuntes/domain/domain.dart';
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -8,11 +8,11 @@ void main() {
       Stroke(id, k, '#000000', 2, [x, y, .5, x + 50, y, .5])..z = z;
   Item item(String id, double x, double y, {int z = 0}) => Item(id, 'image', x, y, 100, 100)..z = z;
   Rect rectOf(Layered e) => switch (e) {
-        Stroke s => s.bounds,
-        Item i => i.rect,
-        TextBlock t => Rect.fromLTWH(t.x, t.y, t.w, 40),
-        _ => Rect.zero,
-      };
+    Stroke s => s.bounds,
+    Item i => i.rect,
+    TextBlock t => Rect.fromLTWH(t.x, t.y, t.w, 40),
+    _ => Rect.zero,
+  };
   List<String> ids(Iterable<Layered> l) => [for (final e in l) e.id];
 
   group('segmentIntersectsRect', () {
@@ -79,7 +79,12 @@ void main() {
 
   group('computeReorder', () {
     // c encima de b encima de a, todos superpuestos; d lejos
-    List<Layered> base() => [item('a', 0, 0, z: 0), item('b', 0, 0, z: 1), item('c', 0, 0, z: 2), item('d', 500, 500, z: 3)];
+    List<Layered> base() => [
+      item('a', 0, 0, z: 0),
+      item('b', 0, 0, z: 1),
+      item('c', 0, 0, z: 2),
+      item('d', 500, 500, z: 3),
+    ];
 
     List<String> apply(List<Layered> o, Set<String> sel, ZMove m) {
       final ch = computeReorder(o, sel, m, rectOf);
@@ -114,8 +119,11 @@ void main() {
       expect(apply(base(), {'c'}, ZMove.down), ['a', 'c', 'b', 'd']);
       final o = [item('x', 700, 700, z: 0), item('a', 0, 0, z: 1), item('b', 0, 0, z: 2)];
       expect(apply(o, {'b'}, ZMove.down), ['x', 'b', 'a']);
-      expect(computeReorder([item('x', 700, 700, z: 0), item('a', 0, 0, z: 1)], {'a'}, ZMove.down, rectOf), isNull,
-          reason: 'lo de abajo no se toca con a: no hay nada que pasar');
+      expect(
+        computeReorder([item('x', 700, 700, z: 0), item('a', 0, 0, z: 1)], {'a'}, ZMove.down, rectOf),
+        isNull,
+        reason: 'lo de abajo no se toca con a: no hay nada que pasar',
+      );
       expect(computeReorder(base(), {'c'}, ZMove.up, rectOf), isNull, reason: 'd no se toca con c');
     });
 
@@ -155,25 +163,31 @@ void main() {
 
   group('splitHighlighters', () {
     final paintK = 'paint-${paintShapeIds.first}';
-    List<List<String>> idsOf(List<ZRun> l) => [for (final r in l) ids(r.strokes ?? [r.single!])];
+    List<List<String>> idsOf(List<ZRun> l) => [
+      for (final r in l) ids(r.strokes ?? [r.single!]),
+    ];
 
     test('[pen, hl, pen]: el resaltador va primero y multiplica; la tinta después', () {
       final run = ZRun.ink([stroke('a', 0, 0), stroke('h', 0, 10, k: 'hl'), stroke('b', 0, 20)]);
       final out = splitHighlighters([run]);
       expect(idsOf(out), [
         ['h'],
-        ['a', 'b']
+        ['a', 'b'],
       ]);
       expect([for (final r in out) r.multiply], [true, false]);
     });
     test('[pintura, hl, hl, pen]: la pintura no multiplica, los resaltadores seguidos sí', () {
-      final run = ZRun.ink(
-          [stroke('p', 0, 0, k: paintK), stroke('h1', 0, 10, k: 'hl'), stroke('h2', 0, 20, k: 'hl'), stroke('a', 0, 30)]);
+      final run = ZRun.ink([
+        stroke('p', 0, 0, k: paintK),
+        stroke('h1', 0, 10, k: 'hl'),
+        stroke('h2', 0, 20, k: 'hl'),
+        stroke('a', 0, 30),
+      ]);
       final out = splitHighlighters([run]);
       expect(idsOf(out), [
         ['p'],
         ['h1', 'h2'],
-        ['a']
+        ['a'],
       ]);
       expect([for (final r in out) r.multiply], [false, true, false]);
     });
@@ -190,13 +204,13 @@ void main() {
       final out = splitHighlighters([
         ZRun.ink([stroke('h', 0, 0, k: 'hl')]),
         one,
-        ZRun.ink([stroke('a', 0, 0), stroke('g', 0, 5, k: 'hl')])
+        ZRun.ink([stroke('a', 0, 0), stroke('g', 0, 5, k: 'hl')]),
       ]);
       expect(idsOf(out), [
         ['h'],
         ['i'],
         ['g'],
-        ['a']
+        ['a'],
       ]);
     });
   });

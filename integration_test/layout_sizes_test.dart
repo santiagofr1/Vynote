@@ -9,15 +9,15 @@
 
 import 'dart:io';
 
-import 'package:apuntes/app.dart';
+import 'package:apuntes/app/app.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/editor/page_editor.dart';
-import 'package:apuntes/sync/fake_backend.dart';
-import 'package:apuntes/sync/fake_remote_store.dart';
+import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart' hide testWidgets;
 import 'package:integration_test/integration_test.dart';
 
+import '../test/helpers/fake_backend.dart';
+import '../test/helpers/fake_remote_store.dart';
 import 'screenshots_data.dart';
 import 'tablet_sim.dart';
 
@@ -89,8 +89,11 @@ void main() {
           final f = find.byKey(k);
           if (f.evaluate().isEmpty) continue;
           final r = t.getRect(f.first);
-          expect(screen.inflate(.5).contains(r.topLeft) && screen.inflate(.5).contains(r.bottomRight), isTrue,
-              reason: '[$name] $step: el botón $k queda fuera de la pantalla ($r, pantalla $screen)');
+          expect(
+            screen.inflate(.5).contains(r.topLeft) && screen.inflate(.5).contains(r.bottomRight),
+            isTrue,
+            reason: '[$name] $step: el botón $k queda fuera de la pantalla ($r, pantalla $screen)',
+          );
         }
       }
 
@@ -155,7 +158,13 @@ void main() {
       await check('volver');
 
       // la hoja de sincronización con Google Drive (remoto y cuenta de mentira; nunca el Google real)
-      await t.pumpWidget(ApuntesApp(key: UniqueKey(), root: root, backend: FakeBackend(FakeRemoteStore(), account: 'ana@example.com')));
+      await t.pumpWidget(
+        ApuntesApp(
+          key: UniqueKey(),
+          root: root,
+          backend: FakeBackend(FakeRemoteStore(), account: 'ana@example.com'),
+        ),
+      );
       await settle(2500);
       await t.tap(find.byKey(const Key('libraryMenu')));
       await settle();
@@ -173,36 +182,46 @@ void main() {
   }
 
   // teléfono vertical (411 dp): el panel de hojas va encima de la hoja (no le come el ancho) y se cierra tocando el fondo
-  testWidgets('pantalla teléfono vertical: con el panel de hojas abierto la barra de herramientas entra en la pantalla',
-      (t) async {
-    forceSpanish(t);
-    simulateTablet(t, physical: const Size(1080, 2340), dpr: 2.625, top: 24 * 2.625);
-    final root = await Directory.systemTemp.createTemp('apuntes_layout');
-    addTearDown(() async {
-      await Storage.settleWrites();
-      if (await root.exists()) await root.delete(recursive: true);
-    });
-    final s = Storage(root: root);
-    await s.init();
-    await seedLibrary(s);
-    await t.pumpWidget(ApuntesApp(root: root));
-    await t.pump(const Duration(seconds: 3));
-    await t.tap(find.byKey(Key('nb-$nbPhysics')));
-    await t.pump(const Duration(seconds: 3));
-    final screen = Offset.zero & (const Size(1080, 2340) / 2.625);
-    await t.tap(find.byKey(const Key('pagesBtn')));
-    await t.pump(const Duration(seconds: 1));
-    expect(find.byKey(const Key('panelScrim')), findsOneWidget);
-    final ed = t.getRect(find.byType(PageEditor));
-    expect((ed.width - screen.width).abs(), lessThanOrEqualTo(1), reason: 'la hoja tiene que ocupar todo el ancho ($ed)');
-    // el panel tapa el centro del fondo: se toca el tramo que sobra a la derecha
-    await t.tapAt(Offset(screen.width - 20, screen.height / 2));
-    await t.pump(const Duration(seconds: 1));
-    expect(find.byKey(const Key('panelScrim')), findsNothing);
-    for (final n in ['pen', 'hl']) {
-      final r = t.getRect(find.byKey(ValueKey('tool-$n')));
-      expect(screen.contains(r.topLeft) && screen.contains(r.bottomRight), isTrue, reason: 'tool-$n fuera de la pantalla ($r)');
-    }
-    expect(t.takeException(), isNull);
-  });
+  testWidgets(
+    'pantalla teléfono vertical: con el panel de hojas abierto la barra de herramientas entra en la pantalla',
+    (t) async {
+      forceSpanish(t);
+      simulateTablet(t, physical: const Size(1080, 2340), dpr: 2.625, top: 24 * 2.625);
+      final root = await Directory.systemTemp.createTemp('apuntes_layout');
+      addTearDown(() async {
+        await Storage.settleWrites();
+        if (await root.exists()) await root.delete(recursive: true);
+      });
+      final s = Storage(root: root);
+      await s.init();
+      await seedLibrary(s);
+      await t.pumpWidget(ApuntesApp(root: root));
+      await t.pump(const Duration(seconds: 3));
+      await t.tap(find.byKey(Key('nb-$nbPhysics')));
+      await t.pump(const Duration(seconds: 3));
+      final screen = Offset.zero & (const Size(1080, 2340) / 2.625);
+      await t.tap(find.byKey(const Key('pagesBtn')));
+      await t.pump(const Duration(seconds: 1));
+      expect(find.byKey(const Key('panelScrim')), findsOneWidget);
+      final ed = t.getRect(find.byType(PageEditor));
+      expect(
+        (ed.width - screen.width).abs(),
+        lessThanOrEqualTo(1),
+        reason: 'la hoja tiene que ocupar todo el ancho ($ed)',
+      );
+      // el panel tapa el centro del fondo: se toca el tramo que sobra a la derecha
+      await t.tapAt(Offset(screen.width - 20, screen.height / 2));
+      await t.pump(const Duration(seconds: 1));
+      expect(find.byKey(const Key('panelScrim')), findsNothing);
+      for (final n in ['pen', 'hl']) {
+        final r = t.getRect(find.byKey(ValueKey('tool-$n')));
+        expect(
+          screen.contains(r.topLeft) && screen.contains(r.bottomRight),
+          isTrue,
+          reason: 'tool-$n fuera de la pantalla ($r)',
+        );
+      }
+      expect(t.takeException(), isNull);
+    },
+  );
 }

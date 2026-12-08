@@ -1,13 +1,21 @@
 import 'dart:ui';
 
-import 'package:apuntes/domain/domain.dart';
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Mapa conceptual del índice (issue #17): árbol, acomodo y archivo FreeMind.
 void main() {
   var n = 0;
   OutlineEntry e(Section s, int level, String title) => OutlineEntry(
-      sectionId: s.id, headingId: 'h${n++}', sheetId: 'x', sheet: 0, y: 0, level: level, number: '1', title: title);
+    sectionId: s.id,
+    headingId: 'h${n++}',
+    sheetId: 'x',
+    sheet: 0,
+    y: 0,
+    level: level,
+    number: '1',
+    title: title,
+  );
 
   // cada letra mide 8 de ancho; el alto sube con la profundidad
   Size measure(String t, int d) => Size(20.0 + 8 * t.length, d == 0 ? 40 : 22.0 + d);
@@ -25,14 +33,23 @@ void main() {
   test('una sola sección: los títulos cuelgan de la raíz y bajan según el nivel', () {
     final nb = Notebook.create('Física');
     final s = nb.sections.single;
-    final root = buildMindTree(nb, [e(s, 1, 'A'), e(s, 2, 'A1'), e(s, 3, 'A1a'), e(s, 2, 'A2'), e(s, 1, 'B')], 'Sin título');
+    final root = buildMindTree(nb, [
+      e(s, 1, 'A'),
+      e(s, 2, 'A1'),
+      e(s, 3, 'A1a'),
+      e(s, 2, 'A2'),
+      e(s, 1, 'B'),
+    ], 'Sin título');
     expect(dump(root).toList(), ['Física', ' A', '  A1', '   A1a', '  A2', ' B']);
     expect(root.children.map((c) => c.kind).toSet(), {MindKind.heading});
   });
 
   test('varias secciones: cada una con títulos es una rama; las vacías no aparecen', () {
     final nb = Notebook.create('Cuaderno');
-    final a = nb.sections.single, b = nb.addSection('Segunda'), c = nb.addSection('Vacía'), d = nb.addSection('Tercera');
+    final a = nb.sections.single,
+        b = nb.addSection('Segunda'),
+        c = nb.addSection('Vacía'),
+        d = nb.addSection('Tercera');
     final root = buildMindTree(nb, [e(a, 1, 'x'), e(b, 1, 'y'), e(b, 2, 'z'), e(d, 1, 'w')], 'Sin título');
     expect([for (final k in root.children) k.text], ['General', 'Segunda', 'Tercera']);
     expect(c.name, 'Vacía');
@@ -45,7 +62,12 @@ void main() {
   test('un nivel que salta se cuelga del anterior más cercano; y al empezar una sección también', () {
     final nb = Notebook.create('C');
     final a = nb.sections.single, b = nb.addSection('S2');
-    final root = buildMindTree(nb, [e(a, 1, 'a'), e(a, 4, 'salto'), e(a, 2, 'b'), e(b, 3, 'arranca alto')], 'Sin título');
+    final root = buildMindTree(nb, [
+      e(a, 1, 'a'),
+      e(a, 4, 'salto'),
+      e(a, 2, 'b'),
+      e(b, 3, 'arranca alto'),
+    ], 'Sin título');
     expect(dump(root.children[0]).toList(), [' General', '  a', '   salto', '   b']);
     expect(dump(root.children[1]).toList(), [' S2', '  arranca alto']);
   });
@@ -126,7 +148,14 @@ void main() {
   test('una sola sección: las columnas son los títulos de nivel 1', () {
     final nb = Notebook.create('Uno');
     final s = nb.sections.single;
-    final root = buildMindTree(nb, [e(s, 1, 'A'), e(s, 2, 'A1'), e(s, 1, 'B'), e(s, 1, 'C'), e(s, 2, 'C1'), e(s, 3, 'C1a')], 'x');
+    final root = buildMindTree(nb, [
+      e(s, 1, 'A'),
+      e(s, 2, 'A1'),
+      e(s, 1, 'B'),
+      e(s, 1, 'C'),
+      e(s, 2, 'C1'),
+      e(s, 3, 'C1a'),
+    ], 'x');
     expect(root.children.map((c) => c.text), ['A', 'B', 'C']);
     final m = layoutMindMap(root, measure);
     expect(root.children.map((c) => c.rect.top).toSet().length, 1);

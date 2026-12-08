@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:apuntes/domain/domain.dart';
+import 'package:apuntes/core/domain/domain.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class Sink implements ShapeSink {
@@ -15,7 +15,10 @@ class Sink implements ShapeSink {
   }
 
   @override
-  void tri(int a, int b, int c) => idx..add(a)..add(b)..add(c);
+  void tri(int a, int b, int c) => idx
+    ..add(a)
+    ..add(b)
+    ..add(c);
 }
 
 Sink build(String id, double r, double rot) {

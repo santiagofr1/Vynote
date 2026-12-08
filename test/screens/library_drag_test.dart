@@ -1,13 +1,16 @@
 import 'dart:math';
 
-import 'package:apuntes/domain/domain.dart';
-import 'package:apuntes/screens/library/library_drag.dart';
-import 'package:apuntes/widgets/auto_scroller.dart';
+import 'package:apuntes/core/domain/domain.dart';
+import 'package:apuntes/features/library/library_drag.dart';
+import 'package:apuntes/shared/widgets/auto_scroller.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   // Inicio ─ A ─ B ─ C ; Inicio ─ D ; cuaderno n en B
-  final a = Folder('a', 'A'), b = Folder('b', 'B', parent: 'a'), c = Folder('c', 'C', parent: 'b'), d = Folder('d', 'D');
+  final a = Folder('a', 'A'),
+      b = Folder('b', 'B', parent: 'a'),
+      c = Folder('c', 'C', parent: 'b'),
+      d = Folder('d', 'D');
   final nb = Notebook('n', 'N', folder: 'b');
   final idx = NotesIndex(notebooks: [nb], folders: [a, b, c, d]);
 
