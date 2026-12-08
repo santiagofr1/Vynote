@@ -49,6 +49,13 @@ Future<String?> askText(BuildContext context, String title, {String initial = ''
   );
 }
 
+/// Como [askText], pero devuelve el texto sin espacios de los costados y null si se canceló o quedó vacío (los nombres
+/// de cuadernos, carpetas y secciones nunca pueden quedar vacíos).
+Future<String?> askName(BuildContext context, String title, {String initial = '', String hint = '', String? ok}) async {
+  final n = (await askText(context, title, initial: initial, hint: hint, ok: ok))?.trim();
+  return n == null || n.isEmpty ? null : n;
+}
+
 /// Nombre y tipo de un cuaderno nuevo: hojas (por defecto) o lienzo infinito. null si se cancela.
 Future<({String name, bool canvas})?> askNewNotebook(BuildContext context, {String? hint}) {
   final c = TextEditingController();
@@ -139,6 +146,29 @@ Future<({String name, bool canvas})?> askNewNotebook(BuildContext context, {Stri
     ),
   );
 }
+
+/// Pregunta sí o no con un diálogo común: [title], [body] opcional, un botón para cancelar ([cancel], por defecto
+/// "Cancelar") y el botón que confirma ([ok], con la key [okKey]). false si se cancela o se cierra.
+Future<bool> confirmAction(
+  BuildContext context, {
+  required String title,
+  String? body,
+  required String ok,
+  required Key okKey,
+  String? cancel,
+}) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(title),
+        content: body == null ? null : Text(body),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(cancel ?? ctx.l10n.commonCancel)),
+          FilledButton(key: okKey, onPressed: () => Navigator.pop(ctx, true), child: Text(ok)),
+        ],
+      ),
+    ) ??
+    false;
 
 Future<bool> confirmDelete(BuildContext context, String title, String msg) async =>
     await showDialog<bool>(

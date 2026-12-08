@@ -70,14 +70,14 @@ extension SectionActions on NotebookScreenState {
 
   /// Nueva sección al final, con una hoja en blanco del estilo del cuaderno; se abre.
   Future<void> _newSection() async {
-    final n = (await askText(
+    final n = await askName(
       context,
       context.l10n.sectionNew,
       initial: _newSectionName(),
       hint: context.l10n.notebookSectionHint,
       ok: context.l10n.commonCreate,
-    ))?.trim();
-    if (n == null || n.isEmpty || !mounted) return;
+    );
+    if (n == null || !mounted) return;
     final s = nb.addSection(n); // todavía solo en memoria: la hoja en blanco se escribe al abrirla
     await _switchSection(s.id);
   }
@@ -85,8 +85,8 @@ extension SectionActions on NotebookScreenState {
   Future<void> _renameSection(String id) async {
     final s = nb.sectionById(id);
     if (s == null) return;
-    final n = (await askText(context, context.l10n.notebookSectionRename, initial: s.name))?.trim();
-    if (n == null || n.isEmpty || !mounted) return;
+    final n = await askName(context, context.l10n.notebookSectionRename, initial: s.name);
+    if (n == null || !mounted) return;
     nb.renameSection(id, n);
     await _saveSections();
   }

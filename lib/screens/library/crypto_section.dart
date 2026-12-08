@@ -4,6 +4,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../l10n/l10n.dart';
 import '../../sync/sync_controller.dart';
 import '../../sync/sync_crypto.dart';
+import '../../widgets/dialogs.dart';
 
 /// Frase mínima (el cifrado vale lo que vale la frase).
 const kMinPassphrase = 8;
@@ -69,68 +70,7 @@ class CryptoSection extends StatelessWidget {
               const SizedBox(height: 6),
               Text(ctx.l10n.cryptoWarning, style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12)),
               const SizedBox(height: 10),
-              Wrap(
-                spacing: 10,
-                runSpacing: 8,
-                children: [
-                  if (crypto.state == CryptoState.off || crypto.state == CryptoState.unknown)
-                    OutlinedButton.icon(
-                      key: const Key('cryptoEnable'),
-                      onPressed: busy
-                          ? null
-                          : () async {
-                              final pass = await askPassphrase(context, confirm: true);
-                              if (pass != null && context.mounted) {
-                                await _run(context, () => sync.enableEncryption(pass));
-                              }
-                            },
-                      icon: const Icon(Symbols.lock, weight: 400),
-                      label: Text(ctx.l10n.cryptoEnable),
-                    ),
-                  if (crypto.state == CryptoState.locked)
-                    FilledButton.icon(
-                      key: const Key('cryptoUnlock'),
-                      onPressed: busy
-                          ? null
-                          : () async {
-                              final pass = await askPassphrase(context, confirm: false);
-                              if (pass != null && context.mounted) {
-                                await _run(context, () => sync.unlockEncryption(pass));
-                              }
-                            },
-                      icon: const Icon(Symbols.key, weight: 400),
-                      label: Text(ctx.l10n.cryptoEnterPass),
-                    ),
-                  if (crypto.state == CryptoState.on)
-                    OutlinedButton(
-                      key: const Key('cryptoDisable'),
-                      onPressed: busy
-                          ? null
-                          : () async {
-                              final ok = await showDialog<bool>(
-                                context: context,
-                                builder: (dctx) => AlertDialog(
-                                  title: Text(dctx.l10n.cryptoDisableTitle),
-                                  content: Text(dctx.l10n.cryptoDisableBody),
-                                  actions: [
-                                    TextButton(
-                                      onPressed: () => Navigator.pop(dctx, false),
-                                      child: Text(dctx.l10n.commonCancel),
-                                    ),
-                                    FilledButton(
-                                      key: const Key('cryptoDisableOk'),
-                                      onPressed: () => Navigator.pop(dctx, true),
-                                      child: Text(dctx.l10n.cryptoDisableConfirm),
-                                    ),
-                                  ],
-                                ),
-                              );
-                              if (ok == true && context.mounted) await _run(context, sync.disableEncryption);
-                            },
-                      child: Text(ctx.l10n.cryptoDisable),
-                    ),
-                ],
-              ),
+              _CryptoButtons(sync: sync, crypto: crypto, busy: busy, run: _run),
             ],
           ),
         );
@@ -214,4 +154,68 @@ Future<String?> askPassphrase(BuildContext context, {required bool confirm}) {
       },
     ),
   );
+}
+
+/// Los botones de la sección: activar, ingresar la frase o desactivar, según el estado del cifrado.
+class _CryptoButtons extends StatelessWidget {
+  const _CryptoButtons({required this.sync, required this.crypto, required this.busy, required this.run});
+  final SyncController sync;
+  final SyncCrypto crypto;
+  final bool busy;
+  final Future<void> Function(BuildContext context, Future<String?> Function() op) run;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 10,
+      runSpacing: 8,
+      children: [
+        if (crypto.state == CryptoState.off || crypto.state == CryptoState.unknown)
+          OutlinedButton.icon(
+            key: const Key('cryptoEnable'),
+            onPressed: busy
+                ? null
+                : () async {
+                    final pass = await askPassphrase(context, confirm: true);
+                    if (pass != null && context.mounted) {
+                      await run(context, () => sync.enableEncryption(pass));
+                    }
+                  },
+            icon: const Icon(Symbols.lock, weight: 400),
+            label: Text(context.l10n.cryptoEnable),
+          ),
+        if (crypto.state == CryptoState.locked)
+          FilledButton.icon(
+            key: const Key('cryptoUnlock'),
+            onPressed: busy
+                ? null
+                : () async {
+                    final pass = await askPassphrase(context, confirm: false);
+                    if (pass != null && context.mounted) {
+                      await run(context, () => sync.unlockEncryption(pass));
+                    }
+                  },
+            icon: const Icon(Symbols.key, weight: 400),
+            label: Text(context.l10n.cryptoEnterPass),
+          ),
+        if (crypto.state == CryptoState.on)
+          OutlinedButton(
+            key: const Key('cryptoDisable'),
+            onPressed: busy
+                ? null
+                : () async {
+                    final ok = await confirmAction(
+                      context,
+                      title: context.l10n.cryptoDisableTitle,
+                      body: context.l10n.cryptoDisableBody,
+                      ok: context.l10n.cryptoDisableConfirm,
+                      okKey: const Key('cryptoDisableOk'),
+                    );
+                    if (ok && context.mounted) await run(context, sync.disableEncryption);
+                  },
+            child: Text(context.l10n.cryptoDisable),
+          ),
+      ],
+    );
+  }
 }

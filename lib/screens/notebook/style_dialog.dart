@@ -8,6 +8,7 @@ import '../../data/templates.dart';
 import '../../domain/domain.dart';
 import '../../l10n/l10n.dart';
 import '../../widgets/backgrounds.dart';
+import '../../widgets/dialogs.dart';
 import '../../widgets/menu_row.dart';
 import '../../widgets/paper_preview.dart';
 
@@ -157,21 +158,13 @@ Future<StyleChoice?> showStyleDialog(
             if (!kMainTemplates.contains(r.$1)) r,
         ];
         Future<void> askDelete(SheetTemplate t) async {
-          final del = await showDialog<bool>(
-            context: ctx,
-            builder: (c) => AlertDialog(
-              title: Text(ctx.l10n.styleDeleteTemplate(t.name)),
-              actions: [
-                TextButton(onPressed: () => Navigator.pop(c, false), child: Text(c.l10n.commonCancel)),
-                FilledButton(
-                  key: const Key('tplDelete'),
-                  onPressed: () => Navigator.pop(c, true),
-                  child: Text(c.l10n.commonDelete),
-                ),
-              ],
-            ),
+          final del = await confirmAction(
+            ctx,
+            title: ctx.l10n.styleDeleteTemplate(t.name),
+            ok: ctx.l10n.commonDelete,
+            okKey: const Key('tplDelete'),
           );
-          if (del != true) return;
+          if (!del) return;
           await deleteTemplate(store, t.id);
           set(() => mine.removeWhere((x) => x.id == t.id));
         }

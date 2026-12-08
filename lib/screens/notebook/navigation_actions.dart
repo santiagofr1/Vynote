@@ -63,8 +63,8 @@ extension NavigationActions on NotebookScreenState {
     if (m == null || h == null) return;
     switch (a) {
       case IndexAction.rename:
-        final n = (await askText(context, context.l10n.indexRenameTitle, initial: h.title))?.trim();
-        if (n == null || n.isEmpty || !mounted) return;
+        final n = await askName(context, context.l10n.indexRenameTitle, initial: h.title);
+        if (n == null || !mounted) return;
         h.title = n.length > 120 ? n.substring(0, 120) : n;
       case IndexAction.levelUp:
         h.level = (e.level - 1).clamp(1, 9); // sobre el nivel que se ve, no sobre el guardado

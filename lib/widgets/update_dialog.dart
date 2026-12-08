@@ -160,39 +160,25 @@ Future<void> _downloadAndInstall(BuildContext context, UpdateInfo info) async {
     case InstallResult.launched:
       break;
     case InstallResult.needsPermission:
-      final go = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: Text(ctx.l10n.updateStepTitle),
-          content: Text(ctx.l10n.updatePermissionBody),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(ctx.l10n.commonNotNow)),
-            FilledButton(
-              key: const Key('updateOpenSettings'),
-              onPressed: () => Navigator.pop(ctx, true),
-              child: Text(ctx.l10n.updateGoToSettings),
-            ),
-          ],
-        ),
+      final go = await confirmAction(
+        context,
+        title: context.l10n.updateStepTitle,
+        body: context.l10n.updatePermissionBody,
+        cancel: context.l10n.commonNotNow,
+        ok: context.l10n.updateGoToSettings,
+        okKey: const Key('updateOpenSettings'),
       );
-      if (go == true) await Updates.openInstallSettings();
+      if (go) await Updates.openInstallSettings();
     case InstallResult.installed:
-      final restart = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: Text(ctx.l10n.updateDoneTitle),
-          content: Text(ctx.l10n.updateDoneBody('${info.version}')),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(ctx.l10n.commonLater)),
-            FilledButton(
-              key: const Key('updateRestart'),
-              onPressed: () => Navigator.pop(ctx, true),
-              child: Text(ctx.l10n.updateRestartNow),
-            ),
-          ],
-        ),
+      final restart = await confirmAction(
+        context,
+        title: context.l10n.updateDoneTitle,
+        body: context.l10n.updateDoneBody('${info.version}'),
+        cancel: context.l10n.commonLater,
+        ok: context.l10n.updateRestartNow,
+        okKey: const Key('updateRestart'),
       );
-      if (restart == true) await Updates.restart();
+      if (restart) await Updates.restart();
     case InstallResult.cancelled:
       snack(context, context.l10n.updateCancelled);
     case InstallResult.manual:

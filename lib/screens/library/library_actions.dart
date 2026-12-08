@@ -80,13 +80,13 @@ extension _LibraryActions on _LibraryState {
   }
 
   Future<void> _createFolder() async {
-    final name = (await askText(
+    final name = await askName(
       context,
       context.l10n.libraryNewFolder,
       hint: context.l10n.libraryFolderHint,
       ok: context.l10n.commonCreate,
-    ))?.trim();
-    if (name == null || name.isEmpty) return;
+    );
+    if (name == null) return;
     _set(() => index!.folders.add(Folder.create(name, parent: current)));
     await store.saveIndex(index!);
   }
@@ -109,8 +109,8 @@ extension _LibraryActions on _LibraryState {
   }
 
   Future<void> _rename(Notebook nb) async {
-    final n = (await askText(context, context.l10n.libraryRenameNotebook, initial: nb.name))?.trim();
-    if (n == null || n.isEmpty) return;
+    final n = await askName(context, context.l10n.libraryRenameNotebook, initial: nb.name);
+    if (n == null) return;
     _set(() => nb.name = n);
     await store.saveIndex(index!);
   }
@@ -198,8 +198,8 @@ extension _LibraryActions on _LibraryState {
   }
 
   Future<void> _renameFolder(Folder f) async {
-    final n = (await askText(context, context.l10n.libraryRenameFolder, initial: f.name))?.trim();
-    if (n == null || n.isEmpty) return;
+    final n = await askName(context, context.l10n.libraryRenameFolder, initial: f.name);
+    if (n == null) return;
     _set(
       () => f
         ..name = n

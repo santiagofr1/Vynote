@@ -4,8 +4,8 @@ part of 'notebook_screen.dart';
 extension MenuActions on NotebookScreenState {
   /// Renombra el cuaderno desde adentro (tocando el título o desde el menú ⋮).
   Future<void> _renameNotebook() async {
-    final n = (await askText(context, context.l10n.libraryRenameNotebook, initial: nb.name))?.trim();
-    if (n == null || n.isEmpty || n == nb.name || !mounted) return;
+    final n = await askName(context, context.l10n.libraryRenameNotebook, initial: nb.name);
+    if (n == null || n == nb.name || !mounted) return;
     _set(() => nb.name = n);
     await _saveIndex();
   }
