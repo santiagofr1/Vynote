@@ -67,13 +67,17 @@ It's available in English, Spanish and Brazilian Portuguese.
 - Optional Google Drive sync between the tablet and the Linux and Windows apps, merged page by page
   ([how it works](docs/SYNC.md)).
 - End-to-end encryption with a passphrase, so only your devices can read your notes.
-- On the PC: zoom with Ctrl + mouse wheel and keyboard shortcuts (Ctrl+/ lists them).
+- On the PC, a layout made for mouse and keyboard: menu bar, a ribbon with tabs, section tabs, an Index / Pages
+  panel and a status bar. Notebooks open ready to type, with zoom on Ctrl + mouse wheel and keyboard shortcuts
+  (Ctrl+/ lists them).
 
 **Made to read and present**
 - Reading mode to go through your notes without touching anything by mistake, and full screen.
 - A Material You look that follows your tablet's theme, and works on phones too.
 
 ## Screenshots
+
+### Android
 
 <table>
   <tr>
@@ -86,7 +90,16 @@ It's available in English, Spanish and Brazilian Portuguese.
     <td align="center"><img src="docs/img/05_shapes.png" width="260" alt="Neat shapes drawn from strokes, with handles to stretch and rotate"><br><sub><b>Shapes and selection</b>: neat shapes made from your strokes, with handles to stretch and rotate.</sub></td>
     <td align="center"><img src="docs/img/06_pdf.png" width="260" alt="An imported PDF with highlighting and handwritten answers on top"><br><sub><b>Annotated PDF</b>: an imported PDF with highlighting and handwritten answers on top.</sub></td>
   </tr>
-  <tr><td colspan="3" align="center"><img src="docs/img/07_sync.png" width="800" alt="The same notebook open on the tablet and in the Linux app, synced with Google Drive"><br><sub><b>Tablet and PC in sync</b>: the same notebook on the tablet and in the Linux app, with Google Drive.</sub></td></tr>
+</table>
+
+### Desktop (Linux and Windows)
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/img/08_pc_notebook.png" width="400" alt="The notebook on the PC with a menu bar, a ribbon with tabs, section tabs and the Index panel"><br><sub><b>Notebook on the PC</b>: menu bar, ribbon with tabs, section tabs and the Index / Pages panel.</sub></td>
+    <td align="center"><img src="docs/img/09_pc_text.png" width="400" alt="Typing in a text block on the PC, with the text formatting in the ribbon"><br><sub><b>Typing</b>: bold, colors, sizes, styles, lists and alignment right in the ribbon.</sub></td>
+  </tr>
+  <tr><td colspan="2" align="center"><img src="docs/img/07_sync.png" width="800" alt="The same notebook open on the tablet and in the Linux app, synced with Google Drive"><br><sub><b>Tablet and PC in sync</b>: the same notebook on the tablet and in the Linux app, with Google Drive.</sub></td></tr>
 </table>
 
 ## Installation
