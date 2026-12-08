@@ -36,7 +36,6 @@ class SyncReport {
   bool indexChanged = false;
   bool get ok => errors.isEmpty;
   bool get nothingToDo => ok && uploaded + downloaded + deletedLocal + deletedRemote + conflicts + liveApplied == 0;
-  bool get changedRemote => uploaded + deletedRemote > 0;
   @override
   String toString() =>
       'SyncReport(subidos $uploaded, bajados $downloaded, borrados local $deletedLocal / nube $deletedRemote, '

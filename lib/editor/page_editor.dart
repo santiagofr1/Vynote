@@ -2048,9 +2048,6 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
     _insert([], [], Offset(x, y), [Item(newId('i'), 'image', 0, 0, w, h, file: name)]);
   }
 
-  @visibleForTesting
-  Future<void> pasteImageAt(Offset p) => _pasteImageAt(p);
-
   /// Ctrl+V: la imagen del sistema si hay; si no, lo copiado en la app. Va al puntero (si está sobre la hoja) o al centro de lo visible.
   Future<void> pasteFromKeyboard() async {
     if (widget.readOnly) return;

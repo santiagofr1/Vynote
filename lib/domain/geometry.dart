@@ -119,9 +119,6 @@ class Xform {
     return pivot + shift + Offset(v.dx * c - v.dy * s, v.dx * s + v.dy * c);
   }
 
-  /// Cuánto se corre [p] (para lo que solo cambia de lugar, como los textos).
-  Offset displacement(Offset p) => isMove ? shift : apply(p) - p;
-
   /// Rectángulo que envuelve a [r] ya transformado.
   Rect applyRect(Rect r) {
     final q = [r.topLeft, r.topRight, r.bottomRight, r.bottomLeft].map(apply);

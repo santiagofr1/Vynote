@@ -168,20 +168,6 @@ class PdfPages {
       return null;
     }
   }
-
-  /// Suelta lo abierto y dibujado de [path] (si se borró o cambió el archivo).
-  void evictFile(String path) {
-    final d = _docs.remove(path);
-    if (d != null) unawaited(d.then((x) => x?.dispose()));
-    _sizes.remove(path);
-    _links.removeWhere((k, _) => k.startsWith('$path#'));
-    _texts.removeWhere((k, _) => k.startsWith('$path#'));
-    for (final k in _images.keys.where((k) => k.startsWith('$path#')).toList()) {
-      final img = _images.remove(k)!;
-      _imageBytes -= img.width * img.height * 4;
-      img.dispose();
-    }
-  }
 }
 
 final pdfPages = PdfPages();

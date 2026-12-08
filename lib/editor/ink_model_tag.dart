@@ -8,9 +8,6 @@ const kInkRegions = <String, Set<String>>{
   'pt': {'BR', 'PT'},
 };
 
-/// Los idiomas de escritura a mano que ofrece la app.
-const kInkLanguages = ['es', 'en', 'pt'];
-
 /// La etiqueta del modelo de ML Kit para escribir en [lang] (es, en o pt): si el dispositivo está en el mismo idioma y
 /// su región tiene modelo propio, `lang-REGIÓN` (por ejemplo `es-AR`); si no, el genérico (`es`).
 String inkModelTag(String lang, Locale device) {

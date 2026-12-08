@@ -26,9 +26,6 @@ enum Handle { move, tl, tr, br, bl, top, right, bottom, left, rotate }
 /// ni se mueve, copia o borra con las herramientas de selección.
 bool selectable(Item it) => it.type != 'pdf';
 
-/// Las manijas del medio de cada lado (estiran sin mantener la proporción).
-bool isSideHandle(Handle h) => h == Handle.top || h == Handle.right || h == Handle.bottom || h == Handle.left;
-
 /// Arrastre de la selección: los trazos se dibujan transformados por [xf] hasta soltar; textos y elementos se
 /// actualizan en vivo y acá queda dónde (y de qué tamaño) estaban.
 class MoveDrag {
