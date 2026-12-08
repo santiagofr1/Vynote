@@ -1,14 +1,19 @@
 {
   "releases": {
+    "v1.7.0": {
+      "Vynote-v1.7.0-windows-setup.exe": 0,
+      "Vynote-v1.7.0.apk": 0,
+      "vynote_1.7.0_amd64.deb": 0
+    },
     "v1.6.0": {
-      "Vynote-v1.6.0-windows-setup.exe": 0,
-      "Vynote-v1.6.0.apk": 0,
-      "vynote_1.6.0_amd64.deb": 0
+      "Vynote-v1.6.0-windows-setup.exe": 1,
+      "Vynote-v1.6.0.apk": 2,
+      "vynote_1.6.0_amd64.deb": 2
     },
     "v1.5.0": {
       "Vynote-v1.5.0-windows-setup.exe": 4,
       "Vynote-v1.5.0.apk": 4,
-      "vynote_1.5.0_amd64.deb": 53
+      "vynote_1.5.0_amd64.deb": 54
     },
     "v1.4.0": {
       "Vynote-v1.4.0-windows-setup.exe": 3,
@@ -21,12 +26,12 @@
       "vynote_1.3.0_amd64.deb": 181
     }
   },
-  "total": 352,
+  "total": 358,
   "by_platform": {
-    "linux": 325,
-    "android": 16,
-    "windows": 11,
+    "linux": 328,
+    "android": 18,
+    "windows": 12,
     "other": 0
   },
-  "updated": "2026-12-08T17:09:31Z"
+  "updated": "2026-12-08T18:32:49Z"
 }
