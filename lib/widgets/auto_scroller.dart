@@ -3,6 +3,8 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../theme/metrics.dart';
+
 /// Scroll automático mientras se arrastra cerca de los bordes de una lista (de arriba y abajo, o de izquierda y derecha
 /// con [axis] horizontal).
 class AutoScroller {
@@ -33,7 +35,7 @@ class AutoScroller {
 
   void moved(Offset global) {
     _pos = global;
-    _timer ??= Timer.periodic(const Duration(milliseconds: 16), (_) => _tick());
+    _timer ??= Timer.periodic(kFrame, (_) => _tick());
   }
 
   void stop() {

@@ -7,6 +7,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../domain/domain.dart';
 import '../l10n/l10n.dart';
+import '../theme/metrics.dart';
 import 'pdf_page_image.dart';
 import 'voice_recorder.dart';
 
@@ -273,8 +274,7 @@ class RecordingChip extends StatefulWidget {
 }
 
 class _RecordingChipState extends State<RecordingChip> with SingleTickerProviderStateMixin {
-  late final pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))
-    ..repeat(reverse: true);
+  late final pulse = AnimationController(vsync: this, duration: kPulse)..repeat(reverse: true);
 
   @override
   void dispose() {

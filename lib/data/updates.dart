@@ -238,19 +238,25 @@ Future<InstallResult> _installWindows(File f) async {
   }
 }
 
+/// Cuánto se espera para conectar con GitHub al buscar una versión nueva.
+const _kConnectTimeout = Duration(seconds: 10);
+
+/// Cuánto se espera una respuesta (o el cuerpo) de GitHub, y para conectar al bajar el instalador.
+const _kRequestTimeout = Duration(seconds: 15);
+
 Future<Map<String, dynamic>?> _getJson(String url) async {
-  final c = HttpClient()..connectionTimeout = const Duration(seconds: 10);
+  final c = HttpClient()..connectionTimeout = _kConnectTimeout;
   try {
     final req = await c.getUrl(Uri.parse(url));
     req.headers
       ..set(HttpHeaders.userAgentHeader, 'Vynote-app')
       ..set(HttpHeaders.acceptHeader, 'application/vnd.github+json');
-    final res = await req.close().timeout(const Duration(seconds: 15));
+    final res = await req.close().timeout(_kRequestTimeout);
     if (res.statusCode != 200) {
       await res.drain<void>(); // 404 (repo privado), 403/429 (límite): "sin info", en silencio
       return null;
     }
-    final body = await res.transform(utf8.decoder).join().timeout(const Duration(seconds: 15));
+    final body = await res.transform(utf8.decoder).join().timeout(_kRequestTimeout);
     final j = jsonDecode(body);
     return j is Map<String, dynamic> ? j : null;
   } finally {
@@ -265,7 +271,7 @@ Future<File?> _download(UpdateInfo info, void Function(int, int) progress, Cance
   if (await dir.exists()) await dir.delete(recursive: true); // instaladores viejos
   await dir.create(recursive: true);
   final file = File('${dir.path}/${info.fileName}');
-  final c = HttpClient()..connectionTimeout = const Duration(seconds: 15);
+  final c = HttpClient()..connectionTimeout = _kRequestTimeout;
   cancel._onCancel = () => c.close(force: true);
   IOSink? sink;
   var ok = false;

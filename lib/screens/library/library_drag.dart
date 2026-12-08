@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../domain/domain.dart';
+import '../../theme/metrics.dart';
 
 /// Lo que se arrastra en la biblioteca: un cuaderno o una carpeta.
 class LibraryDrag {
@@ -96,7 +97,7 @@ class _DragSourceState extends State<DragSource> {
             valueListenable: _moved,
             builder: (_, moved, _) => AnimatedOpacity(
               opacity: moved ? 1 : 0,
-              duration: const Duration(milliseconds: 120),
+              duration: kFastAnim,
               child: Material(
                 elevation: 8,
                 color: cs.surfaceContainerHighest,

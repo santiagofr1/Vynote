@@ -11,6 +11,7 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path_provider/path_provider.dart';
 
 import '../core/log.dart';
+import '../core/trace.dart';
 import '../domain/domain.dart';
 import '../sync/sync_merge.dart';
 import '../sync/sync_paths.dart';
@@ -664,7 +665,7 @@ class Storage {
         if (ok(id)) id,
     ];
     if (state == null || cand.isEmpty) return (unloaded: unloaded, healed: healed);
-    final contents = developer.Timeline.timeSync('ON unloadSheets splitSheets', () => doc.splitSheets(cand.toSet()));
+    final contents = trace('ON unloadSheets splitSheets', () => doc.splitSheets(cand.toSet()));
     final tDig = developer.TimelineTask()..start('ON unloadSheets huella (isolate)', arguments: {'hojas': cand.length});
     final List<String> digests;
     try {

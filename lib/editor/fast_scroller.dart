@@ -3,6 +3,8 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../theme/metrics.dart';
+
 /// Ancho tocable del pulgar del scroll rápido (el dibujo es más finito).
 const kFastThumbW = 40.0;
 
@@ -143,7 +145,7 @@ class _FastScrollerState extends State<FastScroller> {
                       child: Padding(
                         padding: const EdgeInsets.only(right: 6),
                         child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 120),
+                          duration: kFastAnim,
                           width: _dragging ? 12 : 8,
                           height: 56,
                           decoration: BoxDecoration(

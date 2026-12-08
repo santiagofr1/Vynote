@@ -5,6 +5,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../domain/domain.dart';
 import '../l10n/l10n.dart';
+import '../theme/metrics.dart';
 
 /// Barra de herramientas del editor. Zonas de tamaño fijo para que nada salte al cambiar de herramienta.
 /// Arriba:   [mover][herramientas] | [colores][más colores][grosor] | [deshacer][rehacer][candado]
@@ -63,7 +64,7 @@ class EditorToolbar extends StatelessWidget {
           _divider(cs),
           AnimatedOpacity(
             opacity: drawing ? 1 : .38,
-            duration: const Duration(milliseconds: 160),
+            duration: kShortAnim,
             child: Flex(
               direction: axis,
               mainAxisSize: MainAxisSize.min,
@@ -119,7 +120,7 @@ class EditorToolbar extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         onTap: onToggleZoomLock,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
+          duration: kShortAnim,
           width: 44,
           height: 44,
           decoration: BoxDecoration(
@@ -162,13 +163,13 @@ class EditorToolbar extends StatelessWidget {
     return Tooltip(
       key: ValueKey('tool-${t.name}'),
       message: tip,
-      waitDuration: const Duration(milliseconds: 600),
+      waitDuration: kTooltipWait,
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: () => onToolTap(t),
         onLongPress: preset == null ? null : () => onToolLongPress(t),
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
+          duration: kShortAnim,
           curve: Curves.easeOutQuart,
           width: 46,
           height: 44,

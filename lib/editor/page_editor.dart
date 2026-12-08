@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:developer' as developer;
 import 'dart:math';
 import 'dart:ui' as ui;
 
@@ -11,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:pdfrx/pdfrx.dart' show PdfLink;
 
 import '../core/log.dart';
+import '../core/trace.dart';
 import '../data/export.dart' show decodeImage;
 import '../data/storage.dart';
 import '../data/system_clipboard.dart';
@@ -24,6 +24,7 @@ import '../rendering/pdf_pages.dart';
 import '../rendering/sheet_image_cache.dart';
 import '../rendering/text_layout.dart';
 import '../theme/colors.dart';
+import '../theme/metrics.dart';
 import '../widgets/auto_scroller.dart';
 import '../widgets/dialogs.dart';
 import 'context_menu.dart';
@@ -58,6 +59,9 @@ const kLoadMargin = 2;
 /// Las hojas más lejos que esto del rango armado (de cada lado) se descargan (si se puede). Mayor que [kLoadMargin]:
 /// así una hoja no se carga y se descarga en loop al scrollear de un lado a otro.
 const kKeepMargin = 6;
+
+/// Cuántos px de contexto quedan por encima de un destino al scrollear hacia él (un título, un elemento, una hoja).
+const _kScrollTargetLead = 120.0;
 
 /// Editor del cuaderno: la tira continua de hojas, con tinta, textos y elementos y su barra de herramientas.
 ///
@@ -409,7 +413,7 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
     } else if (_warmQueue != null && _warmAt >= _warmQueue!.length) {
       return; // ya está todo
     }
-    _warmTimer ??= Timer(const Duration(milliseconds: 16), _warmStep);
+    _warmTimer ??= Timer(kFrame, _warmStep);
   }
 
   /// Cola de trazos a calentar: primero las columnas justo afuera del rango armado (la que entra se pinta entera en el
@@ -453,7 +457,7 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
       final s = q[_warmAt++];
       if (identical(doc.strokes[s.id], s) && (s.mesh == null || s.mesh!.feather != meshFeather)) s.ensureMesh();
     }
-    if (_warmAt < q.length) _warmTimer = Timer(const Duration(milliseconds: 16), _warmStep);
+    if (_warmAt < q.length) _warmTimer = Timer(kFrame, _warmStep);
   }
 
   /// Para los tests: cuántos trazos de la cola de calentamiento faltan.
@@ -503,7 +507,7 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
   /// Le dice a la caché de imágenes qué hojas se ven y cuáles vienen en la dirección del scroll (la próxima y la
   /// siguiente), para que las vaya generando por adelantado (ver [SheetImageCache.prefetch]). Barato: solo recalcula
   /// si cambió la hoja visible o el sentido.
-  void _updatePrefetch() => developer.Timeline.timeSync('ON updatePrefetch', _updatePrefetchImpl);
+  void _updatePrefetch() => trace('ON updatePrefetch', _updatePrefetchImpl);
 
   void _updatePrefetchImpl() {
     if (!scroll.hasClients || !scroll.position.hasPixels) return;
@@ -638,14 +642,14 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
   }
 
   /// Al scrollear solo se rearma el cuaderno si cambió el rango de hojas armadas.
-  void _onScroll() => developer.Timeline.timeSync('ON onScroll', _onScrollImpl);
+  void _onScroll() => trace('ON onScroll', _onScrollImpl);
 
   /// Lienzo: al scrollear en horizontal cambian las columnas visibles (y las que se generan por adelantado).
   void _onHScroll() {
     if (!doc.nb.canvas) return;
     _imgs.still = false;
     _stillTimer?.cancel();
-    _stillTimer = Timer(const Duration(milliseconds: 120), _markStill);
+    _stillTimer = Timer(kScrollIdle, _markStill);
     _updatePrefetch();
     if (_calcColRange() == _colRange) {
       _kickWarm();
@@ -665,14 +669,14 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
   void _onScrollImpl() {
     _imgs.still = false;
     _stillTimer?.cancel();
-    _stillTimer = Timer(const Duration(milliseconds: 120), _markStill);
+    _stillTimer = Timer(kScrollIdle, _markStill);
     _scheduleVisibleSheet();
     _updatePrefetch();
     if (_calcRange() == _range) return;
     _scheduleUnload();
     void rebuild() {
       if (!mounted || _calcRange() == _range) return;
-      developer.Timeline.timeSync('ON rebuild-por-rango', () {
+      trace('ON rebuild-por-rango', () {
         setState(() {});
         if (sel.moving) liveTick.value++; // la capa en vivo dibuja solo lo visible
       });
@@ -701,7 +705,7 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
     });
   }
 
-  void _syncLoaded() => developer.Timeline.timeSync('ON syncLoaded', _syncLoadedImpl);
+  void _syncLoaded() => trace('ON syncLoaded', _syncLoadedImpl);
 
   void _syncLoadedImpl() {
     _syncedRange = _range;
@@ -761,7 +765,7 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
   Future<void> _unloadFar(int tries) async {
     if (!mounted) return;
     if (_selectingAll) return _scheduleUnload(tries: tries + 1);
-    final far = developer.Timeline.timeSync('ON farLoaded', _farLoaded);
+    final far = trace('ON farLoaded', _farLoaded);
     if (far.isEmpty) return;
     _trimHistory(far);
     final r = await widget.store.unloadSheets(doc, far, canUnload: (id) => mounted && !_pinnedSheets().contains(id));
@@ -2802,10 +2806,7 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
     }
     final y = (k.clamp(0, doc.sheetCount - 1) * kSheetStep * scale).clamp(0.0, scroll.position.maxScrollExtent);
     if (animate) {
-      _animateToTarget((
-        docY: k.clamp(0, doc.sheetCount - 1) * kSheetStep,
-        px: -kTopPad,
-      ), const Duration(milliseconds: 380));
+      _animateToTarget((docY: k.clamp(0, doc.sheetCount - 1) * kSheetStep, px: -kTopPad), kScrollToAnim);
     } else {
       scroll.jumpTo(y);
     }
@@ -2931,7 +2932,7 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
   void scrollToItem(String id) {
     final it = doc.items[id];
     if (it == null || !scroll.hasClients) return;
-    _animateToTarget((docY: it.y, px: -120), const Duration(milliseconds: 380));
+    _animateToTarget((docY: it.y, px: -_kScrollTargetLead), kScrollToAnim);
   }
 
   /// Lleva la vista a la altura [yLocal] (local a la hoja) de la hoja [k], dejándola a ~120 px de arriba (el índice).
@@ -2943,7 +2944,7 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
     }
     k = k.clamp(0, doc.sheetCount - 1);
     widget.sheetNotifier?.value = k;
-    _animateToTarget((docY: k * kSheetStep + yLocal, px: -120), const Duration(milliseconds: 380));
+    _animateToTarget((docY: k * kSheetStep + yLocal, px: -_kScrollTargetLead), kScrollToAnim);
   }
 
   // ---------------- índice ----------------
@@ -3049,7 +3050,7 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
     setState(() => sel.replace(texts: [if (t != null) id], items: [if (it != null) id]));
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (scroll.hasClients) {
-        _animateToTarget((docY: y, px: -120), const Duration(milliseconds: 380));
+        _animateToTarget((docY: y, px: -_kScrollTargetLead), kScrollToAnim);
       }
     });
     liveTick.value++;
@@ -3104,7 +3105,7 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
           _keepPlaceOnResize();
           _dpr = View.of(context).devicePixelRatio;
           _syncMeshFeather();
-          developer.Timeline.timeSync('ON canvas range+sync', () {
+          trace('ON canvas range+sync', () {
             _range = _calcRange();
             _colRange = _calcColRange();
             _kickWarm();
@@ -3394,7 +3395,7 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
   ///   Una hoja normal tiene una sola tanda; cada imagen, nota o texto "en el medio" de su tinta suma una capa.
   /// - Cada hoja repinta con su propia versión ([_verOf]): borrar o dibujar en una no toca las otras.
   /// Los widgets llevan clave para conservar su estado (campos de texto, audio) al reordenarse o pasar de hoja.
-  Widget _layers(bool textMode) => developer.Timeline.timeSync('ON layers', () => _layersImpl(textMode));
+  Widget _layers(bool textMode) => trace('ON layers', () => _layersImpl(textMode));
 
   Widget _layersImpl(bool textMode) {
     final first = _range.first, last = _range.last;
@@ -3402,7 +3403,7 @@ class PageEditorState extends State<PageEditor> with SingleTickerProviderStateMi
     final fixed = <String>{...sel.texts, ...sel.items, ..._stickyFocus};
     final focusedText = texts.focused?.block.id;
     if (focusedText != null) fixed.add(focusedText);
-    developer.Timeline.timeSync('ON fillRuns', () => _fillRuns(first, last));
+    trace('ON fillRuns', () => _fillRuns(first, last));
     _updatePrefetch();
     // lo que está armado fuera de las hojas del rango (textos / notas con foco, lo seleccionado, audios, desbordes de arriba)
     final extras = <Layered>[];

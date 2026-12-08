@@ -3,6 +3,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../domain/domain.dart';
 import '../../l10n/l10n.dart';
+import '../../theme/metrics.dart';
 
 /// Tarjeta de una carpeta en la biblioteca: ícono de carpeta, nombre y cuántos cuadernos tiene.
 /// Quien la arma le pone la key `folder-<nombre>` (la usan los tests).
@@ -34,7 +35,7 @@ class FolderCard extends StatelessWidget {
       onTap: onTap,
       onLongPress: onLongPress,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
+        duration: kShortAnim,
         curve: Curves.easeOutQuart,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(

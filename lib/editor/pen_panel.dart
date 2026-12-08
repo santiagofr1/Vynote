@@ -9,6 +9,7 @@ import '../domain/domain.dart';
 import '../l10n/l10n.dart';
 import '../rendering/stroke_painter.dart';
 import '../theme/colors.dart';
+import '../theme/metrics.dart';
 import 'color_chooser.dart';
 import 'eyedropper.dart';
 
@@ -400,7 +401,7 @@ class _PenPanelState extends State<_PenPanel> with _PanelParts<_PenPanel> {
         key: Key('tip-$id'),
         onTap: () => _set(() => p.tip = id),
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 120),
+          duration: kFastAnim,
           margin: const EdgeInsets.symmetric(horizontal: 3),
           padding: const EdgeInsets.fromLTRB(4, 6, 4, 6),
           decoration: BoxDecoration(
@@ -540,7 +541,7 @@ class _ShapePanelState extends State<_ShapePanel> with _PanelParts<_ShapePanel> 
         key: Key('shapeKind-$id'),
         onTap: () => _set(() => ts.shapeKind = id),
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 120),
+          duration: kFastAnim,
           margin: const EdgeInsets.symmetric(horizontal: 3),
           padding: const EdgeInsets.fromLTRB(2, 6, 2, 6),
           decoration: BoxDecoration(
@@ -812,7 +813,7 @@ class _PaintPanelState extends State<_PaintPanel> with _PanelParts<_PaintPanel> 
         key: Key('paintSt-$id'),
         onTap: () => _pp((q) => q.copyWith(style: id)),
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 120),
+          duration: kFastAnim,
           margin: const EdgeInsets.symmetric(horizontal: 3),
           padding: const EdgeInsets.fromLTRB(4, 6, 4, 6),
           decoration: BoxDecoration(
@@ -863,7 +864,7 @@ class _PaintPanelState extends State<_PaintPanel> with _PanelParts<_PaintPanel> 
               key: Key('paintShape-$id'),
               onTap: () => _set(() => p.tip = id),
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 120),
+                duration: kFastAnim,
                 width: 56,
                 height: 62,
                 padding: const EdgeInsets.fromLTRB(2, 6, 2, 4),

@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../core/log.dart';
+import '../core/trace.dart';
 import '../domain/domain.dart';
 
 /// Cómo se dibujó por última vez una tanda de tinta (lo mira el benchmark; no se usa para decidir nada).
@@ -383,7 +384,7 @@ class SheetImageCache {
     return _jobsThisFrame < maxJobsPerFrame && _lastFrameUiMs + _jobMs < maxFrameMs;
   }
 
-  void _step() => developer.Timeline.timeSync('ON cache step', _stepImpl);
+  void _step() => trace('ON cache step', _stepImpl);
 
   void _stepImpl() {
     if (_disposed || _running) return;
@@ -476,7 +477,7 @@ class SheetImageCache {
     final (y0, y1) = stripRange(h, n, i);
     final strokes = e.recStrokes;
     final sw = Stopwatch()..start();
-    final pic = developer.Timeline.timeSync('ON cache grabar franja', () => e.record?.call(w, h, y0, y1));
+    final pic = trace('ON cache grabar franja', () => e.record?.call(w, h, y0, y1));
     _jobMs += sw.elapsedMicroseconds / 1000;
     if (pic == null || strokes == null) {
       e.blocked = true; // hay trazos ocultos: se vuelve a pedir al pintar

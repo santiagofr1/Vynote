@@ -22,6 +22,7 @@ import '../../sync/sync_backend.dart';
 import '../../sync/sync_controller.dart';
 import '../../sync/sync_crypto.dart';
 import '../../sync/sync_lock.dart';
+import '../../theme/metrics.dart';
 import '../../widgets/auto_scroller.dart';
 import '../../widgets/dialogs.dart';
 import '../../widgets/pdf_progress.dart';
@@ -1047,7 +1048,7 @@ class _LibraryState extends State<Library> with WidgetsBindingObserver {
       accepts: (d) => d.canDropOn(idx, id),
       onDrop: (d) => _drop(d, id),
       builder: (_, hovering) => AnimatedContainer(
-        duration: const Duration(milliseconds: 120),
+        duration: kFastAnim,
         decoration: BoxDecoration(
           color: hovering ? cs.primary.withValues(alpha: .18) : null,
           borderRadius: BorderRadius.circular(8),

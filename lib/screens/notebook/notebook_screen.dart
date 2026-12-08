@@ -20,6 +20,7 @@ import '../../editor/voice_recorder.dart';
 import '../../l10n/l10n.dart';
 import '../../sync/live_notebook.dart';
 import '../../sync/sync_controller.dart';
+import '../../theme/metrics.dart';
 import '../../widgets/dialogs.dart';
 import '../../widgets/mind_map_export.dart';
 import '../../widgets/pdf_progress.dart';
@@ -1613,8 +1614,7 @@ class _PulsingDot extends StatefulWidget {
 }
 
 class _PulsingDotState extends State<_PulsingDot> with SingleTickerProviderStateMixin {
-  late final pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))
-    ..repeat(reverse: true);
+  late final pulse = AnimationController(vsync: this, duration: kPulse)..repeat(reverse: true);
 
   @override
   void dispose() {

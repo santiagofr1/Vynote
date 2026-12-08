@@ -7,6 +7,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../domain/domain.dart';
 import '../../l10n/l10n.dart';
+import '../../theme/metrics.dart';
 import '../../widgets/sheet_thumb.dart';
 import 'thumb_cache.dart';
 
@@ -75,7 +76,7 @@ class _PagesPanelState extends State<PagesPanel> {
   void _dragStart(int k) {
     setState(() => _dragFrom = k);
     HapticFeedback.mediumImpact();
-    _autoScroll = Timer.periodic(const Duration(milliseconds: 16), (_) => _tickScroll());
+    _autoScroll = Timer.periodic(kFrame, (_) => _tickScroll());
   }
 
   void _dragEnd() {

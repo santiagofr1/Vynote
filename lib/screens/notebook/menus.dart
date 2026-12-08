@@ -5,6 +5,7 @@ import '../../data/export_folder.dart';
 import '../../data/storage.dart';
 import '../../domain/domain.dart';
 import '../../l10n/l10n.dart';
+import '../../theme/metrics.dart';
 import '../../widgets/menu_row.dart';
 
 // Menús de la barra del cuaderno. Devuelven el valor elegido (los mismos que reciben
@@ -76,31 +77,40 @@ Future<String?> showMoreMenu(
     PopupMenuItem(value: 'export', child: MenuRow(Symbols.ios_share, context.l10n.commonExport)),
     const PopupMenuDivider(),
     _IconRow([
-      (
+      _IconAction(
         Symbols.star,
         nb.favorite ? context.l10n.menuMoreFavoriteRemove : context.l10n.menuMoreFavoriteAdd,
         'fav',
-        nb.favorite,
+        active: nb.favorite,
       ),
-      (
+      _IconAction(
         nb.pin != null ? Symbols.lock : Symbols.lock_open,
         nb.pin != null ? context.l10n.menuMoreLockRemove : context.l10n.menuMoreLockAdd,
         'lock',
-        nb.pin != null,
+        active: nb.pin != null,
       ),
-      (Symbols.share, context.l10n.menuMoreShare, 'share', false),
-      (Symbols.print, context.l10n.menuMorePrint, 'print', false),
-      (Symbols.delete, context.l10n.menuMoreDeleteNotebook, 'delete', false),
+      _IconAction(Symbols.share, context.l10n.menuMoreShare, 'share'),
+      _IconAction(Symbols.print, context.l10n.menuMorePrint, 'print'),
+      _IconAction(Symbols.delete, context.l10n.menuMoreDeleteNotebook, 'delete'),
     ]),
   ],
 );
 
-/// Fila de íconos al pie del menú ⋮: (ícono, tooltip, valor, activo).
+/// Un botón de la fila de íconos del menú ⋮: ícono, tooltip, valor que devuelve el menú y si está activo.
+class _IconAction {
+  const _IconAction(this.icon, this.tooltip, this.value, {this.active = false});
+  final IconData icon;
+  final String tooltip;
+  final String value;
+  final bool active;
+}
+
+/// Fila de íconos al pie del menú ⋮.
 class _IconRow extends PopupMenuEntry<String> {
-  final List<(IconData, String, String, bool)> items;
+  final List<_IconAction> items;
   const _IconRow(this.items);
   @override
-  double get height => 56;
+  double get height => kMenuIconRowHeight;
   @override
   bool represents(String? value) => false;
   @override
@@ -116,16 +126,16 @@ class _IconRowState extends State<_IconRow> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          for (final (icon, tip, value, on) in widget.items)
+          for (final a in widget.items)
             IconButton(
-              key: Key('more-$value'),
-              tooltip: tip,
-              onPressed: () => Navigator.pop(context, value),
+              key: Key('more-${a.value}'),
+              tooltip: a.tooltip,
+              onPressed: () => Navigator.pop(context, a.value),
               icon: Icon(
-                icon,
+                a.icon,
                 weight: 300,
-                fill: on ? 1 : 0,
-                color: value == 'delete' ? cs.error : (on ? cs.primary : cs.onSurfaceVariant),
+                fill: a.active ? 1 : 0,
+                color: a.value == 'delete' ? cs.error : (a.active ? cs.primary : cs.onSurfaceVariant),
               ),
             ),
         ],

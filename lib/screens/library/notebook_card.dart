@@ -4,6 +4,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../data/storage.dart';
 import '../../domain/domain.dart';
 import '../../l10n/l10n.dart';
+import '../../theme/metrics.dart';
 import '../../widgets/sheet_thumb.dart';
 
 /// Tarjeta de un cuaderno en la biblioteca: miniatura de la primera hoja, nombre y fecha.
@@ -36,14 +37,14 @@ class NotebookCard extends StatelessWidget {
       onLongPress: onLongPress,
       child: AnimatedScale(
         scale: pressed ? .95 : 1,
-        duration: const Duration(milliseconds: 160),
+        duration: kShortAnim,
         curve: Curves.easeOutQuart,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 160),
+                duration: kShortAnim,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(

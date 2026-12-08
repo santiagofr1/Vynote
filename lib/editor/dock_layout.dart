@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../l10n/l10n.dart';
+import '../theme/metrics.dart';
 
 /// Barra acoplable arriba / izquierda / derecha. Se mueve arrastrando su agarradera:
 /// mientras tanto se resalta dónde va a quedar y una mini barra sigue al dedo.
@@ -121,7 +122,7 @@ class _DockLayoutState extends State<DockLayout> {
     final cs = Theme.of(context).colorScheme;
     return Tooltip(
       message: context.l10n.toolDragBar,
-      waitDuration: const Duration(milliseconds: 600),
+      waitDuration: kTooltipWait,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onPanStart: (d) {
