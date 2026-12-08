@@ -1929,4 +1929,137 @@ class LEs extends L {
 
   @override
   String get exportSaveMindMap => 'Guardar mapa conceptual';
+
+  @override
+  String get deskMenuFile => 'Archivo';
+
+  @override
+  String get deskMenuEdit => 'Editar';
+
+  @override
+  String get deskMenuView => 'Ver';
+
+  @override
+  String get deskMenuInsert => 'Insertar';
+
+  @override
+  String get deskMenuPage => 'Página';
+
+  @override
+  String get deskMenuHelp => 'Ayuda';
+
+  @override
+  String get deskBackToLibrary => 'Volver a la biblioteca';
+
+  @override
+  String get deskExport => 'Exportar…';
+
+  @override
+  String get deskPrint => 'Imprimir…';
+
+  @override
+  String get deskRename => 'Cambiar nombre';
+
+  @override
+  String get deskDeleteNotebook => 'Eliminar cuaderno';
+
+  @override
+  String get deskPaste => 'Pegar';
+
+  @override
+  String get deskSidePanel => 'Panel lateral';
+
+  @override
+  String get deskLockZoom => 'Bloquear zoom';
+
+  @override
+  String get deskInsertPdf => 'PDF…';
+
+  @override
+  String get deskInsertImage => 'Imagen…';
+
+  @override
+  String get deskInsertAudio => 'Audio…';
+
+  @override
+  String get deskInsertVoice => 'Grabar voz';
+
+  @override
+  String get deskStyle => 'Estilo de la hoja…';
+
+  @override
+  String get deskPaperColor => 'Color del papel…';
+
+  @override
+  String get deskNewSection => 'Sección nueva';
+
+  @override
+  String get deskTabHome => 'Inicio';
+
+  @override
+  String get deskTabDraw => 'Dibujar';
+
+  @override
+  String get deskTabInsert => 'Insertar';
+
+  @override
+  String get deskTabPage => 'Página';
+
+  @override
+  String get deskTabView => 'Vista';
+
+  @override
+  String get deskToolPen => 'Lápiz';
+
+  @override
+  String get deskToolHighlighter => 'Resaltador';
+
+  @override
+  String get deskToolPaint => 'Pintura';
+
+  @override
+  String get deskToolShapes => 'Formas';
+
+  @override
+  String get deskToolText => 'Texto';
+
+  @override
+  String get deskToolSelect => 'Seleccionar';
+
+  @override
+  String get deskToolTitle => 'Título';
+
+  @override
+  String get deskToolLaser => 'Láser';
+
+  @override
+  String get deskTemplate => 'Plantilla';
+
+  @override
+  String get deskSections => 'Secciones';
+
+  @override
+  String deskPageOf(int n, int total) {
+    return 'Página $n de $total';
+  }
+
+  @override
+  String deskZoomPercent(int percent) {
+    return '$percent %';
+  }
+
+  @override
+  String get deskShortcutSearch => 'Buscar en el cuaderno';
+
+  @override
+  String get deskShortcutPrint => 'Imprimir';
+
+  @override
+  String get deskShortcutClose => 'Volver a la biblioteca';
+
+  @override
+  String get deskShortcutSidePanel => 'Mostrar u ocultar el panel lateral';
+
+  @override
+  String get deskShortcutFullscreen => 'Pantalla completa (Esc sale)';
 }

@@ -1927,4 +1927,137 @@ class LEn extends L {
 
   @override
   String get exportSaveMindMap => 'Save mind map';
+
+  @override
+  String get deskMenuFile => 'File';
+
+  @override
+  String get deskMenuEdit => 'Edit';
+
+  @override
+  String get deskMenuView => 'View';
+
+  @override
+  String get deskMenuInsert => 'Insert';
+
+  @override
+  String get deskMenuPage => 'Page';
+
+  @override
+  String get deskMenuHelp => 'Help';
+
+  @override
+  String get deskBackToLibrary => 'Back to the library';
+
+  @override
+  String get deskExport => 'Export…';
+
+  @override
+  String get deskPrint => 'Print…';
+
+  @override
+  String get deskRename => 'Rename';
+
+  @override
+  String get deskDeleteNotebook => 'Delete notebook';
+
+  @override
+  String get deskPaste => 'Paste';
+
+  @override
+  String get deskSidePanel => 'Side panel';
+
+  @override
+  String get deskLockZoom => 'Lock zoom';
+
+  @override
+  String get deskInsertPdf => 'PDF…';
+
+  @override
+  String get deskInsertImage => 'Image…';
+
+  @override
+  String get deskInsertAudio => 'Audio…';
+
+  @override
+  String get deskInsertVoice => 'Record voice';
+
+  @override
+  String get deskStyle => 'Sheet style…';
+
+  @override
+  String get deskPaperColor => 'Paper color…';
+
+  @override
+  String get deskNewSection => 'New section';
+
+  @override
+  String get deskTabHome => 'Home';
+
+  @override
+  String get deskTabDraw => 'Draw';
+
+  @override
+  String get deskTabInsert => 'Insert';
+
+  @override
+  String get deskTabPage => 'Page';
+
+  @override
+  String get deskTabView => 'View';
+
+  @override
+  String get deskToolPen => 'Pen';
+
+  @override
+  String get deskToolHighlighter => 'Highlighter';
+
+  @override
+  String get deskToolPaint => 'Paint';
+
+  @override
+  String get deskToolShapes => 'Shapes';
+
+  @override
+  String get deskToolText => 'Text';
+
+  @override
+  String get deskToolSelect => 'Select';
+
+  @override
+  String get deskToolTitle => 'Heading';
+
+  @override
+  String get deskToolLaser => 'Laser';
+
+  @override
+  String get deskTemplate => 'Template';
+
+  @override
+  String get deskSections => 'Sections';
+
+  @override
+  String deskPageOf(int n, int total) {
+    return 'Page $n of $total';
+  }
+
+  @override
+  String deskZoomPercent(int percent) {
+    return '$percent %';
+  }
+
+  @override
+  String get deskShortcutSearch => 'Search the notebook';
+
+  @override
+  String get deskShortcutPrint => 'Print';
+
+  @override
+  String get deskShortcutClose => 'Back to the library';
+
+  @override
+  String get deskShortcutSidePanel => 'Show or hide the side panel';
+
+  @override
+  String get deskShortcutFullscreen => 'Full screen (Esc exits)';
 }
