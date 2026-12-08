@@ -6,11 +6,13 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:googleapis/drive/v3.dart' as drive;
 import 'package:googleapis_auth/auth_io.dart' as auth;
 import 'package:http/http.dart' as http;
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/log.dart';
 import 'drive_remote_store.dart';
 import 'google_config.dart';
+import 'google_loopback.dart';
 import 'remote_store.dart';
 import 'secret_service.dart';
 import 'sync_backend.dart';
@@ -48,7 +50,7 @@ class SecureTokenStore implements TokenStore {
 /// Login con Google, con un solo camino para Android, Linux y Windows: `googleapis_auth`, flujo de app instalada
 /// (navegador + servidor local en 127.0.0.1 + PKCE), permiso `drive.file`. El refresh token se guarda en el
 /// almacenamiento seguro y el token de acceso se renueva solo; por eso sirve también para la tarea de fondo de Android.
-/// En Android, al terminar en el navegador, la persona vuelve a la app a mano.
+/// En Android, el canje espera a que la app vuelva a primer plano (si no, el sistema le corta la red).
 /// En otras plataformas [configured] es false.
 class GoogleBackend implements SyncBackend {
   GoogleBackend([this._tokens = const SecureTokenStore()]);
@@ -147,13 +149,48 @@ class GoogleBackend implements SyncBackend {
     return SyncSession(mail, DriveRemoteStore(client));
   }
 
+  LoopbackLogin? _login;
+
+  /// Corta un login en curso (cierra el servidor local y libera la pantalla).
+  void cancelSignIn() => _login?.cancel();
+
   Future<SyncSession> _signInBrowser() async {
-    final client = await auth.clientViaUserConsent(_desktopId, [kDriveScope], (url) async {
-      // abre el navegador; Google vuelve a http://localhost:<puerto> y googleapis_auth termina el canje (con PKCE)
-      if (!await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication)) {
-        throw const RemoteException('No se pudo abrir el navegador');
+    final android = Platform.isAndroid;
+    String? pkg;
+    if (android) {
+      try {
+        pkg = (await PackageInfo.fromPlatform()).packageName;
+      } catch (_) {
+        pkg = 'io.github.santiagofr1.vynote';
       }
-    });
+    }
+    final lifecycle = android ? AppLifecycleStream() : null;
+    final http.Client exchangeClient = http.Client();
+    final login = _login = LoopbackLogin(
+      clientId: GoogleConfig.desktopClientId,
+      scopes: [kDriveScope],
+      androidPackage: pkg,
+      requireForeground: android,
+      lifecycleChanges: lifecycle?.stream,
+      // abre el navegador; Google vuelve a http://127.0.0.1:<puerto> y el canje espera a que la app esté al frente
+      openBrowser: (url) => launchUrl(url, mode: LaunchMode.externalApplication),
+      exchange: (code, redirect, verifier) => auth.obtainAccessCredentialsViaCodeExchange(
+        exchangeClient,
+        _desktopId,
+        code,
+        redirectUrl: redirect,
+        codeVerifier: verifier,
+      ),
+    );
+    final auth.AccessCredentials creds;
+    try {
+      creds = await login.run();
+    } finally {
+      _login = null;
+      lifecycle?.dispose();
+      exchangeClient.close();
+    }
+    final client = auth.autoRefreshingClient(_desktopId, creds, http.Client());
     final refresh = client.credentials.refreshToken;
     if (refresh == null) {
       client.close();
