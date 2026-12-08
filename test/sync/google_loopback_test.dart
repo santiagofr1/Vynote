@@ -1,11 +1,11 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:apuntes/sync/google_loopback.dart';
+import 'package:apuntes/sync/remote_store.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:googleapis_auth/auth_io.dart' as auth;
-import 'package:apuntes/sync/google_loopback.dart';
-import 'package:apuntes/sync/remote_store.dart';
 
 void main() {
   // el binding de tests devuelve 400 a todo HttpClient; acá se necesita el real (solo contra 127.0.0.1)
