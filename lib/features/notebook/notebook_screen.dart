@@ -6,6 +6,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../app/desktop_window.dart';
 import '../../app/export_actions.dart';
 import '../../app/pdf_progress.dart';
 import '../../app/thumbnails.dart';
@@ -167,7 +168,10 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
       _prefsTimer!.cancel();
       unawaited(store.savePrefs(widget.tools.toJson()));
     }
-    if (fullscreen) SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    if (fullscreen) {
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+      if (desktopUi) unawaited(setDesktopFullScreen(false));
+    }
     if (recorder.recording) {
       unawaited(_closeVoice()); // el cuaderno se cierra grabando: se para y se guarda lo grabado hasta ahí
     } else {
@@ -233,7 +237,10 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
     _prefsTimer?.cancel();
     await store.savePrefs(widget.tools.toJson());
     await _saveIndex();
-    if (fullscreen) await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    if (fullscreen) {
+      await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+      if (desktopUi) await setDesktopFullScreen(false);
+    }
     if (mounted) Navigator.of(context).pop(result);
   }
 
@@ -333,6 +340,7 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
   Future<void> _toggleFullscreen() async {
     setState(() => fullscreen = !fullscreen);
     await SystemChrome.setEnabledSystemUIMode(fullscreen ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge);
+    if (desktopUi) await setDesktopFullScreen(fullscreen); // la ventana de verdad, no solo esconder la interfaz
   }
 
   /// Atajos de teclado sobre la hoja. Solo cuando esta pantalla está arriba (sin diálogos ni menús) y
