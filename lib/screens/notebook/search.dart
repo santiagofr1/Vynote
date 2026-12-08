@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
-import '../../data/storage.dart';
 import '../../domain/domain.dart';
+import '../../domain/ports.dart';
 import '../../l10n/l10n.dart';
 
 /// Un resultado: texto o nota adhesiva ([id]) o el título de la hoja ([id] null).
@@ -41,9 +41,12 @@ List<SearchHit> searchNotebook(NotebookDoc doc, String query) {
   return [for (final f in found) f.$3];
 }
 
+/// Lee los textos de una hoja de disco sin cargarla (`Storage.readSheetTexts`).
+typedef SheetTextReader = Future<List<SheetText>> Function(Notebook nb, SheetMeta m);
+
 /// Como [searchNotebook] pero en TODAS las hojas: las cargadas se buscan en memoria y las otras se leen de disco
 /// de a una (solo sus textos, en otro isolate), sin dejarlas cargadas ni juntar todo el cuaderno en memoria.
-Future<List<SearchHit>> searchNotebookAll(Storage store, NotebookDoc doc, String query) async {
+Future<List<SearchHit>> searchNotebookAll(SheetTextReader readTexts, NotebookDoc doc, String query) async {
   final q = query.trim().toLowerCase();
   if (q.isEmpty) return [];
   final found = <(int, double, SearchHit)>[];
@@ -55,7 +58,7 @@ Future<List<SearchHit>> searchNotebookAll(Storage store, NotebookDoc doc, String
     if (doc.isLoaded(m.id)) continue;
     List<SheetText> texts;
     try {
-      texts = await store.readSheetTexts(doc.nb, m);
+      texts = await readTexts(doc.nb, m);
     } catch (_) {
       continue; // no se pudo leer: se sigue con las demás
     }

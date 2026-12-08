@@ -526,17 +526,17 @@ class _SheetThumbState extends State<_SheetThumb> {
       return ValueListenableBuilder(
         valueListenable: w.liveVersion,
         builder: (_, v, _) =>
-            SheetThumb(doc: w.doc, sheet: w.sheet, version: w.version + (w.isCur ? v : 0), store: w.cache.store),
+            SheetThumb(doc: w.doc, sheet: w.sheet, version: w.version + (w.isCur ? v : 0), source: w.cache.source),
       );
     }
     final nb = w.doc.nb;
     final cached = w.cache.peek(nb, m);
-    if (cached != null) return SheetThumb(doc: cached, version: m.rev, store: w.cache.store);
+    if (cached != null) return SheetThumb(doc: cached, version: m.rev, source: w.cache.source);
     return FutureBuilder<NotebookDoc?>(
       key: ValueKey('${m.id}#${m.rev}'),
       future: w.cache.get(nb, m),
       builder: (_, snap) =>
-          SheetThumb(doc: snap.data ?? _paper, version: snap.data == null ? -1 : m.rev, store: w.cache.store),
+          SheetThumb(doc: snap.data ?? _paper, version: snap.data == null ? -1 : m.rev, source: w.cache.source),
     );
   }
 }

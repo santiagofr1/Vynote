@@ -1,14 +1,14 @@
 import 'dart:async';
 
-import '../../data/storage.dart';
+import '../../app/thumbnails.dart';
 import '../../domain/domain.dart';
 
 /// Miniaturas de las hojas SIN cargar: se leen de disco (una sola hoja, sin cargar el cuaderno) y se guardan
 /// las últimas [max] en memoria. La clave incluye `rev` (sube cada vez que se escribe la hoja): si la hoja se
 /// cargó, se editó y se guardó, la miniatura vieja ya no sirve.
 class SheetThumbCache {
-  SheetThumbCache(this.store, {this.max = 16});
-  final Storage store;
+  SheetThumbCache(this.source, {this.max = 16});
+  final Thumbnails source;
   final int max;
   final _docs = <String, NotebookDoc>{}; // (en orden de uso: la más vieja primero)
   final _pending = <String, Future<NotebookDoc?>>{};
@@ -29,7 +29,7 @@ class SheetThumbCache {
     final k = _key(nb, m);
     return _pending[k] ??= () async {
       try {
-        final d = await store.loadSheetDoc(nb, nb.sheets.indexOf(m));
+        final d = await source.sheetDoc(nb, nb.sheets.indexOf(m));
         if (d != null) {
           _docs[k] = d;
           while (_docs.length > max) {

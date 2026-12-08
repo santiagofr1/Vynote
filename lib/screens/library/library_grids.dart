@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
-import '../../data/storage.dart';
+import '../../app/thumbnails.dart';
 import '../../domain/domain.dart';
 import '../../l10n/l10n.dart';
 import '../../widgets/auto_scroller.dart';
@@ -115,7 +115,7 @@ class LibraryNotebookGrid extends StatelessWidget {
     super.key,
     required this.notebooks,
     required this.index,
-    required this.store,
+    required this.source,
     required this.thumbs,
     required this.searching,
     required this.pressed,
@@ -126,7 +126,7 @@ class LibraryNotebookGrid extends StatelessWidget {
   });
   final List<Notebook> notebooks;
   final NotesIndex index;
-  final Storage store;
+  final Thumbnails source;
   final Map<String, NotebookDoc> thumbs;
   final bool searching;
   final String? pressed;
@@ -156,7 +156,7 @@ class LibraryNotebookGrid extends StatelessWidget {
             child: NotebookCard(
               key: Key('nb-${nb.name}'),
               nb: nb,
-              store: store,
+              source: source,
               thumb: thumbs[nb.id],
               pressed: pressed == nb.id,
               location: searching ? index.pathLabel(nb.folder) : null,

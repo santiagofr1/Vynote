@@ -6,6 +6,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../app/thumbnails.dart';
 import '../../data/export.dart';
 import '../../data/media_import.dart';
 import '../../data/storage.dart';
@@ -92,7 +93,7 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
   List<SearchHit> hits = [];
   Timer? _searchTimer;
   int _searchGen = 0; // la búsqueda más nueva gana (leer de disco puede tardar)
-  late final thumbs = SheetThumbCache(store); // miniaturas de las hojas sin cargar (panel)
+  late final thumbs = SheetThumbCache(Thumbnails(store)); // miniaturas de las hojas sin cargar (panel)
 
   /// Hoja que se está viendo (la actualiza el editor al scrollear).
   @override
@@ -279,7 +280,7 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
       final d = doc, gen = ++_searchGen;
       if (d == null || !mounted) return;
       // en TODAS las hojas: las no cargadas se leen de disco, de a una
-      final r = await searchNotebookAll(store, d, q);
+      final r = await searchNotebookAll(store.readSheetTexts, d, q);
       if (mounted && gen == _searchGen) setState(() => hits = r);
     });
   }

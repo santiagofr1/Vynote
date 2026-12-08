@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:apuntes/app/thumbnails.dart';
 import 'package:apuntes/data/export.dart';
 import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/domain/domain.dart';
@@ -22,7 +23,7 @@ void main() {
     await store.init();
   });
   tearDown(() async {
-    thumbImagesLoader = loadThumbImages;
+    thumbImagesLoader = loadThumbImagesFrom;
     await root.delete(recursive: true);
   });
 
@@ -47,7 +48,7 @@ void main() {
         child: SizedBox(
           width: 200,
           height: 283,
-          child: SheetThumb(doc: doc, version: version, store: store),
+          child: SheetThumb(doc: doc, version: version, source: Thumbnails(store)),
         ),
       ),
     ),

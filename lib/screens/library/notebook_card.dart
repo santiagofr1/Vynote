@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
-import '../../data/storage.dart';
+import '../../app/thumbnails.dart';
 import '../../domain/domain.dart';
 import '../../l10n/l10n.dart';
 import '../../theme/metrics.dart';
@@ -11,7 +11,7 @@ import '../../widgets/sheet_thumb.dart';
 /// Quien la arma le pone la key `nb-<nombre>` (la usan los tests).
 class NotebookCard extends StatelessWidget {
   final Notebook nb;
-  final Storage store; // de ahí salen las imágenes y páginas de PDF de la miniatura
+  final Thumbnails source; // de ahí salen las imágenes y páginas de PDF de la miniatura
   final NotebookDoc? thumb; // primera hoja, null mientras carga
   final bool pressed; // resaltada mientras está abierto su menú
   final String? location; // ruta de su carpeta (al buscar); reemplaza la fecha
@@ -20,7 +20,7 @@ class NotebookCard extends StatelessWidget {
   const NotebookCard({
     super.key,
     required this.nb,
-    required this.store,
+    required this.source,
     this.thumb,
     this.pressed = false,
     this.location,
@@ -111,7 +111,7 @@ class NotebookCard extends StatelessWidget {
     final t = thumb;
     if (t == null) return Container(color: const Color(0xFFFFFEFB));
     return RepaintBoundary(
-      child: SheetThumb(doc: t, store: store),
+      child: SheetThumb(doc: t, source: source),
     );
   }
 }

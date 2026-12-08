@@ -13,6 +13,7 @@ import 'package:path_provider/path_provider.dart';
 import '../core/log.dart';
 import '../core/trace.dart';
 import '../domain/domain.dart';
+import '../domain/ports.dart';
 import '../sync/sync_merge.dart';
 import '../sync/sync_paths.dart';
 import 'sheet_codec.dart';
@@ -35,7 +36,7 @@ part 'storage/sync_files.dart';
 /// Carga perezosa: [openNotebook] lee solo las hojas cercanas a la que se ve; [loadSheets] / [unloadSheets] cargan y
 /// sueltan hojas mientras se scrollea. REGLA DE ORO: una hoja sin cargar NUNCA se escribe (su archivo en disco es la
 /// verdad), y una hoja solo se suelta si lo que hay en memoria es lo mismo que hay en disco (misma huella de contenido).
-class Storage {
+class Storage implements MediaFiles, PrefsSink {
   /// [root]: carpeta propia (los tests usan una temporal para no tocar tus cuadernos)
   Storage({this.root});
   final Directory? root;
@@ -77,6 +78,7 @@ class Storage {
 
   /// El archivo de media [name]. Un nombre que no es de archivo suelto (con `..` o rutas: viene de un cuaderno importado o
   /// sincronizado) no sale de `media/`: da un archivo que no existe.
+  @override
   File media(String name) => File('${dir.path}/media/${isSafeFileName(name) ? name : '.nombre-invalido'}');
 
   Future<String> addMedia(List<int> bytes, String ext) async {
@@ -182,6 +184,7 @@ class Storage {
   /// dos guardados seguidos sin esperar no se pisan aunque se crucen.
   final Map<String, dynamic> _prefsSet = {};
 
+  @override
   Future<void> savePrefs(Map<String, dynamic> p) {
     // un valor que no se puede escribir (NaN, un objeto raro) se rechaza ANTES de entrar a [_prefsSet]: si no, como cada
     // guardado escribe todo lo de la sesión, haría fallar todos los guardados siguientes

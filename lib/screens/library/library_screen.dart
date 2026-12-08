@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../../app/sync_setup.dart';
+import '../../app/thumbnails.dart';
 import '../../data/import_folder.dart';
 import '../../data/media_import.dart';
 import '../../data/storage.dart';
@@ -14,13 +16,8 @@ import '../../domain/domain.dart';
 import '../../domain/version.dart';
 import '../../l10n/l10n.dart';
 import '../../l10n/language_settings.dart';
-import '../../sync/background_sync.dart';
-import '../../sync/google_auth.dart';
-import '../../sync/google_config.dart';
 import '../../sync/sync_backend.dart';
 import '../../sync/sync_controller.dart';
-import '../../sync/sync_crypto.dart';
-import '../../sync/sync_lock.dart';
 import '../../widgets/auto_scroller.dart';
 import '../../widgets/dialogs.dart';
 import '../../widgets/export_actions.dart';
@@ -69,16 +66,10 @@ class _LibraryState extends State<Library> with WidgetsBindingObserver {
   final _scrollKey = GlobalKey();
   late final auto = AutoScroller(scroll, _scrollKey); // scroll automático al arrastrar cerca de los bordes
   String query = '';
+  late final thumbnails = Thumbnails(store);
+  late final syncSetup = SyncSetup(store, backend: widget.backend);
   late final SyncController sync =
-      SyncController(
-          store: store,
-          backend: widget.backend ?? GoogleBackend(),
-          crypto: SyncCrypto(store: store),
-          pollInterval: widget.syncPoll ?? const Duration(seconds: 45),
-          openPollInterval:
-              widget.syncPoll ?? const Duration(seconds: 10), // (los tests pasan un solo intervalo corto para los dos)
-          debounce: widget.syncDebounce ?? const Duration(seconds: 5),
-        )
+      syncSetup.create(poll: widget.syncPoll, debounce: widget.syncDebounce)
         ..busyNotebooks = (() => {?_openId})
         ..onSynced = ((_) => _reloadAfterSync());
   String? _openId; // cuaderno abierto en el editor: la sincronización solo le sube lo guardado, no le escribe
@@ -110,28 +101,12 @@ class _LibraryState extends State<Library> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) =>
       sync.setForeground(SyncController.isForegroundState(state, desktop: !Platform.isAndroid && !Platform.isIOS));
 
-  /// Segundo plano (solo Android): candado y marcas con la tarea de WorkManager, interruptor de las preferencias y
-  /// registro/cancelación de la tarea (con un `backend` de prueba no se toca WorkManager).
-  void _setupBackgroundSync(Map? prefs) {
-    if (!BackgroundSync.supported) return;
-    sync
-      ..backgroundSupported = true
-      ..backgroundEnabled = bgSyncEnabled(prefs)
-      ..lock = SyncLock(store.dir)
-      ..marks = SyncMarks(store.dir)
-      ..onBackgroundChanged = (() => unawaited(_reloadAfterSync()))
-      ..onBackgroundToggled = ((v) => store.savePrefs({kBgSyncPref: v}));
-    if (widget.backend == null) {
-      sync.applyBackground = (wanted) => wanted ? BackgroundSync.ensureRegistered() : BackgroundSync.cancel();
-    }
-  }
-
   Future<void> _load() async {
     await store.init();
     store.onSaved = (_) => sync.notifySaved();
     final prefs = await store.loadPrefs();
     if (mounted) LanguageScope.maybeOf(context)?.load(prefs);
-    _setupBackgroundSync(prefs);
+    syncSetup.setupBackground(sync, prefs, onChanged: () => unawaited(_reloadAfterSync()));
     try {
       tools.load(prefs);
     } catch (_) {
@@ -216,7 +191,7 @@ class _LibraryState extends State<Library> with WidgetsBindingObserver {
 
   Future<void> _openSyncSheet() => showSafeSheet<void>(
     context,
-    (ctx) => SyncSheet(sync: sync, missing: widget.backend?.missingConfig ?? GoogleConfig.missing),
+    (ctx) => SyncSheet(sync: sync, missing: syncSetup.missingConfig),
   );
 
   /// Pide el PIN de un cuaderno bloqueado (true si no tiene PIN o si se escribió bien). Todo lo que saca el contenido de un
@@ -479,7 +454,7 @@ class _LibraryState extends State<Library> with WidgetsBindingObserver {
                     LibraryNotebookGrid(
                       notebooks: nbs,
                       index: idx,
-                      store: store,
+                      source: thumbnails,
                       thumbs: thumbs,
                       searching: searching,
                       pressed: pressed,

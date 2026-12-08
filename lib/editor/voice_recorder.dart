@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:record/record.dart';
 
 import '../core/log.dart';
-import '../data/storage.dart';
+import '../domain/ports.dart';
 
 /// Lo que el [VoiceRecorder] necesita de un micrófono. Es una interfaz para que los tests pongan uno falso
 /// (ver [VoiceRecorder.sourceFactory]): el micrófono de verdad no se puede usar en un test.
@@ -65,7 +65,7 @@ typedef VoiceResult = ({String itemId, String file, int ms});
 /// graba, para el cronómetro de la etiqueta.
 class VoiceRecorder extends ChangeNotifier {
   VoiceRecorder(this.store);
-  final Storage store;
+  final MediaFiles store;
 
   /// Cómo se arma el micrófono. Variable para que los tests lo reemplacen.
   static AudioSource Function() sourceFactory = RecordAudioSource.new;

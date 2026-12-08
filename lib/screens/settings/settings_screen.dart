@@ -5,8 +5,8 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../core/log.dart';
-import '../../data/storage.dart';
 import '../../data/updates.dart';
+import '../../domain/ports.dart';
 import '../../editor/handwriting.dart';
 import '../../editor/link_open.dart';
 import '../../l10n/l10n.dart';
@@ -24,7 +24,7 @@ class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key, required this.store, required this.updates, required this.onCheckUpdates});
 
   /// Donde se guardan las preferencias (prefs.json).
-  final Storage store;
+  final PrefsSink store;
 
   /// Las preferencias de actualización (el interruptor las cambia y las guarda).
   final UpdatePrefs updates;

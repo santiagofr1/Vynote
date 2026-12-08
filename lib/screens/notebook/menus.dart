@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../data/export_folder.dart';
-import '../../data/storage.dart';
 import '../../domain/domain.dart';
+import '../../domain/ports.dart';
 import '../../l10n/l10n.dart';
 import '../../theme/metrics.dart';
 import '../../widgets/menu_row.dart';
@@ -199,7 +199,7 @@ Future<FolderExportFormat?> showFolderExportSheet(BuildContext context) {
 ///
 /// Arriba va el interruptor "Incluir el fondo de la hoja": la elección queda en [tools] y en prefs.json enseguida,
 /// y los flujos de exportar la leen de ahí.
-Future<String?> showExportSheet(BuildContext context, Storage store, ToolState tools, {String? sheetName}) {
+Future<String?> showExportSheet(BuildContext context, PrefsSink store, ToolState tools, {String? sheetName}) {
   final cs = Theme.of(context).colorScheme;
   Widget tile(IconData i, String t, String sub, String v) => ListTile(
     key: Key('export-$v'),

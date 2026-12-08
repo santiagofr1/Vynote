@@ -86,9 +86,6 @@ SheetContent? _tryDecode(Uint8List b) {
 
 String _hash(Uint8List b) => md5.convert(b).toString();
 
-/// Un texto o nota de una hoja leída de disco (ver [Storage.readSheetTexts]).
-typedef SheetText = ({String id, double y, String text, bool sticky});
-
 List<SheetText> _textsOf(Uint8List b) {
   final c = _tryDecode(b);
   if (c == null) return [];

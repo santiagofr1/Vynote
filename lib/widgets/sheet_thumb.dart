@@ -2,13 +2,16 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
-import '../data/export.dart';
-import '../data/storage.dart';
+import '../app/thumbnails.dart';
 import '../domain/domain.dart';
 import '../rendering/sheet_render.dart';
 
 /// Cómo se cargan las imágenes de una miniatura (reemplazable en los tests para no abrir PDFs de verdad).
-Future<Map<String, ui.Image>> Function(Storage, NotebookDoc, int, double) thumbImagesLoader = loadThumbImages;
+Future<Map<String, ui.Image>> Function(Thumbnails, NotebookDoc, int, double) thumbImagesLoader = loadThumbImagesFrom;
+
+/// Lo normal: las imágenes las carga [Thumbnails].
+Future<Map<String, ui.Image>> loadThumbImagesFrom(Thumbnails source, NotebookDoc doc, int sheet, double px) =>
+    source.images(doc, sheet, px);
 
 /// Miniatura de una hoja con sus imágenes y páginas de PDF: las pide al ancho que ocupa y mientras llegan dibuja la
 /// hoja sin ellas. Vuelve a pedirlas si cambia el documento, la hoja, qué imágenes tiene la hoja o si hace falta
@@ -16,8 +19,8 @@ Future<Map<String, ui.Image>> Function(Storage, NotebookDoc, int, double) thumbI
 class SheetThumb extends StatefulWidget {
   final NotebookDoc doc;
   final int sheet, version;
-  final Storage store;
-  const SheetThumb({super.key, required this.doc, this.sheet = 0, this.version = 0, required this.store});
+  final Thumbnails source;
+  const SheetThumb({super.key, required this.doc, this.sheet = 0, this.version = 0, required this.source});
 
   @override
   State<SheetThumb> createState() => _SheetThumbState();
@@ -68,7 +71,7 @@ class _SheetThumbState extends State<SheetThumb> {
       _disposeAll(old);
       return;
     }
-    thumbImagesLoader(w.store, w.doc, w.sheet, px).then((m) {
+    thumbImagesLoader(w.source, w.doc, w.sheet, px).then((m) {
       if (!mounted || gen != _gen) {
         _disposeAll(m);
         return;
