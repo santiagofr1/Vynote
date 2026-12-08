@@ -53,8 +53,11 @@ void main() {
         await t.pump(const Duration(milliseconds: 100));
         await Future<void>.delayed(const Duration(milliseconds: 100));
       }
-      await t.tap(find.byKey(const Key('back')));
-      await settle(t, 1200);
+      // en la interfaz de escritorio no hay botón de volver: se cierra desde el menú Archivo
+      if (find.byKey(const Key('back')).evaluate().isNotEmpty) {
+        await t.tap(find.byKey(const Key('back')));
+        await settle(t, 1200);
+      }
     } finally {
       if (await root.exists()) await root.delete(recursive: true);
     }
