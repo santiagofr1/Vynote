@@ -15,6 +15,9 @@ class IndexPanel extends StatelessWidget {
   final ValueChanged<OutlineEntry> onOpen;
   final void Function(OutlineEntry entry, IndexAction action) onAction;
   final VoidCallback onMindMap;
+
+  /// Dentro del panel lateral de escritorio: sin ancho ni borde propios (los pone quien lo contiene).
+  final bool embedded;
   const IndexPanel({
     super.key,
     required this.nb,
@@ -22,6 +25,7 @@ class IndexPanel extends StatelessWidget {
     required this.onOpen,
     required this.onAction,
     required this.onMindMap,
+    this.embedded = false,
   });
 
   @override
@@ -29,11 +33,13 @@ class IndexPanel extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     return Container(
       key: const Key('indexPanel'),
-      width: 300,
-      decoration: BoxDecoration(
-        color: cs.surfaceContainer,
-        border: Border(left: BorderSide(color: cs.outlineVariant.withValues(alpha: .6))),
-      ),
+      width: embedded ? null : 300,
+      decoration: embedded
+          ? null
+          : BoxDecoration(
+              color: cs.surfaceContainer,
+              border: Border(left: BorderSide(color: cs.outlineVariant.withValues(alpha: .6))),
+            ),
       child: ListenableBuilder(
         listenable: refresh,
         builder: (context, _) {

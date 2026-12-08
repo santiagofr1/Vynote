@@ -30,6 +30,9 @@ class PagesPanel extends StatefulWidget {
   final void Function(int from, int to) onMove; // arrastrar una miniatura: lleva la hoja [from] a la posición [to]
   final void Function(Rect anchor) onSections; // el botón de secciones: despliega la lista debajo de [anchor] (global)
 
+  /// Dentro del panel lateral de escritorio: sin ancho ni borde propios (los pone quien lo contiene).
+  final bool embedded;
+
   const PagesPanel({
     super.key,
     required this.doc,
@@ -46,6 +49,7 @@ class PagesPanel extends StatefulWidget {
     required this.onAction,
     required this.onMove,
     required this.onSections,
+    this.embedded = false,
   });
 
   @override
@@ -102,11 +106,13 @@ class _PagesPanelState extends State<PagesPanel> {
     final cs = Theme.of(context).colorScheme;
     return Container(
       key: const Key('pagesPanel'),
-      width: 300,
-      decoration: BoxDecoration(
-        color: cs.surfaceContainer,
-        border: Border(right: BorderSide(color: cs.outlineVariant.withValues(alpha: .6))),
-      ),
+      width: widget.embedded ? null : 300,
+      decoration: widget.embedded
+          ? null
+          : BoxDecoration(
+              color: cs.surfaceContainer,
+              border: Border(right: BorderSide(color: cs.outlineVariant.withValues(alpha: .6))),
+            ),
       child: ListenableBuilder(
         listenable: Listenable.merge([current, structure]),
         builder: (context, _) {

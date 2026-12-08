@@ -10,6 +10,7 @@ import '../../app/export_actions.dart';
 import '../../app/pdf_progress.dart';
 import '../../app/thumbnails.dart';
 import '../../core/domain/domain.dart';
+import '../../core/theme/metrics.dart';
 import '../../data/export.dart';
 import '../../data/media_import.dart';
 import '../../data/storage.dart';
@@ -23,6 +24,12 @@ import '../editor/page_editor/page_editor.dart';
 import '../editor/platform/link_open.dart';
 import '../editor/platform/voice_recorder.dart';
 import '../editor/tools/history.dart';
+import 'desktop/desk_actions.dart';
+import 'desktop/desktop_ribbon.dart';
+import 'desktop/desktop_sections_tabs.dart';
+import 'desktop/desktop_side_panel.dart';
+import 'desktop/desktop_status_bar.dart';
+import 'desktop/desktop_title_bar.dart';
 import 'index_panel.dart';
 import 'live_apply.dart';
 import 'menus.dart';
@@ -37,6 +44,7 @@ import 'style_dialog.dart';
 import 'thumb_cache.dart';
 
 part 'export_actions.dart';
+part 'desktop_layout.dart';
 part 'insert_actions.dart';
 part 'menu_actions.dart';
 part 'navigation_actions.dart';
@@ -87,6 +95,11 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
   bool fullscreen = false;
   bool onlyBookmarks = false;
 
+  // escritorio: panel lateral a la derecha (0 = índice, 1 = hojas); no se guardan
+  bool sideOpen = true;
+  int sideTab = 0;
+  final searchFocus = FocusNode();
+
   // búsqueda
   bool searching = false;
   final searchCtrl = TextEditingController();
@@ -128,6 +141,8 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
       _indexDirty = true;
     });
     widget.sync?.attachLive(this);
+    // en escritorio se arranca con Texto (un clic en la hoja escribe); es solo el arranque, no se guarda en las prefs
+    if (desktopUi) widget.tools.tool = Tool.text;
     _load();
   }
 
@@ -145,6 +160,7 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
     WidgetsBinding.instance.removeObserver(this);
     HardwareKeyboard.instance.removeHandler(_shortcut);
     searchCtrl.dispose();
+    searchFocus.dispose();
     _searchTimer?.cancel();
     // un cambio de herramientas todavía sin guardar no se pierde al cerrar: se guarda ya
     if (_prefsTimer?.isActive == true) {
@@ -310,6 +326,7 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
     searching = false;
     searchCtrl.clear();
     hits = [];
+    searchFocus.unfocus();
   });
 
   // ================= vista =================
@@ -322,6 +339,7 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
   /// ningún campo de texto tiene el foco (ahí las teclas son para escribir).
   bool _shortcut(KeyEvent e) {
     if (e is! KeyDownEvent || !mounted || ModalRoute.of(context)?.isCurrent != true) return false;
+    if (desktopUi && _desktopGlobalKey(e)) return true;
     final primary = FocusManager.instance.primaryFocus;
     if (primary?.context?.findAncestorWidgetOfExactType<EditableText>() != null) return false;
     final ed = editorKey.currentState;
@@ -331,6 +349,18 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
     if (ctrl && !hw.isAltPressed) {
       if (k == LogicalKeyboardKey.slash) {
         unawaited(showShortcutsDialog(context));
+        return true;
+      }
+      if (desktopUi && k == LogicalKeyboardKey.keyP) {
+        unawaited(runMore('print'));
+        return true;
+      }
+      if (desktopUi && k == LogicalKeyboardKey.keyW) {
+        unawaited(leave());
+        return true;
+      }
+      if (desktopUi && k == LogicalKeyboardKey.backslash) {
+        _toggleSide();
         return true;
       }
       if (reading) return false;
@@ -367,9 +397,33 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
     return true;
   }
 
+  /// Teclas de escritorio que valen aunque un bloque de texto tenga el foco: Ctrl+F (buscar), F11 y Esc (pantalla completa).
+  /// Dentro del campo de búsqueda o de otro campo de texto de la pantalla solo vale Ctrl+F.
+  bool _desktopGlobalKey(KeyEvent e) {
+    final hw = HardwareKeyboard.instance, k = e.logicalKey;
+    final ctrl = hw.isControlPressed || hw.isMetaPressed;
+    if (ctrl && !hw.isAltPressed && !hw.isShiftPressed && k == LogicalKeyboardKey.keyF) {
+      _findInNotebook();
+      return true;
+    }
+    if (ctrl || hw.isAltPressed) return false;
+    final inField = FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<EditableText>() != null;
+    final inBlock = editorKey.currentState?.textFocused ?? false;
+    if (k == LogicalKeyboardKey.f11 && (!inField || inBlock)) {
+      unawaited(_toggleFullscreen());
+      return true;
+    }
+    if (k == LogicalKeyboardKey.escape && fullscreen && (!inField || inBlock)) {
+      unawaited(_toggleFullscreen());
+      return true;
+    }
+    return false;
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    if (desktopUi) _pokeRibbon();
     return PopScope(
       canPop: false,
       // atrás del sistema: primero cierra la búsqueda o la pantalla completa
@@ -391,61 +445,11 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
           bottom: !fullscreen,
           child: Stack(
             children: [
-              Column(
-                children: [
-                  if (!fullscreen) _topBar(),
-                  if (!fullscreen && widget.sync != null)
-                    RemoteBanner(sync: widget.sync!, nbId: nb.id, onRefresh: () => leave('refresh')),
-                  Expanded(
-                    child: _overPanels(
-                      Row(
-                        children: [
-                          AnimatedSize(
-                            duration: const Duration(milliseconds: 240),
-                            curve: Curves.easeOutQuart,
-                            child: !_compact && panel && !fullscreen && !nb.canvas
-                                ? _pagesPanel()
-                                : const SizedBox(width: 0),
-                          ),
-                          Expanded(
-                            child: doc == null
-                                ? const Center(child: CircularProgressIndicator())
-                                : PageEditor(
-                                    key: editorKey,
-                                    doc: doc!,
-                                    initialSheet: sheetNotifier.value,
-                                    sheetNotifier: sheetNotifier,
-                                    tools: widget.tools,
-                                    store: store,
-                                    readOnly: reading,
-                                    onChanged: _docChanged,
-                                    onPrefsChanged: _prefsChanged,
-                                    onSheetsChanged: _sheetsChangedByEditor,
-                                    onHeadingsChanged: () => _headings.value++,
-                                    recorder: recorder,
-                                    onStopRecording: stopVoice,
-                                    onOpenLink: _openLink,
-                                    linkNotebooks: [
-                                      for (final n in widget.index.notebooks)
-                                        if (n.id != nb.id) n,
-                                    ],
-                                  ),
-                          ),
-                          AnimatedSize(
-                            duration: const Duration(milliseconds: 240),
-                            curve: Curves.easeOutQuart,
-                            child: !_compact && indexOpen && !fullscreen ? _indexPanel() : const SizedBox(width: 0),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+              desktopUi ? Column(children: [..._desktopTop(), ..._desktopBody(_editorOrLoading())]) : _tabletColumn(),
               if (searching && !fullscreen)
                 Positioned(
-                  top: 64,
-                  right: 12,
+                  top: desktopUi ? 44 : 64,
+                  right: desktopUi ? 10 : 12,
                   width: 420,
                   child: SearchResults(query: searchCtrl.text, hits: hits, onTap: _goHit),
                 ),
@@ -484,6 +488,64 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
     );
   }
 
+  /// La columna de siempre (tablet y teléfono): barra de arriba, aviso remoto y la fila de paneles con el editor.
+  Widget _tabletColumn() =>Column(
+        children: [
+          if (!fullscreen) _topBar(),
+          if (!fullscreen && widget.sync != null)
+            RemoteBanner(sync: widget.sync!, nbId: nb.id, onRefresh: () => leave('refresh')),
+          Expanded(
+            child: _overPanels(
+              Row(
+                children: [
+                  AnimatedSize(
+                    duration: const Duration(milliseconds: 240),
+                    curve: Curves.easeOutQuart,
+                    child: !_compact && panel && !fullscreen && !nb.canvas
+                        ? _pagesPanel()
+                        : const SizedBox(width: 0),
+                  ),
+                  Expanded(
+                    child: doc == null
+                        ? const Center(child: CircularProgressIndicator())
+                        : _pageEditor(),
+                  ),
+                  AnimatedSize(
+                    duration: const Duration(milliseconds: 240),
+                    curve: Curves.easeOutQuart,
+                    child: !_compact && indexOpen && !fullscreen ? _indexPanel() : const SizedBox(width: 0),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      );
+
+  Widget _editorOrLoading() => doc == null ? const Center(child: CircularProgressIndicator()) : _pageEditor();
+
+  Widget _pageEditor() => PageEditor(
+    key: editorKey,
+    doc: doc!,
+    initialSheet: sheetNotifier.value,
+    sheetNotifier: sheetNotifier,
+    tools: widget.tools,
+    store: store,
+    readOnly: reading,
+    externalToolbar: desktopUi,
+    onChanged: _docChanged,
+    onPrefsChanged: _prefsChanged,
+    onSheetsChanged: _sheetsChangedByEditor,
+    onHeadingsChanged: () => _headings.value++,
+    recorder: recorder,
+    onStopRecording: stopVoice,
+    onOpenLink: _openLink,
+    linkNotebooks: [
+      for (final n in widget.index.notebooks)
+        if (n.id != nb.id) n,
+    ],
+  );
+
   /// En modo compacto los paneles de hojas e índice van encima de la hoja, con un fondo oscuro que los cierra al tocarlo.
   Widget _overPanels(Widget row) {
     if (!_compact) return row;
@@ -509,9 +571,10 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
   }
 
   // (mientras se cambia de sección no hay documento: el panel deja su lugar vacío)
-  Widget _pagesPanel() => doc == null
+  Widget _pagesPanel({bool embedded = false}) => doc == null
       ? const SizedBox(width: 300)
       : PagesPanel(
+          embedded: embedded,
           doc: doc!,
           thumbs: thumbs,
           current: sheetNotifier,
@@ -532,9 +595,10 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
         );
 
   // (mientras se cambia de sección no hay documento: el panel deja su lugar vacío)
-  Widget _indexPanel() => doc == null
+  Widget _indexPanel({bool embedded = false}) => doc == null
       ? const SizedBox(width: 300)
       : IndexPanel(
+          embedded: embedded,
           nb: nb,
           refresh: Listenable.merge([_headings, _structure]),
           onOpen: _openEntry,
