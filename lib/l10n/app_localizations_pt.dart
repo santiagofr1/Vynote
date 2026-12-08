@@ -2076,4 +2076,78 @@ class LPt extends L {
 
   @override
   String get deskShortcutFullscreen => 'Tela cheia (Esc sai)';
+
+  @override
+  String get deskLibNewNotebook => 'Novo caderno';
+
+  @override
+  String get deskLibNewFolder => 'Nova pasta';
+
+  @override
+  String get deskLibImport => 'Importar';
+
+  @override
+  String get deskLibImportFolder => 'Importar pasta';
+
+  @override
+  String get deskLibSearchHint => 'Buscar cadernos e pastas (Ctrl+F)';
+
+  @override
+  String get deskLibViewList => 'Lista';
+
+  @override
+  String get deskLibViewGrid => 'Capas';
+
+  @override
+  String get deskLibLibrary => 'Biblioteca';
+
+  @override
+  String get deskLibFavorites => 'Favoritos';
+
+  @override
+  String get deskLibRecent => 'Recentes';
+
+  @override
+  String deskLibResults(String query) {
+    return 'Resultados de “$query”';
+  }
+
+  @override
+  String get deskLibColName => 'Nome';
+
+  @override
+  String get deskLibColPages => 'Páginas';
+
+  @override
+  String get deskLibColModified => 'Modificado';
+
+  @override
+  String get deskLibOpen => 'Abrir';
+
+  @override
+  String get deskLibExport => 'Exportar…';
+
+  @override
+  String get deskLibRename => 'Renomear';
+
+  @override
+  String get deskLibMove => 'Mover para…';
+
+  @override
+  String get deskLibDuplicate => 'Duplicar';
+
+  @override
+  String get deskLibDelete => 'Excluir';
+
+  @override
+  String get deskLibLocked => 'Bloqueado';
+
+  @override
+  String deskLibSectionCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count seções', one: '$count seção');
+    return '$_temp0';
+  }
+
+  @override
+  String get deskLibPickPreview => 'Escolha um caderno para ver a prévia';
 }
