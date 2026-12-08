@@ -224,3 +224,50 @@ class _PenPanelState extends State<_PenPanel> with _PanelParts<_PenPanel> {
     );
   }
 }
+
+/// Panel de la goma (escritorio): solo los tamaños.
+class _EraserPanel extends StatefulWidget {
+  final ToolState ts;
+  final VoidCallback onChange;
+  const _EraserPanel({required this.ts, required this.onChange});
+  @override
+  State<_EraserPanel> createState() => _EraserPanelState();
+}
+
+class _EraserPanelState extends State<_EraserPanel> {
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final names = [l.penEraserSmall, l.penEraserMedium, l.penEraserLarge];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l.penPanelEraser, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 12),
+          Wrap(
+            runSpacing: 6,
+            children: [
+              for (var i = 0; i < 3; i++)
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: ChoiceChip(
+                    key: ValueKey('eraserSize-$i'),
+                    showCheckmark: false,
+                    label: Text(names[i]),
+                    selected: widget.ts.eraserSize == i,
+                    onSelected: (_) {
+                      setState(() => widget.ts.eraserSize = i);
+                      widget.onChange();
+                    },
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -16,6 +16,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../helpers/fake_backend.dart';
 import '../helpers/fake_remote_store.dart';
@@ -82,8 +83,11 @@ void main() {
     addTearDown(() => FlutterError.onError = prev);
     await t.runAsync(() => seed(sections: sections));
     await t.pumpWidget(ApuntesApp(root: root));
-    await until(t, () => find.byKey(const Key('nb-Escritorio')).evaluate().isNotEmpty);
-    await t.tap(find.byKey(const Key('nb-Escritorio')));
+    // la biblioteca de escritorio es una lista: doble clic en la fila abre el cuaderno
+    await until(t, () => find.text('Escritorio').evaluate().isNotEmpty);
+    await t.tap(find.text('Escritorio'));
+    await t.pump(const Duration(milliseconds: 60));
+    await t.tap(find.text('Escritorio').first);
     await until(t, () => find.byType(PageEditor).evaluate().isNotEmpty);
     await settle(t, 400);
   }
@@ -125,6 +129,33 @@ void main() {
     await t.tap(find.byKey(const ValueKey('ribbon-pen')));
     await settle(t, 200);
     expect(editor(t).tools.tool, Tool.pen);
+  });
+
+  desk('(10) la goma: botón en Inicio y Dibujar, la elige y la tecla E también', (t) async {
+    await open(t);
+    expect(find.byKey(const ValueKey('ribbon-eraser')), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('ribbon-eraser')));
+    await settle(t, 200);
+    expect(editor(t).tools.tool, Tool.eraser);
+    await t.tap(find.byKey(const ValueKey('ribbon-tab-draw')));
+    await settle(t, 200);
+    expect(find.byKey(const ValueKey('ribbon-eraser')), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('ribbon-pen')));
+    await settle(t, 200);
+    expect(editor(t).tools.tool, Tool.pen);
+    await t.sendKeyEvent(LogicalKeyboardKey.keyE);
+    await settle(t, 200);
+    expect(editor(t).tools.tool, Tool.eraser);
+    // con la goma, el botón de tamaño abre el panel de la goma
+    await t.tap(find.byKey(const ValueKey('ribbon-tab-draw')));
+    await settle(t, 200);
+    await t.ensureVisible(find.byKey(const ValueKey('penWidth')));
+    await t.tap(find.byKey(const ValueKey('penWidth')));
+    await settle(t, 300);
+    expect(find.byKey(const ValueKey('eraserSize-2')), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('eraserSize-2')));
+    await settle(t, 200);
+    expect(editor(t).tools.eraserSize, 2);
   });
 
   desk('la barra de menús tiene sus seis menús y Insertar > Nota adhesiva agrega una nota', (t) async {
@@ -216,6 +247,15 @@ void main() {
     await settle(t, 1000);
   });
 
+  desk('la flecha de la barra de título vuelve a la biblioteca', (t) async {
+    await open(t);
+    expect(find.byKey(const Key('back')), findsOneWidget);
+    await t.tap(find.byKey(const Key('back')));
+    await until(t, () => find.byType(NotebookScreen).evaluate().isEmpty);
+    await settle(t, 400);
+    expect(find.text('Escritorio'), findsWidgets);
+  });
+
   testWidgets('la barra de estado no desborda y muestra el estado de la sincronización', (t) async {
     t.view.physicalSize = const Size(1000, 300);
     t.view.devicePixelRatio = 1;
@@ -264,5 +304,12 @@ void main() {
     expect(find.byType(NotebookTopBar), findsOneWidget);
     expect(find.byType(EditorToolbar), findsOneWidget);
     expect(find.byType(DesktopRibbon), findsNothing);
+  });
+
+  testWidgets('(11) en la tablet no hay botón de goma', (t) async {
+    await open(t);
+    expect(find.byKey(const ValueKey('ribbon-eraser')), findsNothing);
+    expect(find.descendant(of: find.byType(EditorToolbar), matching: find.byIcon(Symbols.ink_eraser)), findsNothing);
+    expect(find.byIcon(Symbols.ink_eraser), findsNothing);
   });
 }

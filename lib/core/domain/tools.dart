@@ -1,8 +1,9 @@
 import '../../l10n/app_localizations.dart';
+import '../theme/metrics.dart';
 import 'elements.dart';
 import 'stroke.dart';
 
-enum Tool { pen, hl, paint, shape, text, select, title, laser }
+enum Tool { pen, hl, paint, shape, text, select, title, laser, eraser }
 
 /// Puntas del lápiz (id guardado en el trazo, nombre en pantalla).
 final tips = <(String, String Function(L))>[
@@ -117,6 +118,7 @@ class ToolState {
   bool shapeFill = false; // relleno con color (solo formas cerradas)
   String shapeFillColor = '#93c5fd';
   bool shapeGrid = true; // pegar a la cuadrícula del fondo
+  String libraryView = 'list'; // biblioteca de escritorio: 'list' (tabla) o 'grid' (portadas)
   bool exportBackground = true; // exportar con el fondo de la hoja (papel, rayado, imagen) o solo lo escrito
   final clipboard = SelectionClipboard(); // no se guarda
 
@@ -226,11 +228,13 @@ class ToolState {
     'shapeFillColor': shapeFillColor,
     'shapeGrid': shapeGrid,
     'exportBg': exportBackground,
+    'libraryView': libraryView,
   };
 
   void load(Map? j) {
     if (j == null) return;
     tool = Tool.values.firstWhere((t) => t.name == j['tool'], orElse: () => Tool.pen);
+    if (tool == Tool.eraser && !desktopUi) tool = Tool.pen; // la goma como herramienta es solo de escritorio
     pen.load(j['pen']);
     if (!isPenTip(pen.tip)) pen.tip = 'pen'; // una punta que ya no existe (o de una versión más nueva)
     hl.load(j['hl']);
@@ -265,5 +269,6 @@ class ToolState {
     if (fc is String && RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(fc)) shapeFillColor = fc;
     shapeGrid = j['shapeGrid'] is bool ? j['shapeGrid'] as bool : true;
     exportBackground = j['exportBg'] is bool ? j['exportBg'] as bool : true;
+    libraryView = j['libraryView'] == 'grid' ? 'grid' : 'list';
   }
 }

@@ -26,7 +26,7 @@ extension KeyboardShortcuts on PageEditorState {
       }
       return;
     }
-    if (ts.tool == t && ts.colored) {
+    if (ts.tool == t && (ts.colored || t == Tool.eraser)) {
       _openPanel(); // tocar de nuevo la herramienta elegida abre sus opciones
       return;
     }

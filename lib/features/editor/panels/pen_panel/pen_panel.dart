@@ -91,7 +91,9 @@ Future<EyeTarget?> showPenPanel(
               // arriba: debajo de la barra (64) con un margen; a los costados, centrado con margen arriba y abajo
               maxHeight: MediaQuery.of(ctx).size.height - (align == Alignment.topCenter ? 64 + 12 : 24),
             ),
-            child: ts.tool == Tool.laser
+            child: ts.tool == Tool.eraser
+                ? _EraserPanel(ts: ts, onChange: onChange)
+                : ts.tool == Tool.laser
                 ? _LaserPanel(ts: ts, onChange: onChange)
                 : ts.tool == Tool.paint
                 ? _PaintPanel(ts: ts, onChange: onChange)

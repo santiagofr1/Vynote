@@ -41,7 +41,14 @@ void main() {
       await backend.signIn();
       await t.pumpWidget(ApuntesApp(root: root, backend: backend));
       await settle(t, 3000);
-      await t.tap(find.byKey(Key('nb-$nbPhysics')));
+      if (find.byKey(Key('nb-$nbPhysics')).evaluate().isNotEmpty) {
+        await t.tap(find.byKey(Key('nb-$nbPhysics')));
+      } else {
+        // biblioteca de escritorio en lista: doble clic en la fila abre el cuaderno
+        await t.tap(find.text(nbPhysics).first);
+        await t.pump(const Duration(milliseconds: 60));
+        await t.tap(find.text(nbPhysics).first);
+      }
       await settle(t, 3500);
       for (var i = 0; i < 40 && find.byKey(const Key('deskSyncStatus')).evaluate().isEmpty && find.byKey(const Key('syncIndicator')).evaluate().isEmpty; i++) {
         await settle(t, 100);
@@ -64,7 +71,7 @@ void main() {
         await t.pump(const Duration(milliseconds: 100));
         await Future<void>.delayed(const Duration(milliseconds: 100));
       }
-      // en la interfaz de escritorio no hay botón de volver: se cierra desde el menú Archivo
+      // vuelve a la biblioteca con la flecha de la barra de título
       if (find.byKey(const Key('back')).evaluate().isNotEmpty) {
         await t.tap(find.byKey(const Key('back')));
         await settle(t, 1200);

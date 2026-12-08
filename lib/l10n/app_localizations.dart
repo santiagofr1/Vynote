@@ -3848,6 +3848,168 @@ abstract class L {
   /// In es, this message translates to:
   /// **'Pantalla completa (Esc sale)'**
   String get deskShortcutFullscreen;
+
+  /// Desktop interface: Eraser tool
+  ///
+  /// In es, this message translates to:
+  /// **'Goma'**
+  String get deskToolEraser;
+
+  /// Shortcut list: eraser tool
+  ///
+  /// In es, this message translates to:
+  /// **'Goma'**
+  String get deskShortcutEraser;
+
+  /// Shortcut list note: right mouse button erases
+  ///
+  /// In es, this message translates to:
+  /// **'Clic derecho: borra con cualquier herramienta'**
+  String get deskShortcutRightClick;
+
+  /// Pen panel: title when the eraser tool is selected
+  ///
+  /// In es, this message translates to:
+  /// **'Goma'**
+  String get penPanelEraser;
+
+  /// Desktop library: button that creates a notebook
+  ///
+  /// In es, this message translates to:
+  /// **'Cuaderno nuevo'**
+  String get deskLibNewNotebook;
+
+  /// Desktop library: button that creates a folder
+  ///
+  /// In es, this message translates to:
+  /// **'Carpeta nueva'**
+  String get deskLibNewFolder;
+
+  /// Desktop library: import a .vynote notebook
+  ///
+  /// In es, this message translates to:
+  /// **'Importar'**
+  String get deskLibImport;
+
+  /// Desktop library: import a folder from a zip
+  ///
+  /// In es, this message translates to:
+  /// **'Importar carpeta'**
+  String get deskLibImportFolder;
+
+  /// Desktop library: search field hint
+  ///
+  /// In es, this message translates to:
+  /// **'Buscar cuadernos y carpetas (Ctrl+F)'**
+  String get deskLibSearchHint;
+
+  /// Desktop library: list view tooltip
+  ///
+  /// In es, this message translates to:
+  /// **'Lista'**
+  String get deskLibViewList;
+
+  /// Desktop library: covers view tooltip
+  ///
+  /// In es, this message translates to:
+  /// **'Portadas'**
+  String get deskLibViewGrid;
+
+  /// Desktop library: root of the library (side panel and breadcrumbs)
+  ///
+  /// In es, this message translates to:
+  /// **'Biblioteca'**
+  String get deskLibLibrary;
+
+  /// Desktop library: favorites filter
+  ///
+  /// In es, this message translates to:
+  /// **'Favoritos'**
+  String get deskLibFavorites;
+
+  /// Desktop library: recent notebooks filter
+  ///
+  /// In es, this message translates to:
+  /// **'Recientes'**
+  String get deskLibRecent;
+
+  /// Desktop library: title of the search results
+  ///
+  /// In es, this message translates to:
+  /// **'Resultados de «{query}»'**
+  String deskLibResults(String query);
+
+  /// Desktop library: list column
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre'**
+  String get deskLibColName;
+
+  /// Desktop library: list column with the sheet count
+  ///
+  /// In es, this message translates to:
+  /// **'Hojas'**
+  String get deskLibColPages;
+
+  /// Desktop library: list column with the date
+  ///
+  /// In es, this message translates to:
+  /// **'Modificado'**
+  String get deskLibColModified;
+
+  /// Desktop library: open button of the preview panel
+  ///
+  /// In es, this message translates to:
+  /// **'Abrir'**
+  String get deskLibOpen;
+
+  /// Desktop library: export button of the preview panel
+  ///
+  /// In es, this message translates to:
+  /// **'Exportar…'**
+  String get deskLibExport;
+
+  /// Desktop library: rename action of the preview panel
+  ///
+  /// In es, this message translates to:
+  /// **'Cambiar nombre'**
+  String get deskLibRename;
+
+  /// Desktop library: move action of the preview panel
+  ///
+  /// In es, this message translates to:
+  /// **'Mover a…'**
+  String get deskLibMove;
+
+  /// Desktop library: duplicate action of the preview panel
+  ///
+  /// In es, this message translates to:
+  /// **'Duplicar'**
+  String get deskLibDuplicate;
+
+  /// Desktop library: delete action of the preview panel
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminar'**
+  String get deskLibDelete;
+
+  /// Desktop library: preview of a notebook with a PIN
+  ///
+  /// In es, this message translates to:
+  /// **'Bloqueado'**
+  String get deskLibLocked;
+
+  /// Desktop library: number of sections of a notebook
+  ///
+  /// In es, this message translates to:
+  /// **'{count, plural, =1{{count} sección} other{{count} secciones}}'**
+  String deskLibSectionCount(int count);
+
+  /// Desktop library: empty preview panel
+  ///
+  /// In es, this message translates to:
+  /// **'Elegí un cuaderno para ver su vista previa'**
+  String get deskLibPickPreview;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

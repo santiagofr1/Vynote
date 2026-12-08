@@ -27,6 +27,7 @@ PenAction? penActionFor(PointerDownEvent e, Tool tool) {
     Tool.select => PenAction.select,
     Tool.title => PenAction.title,
     Tool.laser => PenAction.laser,
+    Tool.eraser => PenAction.erase,
     Tool.pen || Tool.hl || Tool.paint || Tool.shape => PenAction.draw,
   };
 }

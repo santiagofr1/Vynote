@@ -2077,4 +2077,90 @@ class LEs extends L {
 
   @override
   String get deskShortcutFullscreen => 'Pantalla completa (Esc sale)';
+
+  @override
+  String get deskToolEraser => 'Goma';
+
+  @override
+  String get deskShortcutEraser => 'Goma';
+
+  @override
+  String get deskShortcutRightClick => 'Clic derecho: borra con cualquier herramienta';
+
+  @override
+  String get penPanelEraser => 'Goma';
+
+  @override
+  String get deskLibNewNotebook => 'Cuaderno nuevo';
+
+  @override
+  String get deskLibNewFolder => 'Carpeta nueva';
+
+  @override
+  String get deskLibImport => 'Importar';
+
+  @override
+  String get deskLibImportFolder => 'Importar carpeta';
+
+  @override
+  String get deskLibSearchHint => 'Buscar cuadernos y carpetas (Ctrl+F)';
+
+  @override
+  String get deskLibViewList => 'Lista';
+
+  @override
+  String get deskLibViewGrid => 'Portadas';
+
+  @override
+  String get deskLibLibrary => 'Biblioteca';
+
+  @override
+  String get deskLibFavorites => 'Favoritos';
+
+  @override
+  String get deskLibRecent => 'Recientes';
+
+  @override
+  String deskLibResults(String query) {
+    return 'Resultados de «$query»';
+  }
+
+  @override
+  String get deskLibColName => 'Nombre';
+
+  @override
+  String get deskLibColPages => 'Hojas';
+
+  @override
+  String get deskLibColModified => 'Modificado';
+
+  @override
+  String get deskLibOpen => 'Abrir';
+
+  @override
+  String get deskLibExport => 'Exportar…';
+
+  @override
+  String get deskLibRename => 'Cambiar nombre';
+
+  @override
+  String get deskLibMove => 'Mover a…';
+
+  @override
+  String get deskLibDuplicate => 'Duplicar';
+
+  @override
+  String get deskLibDelete => 'Eliminar';
+
+  @override
+  String get deskLibLocked => 'Bloqueado';
+
+  @override
+  String deskLibSectionCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count secciones', one: '$count sección');
+    return '$_temp0';
+  }
+
+  @override
+  String get deskLibPickPreview => 'Elegí un cuaderno para ver su vista previa';
 }
