@@ -101,6 +101,9 @@ It's available in English, Spanish and Brazilian Portuguese.
 The app updates itself: when you open it, it looks for a new version on GitHub, shows you what's new, and asks whether
 you want to install it. It never touches your notebooks.
 
+> **Coming to F-Droid:** Vynote has been submitted to [F-Droid](https://f-droid.org) and is under review. Until it
+> is published there, install it from the APK above.
+
 ### On Linux (Debian/Ubuntu)
 
 Using the apt repo (updated with `apt upgrade`):
