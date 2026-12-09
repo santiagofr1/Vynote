@@ -271,6 +271,7 @@ class PageEditorState extends State<PageEditor> with TickerProviderStateMixin {
   ({int first, int last}) _colRange = (first: 0, last: 0);
   double _viewH = 800; // alto del visor
   final _stickyFocus = <String>{}; // notas con el teclado abierto: se quedan armadas aunque se scrolleen lejos
+  String? _stickyToFocus; // nota que tiene que tomar el teclado al armarse (#63)
 
   // carga perezosa de hojas (ver [_syncLoaded] y [_unloadFar])
   final _loading = <String>{}; // hojas que se están leyendo de disco

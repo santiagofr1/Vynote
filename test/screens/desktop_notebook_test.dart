@@ -176,6 +176,39 @@ void main() {
     await settle(t, 1000); // el guardado diferido termina antes de cerrar el test
   });
 
+  desk('(#63) la nota adhesiva se escribe sin hacerle clic', (t) async {
+    await open(t);
+    await t.tap(find.byKey(const ValueKey('ribbon-pen')));
+    await settle(t, 200);
+    await t.tap(find.byKey(const ValueKey('menu-insert')));
+    await settle(t, 300);
+    await t.tap(find.byKey(const ValueKey('menu-insert-sticky')));
+    await settle(t, 400);
+    final it = editor(t).doc.items.values.singleWhere((i) => i.type == 'sticky');
+    // queda con el cursor adentro: lo que se tipea va a la nota
+    expect(editor(t).tools.tool, Tool.text);
+    expect(editor(t).sel.isEmpty, isTrue);
+    expect(t.testTextInput.hasAnyClients, isTrue);
+    t.testTextInput.enterText('hola');
+    await settle(t, 300);
+    expect(it.text, 'hola');
+    // Esc la deja elegida; con Seleccionar, un clic adentro vuelve a escribir en ella
+    await t.sendKeyEvent(LogicalKeyboardKey.escape);
+    await settle(t, 300);
+    expect(editor(t).sel.items, {it.id});
+    editor(t).tapTool(Tool.select);
+    await settle(t, 200);
+    editor(t).sel.replace(items: [it.id]);
+    await settle(t, 200);
+    await t.tapAt(t.getCenter(find.byKey(ValueKey('sticky-${it.id}'))), kind: PointerDeviceKind.mouse);
+    await settle(t, 400);
+    expect(editor(t).tools.tool, Tool.text);
+    t.testTextInput.enterText('hola chau');
+    await settle(t, 300);
+    expect(it.text, 'hola chau');
+    await settle(t, 1000);
+  });
+
   desk('(#62) las notas adhesivas se borran con el teclado', (t) async {
     await open(t);
     Future<Item> addSticky() async {

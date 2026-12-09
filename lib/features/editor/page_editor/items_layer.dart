@@ -26,6 +26,9 @@ class ItemView extends StatelessWidget {
   /// Esc escribiendo en la nota: el editor la suelta y la deja seleccionada (así se borra con Supr, #62).
   final VoidCallback? onStickyEscape;
 
+  /// La nota toma el teclado en cuanto se arma o se pide (recién insertada, o clic en una nota ya elegida, #63).
+  final bool stickyAutofocus;
+
   /// La grabación de voz en curso (un audio que se está grabando se dibuja como etiqueta "Grabando") y qué hacer al tocar parar.
   final VoiceRecorder? recorder;
   final VoidCallback? onStopRecording;
@@ -39,6 +42,7 @@ class ItemView extends StatelessWidget {
     required this.onStickyChanged,
     this.onStickyFocus,
     this.onStickyEscape,
+    this.stickyAutofocus = false,
     this.recorder,
     this.onStopRecording,
   });
@@ -78,6 +82,7 @@ class ItemView extends StatelessWidget {
             onChanged: onStickyChanged,
             onFocus: onStickyFocus,
             onEscape: onStickyEscape,
+            autofocus: stickyAutofocus,
           ),
         ),
       ),
@@ -135,6 +140,7 @@ class StickyField extends StatefulWidget {
   final ValueChanged<String> onChanged;
   final ValueChanged<bool>? onFocus;
   final VoidCallback? onEscape;
+  final bool autofocus;
   const StickyField({
     super.key,
     required this.text,
@@ -142,6 +148,7 @@ class StickyField extends StatefulWidget {
     required this.onChanged,
     this.onFocus,
     this.onEscape,
+    this.autofocus = false,
   });
   @override
   State<StickyField> createState() => _StickyFieldState();
@@ -149,9 +156,31 @@ class StickyField extends StatefulWidget {
 
 class _StickyFieldState extends State<StickyField> {
   late final c = TextEditingController(text: widget.text);
+  final focus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.autofocus) _focusSoon();
+  }
+
+  @override
+  void didUpdateWidget(StickyField old) {
+    super.didUpdateWidget(old);
+    if (widget.autofocus && !old.autofocus) _focusSoon();
+  }
+
+  /// Después del cuadro: la nota recién armada ya está en el árbol; el cursor queda al final.
+  void _focusSoon() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!mounted) return;
+    c.selection = TextSelection.collapsed(offset: c.text.length);
+    focus.requestFocus();
+  });
+
   @override
   void dispose() {
     c.dispose();
+    focus.dispose();
     super.dispose();
   }
 
@@ -168,6 +197,7 @@ class _StickyFieldState extends State<StickyField> {
     },
     child: TextField(
       controller: c,
+      focusNode: focus,
       maxLines: null,
       expands: true,
       style: TextStyle(fontSize: widget.fontSize, height: 1.35, color: _stickyInk),

@@ -14,6 +14,15 @@ extension KeyboardShortcuts on PageEditorState {
     return true;
   }
 
+  /// En PC, escribir en la nota [it] ya: herramienta Texto (si no, el campo no recibe el mouse) y el cursor adentro.
+  void _editSticky(Item it) {
+    if (ts.tool != Tool.text) _setTool(Tool.text);
+    _clearSel();
+    _stickyToFocus = it.id;
+    _set(() {});
+    liveTick.value++;
+  }
+
   /// Deja seleccionado solo [it] (suelta el teclado si lo tenía, p. ej. escribiendo en una nota).
   void _selectItem(Item it) {
     FocusManager.instance.primaryFocus?.unfocus();

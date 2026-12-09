@@ -48,6 +48,10 @@ extension SelectionActions on PageEditorState {
     final stack = sel.hitStack(doc, p, 6 / scale);
     if (stack.isEmpty && keepIfEmpty) return; // toque en un hueco del recuadro de la selección: no pasa nada
     var pick = stack.isEmpty ? null : stack.first;
+    // en PC, clic dentro de la nota que ya estaba elegida: a escribir en ella (#63)
+    if (desktopUi && pick is Item && pick.type == 'sticky' && current.length == 1 && current.first == pick.id) {
+      return _editSticky(pick);
+    }
     final at = _tapAt;
     if (stack.length > 1 && current.length == 1 && at != null && (p - at).distance * scale <= 12) {
       final i = stack.indexWhere((e) => e.id == current.first);

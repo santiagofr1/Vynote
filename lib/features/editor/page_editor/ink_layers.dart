@@ -290,8 +290,16 @@ extension InkLayers on PageEditorState {
           doc.markDirtyElement(e);
           _saveSoon(e.id, const Duration(milliseconds: 350));
         },
-        onStickyFocus: (f) => f ? _stickyFocus.add(e.id) : _stickyFocus.remove(e.id),
+        onStickyFocus: (f) {
+          if (f) {
+            _stickyFocus.add(e.id);
+            if (_stickyToFocus == e.id) _stickyToFocus = null; // ya lo tomó
+          } else {
+            _stickyFocus.remove(e.id);
+          }
+        },
         onStickyEscape: () => _selectItem(e),
+        stickyAutofocus: _stickyToFocus == e.id,
         recorder: widget.recorder,
         onStopRecording: widget.onStopRecording,
       );
