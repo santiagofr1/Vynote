@@ -45,7 +45,9 @@ extension MenuActions on NotebookScreenState {
         final d = doc;
         if (d == null) return;
         final bytes = await buildPdfWithProgress(context, store, d);
-        if (bytes == null) return;
+        if (bytes == null || !mounted) return;
+        // en Linux el compartir del sistema no manda archivos: correo, carpeta o guardar (#60)
+        if (usesDesktopShare) return showDesktopShareDialog(context, bytes, nb.name);
         await SharePlus.instance.share(
           ShareParams(
             files: [XFile.fromData(bytes, mimeType: 'application/pdf', name: '${safeFileName(nb.name)}.pdf')],

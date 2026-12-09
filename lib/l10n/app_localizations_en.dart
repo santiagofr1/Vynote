@@ -2167,4 +2167,30 @@ class LEn extends L {
 
   @override
   String get libraryEmptyFavorites => 'No favorites yet. Right-click a notebook → Add to favorites.';
+
+  @override
+  String shareTitle(String name) {
+    return 'Share “$name”';
+  }
+
+  @override
+  String get shareEmail => 'Send by email';
+
+  @override
+  String get shareEmailHint => 'Opens your email app with the PDF attached';
+
+  @override
+  String get shareShowFile => 'Show the file';
+
+  @override
+  String get shareShowFileHint => 'Opens the folder with the PDF: drag it into WhatsApp, Telegram or anywhere';
+
+  @override
+  String get shareSaveAs => 'Save as…';
+
+  @override
+  String get shareSaveAsHint => 'Choose where to save the PDF';
+
+  @override
+  String get shareFailed => 'Couldn\'t open the app. Try Save as…';
 }

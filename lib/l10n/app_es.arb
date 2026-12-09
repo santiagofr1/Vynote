@@ -3082,5 +3082,42 @@
   "libraryEmptyFavorites": "Todavía no hay favoritos. Clic derecho en un cuaderno → Agregar a favoritos.",
   "@libraryEmptyFavorites": {
     "description": "Desktop library: the Favorites view is empty"
+  },
+  "shareTitle": "Compartir «{name}»",
+  "@shareTitle": {
+    "description": "Desktop share dialog title",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shareEmail": "Enviar por correo",
+  "@shareEmail": {
+    "description": "Desktop share: send by email"
+  },
+  "shareEmailHint": "Abre tu programa de correo con el PDF adjunto",
+  "@shareEmailHint": {
+    "description": "Desktop share: email hint"
+  },
+  "shareShowFile": "Mostrar el archivo",
+  "@shareShowFile": {
+    "description": "Desktop share: show the PDF in its folder"
+  },
+  "shareShowFileHint": "Abre la carpeta con el PDF: arrastralo a WhatsApp, Telegram o donde quieras",
+  "@shareShowFileHint": {
+    "description": "Desktop share: show file hint"
+  },
+  "shareSaveAs": "Guardar como…",
+  "@shareSaveAs": {
+    "description": "Desktop share: save as"
+  },
+  "shareSaveAsHint": "Elegí dónde guardar el PDF",
+  "@shareSaveAsHint": {
+    "description": "Desktop share: save as hint"
+  },
+  "shareFailed": "No se pudo abrir el programa. Probá con Guardar como…",
+  "@shareFailed": {
+    "description": "Desktop share: the external app could not be opened"
   }
 }
