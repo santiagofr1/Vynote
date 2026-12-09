@@ -36,6 +36,49 @@ extension OutlineActions on PageEditorState {
     );
   }
 
+  /// Marca como título los párrafos de un texto escrito que toca [band] (un toque o un recuadro sobre un renglón): el
+  /// título queda atado a esos párrafos dentro del bloque, aunque el bloque sea largo (#64). false si no hay ninguno.
+  bool _markTextParas(Rect band) {
+    final tap = band.longestSide * scale < 6;
+    TextBlock? best;
+    Rect? bestBox;
+    var bestText = '', bestScore = 0.0;
+    for (final t in doc.texts.values) {
+      if (t.transformed || t.text.trim().isEmpty) continue;
+      final rects = layoutBlock(t, doc.lineAt(t.y)).paras;
+      Rect? box;
+      final words = <String>[];
+      var score = 0.0;
+      for (var i = 0; i < rects.length && i < t.body.paras.length; i++) {
+        final r = rects[i], g = r.shift(Offset(t.x, t.y));
+        final text = t.body.paras[i].text.trim();
+        if (text.isEmpty) continue;
+        final double hit;
+        if (tap) {
+          hit = g.contains(band.center) ? 1 : 0;
+        } else {
+          final c = g.intersect(band);
+          // el recuadro tiene que tapar al menos la mitad del alto del renglón (no rozarlo)
+          hit = c.width > 0 && c.height >= min(g.height, band.height) * .5 ? c.width * c.height : 0;
+        }
+        if (hit <= 0) continue;
+        box = box == null ? r : box.expandToInclude(r);
+        words.add(text);
+        score += hit;
+      }
+      if (box != null && score > bestScore) {
+        best = t;
+        bestBox = box;
+        bestText = words.join(' ');
+        bestScore = score;
+      }
+    }
+    if (best == null || bestBox == null) return false;
+    final initial = bestText.length > 120 ? bestText.substring(0, 120) : bestText;
+    unawaited(_addHeading(best.y + bestBox.top, [best.id], initial: initial, box: bestBox));
+    return true;
+  }
+
   /// Marca un renglón impreso de la página de PDF [it] (el recuadro [band]): el título sugerido es el texto del PDF ahí.
   Future<void> _markPdfHeading(Item it, Rect band) async {
     final zone = band.intersect(it.rect);

@@ -187,13 +187,19 @@ extension PenInput on PageEditorState {
       sel.bandA = sel.bandB = null;
       sel.titleBand = false;
       liveTick.value++;
-      if (band.longestSide * scale < 6) return; // un toque: nada
+      // un toque: marca el párrafo escrito que está debajo (si hay)
+      if (band.longestSide * scale < 6) {
+        _markTextParas(band);
+        return;
+      }
       // en modo ventana (no captura): solo lo que está adentro del recuadro, para no arrastrar renglones ni letras vecinas
       final hit = Selection()..selectIn(doc, band, capture: false);
       if (!hit.isEmpty) {
         unawaited(_markHeading(hit.strokesOf(doc), hit.textsOf(doc), hit.itemsOf(doc)));
         return;
       }
+      // un renglón de un texto escrito más largo que el recuadro (en PC todo va en un solo bloque, #64)
+      if (_markTextParas(band)) return;
       // sin nada entero adentro: un renglón impreso de una página de PDF (la más superpuesta con el recuadro)
       Item? pdf;
       var best = 0.0;

@@ -11,6 +11,7 @@ import 'package:apuntes/features/notebook/desktop/desktop_sections_tabs.dart';
 import 'package:apuntes/features/notebook/desktop/desktop_status_bar.dart';
 import 'package:apuntes/features/notebook/notebook_screen.dart';
 import 'package:apuntes/features/notebook/notebook_top_bar.dart';
+import 'package:apuntes/rendering/text_layout.dart';
 import 'package:apuntes/sync/sync_controller.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -257,6 +258,58 @@ void main() {
     expect(find.byKey(const Key('desktopSidePanel')), findsOneWidget);
     expect(find.byType(DesktopStatusBar), findsOneWidget);
     expect(find.byKey(const Key('newSectionTab')), findsOneWidget);
+    await settle(t, 1000);
+  });
+
+  desk('(#64) con Título se marca un renglón de un texto largo (recuadro o clic) y sigue al párrafo', (t) async {
+    await open(t);
+    final b = await focusText(t);
+    await t.enterText(find.byKey(Key('para-${b.id}-0')), 'Cónicas\n');
+    await settle(t, 200);
+    await t.enterText(find.byKey(Key('para-${b.id}-1')), 'Una elipse es el lugar geométrico de los puntos\n');
+    await settle(t, 200);
+    await t.enterText(find.byKey(Key('para-${b.id}-2')), 'Parábola\n');
+    await settle(t, 200);
+    await t.enterText(find.byKey(Key('para-${b.id}-3')), 'Otro párrafo más');
+    await settle(t, 200);
+    expect(b.body.paras, hasLength(4));
+    await t.ensureVisible(find.byKey(const ValueKey('ribbon-title')));
+    await t.tap(find.byKey(const ValueKey('ribbon-title')));
+    await settle(t, 300);
+    expect(editor(t).tools.tool, Tool.title);
+    final ed = editor(t);
+    final line = ed.doc.lineAt(b.y);
+    // de la hoja a la pantalla: desde la esquina del primer párrafo, con la escala del editor
+    Offset screen(double x, double y) => t.getTopLeft(find.byKey(Key('para-${b.id}-0'))) +
+        Offset((x - b.x) * ed.scale, (y - b.y) * ed.scale);
+    // recuadro sobre el primer renglón, más angosto que el bloque
+    final g = await t.startGesture(screen(b.x - 4, b.y + line * .15), kind: PointerDeviceKind.mouse);
+    await g.moveTo(screen(b.x + 120, b.y + line * .5));
+    await g.moveTo(screen(b.x + 160, b.y + line * .85));
+    await g.up();
+    await settle(t, 400);
+    expect(find.byKey(const Key('headingName')), findsOneWidget);
+    expect(t.widget<TextField>(find.byKey(const Key('headingName'))).controller!.text, 'Cónicas');
+    await t.tap(find.byKey(const Key('headingOk')));
+    await settle(t, 400);
+    final heads = ed.doc.sheets.first.heads;
+    expect(heads, hasLength(1));
+    expect(heads.single.title, 'Cónicas');
+    expect(heads.single.ids, [b.id]);
+    // un clic sobre el tercer párrafo marca "Parábola", a la altura de ese renglón
+    final p3 = layoutBlock(b, line).paras[2];
+    await t.tapAt(screen(b.x + p3.left + 10, b.y + p3.center.dy), kind: PointerDeviceKind.mouse);
+    await settle(t, 400);
+    expect(t.widget<TextField>(find.byKey(const Key('headingName'))).controller!.text, 'Parábola');
+    await t.tap(find.byKey(const Key('headingOk')));
+    await settle(t, 400);
+    final second = ed.doc.sheets.first.heads.firstWhere((h) => h.title == 'Parábola');
+    expect(second.y, closeTo(b.y + p3.top, 1));
+    // si el bloque se mueve, el título lo sigue
+    ed.doc.markDirtyElement(b);
+    b.y += line;
+    syncHeadings(ed.doc);
+    expect(second.y, closeTo(b.y + p3.top, 1));
     await settle(t, 1000);
   });
 

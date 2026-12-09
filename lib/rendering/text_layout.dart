@@ -173,7 +173,10 @@ double checkboxSide(double line) => line * .55;
 class BlockLayout {
   final List<_ParaBox> _boxes;
   final Size size;
-  BlockLayout._(this._boxes, this.size);
+
+  /// Lo que ocupa cada párrafo (con el texto que tiene), relativo a la esquina del bloque y sin su escala ni giro.
+  final List<Rect> paras;
+  BlockLayout._(this._boxes, this.size, this.paras);
 
   /// Dibuja el bloque con su esquina de arriba a la izquierda en [origin].
   void paint(Canvas c, Offset origin, {Color color = kInk}) {
@@ -199,7 +202,7 @@ class _ParaBox {
 /// Acomoda los párrafos de [t] en un ancho [t.w * scale], con renglones de [line] unidades.
 BlockLayout layoutBlock(TextBlock t, double line, {double scale = 1}) {
   final numbers = t.body.numbering();
-  final w = t.w * scale, boxes = <_ParaBox>[];
+  final w = t.w * scale, boxes = <_ParaBox>[], paras = <Rect>[];
   var y = 0.0, maxW = 0.0;
   for (var i = 0; i < t.body.paras.length; i++) {
     final pl = paraLayout(t.body.paras[i], numbers[i], line, scale: scale);
@@ -226,9 +229,10 @@ BlockLayout layoutBlock(TextBlock t, double line, {double scale = 1}) {
     }
     boxes.add(_ParaBox(tp, Offset(pl.textLeft, y), marker, Offset(pl.indent, y), box, pl.para.checked));
     maxW = max(maxW, pl.textLeft + tp.width);
+    paras.add(Rect.fromLTWH(pl.textLeft, y, max(tp.width, 20.0), h));
     y += h;
   }
-  return BlockLayout._(boxes, Size(maxW, y));
+  return BlockLayout._(boxes, Size(maxW, y), paras);
 }
 
 /// Rectángulo que ocupa un bloque de texto en la página (mínimo un renglón de [line] unidades), ya con su escala y SIN el giro:
