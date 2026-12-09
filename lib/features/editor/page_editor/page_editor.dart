@@ -27,6 +27,7 @@ import '../../../rendering/sheet_image_cache.dart';
 import '../../../rendering/text_layout.dart';
 import '../../../shared/dialogs/dialogs.dart';
 import '../../../shared/widgets/auto_scroller.dart';
+import '../../../shared/widgets/pixel_snap.dart';
 import '../panels/context_menu.dart';
 import '../panels/dock_layout.dart';
 import '../panels/format_bar.dart';
