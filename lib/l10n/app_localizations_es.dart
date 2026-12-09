@@ -2192,7 +2192,4 @@ class LEs extends L {
 
   @override
   String get shareFailed => 'No se pudo abrir el programa. Probá con Guardar como…';
-
-  @override
-  String get pullKeepScrolling => 'Seguí bajando para agregar una hoja';
 }

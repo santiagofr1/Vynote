@@ -4064,12 +4064,6 @@ abstract class L {
   /// In es, this message translates to:
   /// **'No se pudo abrir el programa. Probá con Guardar como…'**
   String get shareFailed;
-
-  /// Desktop: hint while scrolling past the last page with the mouse wheel
-  ///
-  /// In es, this message translates to:
-  /// **'Seguí bajando para agregar una hoja'**
-  String get pullKeepScrolling;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

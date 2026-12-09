@@ -2192,7 +2192,4 @@ class LPt extends L {
 
   @override
   String get shareFailed => 'Não foi possível abrir o app. Tente Salvar como…';
-
-  @override
-  String get pullKeepScrolling => 'Continue rolando para adicionar uma página';
 }
