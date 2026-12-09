@@ -105,8 +105,12 @@ extension ScreenApi on PageEditorState {
     it.z = doc.nextZ();
     doc.items[it.id] = it;
     _pushUndo(EditAction(doc, itemBefore: {it.id: null}, itemAfter: {it.id: it.copy()}));
-    _setTool(Tool.select);
-    sel.replace(items: [it.id]);
+    if (desktopUi && it.type == 'sticky') {
+      _editSticky(it); // en PC la nota sale lista para escribir (#63)
+    } else {
+      _setTool(Tool.select);
+      sel.replace(items: [it.id]);
+    }
     _growIfNeeded(it.y + it.h, right: it.x + it.w);
     onInserted?.call();
     _changed();
