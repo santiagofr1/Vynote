@@ -663,5 +663,7 @@
   "deskLibDelete": "Delete",
   "deskLibLocked": "Locked",
   "deskLibSectionCount": "{count, plural, =1{{count} section} other{{count} sections}}",
-  "deskLibPickPreview": "Pick a notebook to see its preview"
+  "deskLibPickPreview": "Pick a notebook to see its preview",
+  "libraryOptFavoriteAdd": "Add to favorites",
+  "libraryEmptyFavorites": "No favorites yet. Right-click a notebook → Add to favorites."
 }

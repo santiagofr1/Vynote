@@ -7,6 +7,7 @@ import 'package:apuntes/features/library/library_screen.dart';
 import 'package:apuntes/features/library/notebook_card.dart';
 import 'package:apuntes/features/notebook/notebook_screen.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -146,6 +147,44 @@ void main() {
     await settle(t, 400);
     expect(k('deskLibRow-n1'), findsOneWidget); // los recientes salen de todas las carpetas
     expect(k('deskLibRow-n3'), findsOneWidget);
+  });
+
+  caso('(#54) se agrega y se saca de favoritos con el clic derecho y desde la vista previa', (t) async {
+    await open(t);
+    // clic derecho en "Apuntes" → Agregar a favoritos
+    await t.tap(k('deskLibRow-n3'), buttons: kSecondaryButton);
+    await settle(t, 300);
+    expect(find.descendant(of: k('optionsMenu'), matching: find.text('Agregar a favoritos')), findsOneWidget);
+    await t.tap(k('favoriteToggle'));
+    await settle(t, 400);
+    expect(k('deskLibFavMark-n3'), findsOneWidget);
+    await t.tap(k('deskLibFav'));
+    await settle(t, 400);
+    expect(k('deskLibRow-n3'), findsOneWidget);
+    // desde la vista previa se saca: desaparece de Favoritos y queda guardado así
+    await t.tap(k('deskLibRow-n3'));
+    await settle(t, 300);
+    expect(find.descendant(of: k('deskLibFavorite'), matching: find.text('Quitar de favoritos')), findsOneWidget);
+    await t.tap(k('deskLibFavorite'));
+    await settle(t, 400);
+    expect(k('deskLibRow-n3'), findsNothing);
+    // sacando también el último, Favoritos explica cómo marcar uno
+    await t.tap(k('deskLibRow-n2'), buttons: kSecondaryButton);
+    await settle(t, 300);
+    expect(find.descendant(of: k('optionsMenu'), matching: find.text('Quitar de favoritos')), findsOneWidget);
+    await t.tap(k('favoriteToggle'));
+    await settle(t, 400);
+    expect(k('deskLibRow-n2'), findsNothing);
+    expect(find.textContaining('Todavía no hay favoritos'), findsOneWidget);
+    // el guardado va por pasos de disco que avanzan con el reloj: se bombea hasta que termine
+    final s = Storage(root: root);
+    await t.runAsync(s.init);
+    var favs = -1;
+    for (var i = 0; i < 100 && favs != 0; i++) {
+      await settle(t, 100);
+      favs = await t.runAsync(() async => (await s.loadIndex()).notebooks.where((n) => n.favorite).length) ?? -1;
+    }
+    expect(favs, 0);
   });
 
   caso('las flechas mueven la selección y Enter abre la carpeta', (t) async {

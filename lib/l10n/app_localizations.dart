@@ -4010,6 +4010,18 @@ abstract class L {
   /// In es, this message translates to:
   /// **'Elegí un cuaderno para ver su vista previa'**
   String get deskLibPickPreview;
+
+  /// Notebook options menu (library): mark as favorite
+  ///
+  /// In es, this message translates to:
+  /// **'Agregar a favoritos'**
+  String get libraryOptFavoriteAdd;
+
+  /// Desktop library: the Favorites view is empty
+  ///
+  /// In es, this message translates to:
+  /// **'Todavía no hay favoritos. Clic derecho en un cuaderno → Agregar a favoritos.'**
+  String get libraryEmptyFavorites;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

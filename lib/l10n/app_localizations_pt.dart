@@ -2162,4 +2162,11 @@ class LPt extends L {
 
   @override
   String get deskLibPickPreview => 'Escolha um caderno para ver a prévia';
+
+  @override
+  String get libraryOptFavoriteAdd => 'Adicionar aos favoritos';
+
+  @override
+  String get libraryEmptyFavorites =>
+      'Ainda não há favoritos. Clique com o botão direito num caderno → Adicionar aos favoritos.';
 }

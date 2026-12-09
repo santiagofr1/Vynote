@@ -17,6 +17,7 @@ class DeskLibPreview extends StatelessWidget {
     required this.source,
     this.thumb,
     required this.onOpen,
+    this.onFavorite,
     required this.onExport,
     required this.onRename,
     required this.onMove,
@@ -36,6 +37,9 @@ class DeskLibPreview extends StatelessWidget {
 
   /// Solo los cuadernos se duplican.
   final VoidCallback? onDuplicate;
+
+  /// Marca o desmarca el cuaderno como favorito (null en carpetas).
+  final VoidCallback? onFavorite;
 
   @override
   Widget build(BuildContext context) {
@@ -97,6 +101,15 @@ class DeskLibPreview extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 6),
+                  if (n != null && onFavorite != null)
+                    _action(
+                      cs,
+                      const Key('deskLibFavorite'),
+                      n.favorite ? l.menuMoreFavoriteRemove : l.libraryOptFavoriteAdd,
+                      onFavorite!,
+                      icon: Symbols.star,
+                      iconFill: n.favorite,
+                    ),
                   _action(cs, const Key('deskLibRename'), l.deskLibRename, onRename, hint: 'F2'),
                   _action(cs, const Key('deskLibMove'), l.deskLibMove, onMove),
                   if (onDuplicate != null) _action(cs, const Key('deskLibDuplicate'), l.deskLibDuplicate, onDuplicate!),
@@ -118,7 +131,11 @@ class DeskLibPreview extends StatelessWidget {
     final l = context.l10n;
     if (n != null) {
       final date = n.updated > 0 ? fmtDate(l, n.updated) : '';
-      return [l.librarySheetCount(n.totalSheets), l.deskLibSectionCount(n.sections.length), if (date.isNotEmpty) date].join(' · ');
+      return [
+        l.librarySheetCount(n.totalSheets),
+        l.deskLibSectionCount(n.sections.length),
+        if (date.isNotEmpty) date,
+      ].join(' · ');
     }
     return '${l.libraryNotebookCount(index.notebookCount(f!.id))} · ${l.libraryFolderCount(index.childrenOf(f.id).length)}';
   }
@@ -157,7 +174,11 @@ class DeskLibPreview extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: AspectRatio(
         aspectRatio: kW / kSheetH,
-        child: t == null ? const SizedBox.shrink() : RepaintBoundary(child: SheetThumb(doc: t, source: source)),
+        child: t == null
+            ? const SizedBox.shrink()
+            : RepaintBoundary(
+                child: SheetThumb(doc: t, source: source),
+              ),
       ),
     );
   }
@@ -173,7 +194,16 @@ class DeskLibPreview extends StatelessWidget {
     ),
   );
 
-  Widget _action(ColorScheme cs, Key key, String label, VoidCallback onTap, {String? hint, bool danger = false}) {
+  Widget _action(
+    ColorScheme cs,
+    Key key,
+    String label,
+    VoidCallback onTap, {
+    String? hint,
+    bool danger = false,
+    IconData? icon,
+    bool iconFill = false,
+  }) {
     final color = danger ? cs.error : cs.onSurface;
     return TextButton(
       key: key,
@@ -188,6 +218,8 @@ class DeskLibPreview extends StatelessWidget {
       child: Row(
         children: [
           Expanded(child: Text(label, style: const TextStyle(fontSize: 13))),
+          if (icon != null)
+            Icon(icon, size: 16, fill: iconFill ? 1 : 0, color: iconFill ? cs.primary : cs.onSurfaceVariant),
           if (hint != null) Text(hint, style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
         ],
       ),

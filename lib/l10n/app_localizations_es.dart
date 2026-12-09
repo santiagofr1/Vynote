@@ -2163,4 +2163,10 @@ class LEs extends L {
 
   @override
   String get deskLibPickPreview => 'Elegí un cuaderno para ver su vista previa';
+
+  @override
+  String get libraryOptFavoriteAdd => 'Agregar a favoritos';
+
+  @override
+  String get libraryEmptyFavorites => 'Todavía no hay favoritos. Clic derecho en un cuaderno → Agregar a favoritos.';
 }
