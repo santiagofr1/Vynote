@@ -197,7 +197,9 @@ class TextBlockView extends StatelessWidget {
                       )
                     : selected
                     ? BoxDecoration(color: const Color(0x1A2F5BD3), borderRadius: BorderRadius.circular(3))
-                    : null,
+                    // nunca null: con null el Container saca su DecoratedBox y, al tomar el foco, los campos se arman
+                    // de nuevo: el campo nuevo queda con el foco pero sin conexión con el teclado (no se puede escribir)
+                    : const BoxDecoration(),
                 // Listener (no entra a la arena de gestos): mira el dedo para la selección entre párrafos
                 child: Listener(
                   behavior: HitTestBehavior.translucent,

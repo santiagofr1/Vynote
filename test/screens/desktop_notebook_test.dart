@@ -13,6 +13,7 @@ import 'package:apuntes/features/notebook/notebook_screen.dart';
 import 'package:apuntes/features/notebook/notebook_top_bar.dart';
 import 'package:apuntes/sync/sync_controller.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -206,6 +207,19 @@ void main() {
     await settle(t, 300);
     return editor(t).doc.texts.values.single;
   }
+
+  desk('(#58) clic con el mouse en la hoja: el bloque nuevo queda conectado al teclado y se puede escribir', (t) async {
+    await open(t);
+    await t.tapAt(t.getCenter(find.byType(PageEditor)) - const Offset(0, 150), kind: PointerDeviceKind.mouse);
+    await until(t, () => editor(t).textFields.focused != null);
+    await settle(t, 300);
+    // al tomar el foco el cuadro cambia de aspecto: el campo no se puede armar de nuevo y perder la conexión
+    expect(t.testTextInput.hasAnyClients, isTrue);
+    t.testTextInput.enterText('hola'); // lo que llega del teclado, sin tocar el campo otra vez
+    await settle(t, 200);
+    expect(editor(t).doc.texts.values.single.body.paras.first.text, 'hola');
+    await settle(t, 1000);
+  });
 
   desk('con un bloque de texto con foco la cinta trae el formato y no hay barra de formato abajo', (t) async {
     await open(t);
