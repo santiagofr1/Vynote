@@ -48,6 +48,8 @@ class DeskRibbonContent extends StatelessWidget {
             onFavorite: ed!.useFavorite,
             onOpenPanel: ed!.openToolPanel,
           );
+    // escribiendo, el formato ocupa lugar: las herramientas van solo con el ícono (el nombre queda en el tooltip)
+    final typing = ed?.textFields.focused != null;
     final children = switch (tab) {
       RibbonTab.home => [
         DeskButton(
@@ -67,19 +69,15 @@ class DeskRibbonContent extends StatelessWidget {
         ),
         const DeskDivider(),
         tool(Tool.select, Symbols.highlight_alt, l.deskToolSelect, key: 'S'),
-        tool(Tool.pen, Symbols.stylus, l.deskToolPen, key: 'P', text: true),
+        tool(Tool.pen, Symbols.stylus, l.deskToolPen, key: 'P', text: !typing),
         tool(Tool.hl, Symbols.ink_highlighter, l.deskToolHighlighter, key: 'H'),
         tool(Tool.eraser, Symbols.ink_eraser, l.deskToolEraser, key: 'E'),
-        tool(Tool.text, Symbols.keyboard, l.deskToolText, key: 'T', text: true),
+        tool(Tool.text, Symbols.keyboard, l.deskToolText, key: 'T', text: !typing),
+        // el título del índice con las herramientas: siempre a mano, también mientras se escribe (#64)
+        tool(Tool.title, Symbols.format_list_numbered, l.deskToolTitle, text: !typing),
         const DeskDivider(),
-        // con un bloque de texto con foco, el formato; si no, los colores y el título
-        if (ed?.textFields.focused != null)
-          FormatControls(fields: ed!.textFields)
-        else ...[
-          strip,
-          const DeskDivider(),
-          tool(Tool.title, Symbols.format_list_numbered, l.deskToolTitle, text: true),
-        ],
+        // con un bloque de texto con foco, el formato; si no, los colores
+        if (typing) FormatControls(fields: ed!.textFields) else strip,
       ],
       RibbonTab.draw => [
         tool(Tool.select, Symbols.highlight_alt, l.deskToolSelect, key: 'S', text: true),
