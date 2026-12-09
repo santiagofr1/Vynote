@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../app/desktop_window.dart';
 import '../../app/export_actions.dart';
 import '../../app/pdf_progress.dart';
+import '../../app/share_desktop.dart';
 import '../../app/thumbnails.dart';
 import '../../core/domain/domain.dart';
 import '../../core/theme/metrics.dart';
@@ -387,6 +388,7 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
       return false;
     }
     if (reading || hw.isAltPressed || hw.isShiftPressed) return false;
+    if (k == LogicalKeyboardKey.delete || k == LogicalKeyboardKey.backspace) return ed.deleteSelected();
     final t = k == LogicalKeyboardKey.keyP
         ? Tool.pen
         : k == LogicalKeyboardKey.keyH
@@ -425,6 +427,10 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
     }
     if (k == LogicalKeyboardKey.escape && fullscreen && (!inField || inBlock)) {
       unawaited(_toggleFullscreen());
+      return true;
+    }
+    if (k == LogicalKeyboardKey.escape && reading && !inField) {
+      setState(() => reading = false); // Esc sale del modo lectura
       return true;
     }
     return false;

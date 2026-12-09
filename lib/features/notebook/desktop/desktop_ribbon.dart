@@ -6,8 +6,8 @@ import 'desk_actions.dart';
 import 'desk_button.dart';
 import 'desktop_ribbon_tabs.dart';
 
-/// Cinta de una sola fila bajo la barra de título: a la izquierda las pestañas (Inicio, Dibujar, Insertar, Página,
-/// Vista) y al lado el contenido de la elegida. Se redibuja con `editor.chrome`; sin editor queda deshabilitada.
+/// Cinta de una sola fila bajo la barra de título: a la izquierda las pestañas (Inicio, Dibujar, Insertar y Página)
+/// y al lado el contenido de la elegida. Se redibuja con `editor.chrome`; sin editor queda deshabilitada.
 class DesktopRibbon extends StatefulWidget {
   const DesktopRibbon({super.key, required this.actions, required this.refresh});
   final DeskActions actions;
@@ -28,7 +28,6 @@ class _DesktopRibbonState extends State<DesktopRibbon> {
     RibbonTab.draw => l.deskTabDraw,
     RibbonTab.insert => l.deskTabInsert,
     RibbonTab.page => l.deskTabPage,
-    RibbonTab.view => l.deskTabView,
   };
 
   @override

@@ -27,6 +27,7 @@ import '../../../rendering/sheet_image_cache.dart';
 import '../../../rendering/text_layout.dart';
 import '../../../shared/dialogs/dialogs.dart';
 import '../../../shared/widgets/auto_scroller.dart';
+import '../../../shared/widgets/pixel_snap.dart';
 import '../panels/context_menu.dart';
 import '../panels/dock_layout.dart';
 import '../panels/format_bar.dart';
@@ -270,6 +271,9 @@ class PageEditorState extends State<PageEditor> with TickerProviderStateMixin {
   ({int first, int last}) _colRange = (first: 0, last: 0);
   double _viewH = 800; // alto del visor
   final _stickyFocus = <String>{}; // notas con el teclado abierto: se quedan armadas aunque se scrolleen lejos
+  String? _stickyToFocus; // nota que tiene que tomar el teclado al armarse (#63)
+  final _flowPending = <String>{}; // textos a reacomodar entre hojas después de este cuadro (#53)
+  DateTime? _wheelAddedAt; // última hoja agregada con la rueda (#57)
 
   // carga perezosa de hojas (ver [_syncLoaded] y [_unloadFar])
   final _loading = <String>{}; // hojas que se están leyendo de disco
@@ -304,6 +308,11 @@ class PageEditorState extends State<PageEditor> with TickerProviderStateMixin {
   @override
   void didUpdateWidget(PageEditor oldWidget) {
     super.didUpdateWidget(oldWidget);
+    // al entrar al modo lectura se suelta lo que se estaba editando
+    if (widget.readOnly && !oldWidget.readOnly) {
+      if (texts.anyFocused) FocusManager.instance.primaryFocus?.unfocus();
+      if (!sel.isEmpty) _clearSel();
+    }
     // otro cuaderno en el mismo editor: lo de la anterior (deshacer, selección, campos) no sirve acá
     if (oldWidget.doc != widget.doc) {
       oldWidget.doc.removeRenderListener(_onSheetTouched);

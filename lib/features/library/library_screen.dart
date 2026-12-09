@@ -367,6 +367,12 @@ class _LibraryState extends State<Library> with WidgetsBindingObserver {
     final v = await _optionsMenu(card, nb.name, [
       (Symbols.open_in_new, context.l10n.libraryOptOpen, 'open', null),
       (Symbols.edit, context.l10n.libraryOptRename, 'rename', null),
+      (
+        Symbols.star,
+        nb.favorite ? context.l10n.menuMoreFavoriteRemove : context.l10n.libraryOptFavoriteAdd,
+        'fav',
+        'favoriteToggle',
+      ),
       (Symbols.drive_file_move, context.l10n.libraryOptMove, 'move', 'moveTo'),
       (Symbols.content_copy, context.l10n.libraryOptDuplicate, 'dup', null),
       (Symbols.ios_share, context.l10n.libraryOptExport, 'export', 'exportNotebook'),
@@ -379,6 +385,8 @@ class _LibraryState extends State<Library> with WidgetsBindingObserver {
         unawaited(_export(nb));
       case 'open':
         unawaited(_open(nb));
+      case 'fav':
+        unawaited(_toggleFavorite(nb));
       case 'rename':
         unawaited(_rename(nb));
       case 'move':

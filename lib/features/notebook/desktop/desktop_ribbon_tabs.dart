@@ -7,10 +7,12 @@ import '../../editor/page_editor/page_editor.dart';
 import '../../editor/panels/format_controls.dart';
 import 'desk_actions.dart';
 import 'desk_button.dart';
+import '../../../shared/widgets/ribbon_groups.dart';
 import 'desk_color_strip.dart';
 
 /// Las pestañas de la cinta, en orden (el nombre en inglés va en las keys: `ribbon-tab-<name>`).
-enum RibbonTab { home, draw, insert, page, view }
+/// Lo de ver (lectura, pantalla completa, panel, zoom) está en el menú Ver: no hay pestaña Vista (#65).
+enum RibbonTab { home, draw, insert, page }
 
 /// Contenido de una pestaña de la cinta. [ed] es null mientras no hay editor: todo queda deshabilitado.
 class DeskRibbonContent extends StatelessWidget {
@@ -47,6 +49,8 @@ class DeskRibbonContent extends StatelessWidget {
             onFavorite: ed!.useFavorite,
             onOpenPanel: ed!.openToolPanel,
           );
+    // escribiendo, el formato ocupa lugar: las herramientas van solo con el ícono (el nombre queda en el tooltip)
+    final typing = ed?.textFields.focused != null;
     final children = switch (tab) {
       RibbonTab.home => [
         DeskButton(
@@ -66,19 +70,15 @@ class DeskRibbonContent extends StatelessWidget {
         ),
         const DeskDivider(),
         tool(Tool.select, Symbols.highlight_alt, l.deskToolSelect, key: 'S'),
-        tool(Tool.pen, Symbols.stylus, l.deskToolPen, key: 'P', text: true),
+        tool(Tool.pen, Symbols.stylus, l.deskToolPen, key: 'P', text: !typing),
         tool(Tool.hl, Symbols.ink_highlighter, l.deskToolHighlighter, key: 'H'),
         tool(Tool.eraser, Symbols.ink_eraser, l.deskToolEraser, key: 'E'),
-        tool(Tool.text, Symbols.keyboard, l.deskToolText, key: 'T', text: true),
+        tool(Tool.text, Symbols.keyboard, l.deskToolText, key: 'T', text: !typing),
+        // el título del índice con las herramientas: siempre a mano, también mientras se escribe (#64)
+        tool(Tool.title, Symbols.format_list_numbered, l.deskToolTitle, text: !typing),
         const DeskDivider(),
-        // con un bloque de texto con foco, el formato; si no, los colores y el título
-        if (ed?.textFields.focused != null)
-          FormatControls(fields: ed!.textFields)
-        else ...[
-          strip,
-          const DeskDivider(),
-          tool(Tool.title, Symbols.format_list_numbered, l.deskToolTitle, text: true),
-        ],
+        // con un bloque de texto con foco, el formato; si no, los colores
+        if (typing) FormatControls(fields: ed!.textFields) else strip,
       ],
       RibbonTab.draw => [
         tool(Tool.select, Symbols.highlight_alt, l.deskToolSelect, key: 'S', text: true),
@@ -139,40 +139,7 @@ class DeskRibbonContent extends StatelessWidget {
           ),
         ),
       ],
-      RibbonTab.view => [
-        DeskButton(
-          key: const ValueKey('ribbon-reading'),
-          icon: Symbols.menu_book,
-          tooltip: l.menuMoreReading,
-          label: l.menuMoreReading,
-          onPressed: a.hasDoc ? () => a.more('reading') : null,
-        ),
-        DeskButton(
-          key: const ValueKey('ribbon-fullscreen'),
-          icon: Symbols.open_in_full,
-          tooltip: '${l.menuMoreFullscreen} (F11)',
-          label: l.menuMoreFullscreen,
-          onPressed: () => a.more('fullscreen'),
-        ),
-        const DeskDivider(),
-        DeskButton(
-          key: const ValueKey('ribbon-side'),
-          icon: Symbols.side_navigation,
-          tooltip: '${l.deskSidePanel} (Ctrl+\\)',
-          label: l.deskSidePanel,
-          selected: a.sideOpen(),
-          onPressed: a.toggleSide,
-        ),
-        DeskButton(
-          key: const ValueKey('ribbon-zoomlock'),
-          icon: ts?.zoomLocked == true ? Symbols.lock : Symbols.lock_open,
-          tooltip: l.deskLockZoom,
-          label: l.deskLockZoom,
-          selected: ts?.zoomLocked == true,
-          onPressed: ed?.toggleZoomLock,
-        ),
-      ],
     };
-    return Row(mainAxisSize: MainAxisSize.min, children: children);
+    return RibbonGroups(children: children);
   }
 }

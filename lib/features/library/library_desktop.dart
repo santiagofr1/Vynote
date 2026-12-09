@@ -236,7 +236,7 @@ extension _LibraryDesktop on _LibraryState {
 
   Widget _deskCenter(NotesIndex idx, List<Folder> folders, List<Notebook> nbs, bool list) {
     if (folders.isEmpty && nbs.isEmpty) {
-      return CustomScrollView(slivers: [LibraryEmpty(searching: searching, inFolder: current != null)]);
+      return CustomScrollView(slivers: [LibraryEmpty(searching: searching, inFolder: current != null, favorites: !searching && deskFilter == 'fav')]);
     }
     if (list) {
       return DeskLibList(
@@ -303,6 +303,7 @@ extension _LibraryDesktop on _LibraryState {
     onRename: () => nb != null ? unawaited(_rename(nb)) : unawaited(_renameFolder(f!)),
     onMove: () => nb != null ? unawaited(_moveNotebook(nb)) : unawaited(_moveFolder(f!)),
     onDuplicate: nb == null ? null : () => unawaited(_duplicate(nb)),
+    onFavorite: nb == null ? null : () => unawaited(_toggleFavorite(nb)),
     onDelete: () => nb != null ? unawaited(_delete(nb)) : unawaited(_deleteFolder(f!)),
   );
 }

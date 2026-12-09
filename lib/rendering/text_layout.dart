@@ -173,7 +173,10 @@ double checkboxSide(double line) => line * .55;
 class BlockLayout {
   final List<_ParaBox> _boxes;
   final Size size;
-  BlockLayout._(this._boxes, this.size);
+
+  /// Lo que ocupa cada párrafo (con el texto que tiene), relativo a la esquina del bloque y sin su escala ni giro.
+  final List<Rect> paras;
+  BlockLayout._(this._boxes, this.size, this.paras);
 
   /// Dibuja el bloque con su esquina de arriba a la izquierda en [origin].
   void paint(Canvas c, Offset origin, {Color color = kInk}) {
@@ -199,7 +202,7 @@ class _ParaBox {
 /// Acomoda los párrafos de [t] en un ancho [t.w * scale], con renglones de [line] unidades.
 BlockLayout layoutBlock(TextBlock t, double line, {double scale = 1}) {
   final numbers = t.body.numbering();
-  final w = t.w * scale, boxes = <_ParaBox>[];
+  final w = t.w * scale, boxes = <_ParaBox>[], paras = <Rect>[];
   var y = 0.0, maxW = 0.0;
   for (var i = 0; i < t.body.paras.length; i++) {
     final pl = paraLayout(t.body.paras[i], numbers[i], line, scale: scale);
@@ -226,9 +229,47 @@ BlockLayout layoutBlock(TextBlock t, double line, {double scale = 1}) {
     }
     boxes.add(_ParaBox(tp, Offset(pl.textLeft, y), marker, Offset(pl.indent, y), box, pl.para.checked));
     maxW = max(maxW, pl.textLeft + tp.width);
+    paras.add(Rect.fromLTWH(pl.textLeft, y, max(tp.width, 20.0), h));
     y += h;
   }
-  return BlockLayout._(boxes, Size(maxW, y));
+  return BlockLayout._(boxes, Size(maxW, y), paras);
+}
+
+/// Dónde empieza lo que no entra en [maxH] unidades de alto desde arriba del bloque [t] (sin escala ni giro):
+/// (párrafo, posición) del primer renglón que se pasa; null si entra todo. (0, 0): no entra ni el primer renglón.
+/// Para que un texto largo siga en la hoja siguiente como en un procesador de texto (#53).
+(int, int)? overflowCut(TextBlock t, double line, double maxH) {
+  final numbers = t.body.numbering();
+  var y = 0.0;
+  for (var i = 0; i < t.body.paras.length; i++) {
+    final pl = paraLayout(t.body.paras[i], numbers[i], line);
+    if (y + line * pl.lines > maxH + .01) return (i, 0); // ni su primer renglón entra
+    final avail = max(10.0, t.w - pl.textLeft);
+    final tp = TextPainter(
+      text: pl.para.isEmpty ? TextSpan(text: ' ', style: pl.base) : pl.span(),
+      strutStyle: pl.strut,
+      textAlign: pl.align,
+      textDirection: TextDirection.ltr,
+    );
+    pl.align == TextAlign.left ? tp.layout(maxWidth: avail) : tp.layout(minWidth: avail, maxWidth: avail);
+    final h = max(tp.height, line);
+    if (y + h > maxH + .01 && !pl.para.isEmpty) {
+      // se parte el párrafo en el primer renglón que no entra entero
+      var top = 0.0;
+      for (final m in tp.computeLineMetrics()) {
+        if (y + top + m.height > maxH + .01) {
+          final off = tp.getPositionForOffset(Offset(0, top + m.height / 2)).offset;
+          final start = tp.getLineBoundary(TextPosition(offset: off)).start;
+          tp.dispose();
+          return (i, start.clamp(0, pl.para.length));
+        }
+        top += m.height;
+      }
+    }
+    tp.dispose();
+    y += h;
+  }
+  return null;
 }
 
 /// Rectángulo que ocupa un bloque de texto en la página (mínimo un renglón de [line] unidades), ya con su escala y SIN el giro:

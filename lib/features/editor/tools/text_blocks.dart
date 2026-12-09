@@ -6,6 +6,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../core/domain/domain.dart';
 import '../../../core/theme/colors.dart';
+import '../../../core/theme/metrics.dart';
 import '../../../rendering/text_layout.dart';
 import 'rich_editing/rich_editing.dart';
 
@@ -189,7 +190,8 @@ class TextBlockView extends StatelessWidget {
             clipBehavior: Clip.none,
             children: [
               Container(
-                decoration: focused
+                // en PC el texto va de corrido sobre la hoja, como en un procesador de texto: sin recuadro al escribir (#59)
+                decoration: focused && !desktopUi
                     ? BoxDecoration(
                         color: const Color(0x082F5BD3),
                         border: Border.all(color: const Color(0x552F5BD3)),
@@ -197,7 +199,9 @@ class TextBlockView extends StatelessWidget {
                       )
                     : selected
                     ? BoxDecoration(color: const Color(0x1A2F5BD3), borderRadius: BorderRadius.circular(3))
-                    : null,
+                    // nunca null: con null el Container saca su DecoratedBox y, al tomar el foco, los campos se arman
+                    // de nuevo: el campo nuevo queda con el foco pero sin conexión con el teclado (no se puede escribir)
+                    : const BoxDecoration(),
                 // Listener (no entra a la arena de gestos): mira el dedo para la selección entre párrafos
                 child: Listener(
                   behavior: HitTestBehavior.translucent,
@@ -211,7 +215,7 @@ class TextBlockView extends StatelessWidget {
                   ),
                 ),
               ),
-              if (textMode)
+              if (textMode && (focused || !desktopUi)) // en PC, solo en el bloque que se está escribiendo (#59)
                 Positioned(
                   left: -30,
                   top: 0,
@@ -250,8 +254,42 @@ class TextBlockView extends StatelessWidget {
     return Transform(transform: m, child: child);
   }
 
+  /// La fila del párrafo [i], reusada mientras no cambie nada de lo que la define: con el mismo widget Flutter no
+  /// reconstruye el campo, y al escribir solo se rearma el párrafo que cambió (con cientos de párrafos pegados,
+  /// rearmarlos todos en cada tecla trababa la app, #61).
   Widget _paraRow(int i) {
     final f = editor.fields[i], pl = editor.layoutFor(i);
+    final key = (
+      i,
+      block.id,
+      line * scale,
+      pl.base,
+      pl.strut,
+      pl.indent,
+      pl.markerWidth,
+      pl.marker,
+      pl.lines,
+      pl.align,
+      pl.para.list,
+      pl.para.checked,
+    );
+    final cached = _rows[f];
+    if (cached != null && cached.$1 == key) return cached.$2;
+    final w = _buildRow(i, f, pl);
+    _rows[f] = (key, w);
+    return w;
+  }
+
+  static final _rows = Expando<(Object, Widget)>('filas de párrafo');
+
+  /// Sin ningún borde: el tema general les pone a los campos uno redondeado al tener el foco, y en PC marcaba el
+  /// renglón donde se escribe (#59).
+  static final _deskField = const InputDecoration.collapsed(
+    hintText: '',
+    border: InputBorder.none,
+  ).copyWith(focusedBorder: InputBorder.none, enabledBorder: InputBorder.none);
+
+  Widget _buildRow(int i, ParaField f, ParaLayout pl) {
     final h = line * scale;
     Widget marker = const SizedBox.shrink();
     if (pl.marker != null) {
@@ -286,7 +324,7 @@ class TextBlockView extends StatelessWidget {
               textAlign: pl.align,
               style: pl.base,
               strutStyle: pl.strut,
-              decoration: const InputDecoration.collapsed(hintText: ''),
+              decoration: desktopUi ? _deskField : const InputDecoration.collapsed(hintText: ''),
               cursorColor: kAccent,
             ),
           ),

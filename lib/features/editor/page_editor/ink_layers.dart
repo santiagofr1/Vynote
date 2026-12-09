@@ -69,11 +69,23 @@ extension InkLayers on PageEditorState {
           clipBehavior: Clip.none,
           children: [
             Positioned.fill(
-              child: RepaintBoundary(
-                child: CustomPaint(
-                  painter: doc.nb.canvas
-                      ? CanvasPainter(doc.sheets.isEmpty ? '#fffefb' : doc.sheets.first.paper, doc.h, doc.width, scale)
-                      : SheetPainter(doc.sheets, scale, first, last),
+              // en PC el papel va alineado a los píxeles: si no, las rayas a medio píxel se pierden (#66)
+              child: PixelSnap(
+                enabled: desktopUi,
+                repaint: desktopUi ? Listenable.merge([scroll, hscroll]) : null,
+                child: RepaintBoundary(
+                  child: CustomPaint(
+                    painter: doc.nb.canvas
+                        ? CanvasPainter(doc.sheets.isEmpty ? '#fffefb' : doc.sheets.first.paper, doc.h, doc.width, scale)
+                        : SheetPainter(
+                            doc.sheets,
+                            scale,
+                            first,
+                            last,
+                            dpr: _dpr,
+                            ruleColor: desktopUi ? kDeskRuleColor : null,
+                          ),
+                  ),
                 ),
               ),
             ),
@@ -278,7 +290,16 @@ extension InkLayers on PageEditorState {
           doc.markDirtyElement(e);
           _saveSoon(e.id, const Duration(milliseconds: 350));
         },
-        onStickyFocus: (f) => f ? _stickyFocus.add(e.id) : _stickyFocus.remove(e.id),
+        onStickyFocus: (f) {
+          if (f) {
+            _stickyFocus.add(e.id);
+            if (_stickyToFocus == e.id) _stickyToFocus = null; // ya lo tomó
+          } else {
+            _stickyFocus.remove(e.id);
+          }
+        },
+        onStickyEscape: () => _selectItem(e),
+        stickyAutofocus: _stickyToFocus == e.id,
         recorder: widget.recorder,
         onStopRecording: widget.onStopRecording,
       );

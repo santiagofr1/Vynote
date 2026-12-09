@@ -619,7 +619,6 @@
   "deskTabDraw": "Draw",
   "deskTabInsert": "Insert",
   "deskTabPage": "Page",
-  "deskTabView": "View",
   "deskToolPen": "Pen",
   "deskToolHighlighter": "Highlighter",
   "deskToolPaint": "Paint",
@@ -663,5 +662,15 @@
   "deskLibDelete": "Delete",
   "deskLibLocked": "Locked",
   "deskLibSectionCount": "{count, plural, =1{{count} section} other{{count} sections}}",
-  "deskLibPickPreview": "Pick a notebook to see its preview"
+  "deskLibPickPreview": "Pick a notebook to see its preview",
+  "libraryOptFavoriteAdd": "Add to favorites",
+  "libraryEmptyFavorites": "No favorites yet. Right-click a notebook → Add to favorites.",
+  "shareTitle": "Share “{name}”",
+  "shareEmail": "Send by email",
+  "shareEmailHint": "Opens your email app with the PDF attached",
+  "shareShowFile": "Show the file",
+  "shareShowFileHint": "Opens the folder with the PDF: drag it into WhatsApp, Telegram or anywhere",
+  "shareSaveAs": "Save as…",
+  "shareSaveAsHint": "Choose where to save the PDF",
+  "shareFailed": "Couldn't open the app. Try Save as…"
 }

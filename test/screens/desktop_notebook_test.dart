@@ -1,6 +1,8 @@
 import 'dart:io';
+import 'dart:math';
 
 import 'package:apuntes/app/app.dart';
+import 'package:apuntes/app/share_desktop.dart';
 import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
@@ -11,8 +13,10 @@ import 'package:apuntes/features/notebook/desktop/desktop_sections_tabs.dart';
 import 'package:apuntes/features/notebook/desktop/desktop_status_bar.dart';
 import 'package:apuntes/features/notebook/notebook_screen.dart';
 import 'package:apuntes/features/notebook/notebook_top_bar.dart';
+import 'package:apuntes/rendering/text_layout.dart';
 import 'package:apuntes/sync/sync_controller.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -115,12 +119,13 @@ void main() {
     expect(editor(t).doc.texts, isEmpty); // no se crea un bloque al abrir
   });
 
-  desk('la cinta tiene las 5 pestañas y sus herramientas cambian la herramienta', (t) async {
+  desk('la cinta tiene 4 pestañas (sin Vista, #65) y sus herramientas cambian la herramienta', (t) async {
     await open(t);
     expect(find.byType(DesktopRibbon), findsOneWidget);
-    for (final n in ['home', 'draw', 'insert', 'page', 'view']) {
+    for (final n in ['home', 'draw', 'insert', 'page']) {
       expect(find.byKey(ValueKey('ribbon-tab-$n')), findsOneWidget);
     }
+    expect(find.byKey(const ValueKey('ribbon-tab-view')), findsNothing); // eso está en el menú Ver
     expect(find.byKey(const ValueKey('ribbon-paint')), findsNothing);
     await t.tap(find.byKey(const ValueKey('ribbon-tab-draw')));
     await settle(t, 200);
@@ -172,6 +177,131 @@ void main() {
     await settle(t, 1000); // el guardado diferido termina antes de cerrar el test
   });
 
+  desk('(#63) la nota adhesiva se escribe sin hacerle clic', (t) async {
+    await open(t);
+    await t.tap(find.byKey(const ValueKey('ribbon-pen')));
+    await settle(t, 200);
+    await t.tap(find.byKey(const ValueKey('menu-insert')));
+    await settle(t, 300);
+    await t.tap(find.byKey(const ValueKey('menu-insert-sticky')));
+    await settle(t, 400);
+    final it = editor(t).doc.items.values.singleWhere((i) => i.type == 'sticky');
+    // queda con el cursor adentro: lo que se tipea va a la nota
+    expect(editor(t).tools.tool, Tool.text);
+    expect(editor(t).sel.isEmpty, isTrue);
+    expect(t.testTextInput.hasAnyClients, isTrue);
+    t.testTextInput.enterText('hola');
+    await settle(t, 300);
+    expect(it.text, 'hola');
+    // Esc la deja elegida; con Seleccionar, un clic adentro vuelve a escribir en ella
+    await t.sendKeyEvent(LogicalKeyboardKey.escape);
+    await settle(t, 300);
+    expect(editor(t).sel.items, {it.id});
+    editor(t).tapTool(Tool.select);
+    await settle(t, 200);
+    editor(t).sel.replace(items: [it.id]);
+    await settle(t, 200);
+    await t.tapAt(t.getCenter(find.byKey(ValueKey('sticky-${it.id}'))), kind: PointerDeviceKind.mouse);
+    await settle(t, 400);
+    expect(editor(t).tools.tool, Tool.text);
+    t.testTextInput.enterText('hola chau');
+    await settle(t, 300);
+    expect(it.text, 'hola chau');
+    await settle(t, 1000);
+  });
+
+  desk('(#62) las notas adhesivas se borran con el teclado', (t) async {
+    await open(t);
+    Future<Item> addSticky() async {
+      await t.tap(find.byKey(const ValueKey('menu-insert')));
+      await settle(t, 300);
+      await t.tap(find.byKey(const ValueKey('menu-insert-sticky')));
+      await settle(t, 400);
+      return editor(t).doc.items.values.where((i) => i.type == 'sticky').last;
+    }
+
+    // clic en el borde de la nota (no en su texto): queda seleccionada y Supr la borra
+    final a = await addSticky();
+    final box = t.getRect(find.byKey(ValueKey('sticky-${a.id}')));
+    await t.tapAt(box.topLeft + const Offset(4, -6), kind: PointerDeviceKind.mouse);
+    await settle(t, 300);
+    expect(editor(t).sel.items, {a.id});
+    await t.sendKeyEvent(LogicalKeyboardKey.delete);
+    await settle(t, 300);
+    expect(editor(t).doc.items.containsKey(a.id), isFalse);
+    // deshacer la trae de vuelta
+    editor(t).undo();
+    await settle(t, 300);
+    expect(editor(t).doc.items.containsKey(a.id), isTrue);
+    editor(t).redo();
+    await settle(t, 300);
+
+    // escribiendo en la nota, Retroceso borra letras (no la nota); Esc la suelta y la deja seleccionada
+    final b = await addSticky();
+    await t.tap(find.byKey(ValueKey('sticky-${b.id}')), kind: PointerDeviceKind.mouse);
+    await settle(t, 300);
+    await t.enterText(find.descendant(of: find.byKey(ValueKey('sticky-${b.id}')), matching: find.byType(TextField)), 'ab');
+    await settle(t, 300);
+    await t.sendKeyEvent(LogicalKeyboardKey.backspace);
+    await settle(t, 300);
+    expect(editor(t).doc.items.containsKey(b.id), isTrue);
+    await t.sendKeyEvent(LogicalKeyboardKey.escape);
+    await settle(t, 300);
+    expect(editor(t).sel.items, {b.id});
+    await t.sendKeyEvent(LogicalKeyboardKey.backspace);
+    await settle(t, 300);
+    expect(editor(t).doc.items.containsKey(b.id), isFalse);
+    await settle(t, 1000);
+  });
+
+  desk('(#60) Archivo > Compartir: el PDF queda en un archivo y se ofrece correo, carpeta o guardar', (t) async {
+    await open(t);
+    final dir = await t.runAsync(() => Directory.systemTemp.createTemp('vynote_share'));
+    addTearDown(() => dir!.delete(recursive: true));
+    final calls = <String>[];
+    File? sent;
+    final prevEmail = DesktopShare.email, prevFolder = DesktopShare.showInFolder, prevDir = DesktopShare.folder;
+    addTearDown(() {
+      DesktopShare.email = prevEmail;
+      DesktopShare.showInFolder = prevFolder;
+      DesktopShare.folder = prevDir;
+    });
+    DesktopShare.folder = () async => dir!;
+    DesktopShare.email = (f, subject) async {
+      calls.add('email:$subject');
+      sent = f;
+      return true;
+    };
+    DesktopShare.showInFolder = (f) async {
+      calls.add('folder');
+      sent = f;
+      return true;
+    };
+    Future<void> share() async {
+      await t.tap(find.byKey(const ValueKey('menu-file')));
+      await settle(t, 300);
+      await t.tap(find.byKey(const ValueKey('menu-share')));
+      await until(t, () => find.byKey(const Key('shareDialog')).evaluate().isNotEmpty, max: 200);
+      await settle(t, 200);
+    }
+
+    await share();
+    expect(find.byKey(const Key('share-email')), findsOneWidget);
+    expect(find.byKey(const Key('share-folder')), findsOneWidget);
+    expect(find.byKey(const Key('share-save')), findsOneWidget);
+    await t.tap(find.byKey(const Key('share-email')));
+    await settle(t, 300);
+    expect(calls, ['email:Escritorio']);
+    final bytes = await t.runAsync(() => sent!.readAsBytes());
+    expect(String.fromCharCodes(bytes!.take(4)), '%PDF');
+    expect(sent!.path, endsWith('Escritorio.pdf'));
+    await share();
+    await t.tap(find.byKey(const Key('share-folder')));
+    await settle(t, 300);
+    expect(calls.last, 'folder');
+    await settle(t, 1000);
+  });
+
   desk('las pestañas de sección: clic en la segunda la activa', (t) async {
     await open(t, sections: true);
     expect(screen(t).nb.activeSection.name, 'General');
@@ -206,6 +336,262 @@ void main() {
     await settle(t, 300);
     return editor(t).doc.texts.values.single;
   }
+
+  desk('(#53, #57) un texto largo sigue en las hojas siguientes, que se agregan solas', (t) async {
+    await open(t);
+    final ed = editor(t);
+    final sheets0 = ed.doc.sheetCount;
+    final b = await focusText(t);
+    final words = [for (var i = 0; i < 1500; i++) 'p$i'];
+    final paras = [for (var i = 0; i < words.length; i += 25) words.sublist(i, min(i + 25, words.length)).join(' ')];
+    await t.enterText(find.byKey(Key('para-${b.id}-0')), paras.join('\n'));
+    await settle(t, 800);
+    final blocks = ed.doc.texts.values.toList()..sort((a, c) => a.y.compareTo(c.y));
+    expect(blocks.length, greaterThan(1));
+    expect(ed.doc.sheetCount, greaterThan(sheets0));
+    // ningún bloque pasa del margen de abajo de su hoja, y cada hoja nueva empieza arriba
+    for (final x in blocks) {
+      final k = ed.doc.sheetOfY(x.y);
+      final r = textRect(x, ed.doc.lineAt(x.y));
+      expect(r.bottom, lessThanOrEqualTo(k * kSheetStep + kSheetH - bottomMarginUnits('a4') + .5));
+      expect(x.x, b.x);
+    }
+    // no se perdió ni se desordenó ninguna palabra
+    final got = blocks.expand((x) => x.body.plainText.split(RegExp(r'\s+'))).where((w) => w.isNotEmpty).toList();
+    expect(got, words);
+    // el cursor quedó al final de lo pegado
+    expect(ed.textFields.focused?.block.id, blocks.last.id);
+    await settle(t, 1000);
+  });
+
+  desk('(#53) Enter en el último renglón de la hoja: se sigue escribiendo en la hoja siguiente', (t) async {
+    await open(t);
+    final ed = editor(t);
+    final b = await focusText(t);
+    final line = ed.doc.lineAt(b.y), k = ed.doc.sheetOfY(b.y);
+    final limit = k * kSheetStep + kSheetH - bottomMarginUnits('a4');
+    final fit = ((limit - b.y) / line).floor(); // renglones que entran desde el bloque hasta el margen de abajo
+    await t.enterText(find.byKey(Key('para-${b.id}-0')), [for (var i = 0; i < fit; i++) 'r$i'].join('\n'));
+    await settle(t, 400);
+    expect(ed.doc.texts.length, 1, reason: 'la hoja justo llena: todavía no corta');
+    // Enter al final del último renglón
+    final last = ed.textFields.focused!.fields.last.ctl;
+    t.testTextInput.updateEditingValue(
+      TextEditingValue(text: '${last.text}\n', selection: TextSelection.collapsed(offset: last.text.length + 1)),
+    );
+    await settle(t, 400);
+    final blocks = ed.doc.texts.values.toList()..sort((a, c) => a.y.compareTo(c.y));
+    expect(blocks.length, 2);
+    expect(ed.doc.sheetOfY(blocks[1].y), k + 1);
+    expect(blocks[0].body.paras.length, fit);
+    final cont = ed.textFields.focused!;
+    expect(cont.block.id, blocks[1].id, reason: 'el cursor pasó a la hoja siguiente');
+    // lo que se escribe va ahí
+    final c = cont.fields.first.ctl;
+    t.testTextInput.updateEditingValue(
+      TextEditingValue(text: '${c.text}hola', selection: TextSelection.collapsed(offset: c.text.length + 4)),
+    );
+    await settle(t, 300);
+    expect(ed.doc.texts[blocks[1].id]!.body.paras.first.text, 'hola');
+    expect(ed.doc.texts[blocks[0].id]!.body.paras.last.text, 'r${fit - 1}');
+    await settle(t, 1000);
+  });
+
+  desk('(#57) bajar con la rueda en el final agrega una hoja, sin mantener', (t) async {
+    await open(t);
+    final ed = editor(t);
+    final n = ed.doc.sheetCount;
+    final c = t.getCenter(find.byType(PageEditor));
+    ed.scroll.jumpTo(ed.scroll.position.maxScrollExtent);
+    await settle(t, 200);
+    await t.sendEventToBinding(PointerScrollEvent(position: c, scrollDelta: const Offset(0, 100)));
+    await settle(t, 800);
+    expect(ed.doc.sheetCount, n + 1);
+    expect(ed.scroll.offset, greaterThan(0)); // lleva a la hoja nueva
+    // un giro de varios pasos rápidos agrega una sola
+    ed.scroll.jumpTo(ed.scroll.position.maxScrollExtent);
+    await settle(t, 800);
+    for (var i = 0; i < 3; i++) {
+      await t.sendEventToBinding(PointerScrollEvent(position: c, scrollDelta: const Offset(0, 100)));
+      await t.pump(const Duration(milliseconds: 40));
+    }
+    await settle(t, 800);
+    expect(ed.doc.sheetCount, n + 2);
+    // subiendo no agrega
+    await t.sendEventToBinding(PointerScrollEvent(position: c, scrollDelta: const Offset(0, -100)));
+    await settle(t, 800);
+    expect(ed.doc.sheetCount, n + 2);
+    await settle(t, 1000);
+  });
+
+  desk('(#59) el texto va de corrido: sin recuadro, sin borde en el renglón y la manija solo en el que se escribe', (t) async {
+    await open(t);
+    final ed = editor(t);
+    final b = await focusText(t);
+    await t.enterText(find.byKey(Key('para-${b.id}-0')), 'hola');
+    await settle(t, 300);
+    // otro bloque más abajo, sin foco
+    final other = TextBlock(newId('t'), b.x, b.y + 400, b.w, 'chau')..z = ed.doc.nextZ();
+    ed.textFields.put(other.id, other);
+    ed.setState(() {});
+    await settle(t, 300);
+    expect(ed.textFields.focused?.block.id, b.id);
+    // el bloque con foco no tiene fondo ni borde
+    final boxes = t.widgetList<Container>(
+      find.ancestor(of: find.byKey(Key('para-${b.id}-0')), matching: find.byType(Container)),
+    );
+    for (final c in boxes) {
+      final d = c.decoration;
+      if (d is BoxDecoration) {
+        expect(d.color, isNull);
+        expect(d.border, isNull);
+      }
+    }
+    // el campo del párrafo no dibuja el borde redondeado del tema
+    final deco = t.widget<InputDecorator>(
+      find.descendant(of: find.byKey(Key('para-${b.id}-0')), matching: find.byType(InputDecorator)),
+    );
+    expect(deco.isFocused, isTrue);
+    expect(deco.decoration.focusedBorder, InputBorder.none);
+    // la manija de mover: una sola, la del bloque que se escribe
+    expect(find.byIcon(Symbols.drag_indicator), findsOneWidget);
+    await settle(t, 1000);
+  });
+
+  desk('(#58) clic con el mouse en la hoja: el bloque nuevo queda conectado al teclado y se puede escribir', (t) async {
+    await open(t);
+    await t.tapAt(t.getCenter(find.byType(PageEditor)) - const Offset(0, 150), kind: PointerDeviceKind.mouse);
+    await until(t, () => editor(t).textFields.focused != null);
+    await settle(t, 300);
+    // al tomar el foco el cuadro cambia de aspecto: el campo no se puede armar de nuevo y perder la conexión
+    expect(t.testTextInput.hasAnyClients, isTrue);
+    t.testTextInput.enterText('hola'); // lo que llega del teclado, sin tocar el campo otra vez
+    await settle(t, 200);
+    expect(editor(t).doc.texts.values.single.body.paras.first.text, 'hola');
+    await settle(t, 1000);
+  });
+
+  desk('(#56) modo lectura: solo la hoja, sin editar nada, y Esc vuelve', (t) async {
+    await open(t);
+    final b = await focusText(t); // un bloque con foco: al entrar al modo lectura se suelta
+    await t.enterText(find.byKey(Key('para-${b.id}-0')), 'hola');
+    await settle(t, 200);
+    await t.tap(find.byKey(const ValueKey('menu-view')));
+    await settle(t, 300);
+    await t.tap(find.byKey(const ValueKey('menu-reading')));
+    await settle(t, 400);
+    expect(screen(t).reading, isTrue);
+    expect(find.byType(DesktopRibbon), findsNothing);
+    expect(find.byKey(const Key('desktopSidePanel')), findsNothing);
+    expect(find.byType(DesktopStatusBar), findsNothing);
+    expect(find.byKey(const Key('newSectionTab')), findsNothing);
+    expect(find.byKey(const Key('exitReading')), findsOneWidget);
+    expect(editor(t).textFields.focused, isNull);
+    // un clic en la hoja no crea texto ni enfoca el que hay
+    await t.tapAt(t.getCenter(find.byType(PageEditor)) + const Offset(0, 120), kind: PointerDeviceKind.mouse);
+    await settle(t, 300);
+    expect(editor(t).doc.texts, hasLength(1));
+    expect(editor(t).textFields.focused, isNull);
+    // los menús que editan quedan deshabilitados
+    await t.tap(find.byKey(const ValueKey('menu-insert')));
+    await settle(t, 300);
+    final sticky = t.widget<MenuItemButton>(find.byKey(const ValueKey('menu-insert-sticky')));
+    expect(sticky.onPressed, isNull);
+    await t.sendKeyEvent(LogicalKeyboardKey.escape); // cierra el menú
+    await settle(t, 300);
+    // Esc sale del modo lectura y vuelve todo
+    await t.sendKeyEvent(LogicalKeyboardKey.escape);
+    await settle(t, 400);
+    expect(screen(t).reading, isFalse);
+    expect(find.byType(DesktopRibbon), findsOneWidget);
+    expect(find.byKey(const Key('desktopSidePanel')), findsOneWidget);
+    expect(find.byType(DesktopStatusBar), findsOneWidget);
+    expect(find.byKey(const Key('newSectionTab')), findsOneWidget);
+    await settle(t, 1000);
+  });
+
+  desk('(#64) con Título se marca un renglón de un texto largo (recuadro o clic) y sigue al párrafo', (t) async {
+    await open(t);
+    final b = await focusText(t);
+    await t.enterText(find.byKey(Key('para-${b.id}-0')), 'Cónicas\n');
+    await settle(t, 200);
+    await t.enterText(find.byKey(Key('para-${b.id}-1')), 'Una elipse es el lugar geométrico de los puntos\n');
+    await settle(t, 200);
+    await t.enterText(find.byKey(Key('para-${b.id}-2')), 'Parábola\n');
+    await settle(t, 200);
+    await t.enterText(find.byKey(Key('para-${b.id}-3')), 'Otro párrafo más');
+    await settle(t, 200);
+    expect(b.body.paras, hasLength(4));
+    await t.ensureVisible(find.byKey(const ValueKey('ribbon-title')));
+    await t.tap(find.byKey(const ValueKey('ribbon-title')));
+    await settle(t, 300);
+    expect(editor(t).tools.tool, Tool.title);
+    final ed = editor(t);
+    final line = ed.doc.lineAt(b.y);
+    // de la hoja a la pantalla: desde la esquina del primer párrafo, con la escala del editor
+    Offset screen(double x, double y) => t.getTopLeft(find.byKey(Key('para-${b.id}-0'))) +
+        Offset((x - b.x) * ed.scale, (y - b.y) * ed.scale);
+    // recuadro sobre el primer renglón, más angosto que el bloque
+    final g = await t.startGesture(screen(b.x - 4, b.y + line * .15), kind: PointerDeviceKind.mouse);
+    await g.moveTo(screen(b.x + 120, b.y + line * .5));
+    await g.moveTo(screen(b.x + 160, b.y + line * .85));
+    await g.up();
+    await settle(t, 400);
+    expect(find.byKey(const Key('headingName')), findsOneWidget);
+    expect(t.widget<TextField>(find.byKey(const Key('headingName'))).controller!.text, 'Cónicas');
+    await t.tap(find.byKey(const Key('headingOk')));
+    await settle(t, 400);
+    final heads = ed.doc.sheets.first.heads;
+    expect(heads, hasLength(1));
+    expect(heads.single.title, 'Cónicas');
+    expect(heads.single.ids, [b.id]);
+    // un clic sobre el tercer párrafo marca "Parábola", a la altura de ese renglón
+    final p3 = layoutBlock(b, line).paras[2];
+    await t.tapAt(screen(b.x + p3.left + 10, b.y + p3.center.dy), kind: PointerDeviceKind.mouse);
+    await settle(t, 400);
+    expect(t.widget<TextField>(find.byKey(const Key('headingName'))).controller!.text, 'Parábola');
+    await t.tap(find.byKey(const Key('headingOk')));
+    await settle(t, 400);
+    final second = ed.doc.sheets.first.heads.firstWhere((h) => h.title == 'Parábola');
+    expect(second.y, closeTo(b.y + p3.top, 1));
+    // si el bloque se mueve, el título lo sigue
+    ed.doc.markDirtyElement(b);
+    b.y += line;
+    syncHeadings(ed.doc);
+    expect(second.y, closeTo(b.y + p3.top, 1));
+    await settle(t, 1000);
+  });
+
+  desk('(#61) con muchos párrafos, escribir en uno no rearma los demás', (t) async {
+    await open(t);
+    final b = await focusText(t);
+    // que entre en la hoja (en PC lo que no entra sigue en la hoja siguiente, #53)
+    final text = List.filled(10, 'Lorem ipsum dolor sit amet.').join('\n\n');
+    await t.enterText(find.byKey(Key('para-${b.id}-0')), text);
+    await settle(t, 600);
+    final f = editor(t).textFields.focused!;
+    expect(editor(t).doc.texts.length, 1);
+    expect(f.fields.length, 19);
+    final last = f.fields.length - 1;
+    await t.showKeyboard(find.byKey(Key('para-${b.id}-$last')));
+    await settle(t, 300);
+    var fields = 0;
+    debugOnRebuildDirtyWidget = (e, _) {
+      if (e.widget is TextField) fields++;
+    };
+    addTearDown(() => debugOnRebuildDirtyWidget = null);
+    final c = f.fields[last].ctl;
+    t.testTextInput.updateEditingValue(
+      TextEditingValue(text: '${c.text}x', selection: TextSelection.collapsed(offset: c.text.length + 1)),
+    );
+    await t.pump();
+    debugOnRebuildDirtyWidget = null;
+    expect(editor(t).doc.texts[b.id]!.body.paras.last.text, endsWith('amet.x'));
+    expect(fields, lessThanOrEqualTo(1)); // antes: los 19
+    // los otros párrafos se siguen viendo y editando
+    expect(find.byKey(Key('para-${b.id}-0')), findsOneWidget);
+    await settle(t, 1000);
+  });
 
   desk('con un bloque de texto con foco la cinta trae el formato y no hay barra de formato abajo', (t) async {
     await open(t);

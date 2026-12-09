@@ -2021,9 +2021,6 @@ class LEs extends L {
   String get deskTabPage => 'Página';
 
   @override
-  String get deskTabView => 'Vista';
-
-  @override
   String get deskToolPen => 'Lápiz';
 
   @override
@@ -2163,4 +2160,36 @@ class LEs extends L {
 
   @override
   String get deskLibPickPreview => 'Elegí un cuaderno para ver su vista previa';
+
+  @override
+  String get libraryOptFavoriteAdd => 'Agregar a favoritos';
+
+  @override
+  String get libraryEmptyFavorites => 'Todavía no hay favoritos. Clic derecho en un cuaderno → Agregar a favoritos.';
+
+  @override
+  String shareTitle(String name) {
+    return 'Compartir «$name»';
+  }
+
+  @override
+  String get shareEmail => 'Enviar por correo';
+
+  @override
+  String get shareEmailHint => 'Abre tu programa de correo con el PDF adjunto';
+
+  @override
+  String get shareShowFile => 'Mostrar el archivo';
+
+  @override
+  String get shareShowFileHint => 'Abre la carpeta con el PDF: arrastralo a WhatsApp, Telegram o donde quieras';
+
+  @override
+  String get shareSaveAs => 'Guardar como…';
+
+  @override
+  String get shareSaveAsHint => 'Elegí dónde guardar el PDF';
+
+  @override
+  String get shareFailed => 'No se pudo abrir el programa. Probá con Guardar como…';
 }

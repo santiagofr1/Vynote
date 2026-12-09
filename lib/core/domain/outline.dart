@@ -14,7 +14,7 @@ class Heading {
   double y; // borde de arriba de lo marcado, LOCAL a la hoja (0 = arriba de la hoja)
   List<String> ids; // elementos marcados
   bool hidden; // lo marcado no está en la hoja (se borró): no aparece en el índice, pero vuelve si reaparece (deshacer)
-  Rect? box; // zona marcada (ej. un renglón de una página de PDF), RELATIVA a la esquina (x, y) del elemento ancla
+  Rect? box; // zona marcada (un renglón de una página de PDF o un párrafo de un texto), RELATIVA a la esquina (x, y) del elemento ancla
   Heading(this.id, {this.level = 1, this.title = '', this.y = 0, List<String>? ids, this.hidden = false, this.box})
     : ids = ids ?? [];
 
@@ -129,8 +129,9 @@ bool syncHeadings(NotebookDoc doc) {
       double? top;
       final box = h.box;
       for (final id in h.ids) {
-        final double? t = box != null && doc.items[id] != null
-            ? doc.items[id]!.y + box.top
+        final anchor = doc.items[id]?.y ?? doc.texts[id]?.y;
+        final double? t = box != null && anchor != null
+            ? anchor + box.top
             : doc.strokes[id]?.bounds.top ?? doc.texts[id]?.y ?? doc.items[id]?.y;
         if (t != null && (top == null || t < top)) top = t;
       }
@@ -169,7 +170,7 @@ bool syncHeadings(NotebookDoc doc) {
 Rect? headingBounds(NotebookDoc doc, Heading h, Rect Function(TextBlock) textBox) => unionRects([
   for (final id in h.ids) ...[
     if (doc.strokes[id] case final s?) s.bounds,
-    if (doc.texts[id] case final t?) textBox(t),
+    if (doc.texts[id] case final t?) h.box?.shift(Offset(t.x, t.y)) ?? textBox(t),
     if (doc.items[id] case final it?) h.box?.shift(Offset(it.x, it.y)) ?? it.rect,
   ],
 ]);

@@ -619,7 +619,6 @@
   "deskTabDraw": "Desenhar",
   "deskTabInsert": "Inserir",
   "deskTabPage": "Página",
-  "deskTabView": "Exibição",
   "deskToolPen": "Caneta",
   "deskToolHighlighter": "Marca-texto",
   "deskToolPaint": "Pintura",
@@ -663,5 +662,15 @@
   "deskLibDelete": "Excluir",
   "deskLibLocked": "Bloqueado",
   "deskLibSectionCount": "{count, plural, =1{{count} seção} other{{count} seções}}",
-  "deskLibPickPreview": "Escolha um caderno para ver a prévia"
+  "deskLibPickPreview": "Escolha um caderno para ver a prévia",
+  "libraryOptFavoriteAdd": "Adicionar aos favoritos",
+  "libraryEmptyFavorites": "Ainda não há favoritos. Clique com o botão direito num caderno → Adicionar aos favoritos.",
+  "shareTitle": "Compartilhar “{name}”",
+  "shareEmail": "Enviar por e-mail",
+  "shareEmailHint": "Abre seu app de e-mail com o PDF anexado",
+  "shareShowFile": "Mostrar o arquivo",
+  "shareShowFileHint": "Abre a pasta com o PDF: arraste-o para o WhatsApp, Telegram ou onde quiser",
+  "shareSaveAs": "Salvar como…",
+  "shareSaveAsHint": "Escolha onde salvar o PDF",
+  "shareFailed": "Não foi possível abrir o app. Tente Salvar como…"
 }
