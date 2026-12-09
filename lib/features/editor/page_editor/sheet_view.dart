@@ -141,7 +141,7 @@ extension SheetView on PageEditorState {
 
   /// La página: capas + menú de la selección + manijas para escalar y rotar.
   Widget _sheet() {
-    final textMode = ts.tool == Tool.text;
+    final textMode = ts.tool == Tool.text && !widget.readOnly; // en modo lectura los textos no se tocan
     final idle = !sel.isEmpty && !sel.moving;
     final r = idle ? sel.bounds(doc) : null;
     // las manijas siguen a la transformación en curso (mientras se mueve a mano, no se ven)

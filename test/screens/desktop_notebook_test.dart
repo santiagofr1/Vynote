@@ -221,6 +221,45 @@ void main() {
     await settle(t, 1000);
   });
 
+  desk('(#56) modo lectura: solo la hoja, sin editar nada, y Esc vuelve', (t) async {
+    await open(t);
+    final b = await focusText(t); // un bloque con foco: al entrar al modo lectura se suelta
+    await t.enterText(find.byKey(Key('para-${b.id}-0')), 'hola');
+    await settle(t, 200);
+    await t.tap(find.byKey(const ValueKey('ribbon-tab-view')));
+    await settle(t, 200);
+    await t.tap(find.byKey(const ValueKey('ribbon-reading')));
+    await settle(t, 400);
+    expect(screen(t).reading, isTrue);
+    expect(find.byType(DesktopRibbon), findsNothing);
+    expect(find.byKey(const Key('desktopSidePanel')), findsNothing);
+    expect(find.byType(DesktopStatusBar), findsNothing);
+    expect(find.byKey(const Key('newSectionTab')), findsNothing);
+    expect(find.byKey(const Key('exitReading')), findsOneWidget);
+    expect(editor(t).textFields.focused, isNull);
+    // un clic en la hoja no crea texto ni enfoca el que hay
+    await t.tapAt(t.getCenter(find.byType(PageEditor)) + const Offset(0, 120), kind: PointerDeviceKind.mouse);
+    await settle(t, 300);
+    expect(editor(t).doc.texts, hasLength(1));
+    expect(editor(t).textFields.focused, isNull);
+    // los menús que editan quedan deshabilitados
+    await t.tap(find.byKey(const ValueKey('menu-insert')));
+    await settle(t, 300);
+    final sticky = t.widget<MenuItemButton>(find.byKey(const ValueKey('menu-insert-sticky')));
+    expect(sticky.onPressed, isNull);
+    await t.sendKeyEvent(LogicalKeyboardKey.escape); // cierra el menú
+    await settle(t, 300);
+    // Esc sale del modo lectura y vuelve todo
+    await t.sendKeyEvent(LogicalKeyboardKey.escape);
+    await settle(t, 400);
+    expect(screen(t).reading, isFalse);
+    expect(find.byType(DesktopRibbon), findsOneWidget);
+    expect(find.byKey(const Key('desktopSidePanel')), findsOneWidget);
+    expect(find.byType(DesktopStatusBar), findsOneWidget);
+    expect(find.byKey(const Key('newSectionTab')), findsOneWidget);
+    await settle(t, 1000);
+  });
+
   desk('con un bloque de texto con foco la cinta trae el formato y no hay barra de formato abajo', (t) async {
     await open(t);
     expect(find.byType(FormatBar), findsNothing);

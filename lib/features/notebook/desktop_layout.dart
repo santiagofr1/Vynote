@@ -85,13 +85,14 @@ extension DesktopLayout on NotebookScreenState {
                     nb: nb,
                     onOpen: (id) => unawaited(_switchSection(id)),
                     onList: (r) => unawaited(_sectionsList(r)),
-                    onNew: () => unawaited(_newSection()),
+                    onNew: reading ? null : () => unawaited(_newSection()),
                   ),
                   Expanded(child: editor),
                 ],
               ),
             ),
-            if (sideOpen && !fullscreen)
+            // modo lectura: solo la hoja (sin panel lateral ni barra de estado)
+            if (sideOpen && !fullscreen && !reading)
               DesktopSidePanel(
                 nb: nb,
                 tab: sideTab,
@@ -102,7 +103,7 @@ extension DesktopLayout on NotebookScreenState {
           ],
         ),
       ),
-      if (!fullscreen)
+      if (!fullscreen && !reading)
         DesktopStatusBar(
           nb: nb,
           doc: () => doc,
