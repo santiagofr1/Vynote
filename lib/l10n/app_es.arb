@@ -2872,10 +2872,6 @@
   "@deskTabPage": {
     "description": "Desktop interface: Page"
   },
-  "deskTabView": "Vista",
-  "@deskTabView": {
-    "description": "Desktop interface: View"
-  },
   "deskToolPen": "Lápiz",
   "@deskToolPen": {
     "description": "Desktop interface: Pen"

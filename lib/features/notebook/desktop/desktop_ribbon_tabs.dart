@@ -11,7 +11,8 @@ import '../../../shared/widgets/ribbon_groups.dart';
 import 'desk_color_strip.dart';
 
 /// Las pestañas de la cinta, en orden (el nombre en inglés va en las keys: `ribbon-tab-<name>`).
-enum RibbonTab { home, draw, insert, page, view }
+/// Lo de ver (lectura, pantalla completa, panel, zoom) está en el menú Ver: no hay pestaña Vista (#65).
+enum RibbonTab { home, draw, insert, page }
 
 /// Contenido de una pestaña de la cinta. [ed] es null mientras no hay editor: todo queda deshabilitado.
 class DeskRibbonContent extends StatelessWidget {
@@ -136,39 +137,6 @@ class DeskRibbonContent extends StatelessWidget {
                   }
                 : null,
           ),
-        ),
-      ],
-      RibbonTab.view => [
-        DeskButton(
-          key: const ValueKey('ribbon-reading'),
-          icon: Symbols.menu_book,
-          tooltip: l.menuMoreReading,
-          label: l.menuMoreReading,
-          onPressed: a.hasDoc ? () => a.more('reading') : null,
-        ),
-        DeskButton(
-          key: const ValueKey('ribbon-fullscreen'),
-          icon: Symbols.open_in_full,
-          tooltip: '${l.menuMoreFullscreen} (F11)',
-          label: l.menuMoreFullscreen,
-          onPressed: () => a.more('fullscreen'),
-        ),
-        const DeskDivider(),
-        DeskButton(
-          key: const ValueKey('ribbon-side'),
-          icon: Symbols.side_navigation,
-          tooltip: '${l.deskSidePanel} (Ctrl+\\)',
-          label: l.deskSidePanel,
-          selected: a.sideOpen(),
-          onPressed: a.toggleSide,
-        ),
-        DeskButton(
-          key: const ValueKey('ribbon-zoomlock'),
-          icon: ts?.zoomLocked == true ? Symbols.lock : Symbols.lock_open,
-          tooltip: l.deskLockZoom,
-          label: l.deskLockZoom,
-          selected: ts?.zoomLocked == true,
-          onPressed: ed?.toggleZoomLock,
         ),
       ],
     };
