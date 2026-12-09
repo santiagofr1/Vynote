@@ -7,6 +7,7 @@ import '../../editor/page_editor/page_editor.dart';
 import '../../editor/panels/format_controls.dart';
 import 'desk_actions.dart';
 import 'desk_button.dart';
+import '../../../shared/widgets/ribbon_groups.dart';
 import 'desk_color_strip.dart';
 
 /// Las pestañas de la cinta, en orden (el nombre en inglés va en las keys: `ribbon-tab-<name>`).
@@ -173,6 +174,6 @@ class DeskRibbonContent extends StatelessWidget {
         ),
       ],
     };
-    return Row(mainAxisSize: MainAxisSize.min, children: children);
+    return RibbonGroups(children: children);
   }
 }
