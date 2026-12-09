@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math';
 
 import 'package:apuntes/app/app.dart';
 import 'package:apuntes/app/share_desktop.dart';
@@ -336,6 +337,87 @@ void main() {
     return editor(t).doc.texts.values.single;
   }
 
+  desk('(#53, #57) un texto largo sigue en las hojas siguientes, que se agregan solas', (t) async {
+    await open(t);
+    final ed = editor(t);
+    final sheets0 = ed.doc.sheetCount;
+    final b = await focusText(t);
+    final words = [for (var i = 0; i < 1500; i++) 'p$i'];
+    final paras = [for (var i = 0; i < words.length; i += 25) words.sublist(i, min(i + 25, words.length)).join(' ')];
+    await t.enterText(find.byKey(Key('para-${b.id}-0')), paras.join('\n'));
+    await settle(t, 800);
+    final blocks = ed.doc.texts.values.toList()..sort((a, c) => a.y.compareTo(c.y));
+    expect(blocks.length, greaterThan(1));
+    expect(ed.doc.sheetCount, greaterThan(sheets0));
+    // ningún bloque pasa del margen de abajo de su hoja, y cada hoja nueva empieza arriba
+    for (final x in blocks) {
+      final k = ed.doc.sheetOfY(x.y);
+      final r = textRect(x, ed.doc.lineAt(x.y));
+      expect(r.bottom, lessThanOrEqualTo(k * kSheetStep + kSheetH - bottomMarginUnits('a4') + .5));
+      expect(x.x, b.x);
+    }
+    // no se perdió ni se desordenó ninguna palabra
+    final got = blocks.expand((x) => x.body.plainText.split(RegExp(r'\s+'))).where((w) => w.isNotEmpty).toList();
+    expect(got, words);
+    // el cursor quedó al final de lo pegado
+    expect(ed.textFields.focused?.block.id, blocks.last.id);
+    await settle(t, 1000);
+  });
+
+  desk('(#53) Enter en el último renglón de la hoja: se sigue escribiendo en la hoja siguiente', (t) async {
+    await open(t);
+    final ed = editor(t);
+    final b = await focusText(t);
+    final line = ed.doc.lineAt(b.y), k = ed.doc.sheetOfY(b.y);
+    final limit = k * kSheetStep + kSheetH - bottomMarginUnits('a4');
+    final fit = ((limit - b.y) / line).floor(); // renglones que entran desde el bloque hasta el margen de abajo
+    await t.enterText(find.byKey(Key('para-${b.id}-0')), [for (var i = 0; i < fit; i++) 'r$i'].join('\n'));
+    await settle(t, 400);
+    expect(ed.doc.texts.length, 1, reason: 'la hoja justo llena: todavía no corta');
+    // Enter al final del último renglón
+    final last = ed.textFields.focused!.fields.last.ctl;
+    t.testTextInput.updateEditingValue(
+      TextEditingValue(text: '${last.text}\n', selection: TextSelection.collapsed(offset: last.text.length + 1)),
+    );
+    await settle(t, 400);
+    final blocks = ed.doc.texts.values.toList()..sort((a, c) => a.y.compareTo(c.y));
+    expect(blocks.length, 2);
+    expect(ed.doc.sheetOfY(blocks[1].y), k + 1);
+    expect(blocks[0].body.paras.length, fit);
+    final cont = ed.textFields.focused!;
+    expect(cont.block.id, blocks[1].id, reason: 'el cursor pasó a la hoja siguiente');
+    // lo que se escribe va ahí
+    final c = cont.fields.first.ctl;
+    t.testTextInput.updateEditingValue(
+      TextEditingValue(text: '${c.text}hola', selection: TextSelection.collapsed(offset: c.text.length + 4)),
+    );
+    await settle(t, 300);
+    expect(ed.doc.texts[blocks[1].id]!.body.paras.first.text, 'hola');
+    expect(ed.doc.texts[blocks[0].id]!.body.paras.last.text, 'r${fit - 1}');
+    await settle(t, 1000);
+  });
+
+  desk('(#57) seguir bajando con la rueda en el final agrega una hoja', (t) async {
+    await open(t);
+    final ed = editor(t);
+    final n = ed.doc.sheetCount;
+    final c = t.getCenter(find.byType(PageEditor));
+    ed.scroll.jumpTo(ed.scroll.position.maxScrollExtent);
+    await settle(t, 200);
+    // un toque de rueda no alcanza
+    await t.sendEventToBinding(PointerScrollEvent(position: c, scrollDelta: const Offset(0, 100)));
+    await settle(t, 1200);
+    expect(ed.doc.sheetCount, n);
+    // seguir girando sí
+    for (var i = 0; i < 12; i++) {
+      await t.sendEventToBinding(PointerScrollEvent(position: c, scrollDelta: const Offset(0, 100)));
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    await settle(t, 1200);
+    expect(ed.doc.sheetCount, n + 1);
+    await settle(t, 1000);
+  });
+
   desk('(#58) clic con el mouse en la hoja: el bloque nuevo queda conectado al teclado y se puede escribir', (t) async {
     await open(t);
     await t.tapAt(t.getCenter(find.byType(PageEditor)) - const Offset(0, 150), kind: PointerDeviceKind.mouse);
@@ -443,11 +525,13 @@ void main() {
   desk('(#61) con muchos párrafos, escribir en uno no rearma los demás', (t) async {
     await open(t);
     final b = await focusText(t);
-    final text = List.filled(60, 'Lorem ipsum dolor sit amet, consectetur adipiscing elit.').join('\n\n');
+    // que entre en la hoja (en PC lo que no entra sigue en la hoja siguiente, #53)
+    final text = List.filled(10, 'Lorem ipsum dolor sit amet.').join('\n\n');
     await t.enterText(find.byKey(Key('para-${b.id}-0')), text);
     await settle(t, 600);
     final f = editor(t).textFields.focused!;
-    expect(f.fields.length, 119);
+    expect(editor(t).doc.texts.length, 1);
+    expect(f.fields.length, 19);
     final last = f.fields.length - 1;
     await t.showKeyboard(find.byKey(Key('para-${b.id}-$last')));
     await settle(t, 300);
@@ -462,8 +546,8 @@ void main() {
     );
     await t.pump();
     debugOnRebuildDirtyWidget = null;
-    expect(editor(t).doc.texts[b.id]!.body.paras.last.text, endsWith('elit.x'));
-    expect(fields, lessThanOrEqualTo(1)); // antes: los 119
+    expect(editor(t).doc.texts[b.id]!.body.paras.last.text, endsWith('amet.x'));
+    expect(fields, lessThanOrEqualTo(1)); // antes: los 19
     // los otros párrafos se siguen viendo y editando
     expect(find.byKey(Key('para-${b.id}-0')), findsOneWidget);
     await settle(t, 1000);

@@ -39,6 +39,11 @@ double marginUnits(String size) => kMarginMm * unitsPerMm(size);
 
 double topMarginUnits(String size) => kTopMarginMm * unitsPerMm(size);
 
+/// Margen de abajo para el texto con teclado en PC: lo que pasa de ahí sigue en la hoja siguiente (#53).
+const double kBottomMarginMm = 15;
+
+double bottomMarginUnits(String size) => kBottomMarginMm * unitsPerMm(size);
+
 /// Interlineado de los textos de una hoja lisa, en mm.
 const double kBlankLineMm = 8;
 

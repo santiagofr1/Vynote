@@ -272,6 +272,9 @@ class PageEditorState extends State<PageEditor> with TickerProviderStateMixin {
   double _viewH = 800; // alto del visor
   final _stickyFocus = <String>{}; // notas con el teclado abierto: se quedan armadas aunque se scrolleen lejos
   String? _stickyToFocus; // nota que tiene que tomar el teclado al armarse (#63)
+  final _flowPending = <String>{}; // textos a reacomodar entre hojas después de este cuadro (#53)
+  double _wheelPast = 0; // cuánto se giró la rueda en el final de la última hoja (#57)
+  Timer? _wheelPastTimer;
 
   // carga perezosa de hojas (ver [_syncLoaded] y [_unloadFar])
   final _loading = <String>{}; // hojas que se están leyendo de disco
@@ -353,6 +356,7 @@ class PageEditorState extends State<PageEditor> with TickerProviderStateMixin {
     scroll.dispose();
     hscroll.dispose();
     pull.dispose();
+    _wheelPastTimer?.cancel();
     _laserTicker.dispose();
     doc.removeRenderListener(_onSheetTouched);
     doc.removeLoadListener(_onSheetLoaded);
