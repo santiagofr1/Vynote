@@ -6,12 +6,13 @@ import '../../../core/theme/metrics.dart';
 import '../../../l10n/l10n.dart';
 import '../tools/rich_editing/rich_editing.dart';
 import '../tools/text_blocks.dart';
+import '../../../shared/widgets/ribbon_groups.dart';
 import 'format_bar.dart' show kFormatHighlights, kFormatTextColors;
 
 /// Controles de formato de texto en UNA fila, para la cinta de escritorio (el equivalente de la `FormatBar` táctil).
 /// Actúan sobre el bloque con foco de [fields]; si no hay ninguno, no dibujan nada. Los botones no toman el foco (el
 /// bloque sigue escribiendo) y las paletas / la lista de tamaños / los estilos se abren en un menú debajo del botón.
-class FormatControls extends StatefulWidget {
+class FormatControls extends StatefulWidget with RibbonGrouped {
   final TextFields fields;
   const FormatControls({super.key, required this.fields});
 
@@ -31,7 +32,7 @@ class _FormatControlsState extends State<FormatControls> {
         builder: (context, _, _) {
           final ed = widget.fields.focused;
           if (ed == null) return const SizedBox.shrink();
-          return Row(mainAxisSize: MainAxisSize.min, children: [if (ed.across != null) ..._across(ed, cs), ..._row(ed, cs)]);
+          return RibbonGroups(children: [if (ed.across != null) ..._across(ed, cs), ..._row(ed, cs)]);
         },
       ),
     );
@@ -215,8 +216,8 @@ class _FormatControlsState extends State<FormatControls> {
     ),
   );
 
-  Widget _sep(ColorScheme cs) =>
-      Container(width: 1, height: 22, margin: const EdgeInsets.symmetric(horizontal: 8), color: cs.outlineVariant);
+  /// Corte de grupo (ver [RibbonGroups]).
+  Widget _sep(ColorScheme cs) => const DeskDivider();
 
   /// Casilla de 32 px de alto sin foco, con [child] adentro.
   Widget _box(ColorScheme cs, String key, Widget child, VoidCallback onTap, {bool on = false}) => Padding(

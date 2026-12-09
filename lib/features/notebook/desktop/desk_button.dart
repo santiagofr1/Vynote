@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/metrics.dart';
 
+export '../../../shared/widgets/ribbon_groups.dart' show DeskDivider;
+
 /// Botón de 32 px de la cinta de escritorio: solo ícono o ícono + texto. Elegido = fondo secondaryContainer.
 /// Sin [onPressed] queda deshabilitado (atenuado).
 class DeskButton extends StatelessWidget {
@@ -69,17 +71,4 @@ class DeskButton extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Separador vertical entre grupos de botones de la cinta.
-class DeskDivider extends StatelessWidget {
-  const DeskDivider({super.key});
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 1,
-    height: 22,
-    margin: const EdgeInsets.symmetric(horizontal: 8),
-    color: Theme.of(context).colorScheme.outlineVariant,
-  );
 }
