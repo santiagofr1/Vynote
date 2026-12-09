@@ -14,6 +14,9 @@ const _staffColor = Color(0xFF9AA6BA);
 
 /// Renglones / cuadrícula / puntos de una hoja, con origen en su esquina y medidas en mm reales del tamaño [size]
 /// según [spacing] (ver paper_layout.dart). Los grosores van aparte porque dependen de la escala de quien dibuja.
+/// [snapX] / [snapY]: corren la x de cada raya vertical y la y de cada horizontal (renglones, cuadrícula, margen,
+/// milimetrado) al centro de un píxel de pantalla. Si no, una raya de un píxel que cae entre dos se reparte en dos filas
+/// a media intensidad y en un monitor con poco contraste desaparece (#66). Es para el editor (ver [SheetPainter]).
 void paintPaperPattern(
   Canvas c,
   String bg,
@@ -21,16 +24,20 @@ void paintPaperPattern(
   String size = 'a4',
   required double ruleWidth,
   required double marginWidth,
+  double Function(double)? snapX,
+  double Function(double)? snapY,
 }) {
+  double sx(double v) => snapX == null ? v : snapX(v);
+  double sy(double v) => snapY == null ? v : snapY(v);
   final rule = Paint()
     ..color = _ruleColor
     ..strokeWidth = ruleWidth;
   switch (bg) {
     case 'lined' || 'todo':
       for (final y in ruleYs(spacing, size: size)) {
-        c.drawLine(Offset(0, y), Offset(kW, y), rule);
+        c.drawLine(Offset(0, sy(y)), Offset(kW, sy(y)), rule);
       }
-      final mx = marginUnits(size);
+      final mx = sx(marginUnits(size));
       c.drawLine(
         Offset(mx, 0),
         Offset(mx, kSheetH),
@@ -41,19 +48,19 @@ void paintPaperPattern(
       if (bg == 'todo') _paintTodoBoxes(c, spacing, size, ruleWidth);
     case 'cornell':
       for (final y in ruleYs(spacing, size: size)) {
-        c.drawLine(Offset(0, y), Offset(kW, y), rule);
+        c.drawLine(Offset(0, sy(y)), Offset(kW, sy(y)), rule);
       }
       final u = unitsPerMm(size), h = paperHeightMm(size);
       c.drawLine(
-        Offset(63 * u, 0),
-        Offset(63 * u, (h - 50) * u),
+        Offset(sx(63 * u), 0),
+        Offset(sx(63 * u), (h - 50) * u),
         Paint()
           ..color = _marginColor
           ..strokeWidth = marginWidth,
       );
       c.drawLine(
-        Offset(0, (h - 50) * u),
-        Offset(kW, (h - 50) * u),
+        Offset(0, sy((h - 50) * u)),
+        Offset(kW, sy((h - 50) * u)),
         Paint()
           ..color = _boxColor
           ..strokeWidth = ruleWidth * 2,
@@ -90,26 +97,26 @@ void paintPaperPattern(
       final ys = mmYs(size: size), xs = mmXs(size: size);
       for (final w in [0, 1, 2]) {
         for (final (y, p) in ys) {
-          if (p == w) c.drawLine(Offset(0, y), Offset(kW, y), ws[w]);
+          if (p == w) c.drawLine(Offset(0, sy(y)), Offset(kW, sy(y)), ws[w]);
         }
         for (final (x, p) in xs) {
-          if (p == w) c.drawLine(Offset(x, 0), Offset(x, kSheetH), ws[w]);
+          if (p == w) c.drawLine(Offset(sx(x), 0), Offset(sx(x), kSheetH), ws[w]);
         }
       }
     case 'axes':
       for (final y in gridYs(spacing, size: size)) {
-        c.drawLine(Offset(0, y), Offset(kW, y), rule);
+        c.drawLine(Offset(0, sy(y)), Offset(kW, sy(y)), rule);
       }
       for (final x in gridXs(spacing, size: size)) {
-        c.drawLine(Offset(x, 0), Offset(x, kSheetH), rule);
+        c.drawLine(Offset(sx(x), 0), Offset(sx(x), kSheetH), rule);
       }
       _paintAxes(c, spacing, size, ruleWidth);
     case 'grid':
       for (final y in gridYs(spacing, size: size)) {
-        c.drawLine(Offset(0, y), Offset(kW, y), rule);
+        c.drawLine(Offset(0, sy(y)), Offset(kW, sy(y)), rule);
       }
       for (final x in gridXs(spacing, size: size)) {
-        c.drawLine(Offset(x, 0), Offset(x, kSheetH), rule);
+        c.drawLine(Offset(sx(x), 0), Offset(sx(x), kSheetH), rule);
       }
     case 'dots':
       final dot = Paint()..color = _dotColor;
@@ -259,8 +266,11 @@ class SheetPainter extends CustomPainter {
   final List<SheetMeta> sheets;
   final double scale;
   final int first, last;
+
+  /// Densidad de la pantalla: para centrar las rayas en los píxeles.
+  final double dpr;
   final String _sig; // cómo estaban los estilos al crearse (la lista se modifica en el lugar)
-  SheetPainter(this.sheets, this.scale, this.first, this.last)
+  SheetPainter(this.sheets, this.scale, this.first, this.last, {this.dpr = 1})
     : _sig = [
         for (var k = first; k <= last && k < sheets.length; k++)
           '${sheets[k].bg}${sheets[k].image}${sheets[k].paper}${sheets[k].spacing}${sheets[k].size}',
@@ -269,6 +279,8 @@ class SheetPainter extends CustomPainter {
   @override
   void paint(Canvas c, Size size) {
     c.scale(scale);
+    // píxeles físicos por unidad de la hoja (el origen de la capa queda sobre un píxel: ver PixelSnap)
+    final px = scale * dpr;
     final shadow = Paint()
       ..color = const Color(0x24000000)
       ..maskFilter = MaskFilter.blur(BlurStyle.normal, 10 / scale);
@@ -279,7 +291,8 @@ class SheetPainter extends CustomPainter {
       c.save();
       c.clipRect(r);
       c.translate(0, r.top);
-      // líneas de un píxel de pantalla, sin importar el zoom
+      // líneas de un píxel de pantalla, sin importar el zoom, centradas en un píxel (#66)
+      final top = r.top;
       paintPaperPattern(
         c,
         sheets[k].bg,
@@ -287,13 +300,16 @@ class SheetPainter extends CustomPainter {
         size: sheets[k].size,
         ruleWidth: 1 / scale,
         marginWidth: 1.2 / scale,
+        snapX: (x) => ((x * px).floorToDouble() + .5) / px,
+        snapY: (y) => (((top + y) * px).floorToDouble() + .5) / px - top,
       );
       c.restore();
     }
   }
 
   @override
-  bool shouldRepaint(SheetPainter o) => o._sig != _sig || o.scale != scale || o.first != first || o.last != last;
+  bool shouldRepaint(SheetPainter o) =>
+      o._sig != _sig || o.scale != scale || o.first != first || o.last != last || o.dpr != dpr;
 }
 
 /// Fondo del lienzo infinito: un solo papel liso de [width] x [height] unidades, sin sombras, bordes ni patrón.
