@@ -18,6 +18,7 @@ class DesktopMenuBar extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final l = context.l10n;
     final a = actions, nb = a.nb, ed = a.editor();
+    final edit = !reading; // en modo lectura lo que edita queda deshabilitado
     final bookmarked = a.hasDoc && a.bookmarked();
     final button = ButtonStyle(
       minimumSize: const WidgetStatePropertyAll(Size(0, 32)),
@@ -77,10 +78,10 @@ class DesktopMenuBar extends StatelessWidget {
           item('delete', l.deskDeleteNotebook, () => a.more('delete')),
         ]),
         sub('edit', l.deskMenuEdit, [
-          item('undo', l.toolUndo, ed != null && ed.canUndo ? ed.undo : null, keys: 'Ctrl+Z'),
-          item('redo', l.toolRedo, ed != null && ed.canRedo ? ed.redo : null, keys: 'Ctrl+Y'),
+          item('undo', l.toolUndo, edit && ed != null && ed.canUndo ? ed.undo : null, keys: 'Ctrl+Z'),
+          item('redo', l.toolRedo, edit && ed != null && ed.canRedo ? ed.redo : null, keys: 'Ctrl+Y'),
           sep,
-          item('paste', l.deskPaste, ed?.pasteFromKeyboard, keys: 'Ctrl+V'),
+          item('paste', l.deskPaste, edit ? ed?.pasteFromKeyboard : null, keys: 'Ctrl+V'),
           sep,
           item('find', l.commonSearch, a.find, keys: 'Ctrl+F'),
         ]),
@@ -92,19 +93,19 @@ class DesktopMenuBar extends StatelessWidget {
           item('zoomlock', l.deskLockZoom, ed?.toggleZoomLock, checked: ed?.tools.zoomLocked == true),
         ]),
         sub('insert', l.deskMenuInsert, [
-          if (!nb.canvas) item('insert-sheet', l.menuInsertSheet, () => a.insert('sheet')),
+          if (!nb.canvas) item('insert-sheet', l.menuInsertSheet, edit ? () => a.insert('sheet') : null),
           if (!nb.canvas) sep,
-          item('insert-pdf', l.deskInsertPdf, () => a.insert('pdf')),
-          item('insert-image', l.deskInsertImage, () => a.insert('image')),
-          item('insert-audio', l.deskInsertAudio, () => a.insert('audio')),
-          item('insert-sticky', l.menuInsertSticky, () => a.insert('sticky')),
-          item('insert-voice', l.deskInsertVoice, () => a.insert('voice')),
+          item('insert-pdf', l.deskInsertPdf, edit ? () => a.insert('pdf') : null),
+          item('insert-image', l.deskInsertImage, edit ? () => a.insert('image') : null),
+          item('insert-audio', l.deskInsertAudio, edit ? () => a.insert('audio') : null),
+          item('insert-sticky', l.menuInsertSticky, edit ? () => a.insert('sticky') : null),
+          item('insert-voice', l.deskInsertVoice, edit ? () => a.insert('voice') : null),
         ]),
         sub('page', l.deskMenuPage, [
-          item('style', nb.canvas ? l.deskPaperColor : l.deskStyle, () => a.more('style')),
+          item('style', nb.canvas ? l.deskPaperColor : l.deskStyle, edit ? () => a.more('style') : null),
           item('bookmark', bookmarked ? l.menuMoreBookmarkRemove : l.menuMoreBookmarkAdd, a.hasDoc ? a.bookmark : null),
           sep,
-          item('newSection', l.deskNewSection, a.newSection),
+          item('newSection', l.deskNewSection, edit ? a.newSection : null),
         ]),
         sub('help', l.deskMenuHelp, [item('shortcuts', l.menuMoreShortcuts, a.shortcuts, keys: 'Ctrl+/')]),
       ],

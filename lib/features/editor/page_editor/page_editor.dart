@@ -305,6 +305,11 @@ class PageEditorState extends State<PageEditor> with TickerProviderStateMixin {
   @override
   void didUpdateWidget(PageEditor oldWidget) {
     super.didUpdateWidget(oldWidget);
+    // al entrar al modo lectura se suelta lo que se estaba editando
+    if (widget.readOnly && !oldWidget.readOnly) {
+      if (texts.anyFocused) FocusManager.instance.primaryFocus?.unfocus();
+      if (!sel.isEmpty) _clearSel();
+    }
     // otro cuaderno en el mismo editor: lo de la anterior (deshacer, selección, campos) no sirve acá
     if (oldWidget.doc != widget.doc) {
       oldWidget.doc.removeRenderListener(_onSheetTouched);

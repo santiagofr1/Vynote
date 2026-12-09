@@ -427,6 +427,10 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
       unawaited(_toggleFullscreen());
       return true;
     }
+    if (k == LogicalKeyboardKey.escape && reading && !inField) {
+      setState(() => reading = false); // Esc sale del modo lectura
+      return true;
+    }
     return false;
   }
 

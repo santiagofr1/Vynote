@@ -13,14 +13,15 @@ class DesktopSectionTabs extends StatefulWidget {
     required this.nb,
     required this.onOpen,
     required this.onList,
-    required this.onNew,
+    this.onNew,
   });
   final Notebook nb;
   final ValueChanged<String> onOpen;
 
   /// Lista de secciones anclada a la pestaña (global).
   final ValueChanged<Rect> onList;
-  final VoidCallback onNew;
+  /// Sección nueva (null en modo lectura: no hay botón +).
+  final VoidCallback? onNew;
 
   @override
   State<DesktopSectionTabs> createState() => _DesktopSectionTabsState();
@@ -72,6 +73,7 @@ class _DesktopSectionTabsState extends State<DesktopSectionTabs> {
                     ),
                   ),
                 ),
+                if (widget.onNew != null)
                 Tooltip(
                   message: context.l10n.deskNewSection,
                   child: IconButton(
