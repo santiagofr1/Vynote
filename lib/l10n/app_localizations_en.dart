@@ -2190,7 +2190,4 @@ class LEn extends L {
 
   @override
   String get shareFailed => 'Couldn\'t open the app. Try Save as…';
-
-  @override
-  String get pullKeepScrolling => 'Keep scrolling to add a page';
 }

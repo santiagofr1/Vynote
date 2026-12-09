@@ -65,20 +65,15 @@ extension FingerGestures on PageEditorState {
     }
   }
 
-  /// En PC, seguir bajando con la rueda en el final de la última hoja llena el círculo de "hoja nueva" (como tirar con
-  /// el dedo en la tablet, #57); si se deja de girar antes, vuelve.
+  /// En PC, bajar con la rueda en el final de la última hoja agrega una hoja y lleva a ella, como en un procesador de
+  /// texto (#57). Sin mantener: eso es para el dedo en la tablet. Una vez por giro (mientras se acomoda el scroll no
+  /// se agregan más).
   void _wheelPastEnd(double dy) {
-    if (dy <= 0 || !scroll.hasClients || scroll.position.extentAfter > 1) {
-      _wheelPast = 0;
-      return;
-    }
-    _wheelPast += dy;
-    pull.pulledPastEnd(_wheelPast);
-    _wheelPastTimer?.cancel();
-    _wheelPastTimer = Timer(const Duration(milliseconds: 350), () {
-      _wheelPast = 0;
-      pull.cancel();
-    });
+    if (dy <= 0 || !scroll.hasClients || scroll.position.extentAfter > 1) return;
+    final now = DateTime.now();
+    if (_wheelAddedAt != null && now.difference(_wheelAddedAt!) < const Duration(milliseconds: 700)) return;
+    _wheelAddedAt = now;
+    _addSheetFromPull();
   }
 
   void _wheelZoom(double dy, Offset global) {

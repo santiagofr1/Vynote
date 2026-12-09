@@ -397,24 +397,30 @@ void main() {
     await settle(t, 1000);
   });
 
-  desk('(#57) seguir bajando con la rueda en el final agrega una hoja', (t) async {
+  desk('(#57) bajar con la rueda en el final agrega una hoja, sin mantener', (t) async {
     await open(t);
     final ed = editor(t);
     final n = ed.doc.sheetCount;
     final c = t.getCenter(find.byType(PageEditor));
     ed.scroll.jumpTo(ed.scroll.position.maxScrollExtent);
     await settle(t, 200);
-    // un toque de rueda no alcanza
     await t.sendEventToBinding(PointerScrollEvent(position: c, scrollDelta: const Offset(0, 100)));
-    await settle(t, 1200);
-    expect(ed.doc.sheetCount, n);
-    // seguir girando sí
-    for (var i = 0; i < 12; i++) {
-      await t.sendEventToBinding(PointerScrollEvent(position: c, scrollDelta: const Offset(0, 100)));
-      await t.pump(const Duration(milliseconds: 100));
-    }
-    await settle(t, 1200);
+    await settle(t, 800);
     expect(ed.doc.sheetCount, n + 1);
+    expect(ed.scroll.offset, greaterThan(0)); // lleva a la hoja nueva
+    // un giro de varios pasos rápidos agrega una sola
+    ed.scroll.jumpTo(ed.scroll.position.maxScrollExtent);
+    await settle(t, 800);
+    for (var i = 0; i < 3; i++) {
+      await t.sendEventToBinding(PointerScrollEvent(position: c, scrollDelta: const Offset(0, 100)));
+      await t.pump(const Duration(milliseconds: 40));
+    }
+    await settle(t, 800);
+    expect(ed.doc.sheetCount, n + 2);
+    // subiendo no agrega
+    await t.sendEventToBinding(PointerScrollEvent(position: c, scrollDelta: const Offset(0, -100)));
+    await settle(t, 800);
+    expect(ed.doc.sheetCount, n + 2);
     await settle(t, 1000);
   });
 
