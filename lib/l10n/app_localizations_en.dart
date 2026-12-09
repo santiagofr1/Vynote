@@ -2161,4 +2161,10 @@ class LEn extends L {
 
   @override
   String get deskLibPickPreview => 'Pick a notebook to see its preview';
+
+  @override
+  String get libraryOptFavoriteAdd => 'Add to favorites';
+
+  @override
+  String get libraryEmptyFavorites => 'No favorites yet. Right-click a notebook → Add to favorites.';
 }

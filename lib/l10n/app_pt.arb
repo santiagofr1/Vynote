@@ -663,5 +663,7 @@
   "deskLibDelete": "Excluir",
   "deskLibLocked": "Bloqueado",
   "deskLibSectionCount": "{count, plural, =1{{count} seção} other{{count} seções}}",
-  "deskLibPickPreview": "Escolha um caderno para ver a prévia"
+  "deskLibPickPreview": "Escolha um caderno para ver a prévia",
+  "libraryOptFavoriteAdd": "Adicionar aos favoritos",
+  "libraryEmptyFavorites": "Ainda não há favoritos. Clique com o botão direito num caderno → Adicionar aos favoritos."
 }

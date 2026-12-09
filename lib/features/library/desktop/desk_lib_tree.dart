@@ -185,7 +185,13 @@ class _NavRow extends StatelessWidget {
                         )
                       : null,
                 ),
-                Icon(icon, size: 18, weight: selected ? 400 : 300, fill: selected || onToggle != null ? 1 : 0, color: fg),
+                Icon(
+                  icon,
+                  size: 18,
+                  weight: selected ? 400 : 300,
+                  fill: selected || onToggle != null ? 1 : 0,
+                  color: fg,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(

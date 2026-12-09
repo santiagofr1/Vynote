@@ -115,6 +115,14 @@ extension _LibraryActions on _LibraryState {
     await store.saveIndex(index!);
   }
 
+  /// Marca o desmarca el cuaderno como favorito (sale o entra en la vista Favoritos).
+  Future<void> _toggleFavorite(Notebook nb) async {
+    _set(() => nb.favorite = !nb.favorite);
+    await store.saveIndex(index!);
+    if (mounted)
+      snack(context, nb.favorite ? context.l10n.notebookFavoriteAdded : context.l10n.notebookFavoriteRemoved);
+  }
+
   Future<void> _duplicate(Notebook nb) async {
     if (!await _unlock(nb)) return;
     if (!mounted) return;

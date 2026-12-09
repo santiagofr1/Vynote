@@ -65,12 +65,20 @@ class DeskLibList extends StatelessWidget {
         Container(
           height: 30,
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
-          decoration: BoxDecoration(border: Border(bottom: BorderSide(color: cs.outlineVariant))),
+          decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: cs.outlineVariant)),
+          ),
           child: Row(
             children: [
               Expanded(child: Text(l.deskLibColName, style: head)),
-              SizedBox(width: _kPagesW, child: Text(l.deskLibColPages, style: head)),
-              SizedBox(width: _kDateW, child: Text(l.deskLibColModified, style: head)),
+              SizedBox(
+                width: _kPagesW,
+                child: Text(l.deskLibColPages, style: head),
+              ),
+              SizedBox(
+                width: _kDateW,
+                child: Text(l.deskLibColModified, style: head),
+              ),
             ],
           ),
         ),
@@ -142,7 +150,9 @@ class DeskLibList extends StatelessWidget {
             ? Icon(Symbols.lock, size: 16, weight: 300, color: cs.onSurfaceVariant)
             : t == null
             ? null
-            : RepaintBoundary(child: SheetThumb(doc: t, source: source)),
+            : RepaintBoundary(
+                child: SheetThumb(doc: t, source: source),
+              ),
       ),
       name: nb.name,
       favorite: nb.favorite,
@@ -238,7 +248,13 @@ class _Row extends StatelessWidget {
                               ),
                               if (favorite) ...[
                                 const SizedBox(width: 6),
-                                Icon(Symbols.star, key: Key('deskLibFavMark-${drag.id}'), size: 15, fill: 1, color: cs.primary),
+                                Icon(
+                                  Symbols.star,
+                                  key: Key('deskLibFavMark-${drag.id}'),
+                                  size: 15,
+                                  fill: 1,
+                                  color: cs.primary,
+                                ),
                               ],
                               if (locked) ...[
                                 const SizedBox(width: 6),

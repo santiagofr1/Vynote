@@ -11,8 +11,11 @@ import 'notebook_card.dart';
 
 /// Lo que se ve cuando no hay carpetas ni cuadernos que mostrar.
 class LibraryEmpty extends StatelessWidget {
-  const LibraryEmpty({super.key, required this.searching, required this.inFolder});
+  const LibraryEmpty({super.key, required this.searching, required this.inFolder, this.favorites = false});
   final bool searching, inFolder;
+
+  /// Es la vista Favoritos de la biblioteca de escritorio: explica cómo marcar uno.
+  final bool favorites;
 
   @override
   Widget build(BuildContext context) {
@@ -24,7 +27,11 @@ class LibraryEmpty extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              searching ? Symbols.search_off : Symbols.menu_book,
+              searching
+                  ? Symbols.search_off
+                  : favorites
+                  ? Symbols.star
+                  : Symbols.menu_book,
               size: 56,
               weight: 200,
               color: cs.onSurfaceVariant.withValues(alpha: .6),
@@ -33,9 +40,12 @@ class LibraryEmpty extends StatelessWidget {
             Text(
               searching
                   ? context.l10n.libraryEmptyNoResults
+                  : favorites
+                  ? context.l10n.libraryEmptyFavorites
                   : !inFolder
                   ? context.l10n.libraryEmptyNone
                   : context.l10n.libraryEmptyFolder,
+              textAlign: TextAlign.center,
               style: TextStyle(color: cs.onSurfaceVariant, fontSize: 16),
             ),
           ],

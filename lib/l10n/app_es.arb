@@ -3074,5 +3074,13 @@
   "deskLibPickPreview": "Elegí un cuaderno para ver su vista previa",
   "@deskLibPickPreview": {
     "description": "Desktop library: empty preview panel"
+  },
+  "libraryOptFavoriteAdd": "Agregar a favoritos",
+  "@libraryOptFavoriteAdd": {
+    "description": "Notebook options menu (library): mark as favorite"
+  },
+  "libraryEmptyFavorites": "Todavía no hay favoritos. Clic derecho en un cuaderno → Agregar a favoritos.",
+  "@libraryEmptyFavorites": {
+    "description": "Desktop library: the Favorites view is empty"
   }
 }
