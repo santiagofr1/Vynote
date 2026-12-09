@@ -17,6 +17,18 @@ extension TextEditing on PageEditorState {
     if (d.kind != PointerDeviceKind.stylus && _linkItemAt(_toPage(d.localPosition)) != null) {
       return; // eso abrió el link
     }
+    // en PC un clic en una imagen, un PDF o el borde de una nota la selecciona (se borra con Supr), como en Word (#62)
+    if (desktopUi) {
+      final p = _toPage(d.localPosition);
+      final hit = sel.hitStack(doc, p, 2 / scale).whereType<Item>().where((it) => it.type != 'link').firstOrNull;
+      if (hit != null) return _selectItem(hit);
+      if (!sel.isEmpty) {
+        _clearSel(); // clic afuera de lo seleccionado: solo lo suelta
+        _set(() {});
+        liveTick.value++;
+        return;
+      }
+    }
     _createTextAt(_toPage(d.localPosition));
   }
 

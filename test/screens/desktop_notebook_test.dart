@@ -174,6 +174,50 @@ void main() {
     await settle(t, 1000); // el guardado diferido termina antes de cerrar el test
   });
 
+  desk('(#62) las notas adhesivas se borran con el teclado', (t) async {
+    await open(t);
+    Future<Item> addSticky() async {
+      await t.tap(find.byKey(const ValueKey('menu-insert')));
+      await settle(t, 300);
+      await t.tap(find.byKey(const ValueKey('menu-insert-sticky')));
+      await settle(t, 400);
+      return editor(t).doc.items.values.where((i) => i.type == 'sticky').last;
+    }
+
+    // clic en el borde de la nota (no en su texto): queda seleccionada y Supr la borra
+    final a = await addSticky();
+    final box = t.getRect(find.byKey(ValueKey('sticky-${a.id}')));
+    await t.tapAt(box.topLeft + const Offset(4, -6), kind: PointerDeviceKind.mouse);
+    await settle(t, 300);
+    expect(editor(t).sel.items, {a.id});
+    await t.sendKeyEvent(LogicalKeyboardKey.delete);
+    await settle(t, 300);
+    expect(editor(t).doc.items.containsKey(a.id), isFalse);
+    // deshacer la trae de vuelta
+    editor(t).undo();
+    await settle(t, 300);
+    expect(editor(t).doc.items.containsKey(a.id), isTrue);
+    editor(t).redo();
+    await settle(t, 300);
+
+    // escribiendo en la nota, Retroceso borra letras (no la nota); Esc la suelta y la deja seleccionada
+    final b = await addSticky();
+    await t.tap(find.byKey(ValueKey('sticky-${b.id}')), kind: PointerDeviceKind.mouse);
+    await settle(t, 300);
+    await t.enterText(find.descendant(of: find.byKey(ValueKey('sticky-${b.id}')), matching: find.byType(TextField)), 'ab');
+    await settle(t, 300);
+    await t.sendKeyEvent(LogicalKeyboardKey.backspace);
+    await settle(t, 300);
+    expect(editor(t).doc.items.containsKey(b.id), isTrue);
+    await t.sendKeyEvent(LogicalKeyboardKey.escape);
+    await settle(t, 300);
+    expect(editor(t).sel.items, {b.id});
+    await t.sendKeyEvent(LogicalKeyboardKey.backspace);
+    await settle(t, 300);
+    expect(editor(t).doc.items.containsKey(b.id), isFalse);
+    await settle(t, 1000);
+  });
+
   desk('las pestañas de sección: clic en la segunda la activa', (t) async {
     await open(t, sections: true);
     expect(screen(t).nb.activeSection.name, 'General');

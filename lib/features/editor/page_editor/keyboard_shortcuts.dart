@@ -5,6 +5,23 @@ extension KeyboardShortcuts on PageEditorState {
   /// Algún campo de texto del editor tiene el foco.
   bool get textFocused => texts.anyFocused;
 
+  /// Supr / Retroceso fuera de los textos: borra lo seleccionado (#62). false si no había nada.
+  bool deleteSelected() {
+    if (widget.readOnly || sel.isEmpty || sel.moving) return false;
+    _deleteSel();
+    _set(() {});
+    liveTick.value++;
+    return true;
+  }
+
+  /// Deja seleccionado solo [it] (suelta el teclado si lo tenía, p. ej. escribiendo en una nota).
+  void _selectItem(Item it) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    sel.selectOne(it);
+    _set(() {});
+    liveTick.value++;
+  }
+
   void undo() => _undoRedo(undo: true);
   void redo() => _undoRedo(undo: false);
 

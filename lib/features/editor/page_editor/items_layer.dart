@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../core/domain/domain.dart';
@@ -22,6 +23,9 @@ class ItemView extends StatelessWidget {
   final ValueChanged<String> onStickyChanged;
   final ValueChanged<bool>? onStickyFocus; // la nota ganó o perdió el foco (el editor la deja armada mientras lo tenga)
 
+  /// Esc escribiendo en la nota: el editor la suelta y la deja seleccionada (así se borra con Supr, #62).
+  final VoidCallback? onStickyEscape;
+
   /// La grabación de voz en curso (un audio que se está grabando se dibuja como etiqueta "Grabando") y qué hacer al tocar parar.
   final VoiceRecorder? recorder;
   final VoidCallback? onStopRecording;
@@ -34,6 +38,7 @@ class ItemView extends StatelessWidget {
     required this.selected,
     required this.onStickyChanged,
     this.onStickyFocus,
+    this.onStickyEscape,
     this.recorder,
     this.onStopRecording,
   });
@@ -72,6 +77,7 @@ class ItemView extends StatelessWidget {
             fontSize: 20 * s,
             onChanged: onStickyChanged,
             onFocus: onStickyFocus,
+            onEscape: onStickyEscape,
           ),
         ),
       ),
@@ -128,7 +134,15 @@ class StickyField extends StatefulWidget {
   final double fontSize;
   final ValueChanged<String> onChanged;
   final ValueChanged<bool>? onFocus;
-  const StickyField({super.key, required this.text, required this.fontSize, required this.onChanged, this.onFocus});
+  final VoidCallback? onEscape;
+  const StickyField({
+    super.key,
+    required this.text,
+    required this.fontSize,
+    required this.onChanged,
+    this.onFocus,
+    this.onEscape,
+  });
   @override
   State<StickyField> createState() => _StickyFieldState();
 }
@@ -145,6 +159,13 @@ class _StickyFieldState extends State<StickyField> {
   Widget build(BuildContext context) => Focus(
     canRequestFocus: false,
     onFocusChange: widget.onFocus,
+    onKeyEvent: (_, e) {
+      if (e is! KeyDownEvent || e.logicalKey != LogicalKeyboardKey.escape || widget.onEscape == null) {
+        return KeyEventResult.ignored;
+      }
+      widget.onEscape!();
+      return KeyEventResult.handled;
+    },
     child: TextField(
       controller: c,
       maxLines: null,
