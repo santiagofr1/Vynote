@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../../../core/theme/metrics.dart';
 import '../../../l10n/l10n.dart';
 
 /// Hoja nueva: al final de la página, tirar hacia arriba y mantener hasta que se llene el círculo.
@@ -124,7 +125,9 @@ class PullIndicator extends StatelessWidget {
                       ),
                       const SizedBox(width: 10),
                       Text(
-                        done ? context.l10n.pullDone : context.l10n.pullHold,
+                        done
+                            ? context.l10n.pullDone
+                            : (desktopUi ? context.l10n.pullKeepScrolling : context.l10n.pullHold),
                         style: TextStyle(color: cs.onSurface, fontSize: 14),
                       ),
                     ],

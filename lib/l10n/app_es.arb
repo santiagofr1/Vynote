@@ -3115,5 +3115,9 @@
   "shareFailed": "No se pudo abrir el programa. Probá con Guardar como…",
   "@shareFailed": {
     "description": "Desktop share: the external app could not be opened"
+  },
+  "pullKeepScrolling": "Seguí bajando para agregar una hoja",
+  "@pullKeepScrolling": {
+    "description": "Desktop: hint while scrolling past the last page with the mouse wheel"
   }
 }

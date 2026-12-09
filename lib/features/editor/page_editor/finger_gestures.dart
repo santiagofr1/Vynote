@@ -54,6 +54,8 @@ extension FingerGestures on PageEditorState {
         e,
         (ev) => _wheelZoom((ev as PointerScrollEvent).scrollDelta.dy, ev.position),
       );
+    } else if (e is PointerScrollEvent && desktopUi && !doc.nb.canvas) {
+      _wheelPastEnd(e.scrollDelta.dy);
     } else if (e is PointerScaleEvent) {
       // algunas plataformas mandan Ctrl+rueda / pellizco del touchpad como escala
       GestureBinding.instance.pointerSignalResolver.register(
@@ -61,6 +63,22 @@ extension FingerGestures on PageEditorState {
         (ev) => _wheelZoomBy((ev as PointerScaleEvent).scale, ev.position),
       );
     }
+  }
+
+  /// En PC, seguir bajando con la rueda en el final de la última hoja llena el círculo de "hoja nueva" (como tirar con
+  /// el dedo en la tablet, #57); si se deja de girar antes, vuelve.
+  void _wheelPastEnd(double dy) {
+    if (dy <= 0 || !scroll.hasClients || scroll.position.extentAfter > 1) {
+      _wheelPast = 0;
+      return;
+    }
+    _wheelPast += dy;
+    pull.pulledPastEnd(_wheelPast);
+    _wheelPastTimer?.cancel();
+    _wheelPastTimer = Timer(const Duration(milliseconds: 350), () {
+      _wheelPast = 0;
+      pull.cancel();
+    });
   }
 
   void _wheelZoom(double dy, Offset global) {

@@ -672,5 +672,6 @@
   "shareShowFileHint": "Abre a pasta com o PDF: arraste-o para o WhatsApp, Telegram ou onde quiser",
   "shareSaveAs": "Salvar como…",
   "shareSaveAsHint": "Escolha onde salvar o PDF",
-  "shareFailed": "Não foi possível abrir o app. Tente Salvar como…"
+  "shareFailed": "Não foi possível abrir o app. Tente Salvar como…",
+  "pullKeepScrolling": "Continue rolando para adicionar uma página"
 }

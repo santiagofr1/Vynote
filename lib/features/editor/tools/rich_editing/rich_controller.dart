@@ -53,6 +53,9 @@ class RichController extends TextEditingController {
     }
     var nv = v;
     if (nv.text != text) {
+      // un campo que el editor ya reemplazó (el bloque se rearmó, p. ej. al pasar texto a la hoja siguiente) y que
+      // todavía no se desarmó: lo que llegue ya no es de ningún párrafo
+      if (index >= ed.fields.length || !identical(ed.fields[index].ctl, this)) return;
       final r = ed.userEdit(index, text, nv);
       if (r == null) return; // lo resolvió el editor (partió o unió párrafos)
       nv = r;

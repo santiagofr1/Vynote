@@ -160,6 +160,100 @@ extension TextEditing on PageEditorState {
     }
     _growIfNeeded(t.y + lines * doc.lineAt(t.y), right: t.x + t.w);
     _saveSoon(t.id, const Duration(milliseconds: 300));
+    _flowSoon(t.id);
+  }
+
+  /// En PC el texto sigue en la hoja siguiente al llegar al final de la hoja, como en un procesador de texto (#53,
+  /// #57). Se mira después del cuadro: el modelo no se cambia en medio de una edición del campo.
+  void _flowSoon(String id) {
+    if (!desktopUi || doc.nb.canvas || !_flowPending.add(id)) return;
+    // después del cuadro y de la microtarea en la que el campo toma el foco (Enter o pegar varios párrafos lo mueven)
+    WidgetsBinding.instance.addPostFrameCallback((_) => scheduleMicrotask(() => _flowNow(id)));
+  }
+
+  void _flowNow(String id) {
+    _flowPending.remove(id);
+    if (!mounted) return;
+    final ed = texts.editor(id);
+    final caret = ed != null && ed.hasFocus ? ed.globalSel.$2 : null;
+    final to = _flowText(id, caret);
+    if (to == null) return;
+    _changed();
+    _set(() {});
+    liveTick.value++;
+    if (caret == null || to.$2 < 0) return;
+    // el cursor va a donde quedó lo que se estaba escribiendo (los campos nuevos se arman en el próximo cuadro;
+    // focusAt pone el cursor después de ese cuadro)
+    final e = texts.editor(to.$1);
+    if (e == null) return;
+    final l = e.body.locate(to.$2);
+    e.focusAt(l.para, l.offset);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _scrollToText(to.$1);
+    });
+  }
+
+  /// Pasa a la hoja siguiente lo que no entra del bloque [id]: a un bloque al principio de esa hoja (el que ya está
+  /// ahí, o uno nuevo con el mismo ancho); si no hay hoja se agrega. Sigue con ese bloque si a él tampoco le entra.
+  /// [caret]: posición global del cursor en [id]. Devuelve (bloque, posición) donde queda el cursor (-1 sin cursor),
+  /// o null si no cambió nada.
+  (String, int)? _flowText(String id, int? caret) {
+    final t = doc.texts[id];
+    if (t == null || t.transformed) return null;
+    final k = doc.sheetOfY(t.y), line = doc.lineAt(t.y);
+    final limit = k * kSheetStep + kSheetH - bottomMarginUnits(doc.sheets[k].size);
+    final cut = overflowCut(t, line, limit - t.y);
+    if (cut == null) return null;
+    if (k + 1 >= doc.sheetCount) {
+      _set(doc.addSheet); // no hay hoja siguiente: se agrega
+      _sheetAddedAtEnd();
+    }
+    final next = doc.sheets[k + 1], nextTop = (k + 1) * kSheetStep;
+    if (!doc.isLoadedAt(k + 1)) {
+      _whenLoaded([next.id], () => _flowSoon(id)); // hay que ver qué tiene esa hoja antes
+      return null;
+    }
+    final startY = doc.snapTextY(nextTop + topMarginUnits(next.size) - 0.01, floor: true);
+    TextBlock? cont; // el que ya sigue al principio de la hoja siguiente
+    for (final o in doc.texts.values) {
+      if (o.id != id && !o.transformed && (o.x - t.x).abs() < 1 && (o.y - startY).abs() < 1) cont = o;
+    }
+    final cutG = t.body.globalOf(cut.$1, cut.$2);
+    final (head, tail) = t.body.splitAt(cut.$1, cut.$2);
+    final String nextId; // el bloque de la hoja siguiente, que puede seguir pasándose
+    int? nextCaret; // el cursor, si quedó en él
+    if (cutG == 0 && cont == null) {
+      // no entra ni el primer renglón: el bloque entero pasa a la hoja siguiente
+      doc.markDirtyElement(t);
+      final moved = t.copy(d: Offset(0, startY - t.y));
+      doc.markDirtyElement(moved);
+      texts.put(id, moved);
+      nextId = id;
+      nextCaret = caret;
+    } else {
+      final c = cont != null
+          ? (cont.copy()..body = tail.followedBy(cont.body))
+          : (TextBlock(newId('t'), t.x, startY, t.w, '', body: tail)..z = doc.nextZ());
+      doc.markDirtyElement(c);
+      texts.put(c.id, c);
+      doc.markDirtyElement(t);
+      texts.put(id, cutG == 0 ? null : (t.copy()..body = head)); // sin nada antes del corte, el bloque se va
+      nextId = c.id;
+      if (caret != null && caret >= cutG) nextCaret = caret - cutG;
+    }
+    final more = _flowText(nextId, nextCaret);
+    if (nextCaret != null) return more ?? (nextId, nextCaret);
+    return (id, caret ?? -1); // el cursor (si había) quedó en lo que entra de [id]
+  }
+
+  /// Lleva el scroll para que se vea el principio del bloque [id] si quedó fuera de la vista.
+  void _scrollToText(String id) {
+    final t = doc.texts[id];
+    if (t == null || !scroll.hasClients) return;
+    final top = t.y * scale + kTopPad, vh = scroll.position.viewportDimension;
+    if (top >= scroll.offset && top + doc.lineAt(t.y) * scale <= scroll.offset + vh) return;
+    final to = (top - vh * .2).clamp(0.0, scroll.position.maxScrollExtent);
+    scroll.animateTo(to, duration: const Duration(milliseconds: 300), curve: Curves.easeOutQuart);
   }
 
   // ---------------- herramientas ----------------

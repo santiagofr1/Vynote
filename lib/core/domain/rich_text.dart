@@ -291,6 +291,18 @@ class RichBody {
     return g + off;
   }
 
+  /// Parte el texto en el párrafo [para], posición [off]: lo de antes y lo de después, con su formato. Si [off] es 0,
+  /// el párrafo entero va a lo de después (lo de antes queda sin él); si no, el párrafo queda partido en dos.
+  (RichBody, RichBody) splitAt(int para, int off) {
+    final p = paras[para];
+    final head = [...paras.sublist(0, para), if (off > 0) p.copyWith(runs: p.slice(0, off))];
+    final tail = [off > 0 ? p.copyWith(runs: p.slice(off, p.length)) : p, ...paras.sublist(para + 1)];
+    return (RichBody(head), RichBody(tail));
+  }
+
+  /// Los párrafos de [this] seguidos de los de [other].
+  RichBody followedBy(RichBody other) => RichBody([...paras, ...other.paras]);
+
   /// Párrafo y posición local de la posición global [g] (se acota al texto).
   ({int para, int offset}) locate(int g) {
     var left = g.clamp(0, length);

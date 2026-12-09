@@ -235,6 +235,43 @@ BlockLayout layoutBlock(TextBlock t, double line, {double scale = 1}) {
   return BlockLayout._(boxes, Size(maxW, y), paras);
 }
 
+/// Dónde empieza lo que no entra en [maxH] unidades de alto desde arriba del bloque [t] (sin escala ni giro):
+/// (párrafo, posición) del primer renglón que se pasa; null si entra todo. (0, 0): no entra ni el primer renglón.
+/// Para que un texto largo siga en la hoja siguiente como en un procesador de texto (#53).
+(int, int)? overflowCut(TextBlock t, double line, double maxH) {
+  final numbers = t.body.numbering();
+  var y = 0.0;
+  for (var i = 0; i < t.body.paras.length; i++) {
+    final pl = paraLayout(t.body.paras[i], numbers[i], line);
+    if (y + line * pl.lines > maxH + .01) return (i, 0); // ni su primer renglón entra
+    final avail = max(10.0, t.w - pl.textLeft);
+    final tp = TextPainter(
+      text: pl.para.isEmpty ? TextSpan(text: ' ', style: pl.base) : pl.span(),
+      strutStyle: pl.strut,
+      textAlign: pl.align,
+      textDirection: TextDirection.ltr,
+    );
+    pl.align == TextAlign.left ? tp.layout(maxWidth: avail) : tp.layout(minWidth: avail, maxWidth: avail);
+    final h = max(tp.height, line);
+    if (y + h > maxH + .01 && !pl.para.isEmpty) {
+      // se parte el párrafo en el primer renglón que no entra entero
+      var top = 0.0;
+      for (final m in tp.computeLineMetrics()) {
+        if (y + top + m.height > maxH + .01) {
+          final off = tp.getPositionForOffset(Offset(0, top + m.height / 2)).offset;
+          final start = tp.getLineBoundary(TextPosition(offset: off)).start;
+          tp.dispose();
+          return (i, start.clamp(0, pl.para.length));
+        }
+        top += m.height;
+      }
+    }
+    tp.dispose();
+    y += h;
+  }
+  return null;
+}
+
 /// Rectángulo que ocupa un bloque de texto en la página (mínimo un renglón de [line] unidades), ya con su escala y SIN el giro:
 /// la esquina de arriba a la izquierda es (x, y) y el tamaño el del bloque por [TextBlock.scale].
 Rect textRect(TextBlock t, [double line = kLine]) {
