@@ -418,6 +418,40 @@ void main() {
     await settle(t, 1000);
   });
 
+  desk('(#59) el texto va de corrido: sin recuadro, sin borde en el renglón y la manija solo en el que se escribe', (t) async {
+    await open(t);
+    final ed = editor(t);
+    final b = await focusText(t);
+    await t.enterText(find.byKey(Key('para-${b.id}-0')), 'hola');
+    await settle(t, 300);
+    // otro bloque más abajo, sin foco
+    final other = TextBlock(newId('t'), b.x, b.y + 400, b.w, 'chau')..z = ed.doc.nextZ();
+    ed.textFields.put(other.id, other);
+    ed.setState(() {});
+    await settle(t, 300);
+    expect(ed.textFields.focused?.block.id, b.id);
+    // el bloque con foco no tiene fondo ni borde
+    final boxes = t.widgetList<Container>(
+      find.ancestor(of: find.byKey(Key('para-${b.id}-0')), matching: find.byType(Container)),
+    );
+    for (final c in boxes) {
+      final d = c.decoration;
+      if (d is BoxDecoration) {
+        expect(d.color, isNull);
+        expect(d.border, isNull);
+      }
+    }
+    // el campo del párrafo no dibuja el borde redondeado del tema
+    final deco = t.widget<InputDecorator>(
+      find.descendant(of: find.byKey(Key('para-${b.id}-0')), matching: find.byType(InputDecorator)),
+    );
+    expect(deco.isFocused, isTrue);
+    expect(deco.decoration.focusedBorder, InputBorder.none);
+    // la manija de mover: una sola, la del bloque que se escribe
+    expect(find.byIcon(Symbols.drag_indicator), findsOneWidget);
+    await settle(t, 1000);
+  });
+
   desk('(#58) clic con el mouse en la hoja: el bloque nuevo queda conectado al teclado y se puede escribir', (t) async {
     await open(t);
     await t.tapAt(t.getCenter(find.byType(PageEditor)) - const Offset(0, 150), kind: PointerDeviceKind.mouse);
