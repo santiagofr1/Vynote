@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../app/desktop_window.dart';
 import '../../app/export_actions.dart';
 import '../../app/pdf_progress.dart';
+import '../../app/share_desktop.dart';
 import '../../app/thumbnails.dart';
 import '../../core/domain/domain.dart';
 import '../../core/theme/metrics.dart';

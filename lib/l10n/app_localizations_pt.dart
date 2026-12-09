@@ -2169,4 +2169,30 @@ class LPt extends L {
   @override
   String get libraryEmptyFavorites =>
       'Ainda não há favoritos. Clique com o botão direito num caderno → Adicionar aos favoritos.';
+
+  @override
+  String shareTitle(String name) {
+    return 'Compartilhar “$name”';
+  }
+
+  @override
+  String get shareEmail => 'Enviar por e-mail';
+
+  @override
+  String get shareEmailHint => 'Abre seu app de e-mail com o PDF anexado';
+
+  @override
+  String get shareShowFile => 'Mostrar o arquivo';
+
+  @override
+  String get shareShowFileHint => 'Abre a pasta com o PDF: arraste-o para o WhatsApp, Telegram ou onde quiser';
+
+  @override
+  String get shareSaveAs => 'Salvar como…';
+
+  @override
+  String get shareSaveAsHint => 'Escolha onde salvar o PDF';
+
+  @override
+  String get shareFailed => 'Não foi possível abrir o app. Tente Salvar como…';
 }

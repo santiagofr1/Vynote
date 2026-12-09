@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:apuntes/app/app.dart';
+import 'package:apuntes/app/share_desktop.dart';
 import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
@@ -215,6 +216,54 @@ void main() {
     await t.sendKeyEvent(LogicalKeyboardKey.backspace);
     await settle(t, 300);
     expect(editor(t).doc.items.containsKey(b.id), isFalse);
+    await settle(t, 1000);
+  });
+
+  desk('(#60) Archivo > Compartir: el PDF queda en un archivo y se ofrece correo, carpeta o guardar', (t) async {
+    await open(t);
+    final dir = await t.runAsync(() => Directory.systemTemp.createTemp('vynote_share'));
+    addTearDown(() => dir!.delete(recursive: true));
+    final calls = <String>[];
+    File? sent;
+    final prevEmail = DesktopShare.email, prevFolder = DesktopShare.showInFolder, prevDir = DesktopShare.folder;
+    addTearDown(() {
+      DesktopShare.email = prevEmail;
+      DesktopShare.showInFolder = prevFolder;
+      DesktopShare.folder = prevDir;
+    });
+    DesktopShare.folder = () async => dir!;
+    DesktopShare.email = (f, subject) async {
+      calls.add('email:$subject');
+      sent = f;
+      return true;
+    };
+    DesktopShare.showInFolder = (f) async {
+      calls.add('folder');
+      sent = f;
+      return true;
+    };
+    Future<void> share() async {
+      await t.tap(find.byKey(const ValueKey('menu-file')));
+      await settle(t, 300);
+      await t.tap(find.byKey(const ValueKey('menu-share')));
+      await until(t, () => find.byKey(const Key('shareDialog')).evaluate().isNotEmpty, max: 200);
+      await settle(t, 200);
+    }
+
+    await share();
+    expect(find.byKey(const Key('share-email')), findsOneWidget);
+    expect(find.byKey(const Key('share-folder')), findsOneWidget);
+    expect(find.byKey(const Key('share-save')), findsOneWidget);
+    await t.tap(find.byKey(const Key('share-email')));
+    await settle(t, 300);
+    expect(calls, ['email:Escritorio']);
+    final bytes = await t.runAsync(() => sent!.readAsBytes());
+    expect(String.fromCharCodes(bytes!.take(4)), '%PDF');
+    expect(sent!.path, endsWith('Escritorio.pdf'));
+    await share();
+    await t.tap(find.byKey(const Key('share-folder')));
+    await settle(t, 300);
+    expect(calls.last, 'folder');
     await settle(t, 1000);
   });
 

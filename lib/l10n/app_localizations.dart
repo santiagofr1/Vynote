@@ -4022,6 +4022,54 @@ abstract class L {
   /// In es, this message translates to:
   /// **'Todavía no hay favoritos. Clic derecho en un cuaderno → Agregar a favoritos.'**
   String get libraryEmptyFavorites;
+
+  /// Desktop share dialog title
+  ///
+  /// In es, this message translates to:
+  /// **'Compartir «{name}»'**
+  String shareTitle(String name);
+
+  /// Desktop share: send by email
+  ///
+  /// In es, this message translates to:
+  /// **'Enviar por correo'**
+  String get shareEmail;
+
+  /// Desktop share: email hint
+  ///
+  /// In es, this message translates to:
+  /// **'Abre tu programa de correo con el PDF adjunto'**
+  String get shareEmailHint;
+
+  /// Desktop share: show the PDF in its folder
+  ///
+  /// In es, this message translates to:
+  /// **'Mostrar el archivo'**
+  String get shareShowFile;
+
+  /// Desktop share: show file hint
+  ///
+  /// In es, this message translates to:
+  /// **'Abre la carpeta con el PDF: arrastralo a WhatsApp, Telegram o donde quieras'**
+  String get shareShowFileHint;
+
+  /// Desktop share: save as
+  ///
+  /// In es, this message translates to:
+  /// **'Guardar como…'**
+  String get shareSaveAs;
+
+  /// Desktop share: save as hint
+  ///
+  /// In es, this message translates to:
+  /// **'Elegí dónde guardar el PDF'**
+  String get shareSaveAsHint;
+
+  /// Desktop share: the external app could not be opened
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo abrir el programa. Probá con Guardar como…'**
+  String get shareFailed;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {
