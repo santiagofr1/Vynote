@@ -5,6 +5,10 @@ import 'package:flutter/rendering.dart';
 import '../core/domain/domain.dart';
 
 const _ruleColor = Color(0xFFD5DFEE);
+
+/// Renglones y cuadrícula del editor de PC: más marcados que en la tablet. Hay monitores que con el tono de siempre
+/// muestran las rayas verticales pero no las horizontales (#66); este es el más claro que se vio bien en uno así.
+const kDeskRuleColor = Color(0xFFAFBED7);
 const _marginColor = Color(0xFFF0C9C9);
 const _dotColor = Color(0xFFB9C3D3);
 const _boxColor = Color(0xFFAEB9CC);
@@ -26,11 +30,12 @@ void paintPaperPattern(
   required double marginWidth,
   double Function(double)? snapX,
   double Function(double)? snapY,
+  Color ruleColor = _ruleColor,
 }) {
   double sx(double v) => snapX == null ? v : snapX(v);
   double sy(double v) => snapY == null ? v : snapY(v);
   final rule = Paint()
-    ..color = _ruleColor
+    ..color = ruleColor
     ..strokeWidth = ruleWidth;
   switch (bg) {
     case 'lined' || 'todo':
@@ -269,8 +274,11 @@ class SheetPainter extends CustomPainter {
 
   /// Densidad de la pantalla: para centrar las rayas en los píxeles.
   final double dpr;
+
+  /// Color de renglones y cuadrícula (null: el de siempre). En PC van más marcados ([kDeskRuleColor]).
+  final Color? ruleColor;
   final String _sig; // cómo estaban los estilos al crearse (la lista se modifica en el lugar)
-  SheetPainter(this.sheets, this.scale, this.first, this.last, {this.dpr = 1})
+  SheetPainter(this.sheets, this.scale, this.first, this.last, {this.dpr = 1, this.ruleColor})
     : _sig = [
         for (var k = first; k <= last && k < sheets.length; k++)
           '${sheets[k].bg}${sheets[k].image}${sheets[k].paper}${sheets[k].spacing}${sheets[k].size}',
@@ -302,6 +310,7 @@ class SheetPainter extends CustomPainter {
         marginWidth: 1.2 / scale,
         snapX: (x) => ((x * px).floorToDouble() + .5) / px,
         snapY: (y) => (((top + y) * px).floorToDouble() + .5) / px - top,
+        ruleColor: ruleColor ?? _ruleColor,
       );
       c.restore();
     }
@@ -309,7 +318,7 @@ class SheetPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(SheetPainter o) =>
-      o._sig != _sig || o.scale != scale || o.first != first || o.last != last || o.dpr != dpr;
+      o._sig != _sig || o.scale != scale || o.first != first || o.last != last || o.dpr != dpr || o.ruleColor != ruleColor;
 }
 
 /// Fondo del lienzo infinito: un solo papel liso de [width] x [height] unidades, sin sombras, bordes ni patrón.

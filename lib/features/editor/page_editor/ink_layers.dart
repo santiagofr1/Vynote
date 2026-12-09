@@ -77,7 +77,14 @@ extension InkLayers on PageEditorState {
                   child: CustomPaint(
                     painter: doc.nb.canvas
                         ? CanvasPainter(doc.sheets.isEmpty ? '#fffefb' : doc.sheets.first.paper, doc.h, doc.width, scale)
-                        : SheetPainter(doc.sheets, scale, first, last, dpr: _dpr),
+                        : SheetPainter(
+                            doc.sheets,
+                            scale,
+                            first,
+                            last,
+                            dpr: _dpr,
+                            ruleColor: desktopUi ? kDeskRuleColor : null,
+                          ),
                   ),
                 ),
               ),
