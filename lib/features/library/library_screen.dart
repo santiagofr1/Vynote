@@ -83,9 +83,10 @@ class _LibraryState extends State<Library> with WidgetsBindingObserver {
   final searchFocus = FocusNode(debugLabel: 'buscador');
   late final thumbnails = Thumbnails(store);
   late final syncSetup = SyncSetup(store, backend: widget.backend);
-  late final SyncController sync = syncSetup.create(poll: widget.syncPoll, debounce: widget.syncDebounce)
-    ..busyNotebooks = (() => {?_openId})
-    ..onSynced = ((_) => _reloadAfterSync());
+  late final SyncController sync =
+      syncSetup.create(poll: widget.syncPoll, debounce: widget.syncDebounce)
+        ..busyNotebooks = (() => {?_openId})
+        ..onSynced = ((_) => _reloadAfterSync());
   String? _openId; // cuaderno abierto en el editor: la sincronización solo le sube lo guardado, no le escribe
   bool _staleAfterSync = false; // bajó algo mientras había un cuaderno abierto: al cerrarlo se vuelve a leer todo
 
@@ -205,8 +206,10 @@ class _LibraryState extends State<Library> with WidgetsBindingObserver {
   List<Notebook> _sorted(List<Notebook> list) =>
       [...list]..sort((a, b) => a.favorite != b.favorite ? (a.favorite ? -1 : 1) : b.updated.compareTo(a.updated));
 
-  Future<void> _openSyncSheet() =>
-      showSafeSheet<void>(context, (ctx) => SyncSheet(sync: sync, missing: syncSetup.missingConfig));
+  Future<void> _openSyncSheet() => showSafeSheet<void>(
+    context,
+    (ctx) => SyncSheet(sync: sync, missing: syncSetup.missingConfig),
+  );
 
   /// Pide el PIN de un cuaderno bloqueado (true si no tiene PIN o si se escribió bien). Todo lo que saca el contenido de un
   /// cuaderno bloqueado (abrir, duplicar, exportar) tiene que pasar por acá.
@@ -424,76 +427,75 @@ class _LibraryState extends State<Library> with WidgetsBindingObserver {
       child: desktopUi && idx != null
           ? _desktopScaffold(idx)
           : Scaffold(
-              backgroundColor: cs.surfaceContainerLow,
-              floatingActionButton: idx == null
-                  ? null
-                  : FloatingActionButton.extended(
-                      key: const Key('new'),
-                      onPressed: _new,
-                      icon: const Icon(Symbols.add, weight: 400),
-                      label: Text(context.l10n.libraryNew),
-                    ),
-              body: idx == null
-                  ? const Center(child: CircularProgressIndicator())
-                  : CustomScrollView(
-                      key: _scrollKey,
-                      controller: scroll,
-                      slivers: [
-                        SliverSafeArea(
-                          bottom: false,
-                          sliver: SliverPadding(
-                            padding: const EdgeInsets.fromLTRB(28, 20, 28, 8),
-                            sliver: SliverToBoxAdapter(
-                              child: LibraryHeader(
-                                index: idx,
-                                current: current,
-                                searching: searching,
-                                query: query,
-                                searchCtl: searchCtl,
-                                sync: sync,
-                                onOpenSync: _openSyncSheet,
-                                onMenu: _settings,
-                                onGoTo: _goTo,
-                                onQuery: (v) => setState(() => query = v),
-                                onClearQuery: () => setState(() {
-                                  searchCtl.clear();
-                                  query = '';
-                                }),
-                                onDrop: _drop,
-                              ),
+            backgroundColor: cs.surfaceContainerLow,
+            floatingActionButton: idx == null
+                ? null
+                : FloatingActionButton.extended(
+                    key: const Key('new'),
+                    onPressed: _new,
+                    icon: const Icon(Symbols.add, weight: 400),
+                    label: Text(context.l10n.libraryNew),
+                  ),
+            body: idx == null
+                ? const Center(child: CircularProgressIndicator())
+                : CustomScrollView(
+                    key: _scrollKey,
+                    controller: scroll,
+                    slivers: [
+                      SliverSafeArea(
+                        bottom: false,
+                        sliver: SliverPadding(
+                          padding: const EdgeInsets.fromLTRB(28, 20, 28, 8),
+                          sliver: SliverToBoxAdapter(
+                            child: LibraryHeader(
+                              index: idx,
+                              current: current,
+                              searching: searching,
+                              query: query,
+                              searchCtl: searchCtl,
+                              sync: sync,
+                              onOpenSync: _openSyncSheet,
+                              onMenu: _settings,
+                              onGoTo: _goTo,
+                              onQuery: (v) => setState(() => query = v),
+                              onClearQuery: () => setState(() {
+                                searchCtl.clear();
+                                query = '';
+                              }),
+                              onDrop: _drop,
                             ),
                           ),
                         ),
-                        if (folders.isEmpty && nbs.isEmpty)
-                          LibraryEmpty(searching: searching, inFolder: current != null),
-                        if (folders.isNotEmpty)
-                          LibraryFolderGrid(
-                            folders: folders,
-                            index: idx,
-                            searching: searching,
-                            pressed: pressed,
-                            auto: auto,
-                            onOpen: _goTo,
-                            onDrop: _drop,
-                            onHold: _folderOptions,
-                            onHoldCancel: _closeMenu,
-                          ),
-                        if (nbs.isNotEmpty)
-                          LibraryNotebookGrid(
-                            notebooks: nbs,
-                            index: idx,
-                            source: thumbnails,
-                            thumbs: thumbs,
-                            searching: searching,
-                            pressed: pressed,
-                            auto: auto,
-                            onOpen: _open,
-                            onHold: _options,
-                            onHoldCancel: _closeMenu,
-                          ),
-                      ],
-                    ),
-            ),
+                      ),
+                      if (folders.isEmpty && nbs.isEmpty) LibraryEmpty(searching: searching, inFolder: current != null),
+                      if (folders.isNotEmpty)
+                        LibraryFolderGrid(
+                          folders: folders,
+                          index: idx,
+                          searching: searching,
+                          pressed: pressed,
+                          auto: auto,
+                          onOpen: _goTo,
+                          onDrop: _drop,
+                          onHold: _folderOptions,
+                          onHoldCancel: _closeMenu,
+                        ),
+                      if (nbs.isNotEmpty)
+                        LibraryNotebookGrid(
+                          notebooks: nbs,
+                          index: idx,
+                          source: thumbnails,
+                          thumbs: thumbs,
+                          searching: searching,
+                          pressed: pressed,
+                          auto: auto,
+                          onOpen: _open,
+                          onHold: _options,
+                          onHoldCancel: _closeMenu,
+                        ),
+                    ],
+                  ),
+          ),
     );
   }
 }

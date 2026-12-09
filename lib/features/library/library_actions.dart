@@ -119,8 +119,7 @@ extension _LibraryActions on _LibraryState {
   Future<void> _toggleFavorite(Notebook nb) async {
     _set(() => nb.favorite = !nb.favorite);
     await store.saveIndex(index!);
-    if (mounted)
-      snack(context, nb.favorite ? context.l10n.notebookFavoriteAdded : context.l10n.notebookFavoriteRemoved);
+    if (mounted) snack(context, nb.favorite ? context.l10n.notebookFavoriteAdded : context.l10n.notebookFavoriteRemoved);
   }
 
   Future<void> _duplicate(Notebook nb) async {

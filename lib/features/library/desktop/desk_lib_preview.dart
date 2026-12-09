@@ -131,11 +131,7 @@ class DeskLibPreview extends StatelessWidget {
     final l = context.l10n;
     if (n != null) {
       final date = n.updated > 0 ? fmtDate(l, n.updated) : '';
-      return [
-        l.librarySheetCount(n.totalSheets),
-        l.deskLibSectionCount(n.sections.length),
-        if (date.isNotEmpty) date,
-      ].join(' · ');
+      return [l.librarySheetCount(n.totalSheets), l.deskLibSectionCount(n.sections.length), if (date.isNotEmpty) date].join(' · ');
     }
     return '${l.libraryNotebookCount(index.notebookCount(f!.id))} · ${l.libraryFolderCount(index.childrenOf(f.id).length)}';
   }
@@ -174,11 +170,7 @@ class DeskLibPreview extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: AspectRatio(
         aspectRatio: kW / kSheetH,
-        child: t == null
-            ? const SizedBox.shrink()
-            : RepaintBoundary(
-                child: SheetThumb(doc: t, source: source),
-              ),
+        child: t == null ? const SizedBox.shrink() : RepaintBoundary(child: SheetThumb(doc: t, source: source)),
       ),
     );
   }
@@ -218,8 +210,7 @@ class DeskLibPreview extends StatelessWidget {
       child: Row(
         children: [
           Expanded(child: Text(label, style: const TextStyle(fontSize: 13))),
-          if (icon != null)
-            Icon(icon, size: 16, fill: iconFill ? 1 : 0, color: iconFill ? cs.primary : cs.onSurfaceVariant),
+          if (icon != null) Icon(icon, size: 16, fill: iconFill ? 1 : 0, color: iconFill ? cs.primary : cs.onSurfaceVariant),
           if (hint != null) Text(hint, style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
         ],
       ),
