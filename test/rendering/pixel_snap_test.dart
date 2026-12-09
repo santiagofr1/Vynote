@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 class _Lines implements ui.Canvas {
   double sx = 1, sy = 1, tx = 0, ty = 0;
   final h = <double>[], v = <double>[];
+  final colors = <int>{};
   @override
   void scale(double x, [double? y]) {
     sx *= x;
@@ -25,6 +26,7 @@ class _Lines implements ui.Canvas {
 
   @override
   void drawLine(Offset a, Offset b, Paint p) {
+    colors.add(p.color.toARGB32());
     if (a.dy == b.dy) h.add(ty + a.dy * sy);
     if (a.dx == b.dx) v.add(tx + a.dx * sx);
   }
@@ -55,6 +57,15 @@ void main() {
         }
       }
     }
+  });
+
+  test('(#66) en PC los renglones y la cuadrícula van con el tono más marcado', () {
+    final c = _Lines();
+    SheetPainter([SheetMeta('a', bg: 'grid')], 1, 0, 0, ruleColor: kDeskRuleColor).paint(c, Size.zero);
+    expect(c.colors, {kDeskRuleColor.toARGB32()});
+    final tablet = _Lines();
+    SheetPainter([SheetMeta('a', bg: 'grid')], 1, 0, 0).paint(tablet, Size.zero);
+    expect(tablet.colors, isNot(contains(kDeskRuleColor.toARGB32())));
   });
 
   testWidgets('(#66) PixelSnap deja la capa del hijo sobre un píxel entero', (t) async {
