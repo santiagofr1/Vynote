@@ -118,12 +118,13 @@ void main() {
     expect(editor(t).doc.texts, isEmpty); // no se crea un bloque al abrir
   });
 
-  desk('la cinta tiene las 5 pestañas y sus herramientas cambian la herramienta', (t) async {
+  desk('la cinta tiene 4 pestañas (sin Vista, #65) y sus herramientas cambian la herramienta', (t) async {
     await open(t);
     expect(find.byType(DesktopRibbon), findsOneWidget);
-    for (final n in ['home', 'draw', 'insert', 'page', 'view']) {
+    for (final n in ['home', 'draw', 'insert', 'page']) {
       expect(find.byKey(ValueKey('ribbon-tab-$n')), findsOneWidget);
     }
+    expect(find.byKey(const ValueKey('ribbon-tab-view')), findsNothing); // eso está en el menú Ver
     expect(find.byKey(const ValueKey('ribbon-paint')), findsNothing);
     await t.tap(find.byKey(const ValueKey('ribbon-tab-draw')));
     await settle(t, 200);
@@ -320,9 +321,9 @@ void main() {
     final b = await focusText(t); // un bloque con foco: al entrar al modo lectura se suelta
     await t.enterText(find.byKey(Key('para-${b.id}-0')), 'hola');
     await settle(t, 200);
-    await t.tap(find.byKey(const ValueKey('ribbon-tab-view')));
-    await settle(t, 200);
-    await t.tap(find.byKey(const ValueKey('ribbon-reading')));
+    await t.tap(find.byKey(const ValueKey('menu-view')));
+    await settle(t, 300);
+    await t.tap(find.byKey(const ValueKey('menu-reading')));
     await settle(t, 400);
     expect(screen(t).reading, isTrue);
     expect(find.byType(DesktopRibbon), findsNothing);

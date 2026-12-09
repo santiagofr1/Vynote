@@ -2020,9 +2020,6 @@ class LPt extends L {
   String get deskTabPage => 'Página';
 
   @override
-  String get deskTabView => 'Exibição';
-
-  @override
   String get deskToolPen => 'Caneta';
 
   @override

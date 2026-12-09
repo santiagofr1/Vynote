@@ -3741,12 +3741,6 @@ abstract class L {
   /// **'Página'**
   String get deskTabPage;
 
-  /// Desktop interface: View
-  ///
-  /// In es, this message translates to:
-  /// **'Vista'**
-  String get deskTabView;
-
   /// Desktop interface: Pen
   ///
   /// In es, this message translates to:

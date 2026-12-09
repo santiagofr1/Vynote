@@ -2019,9 +2019,6 @@ class LEn extends L {
   String get deskTabPage => 'Page';
 
   @override
-  String get deskTabView => 'View';
-
-  @override
   String get deskToolPen => 'Pen';
 
   @override

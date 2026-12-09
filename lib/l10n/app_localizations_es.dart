@@ -2021,9 +2021,6 @@ class LEs extends L {
   String get deskTabPage => 'Página';
 
   @override
-  String get deskTabView => 'Vista';
-
-  @override
   String get deskToolPen => 'Lápiz';
 
   @override
