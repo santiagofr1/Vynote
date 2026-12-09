@@ -406,6 +406,35 @@ void main() {
     await settle(t, 1000);
   });
 
+  desk('(#61) con muchos párrafos, escribir en uno no rearma los demás', (t) async {
+    await open(t);
+    final b = await focusText(t);
+    final text = List.filled(60, 'Lorem ipsum dolor sit amet, consectetur adipiscing elit.').join('\n\n');
+    await t.enterText(find.byKey(Key('para-${b.id}-0')), text);
+    await settle(t, 600);
+    final f = editor(t).textFields.focused!;
+    expect(f.fields.length, 119);
+    final last = f.fields.length - 1;
+    await t.showKeyboard(find.byKey(Key('para-${b.id}-$last')));
+    await settle(t, 300);
+    var fields = 0;
+    debugOnRebuildDirtyWidget = (e, _) {
+      if (e.widget is TextField) fields++;
+    };
+    addTearDown(() => debugOnRebuildDirtyWidget = null);
+    final c = f.fields[last].ctl;
+    t.testTextInput.updateEditingValue(
+      TextEditingValue(text: '${c.text}x', selection: TextSelection.collapsed(offset: c.text.length + 1)),
+    );
+    await t.pump();
+    debugOnRebuildDirtyWidget = null;
+    expect(editor(t).doc.texts[b.id]!.body.paras.last.text, endsWith('elit.x'));
+    expect(fields, lessThanOrEqualTo(1)); // antes: los 119
+    // los otros párrafos se siguen viendo y editando
+    expect(find.byKey(Key('para-${b.id}-0')), findsOneWidget);
+    await settle(t, 1000);
+  });
+
   desk('con un bloque de texto con foco la cinta trae el formato y no hay barra de formato abajo', (t) async {
     await open(t);
     expect(find.byType(FormatBar), findsNothing);
