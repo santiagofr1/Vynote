@@ -252,8 +252,35 @@ class TextBlockView extends StatelessWidget {
     return Transform(transform: m, child: child);
   }
 
+  /// La fila del párrafo [i], reusada mientras no cambie nada de lo que la define: con el mismo widget Flutter no
+  /// reconstruye el campo, y al escribir solo se rearma el párrafo que cambió (con cientos de párrafos pegados,
+  /// rearmarlos todos en cada tecla trababa la app, #61).
   Widget _paraRow(int i) {
     final f = editor.fields[i], pl = editor.layoutFor(i);
+    final key = (
+      i,
+      block.id,
+      line * scale,
+      pl.base,
+      pl.strut,
+      pl.indent,
+      pl.markerWidth,
+      pl.marker,
+      pl.lines,
+      pl.align,
+      pl.para.list,
+      pl.para.checked,
+    );
+    final cached = _rows[f];
+    if (cached != null && cached.$1 == key) return cached.$2;
+    final w = _buildRow(i, f, pl);
+    _rows[f] = (key, w);
+    return w;
+  }
+
+  static final _rows = Expando<(Object, Widget)>('filas de párrafo');
+
+  Widget _buildRow(int i, ParaField f, ParaLayout pl) {
     final h = line * scale;
     Widget marker = const SizedBox.shrink();
     if (pl.marker != null) {
