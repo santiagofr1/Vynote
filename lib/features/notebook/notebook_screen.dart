@@ -387,6 +387,7 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
       return false;
     }
     if (reading || hw.isAltPressed || hw.isShiftPressed) return false;
+    if (k == LogicalKeyboardKey.delete || k == LogicalKeyboardKey.backspace) return ed.deleteSelected();
     final t = k == LogicalKeyboardKey.keyP
         ? Tool.pen
         : k == LogicalKeyboardKey.keyH

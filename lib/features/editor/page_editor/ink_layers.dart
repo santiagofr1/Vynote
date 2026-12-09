@@ -291,6 +291,7 @@ extension InkLayers on PageEditorState {
           _saveSoon(e.id, const Duration(milliseconds: 350));
         },
         onStickyFocus: (f) => f ? _stickyFocus.add(e.id) : _stickyFocus.remove(e.id),
+        onStickyEscape: () => _selectItem(e),
         recorder: widget.recorder,
         onStopRecording: widget.onStopRecording,
       );
