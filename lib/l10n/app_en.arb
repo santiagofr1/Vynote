@@ -254,6 +254,7 @@
   "menuInsertCamera": "Camera",
   "menuInsertAudio": "Audio file",
   "menuInsertSticky": "Sticky note",
+  "stickyPlaceHint": "Click or tap where the note goes (Esc cancels)",
   "menuInsertSheet": "New page",
   "menuMoreReadingExit": "Exit reading mode",
   "menuMoreReading": "Reading mode",

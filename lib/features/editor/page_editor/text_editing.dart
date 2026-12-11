@@ -10,6 +10,10 @@ extension TextEditing on PageEditorState {
 
   void _tapPage(TapUpDetails d) {
     if (ts.tool != Tool.text) return;
+    // el mismo clic que puso una nota (#68), o el que eligió una nota por su agarradera (#69): ya está resuelto
+    final placed = _placedAt;
+    if (placed != null && DateTime.now().difference(placed) < const Duration(milliseconds: 500)) return;
+    if (_stickyGripAt(_toPage(d.localPosition)) != null) return;
     if (texts.anyFocused) {
       FocusScope.of(context).unfocus(); // primer toque afuera: solo cierra el texto
       return;
@@ -258,6 +262,7 @@ extension TextEditing on PageEditorState {
 
   // ---------------- herramientas ----------------
   void _setTool(Tool t) {
+    if (_placing != null) cancelPlace();
     if (t != Tool.select) _clearSel();
     if (t != Tool.shape) _shape = null;
     if (t != Tool.laser) {

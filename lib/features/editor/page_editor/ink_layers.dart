@@ -39,6 +39,7 @@ extension InkLayers on PageEditorState {
       // con la goma el círculo de la goma hace de cursor
       cursor: ts.tool == Tool.eraser ? SystemMouseCursors.none : MouseCursor.defer,
       onExit: (_) {
+        if (_placeHover != null) _set(() => _placeHover = null);
         if (_eraserHover != null) {
           _eraserHover = null;
           liveTick.value++;
@@ -47,6 +48,7 @@ extension InkLayers on PageEditorState {
       child: Listener(
       onPointerHover: (e) {
         _hover = _toPage(e.localPosition);
+        if (_placing != null && e.kind == PointerDeviceKind.mouse) _set(() => _placeHover = _hover);
         if (ts.tool == Tool.eraser && e.kind == PointerDeviceKind.mouse) {
           _eraserHover = _hover;
           liveTick.value++;
@@ -114,6 +116,7 @@ extension InkLayers on PageEditorState {
               for (final (i, run) in _sheetRuns[doc.sheets[k].id]!.indexed) ..._runWidgets(run, i, textMode, k),
             ],
             for (final (i, run) in splitHighlighters(zRuns(sortByZ(extras))).indexed) _run(run, i, textMode, -1),
+            if (_placing case final it? when _placeHover != null) _placeGhost(it, _placeHover!),
             Positioned.fill(
               child: IgnorePointer(
                 child: RepaintBoundary(
@@ -139,6 +142,27 @@ extension InkLayers on PageEditorState {
       ),
     );
   }
+
+  /// La nota que se está poniendo (#68), a medio ver y centrada en el mouse [at].
+  Widget _placeGhost(Item it, Offset at) => Positioned(
+    key: const ValueKey('sticky-ghost'),
+    left: (at.dx - it.w / 2) * scale,
+    top: (at.dy - it.h / 2) * scale,
+    width: it.w * scale,
+    height: it.h * scale,
+    child: IgnorePointer(
+      child: Opacity(
+        opacity: .55,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: parseColor(it.color),
+            borderRadius: BorderRadius.circular(10 * scale),
+            boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 8, offset: Offset(0, 3))],
+          ),
+        ),
+      ),
+    ),
+  );
 
   /// Rehace las tandas ([ZRun]) de las hojas [first]..[last] que no están en [_sheetRuns] (cambiaron o recién se arman).
   /// Una sola pasada por los trazos para todas las que faltan, sin ordenar todo el cuaderno: solo se ordena lo de cada hoja.

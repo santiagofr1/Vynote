@@ -421,6 +421,7 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
     if (ctrl || hw.isAltPressed) return false;
     final inField = FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<EditableText>() != null;
     final inBlock = editorKey.currentState?.textFocused ?? false;
+    if (k == LogicalKeyboardKey.escape && (editorKey.currentState?.cancelPlace() ?? false)) return true; // sale de "poner nota"
     if (k == LogicalKeyboardKey.f11 && (!inField || inBlock)) {
       unawaited(_toggleFullscreen());
       return true;

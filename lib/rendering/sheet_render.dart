@@ -161,7 +161,7 @@ void paintItem(Canvas c, Item it, ui.Image? img) {
       )..layout(maxWidth: r.width - 32);
       c.save();
       c.clipRRect(rr);
-      tp.paint(c, r.topLeft + const Offset(16, 14));
+      tp.paint(c, r.topLeft + const Offset(16, kStickyGrip));
       c.restore();
     case 'audio':
       final rr = RRect.fromRectAndRadius(r, Radius.circular(r.height / 2));
