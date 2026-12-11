@@ -311,4 +311,40 @@ void syncTests() {
       expect(t.takeException(), isNull);
     },
   );
+
+  testWidgets('sincronización: "Quitar acceso en todos los dispositivos" pide confirmación y revoca recién al aceptar', (
+    t,
+  ) async {
+    final backend = FakeBackend(FakeRemoteStore());
+    sim(t);
+    await t.pumpWidget(ApuntesApp(root: root, backend: backend));
+    await settle(t, 1500);
+    await t.tap(find.byKey(const Key('libraryMenu')));
+    await settle(t);
+    await t.tap(find.byKey(const Key('syncMenu')));
+    await settle(t, 600);
+    await t.tap(find.byKey(const Key('syncConnect')));
+    for (var i = 0; i < 60 && find.byKey(const Key('syncNow')).evaluate().isEmpty; i++) {
+      await settle(t, 100);
+    }
+    expect(find.byKey(const Key('syncNow')), findsOneWidget);
+
+    await tapV(t, find.byKey(const Key('syncDisconnectAll')));
+    await settle(t, 600);
+    expect(find.byKey(const Key('syncDisconnectAllOk')), findsOneWidget);
+    await t.tap(find.byKey(const Key('syncDisconnectAllCancel')));
+    await settle(t, 600);
+    expect(find.byKey(const Key('syncNow')), findsOneWidget, reason: 'cancelar deja todo conectado');
+    expect(backend.signOuts, 0);
+
+    await tapV(t, find.byKey(const Key('syncDisconnectAll')));
+    await settle(t, 600);
+    await t.tap(find.byKey(const Key('syncDisconnectAllOk')));
+    for (var i = 0; i < 60 && find.byKey(const Key('syncConnect')).evaluate().isEmpty; i++) {
+      await settle(t, 100);
+    }
+    expect(find.byKey(const Key('syncConnect')), findsOneWidget);
+    expect(backend.lastRevoke, isTrue);
+    expect(t.takeException(), isNull);
+  });
 }

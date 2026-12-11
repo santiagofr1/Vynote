@@ -24,7 +24,7 @@ This page explains what data it uses and where that data goes.
 
 ## How to delete your data
 
-- From the app: "Google Drive sync" → "Disconnect" revokes access.
+- From the app: "Google Drive sync" → "Remove access on all devices" revokes Vynote's access to your Google account. "Disconnect" only signs out the current device.
 - In your Drive, you can delete the `Vynote` folder whenever you want.
 - You can also remove access at https://myaccount.google.com/permissions.
 - Uninstalling the app deletes the data saved on the device.

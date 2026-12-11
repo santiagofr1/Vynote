@@ -1335,6 +1335,30 @@ abstract class L {
   /// **'Desconectar'**
   String get syncDisconnect;
 
+  /// Sync sheet button to remove Vynote's access in the Google account (disconnects all devices)
+  ///
+  /// In es, this message translates to:
+  /// **'Quitar acceso en todos los dispositivos'**
+  String get syncDisconnectAll;
+
+  /// Title of the confirmation dialog for removing access on all devices
+  ///
+  /// In es, this message translates to:
+  /// **'¿Quitar el acceso de Vynote a tu cuenta de Google?'**
+  String get syncDisconnectAllTitle;
+
+  /// Body of the confirmation dialog for removing access on all devices
+  ///
+  /// In es, this message translates to:
+  /// **'Se desconectan este y todos tus otros dispositivos. En cada uno vas a tener que volver a conectar. Los cuadernos y la carpeta de Drive no se borran.'**
+  String get syncDisconnectAllBody;
+
+  /// Confirm button of the remove-access dialog
+  ///
+  /// In es, this message translates to:
+  /// **'Quitar acceso'**
+  String get syncDisconnectAllConfirm;
+
   /// Encryption status: unknown until the next sync
   ///
   /// In es, this message translates to:

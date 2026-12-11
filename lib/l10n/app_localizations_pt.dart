@@ -726,6 +726,19 @@ class LPt extends L {
   String get syncDisconnect => 'Desconectar';
 
   @override
+  String get syncDisconnectAll => 'Remover acesso em todos os dispositivos';
+
+  @override
+  String get syncDisconnectAllTitle => 'Remover o acesso do Vynote à sua conta do Google?';
+
+  @override
+  String get syncDisconnectAllBody =>
+      'Este e todos os seus outros dispositivos serão desconectados. Você vai precisar conectar de novo em cada um. Os cadernos e a pasta do Drive não são apagados.';
+
+  @override
+  String get syncDisconnectAllConfirm => 'Remover acesso';
+
+  @override
   String get cryptoStatusUnknown => 'Ainda não se sabe: aparece na próxima sincronização.';
 
   @override

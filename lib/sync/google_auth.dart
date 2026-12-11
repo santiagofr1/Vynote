@@ -96,8 +96,10 @@ class TolerantTokenStore implements TokenStore {
 /// En Android, el canje espera a que la app vuelva a primer plano (si no, el sistema le corta la red).
 /// En otras plataformas [configured] es false.
 class GoogleBackend implements SyncBackend {
-  GoogleBackend([this._tokens = const TolerantTokenStore()]);
+  GoogleBackend([this._tokens = const TolerantTokenStore(), Future<void> Function(String token)? revoker])
+    : _revoker = revoker ?? _revoke;
   final TokenStore _tokens;
+  final Future<void> Function(String token) _revoker;
 
   static const _kDesktopKey = 'opennote.google.desktop.credentials';
   static const _kDesktopMail = 'opennote.google.desktop.account';
@@ -133,14 +135,18 @@ class GoogleBackend implements SyncBackend {
   }
 
   @override
-  Future<void> signOut() async {
-    // Se revoca el acceso en Google (como dice la política de privacidad); de mejor esfuerzo, sin red igual se borra.
-    try {
-      final raw = await _tokens.read(_kDesktopKey);
-      final refresh = raw == null ? null : (jsonDecode(raw) as Map)['refreshToken'] as String?;
-      if (refresh != null) await _revoke(refresh);
-    } catch (e, st) {
-      Log.w('auth', 'no se pudo revocar el acceso en Google (se borra igual de este dispositivo)', e, st);
+  Future<void> signOut({bool revoke = false}) async {
+    // Sin [revoke] solo se olvida la sesión en este dispositivo: revocar en Google quita el permiso de la app en toda la
+    // cuenta y rompería la sesión de los otros dispositivos (comparten el client id). Con [revoke] es de mejor esfuerzo:
+    // sin red igual se borra.
+    if (revoke) {
+      try {
+        final raw = await _tokens.read(_kDesktopKey);
+        final refresh = raw == null ? null : (jsonDecode(raw) as Map)['refreshToken'] as String?;
+        if (refresh != null) await _revoker(refresh);
+      } catch (e, st) {
+        Log.w('auth', 'no se pudo revocar el acceso en Google (se borra igual de este dispositivo)', e, st);
+      }
     }
     await _tokens.delete(_kDesktopKey);
     await _tokens.delete(_kDesktopMail);

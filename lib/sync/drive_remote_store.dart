@@ -4,9 +4,10 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:googleapis/drive/v3.dart' as drive;
-import 'package:googleapis_auth/googleapis_auth.dart' show AccessDeniedException;
+import 'package:googleapis_auth/googleapis_auth.dart' show AccessDeniedException, ServerRequestFailedException;
 import 'package:http/http.dart' as http;
 
+import '../core/log.dart';
 import 'e2e_crypto.dart' show kCryptoFile;
 import 'remote_store.dart';
 import 'sync_paths.dart';
@@ -86,6 +87,17 @@ class DriveRemoteStore implements RemoteStore, PurgingRemoteStore {
       if (s == 403) throw const RemoteAuthException('Google no dejó acceder a Drive. Volvé a conectar.');
       if (s == 429 || s >= 500) throw RemoteOfflineException('Drive no responde ($s)');
       throw RemoteException('Error de Drive ($s): ${e.message}');
+    } on ServerRequestFailedException catch (e) {
+      // Falla al renovar el token de acceso (googleapis_auth). 400/401 = el refresh token venció o lo revocaron
+      // (invalid_grant, invalid_client, unauthorized_client): hay que volver a conectar.
+      final s = e.statusCode ?? 0;
+      if (s == 400 || s == 401) {
+        final c = e.responseContent;
+        Log.w('sync', 'no se pudo renovar la sesión de Google (${c is Map ? c['error'] : s})');
+        throw const RemoteAuthException();
+      }
+      if (s == 429 || s >= 500) throw RemoteOfflineException('Google no responde ($s)');
+      throw RemoteException('No se pudo renovar la sesión de Google ($s)');
     } on AccessDeniedException {
       throw const RemoteAuthException();
     } on SocketException catch (e) {
