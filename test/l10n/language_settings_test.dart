@@ -53,7 +53,7 @@ void main() {
       expect(s.effectiveInk('en'), 'pt');
       s.appLanguage = 'klingon'; // inválido: vuelve al sistema
       expect(s.appLanguage, 'system');
-      expect(s.toJson(), {'appLanguage': 'system', 'inkLanguage': 'pt'});
+      expect(s.toJson(), {'appLanguage': 'system', 'inkLanguage': 'pt', 'spellCheck': true, 'spellIgnore': <String>[]});
     });
 
     test('load lee las preferencias (y tolera basura)', () {
@@ -65,6 +65,27 @@ void main() {
       expect((s.appLanguage, s.inkLanguage), ('system', 'app'));
       s.load(null);
       expect((s.appLanguage, s.inkLanguage), ('system', 'app'));
+    });
+  });
+
+  group('corrector ortográfico', () {
+    test('prendido de fábrica, se lee y se guarda; la lista personal avisa y se persiste', () {
+      final s = LanguageSettings();
+      expect(s.spellCheck, isTrue);
+      s.load({'spellCheck': false, 'spellIgnore': ['Vynote', 5, 'zzz']});
+      expect(s.spellCheck, isFalse);
+      expect(s.spellIgnore, {'vynote', 'zzz'});
+      final saved = <Map<String, dynamic>>[];
+      s.persist = (m) async => saved.add(m);
+      var n = 0;
+      s.addListener(() => n++);
+      s.addSpellIgnore('Hola');
+      s.addSpellIgnore('hola'); // repetida: no avisa
+      expect(n, 1);
+      expect(saved.single['spellIgnore'], ['hola', 'vynote', 'zzz']);
+      s.load(null);
+      expect(s.spellCheck, isTrue);
+      expect(s.spellIgnore, isEmpty);
     });
   });
 

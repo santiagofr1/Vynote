@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 
 import '../../../../core/domain/domain.dart';
 import '../../../../rendering/text_layout.dart';
+import '../../spell/spell_service.dart';
 
 part 'block_keyboard.dart';
 part 'rich_controller.dart';
@@ -60,16 +61,49 @@ class BlockEditor {
   ParaField _newField(int i) {
     final f = ParaField(RichController(this, i, body.paras[i].text), FocusNode());
     f.focus.addListener(() {
-      if (f.focus.hasFocus) _last = f.ctl.index;
+      if (f.focus.hasFocus) {
+        _last = f.ctl.index;
+        if (!_spellActive) {
+          // recién se entra a editar el bloque: se chequean todos sus párrafos
+          _spellActive = true;
+          for (final o in fields) {
+            o.spell?.schedule(o.ctl.content);
+          }
+        }
+      }
       onFocus();
     });
+    // corrector: se chequea el contenido del párrafo (sin el carácter guía) cuando cambia el texto
+    final sp = SpellChecker(
+      engine: spellEngine,
+      lang: () => spellLang,
+      enabled: () => spellOn && _spellActive,
+      ignore: () => spellIgnore,
+    );
+    f.spell = sp;
+    var last = f.ctl.content;
+    f.ctl.addListener(() {
+      final c = f.ctl.content;
+      if (c == last) return;
+      last = c;
+      sp.schedule(c);
+    });
+    sp.addListener(() => f.ctl.spell = sp.issues);
+    if (_spellActive) sp.schedule(f.ctl.content);
     return f;
   }
+
+  /// Idioma, ajuste y lista personal del corrector; los pone la vista (tiene el contexto) en cada armado.
+  String spellLang = 'es';
+  bool spellOn = true;
+  Set<String> spellIgnore = const {};
+  bool _spellActive = false;
 
   void _disposeLater(Iterable<ParaField> fs) {
     final l = fs.toList();
     SchedulerBinding.instance.addPostFrameCallback((_) {
       for (final f in l) {
+        f.spell?.dispose();
         f.ctl.dispose();
         f.focus.dispose();
       }
@@ -117,6 +151,7 @@ class BlockEditor {
   void dispose() {
     _holdTimer?.cancel();
     for (final f in fields) {
+      f.spell?.dispose();
       f.ctl.dispose();
       f.focus.dispose();
     }

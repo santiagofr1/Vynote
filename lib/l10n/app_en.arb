@@ -677,5 +677,8 @@
   "shareShowFileHint": "Opens the folder with the PDF: drag it into WhatsApp, Telegram or anywhere",
   "shareSaveAs": "Save as…",
   "shareSaveAsHint": "Choose where to save the PDF",
-  "shareFailed": "Couldn't open the app. Try Save as…"
+  "shareFailed": "Couldn't open the app. Try Save as…",
+  "settingsSpellCheck": "Spell checker",
+  "settingsSpellCheckHelp": "Underlines misspelled words in text boxes in red and suggests corrections (right-click or long-press the word). Uses the writing language.",
+  "spellIgnore": "Ignore"
 }

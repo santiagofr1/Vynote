@@ -2206,4 +2206,14 @@ class LEn extends L {
 
   @override
   String get shareFailed => 'Couldn\'t open the app. Try Save as…';
+
+  @override
+  String get settingsSpellCheck => 'Spell checker';
+
+  @override
+  String get settingsSpellCheckHelp =>
+      'Underlines misspelled words in text boxes in red and suggests corrections (right-click or long-press the word). Uses the writing language.';
+
+  @override
+  String get spellIgnore => 'Ignore';
 }

@@ -38,6 +38,31 @@ class LanguageSettings extends ChangeNotifier {
   /// El idioma con el que se lee la letra: el elegido o, con `app`, el que [appLanguage] resolvió ([appLanguageCode]).
   String effectiveInk(String appLanguageCode) => _ink == 'app' ? appLanguageCode : _ink;
 
+  /// Corrector ortográfico de los cuadros de texto (clave `spellCheck`, prendido de fábrica).
+  bool get spellCheck => _spellCheck;
+  bool _spellCheck = true;
+  set spellCheck(bool v) {
+    if (v == _spellCheck) return;
+    _spellCheck = v;
+    notifyListeners();
+  }
+
+  /// Palabras que la persona pidió ignorar en el corrector (en minúsculas; clave `spellIgnore`).
+  Set<String> get spellIgnore => _spellIgnore;
+  Set<String> _spellIgnore = const {};
+
+  /// Cómo se guardan las preferencias (la biblioteca lo pone al leerlas): así el menú del corrector guarda la lista
+  /// sin tener que conocer el almacenamiento.
+  Future<void> Function(Map<String, dynamic>)? persist;
+
+  void addSpellIgnore(String word) {
+    final w = word.toLowerCase();
+    if (_spellIgnore.contains(w)) return;
+    _spellIgnore = {..._spellIgnore, w};
+    notifyListeners();
+    persist?.call({'spellIgnore': _spellIgnore.toList()..sort()});
+  }
+
   set appLanguage(String v) {
     final n = _valid(v, 'system');
     if (n == _app) return;
@@ -52,17 +77,25 @@ class LanguageSettings extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Lee las claves `appLanguage` e `inkLanguage` de las preferencias (null o inválidas: las de siempre).
+  /// Lee las claves `appLanguage`, `inkLanguage`, `spellCheck` y `spellIgnore` de las preferencias (null o inválidas: las de siempre).
   void load(Map? prefs) {
     final a = _valid('${prefs?['appLanguage'] ?? 'system'}', 'system');
     final i = _valid('${prefs?['inkLanguage'] ?? 'app'}', 'app');
     _app = a;
     _ink = i;
+    _spellCheck = prefs?['spellCheck'] != false;
+    final ig = prefs?['spellIgnore'];
+    _spellIgnore = {if (ig is List) for (final w in ig) if (w is String) w.toLowerCase()};
     _loaded = true;
     notifyListeners();
   }
 
-  Map<String, dynamic> toJson() => {'appLanguage': _app, 'inkLanguage': _ink};
+  Map<String, dynamic> toJson() => {
+    'appLanguage': _app,
+    'inkLanguage': _ink,
+    'spellCheck': _spellCheck,
+    'spellIgnore': _spellIgnore.toList()..sort(),
+  };
 }
 
 /// Pone las preferencias de idioma al alcance de las pantallas (ver [LanguageScope.of]).

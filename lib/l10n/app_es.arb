@@ -3135,5 +3135,17 @@
   "shareFailed": "No se pudo abrir el programa. Probá con Guardar como…",
   "@shareFailed": {
     "description": "Desktop share: the external app could not be opened"
+  },
+  "settingsSpellCheck": "Corrector ortográfico",
+  "@settingsSpellCheck": {
+    "description": "Settings item: spell checker in text boxes"
+  },
+  "settingsSpellCheckHelp": "Subraya en rojo las palabras mal escritas en los cuadros de texto y sugiere correcciones (clic derecho o mantener apretada la palabra). Usa el idioma de la escritura.",
+  "@settingsSpellCheckHelp": {
+    "description": "Settings: explanation of the spell checker switch"
+  },
+  "spellIgnore": "Ignorar",
+  "@spellIgnore": {
+    "description": "Context menu of a misspelled word: add it to the personal list so it is no longer underlined"
   }
 }

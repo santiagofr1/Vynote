@@ -2208,4 +2208,14 @@ class LPt extends L {
 
   @override
   String get shareFailed => 'Não foi possível abrir o app. Tente Salvar como…';
+
+  @override
+  String get settingsSpellCheck => 'Corretor ortográfico';
+
+  @override
+  String get settingsSpellCheckHelp =>
+      'Sublinha em vermelho as palavras escritas errado nas caixas de texto e sugere correções (clique direito ou mantenha a palavra pressionada). Usa o idioma da escrita.';
+
+  @override
+  String get spellIgnore => 'Ignorar';
 }

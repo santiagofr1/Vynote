@@ -4094,6 +4094,24 @@ abstract class L {
   /// In es, this message translates to:
   /// **'No se pudo abrir el programa. Probá con Guardar como…'**
   String get shareFailed;
+
+  /// Settings item: spell checker in text boxes
+  ///
+  /// In es, this message translates to:
+  /// **'Corrector ortográfico'**
+  String get settingsSpellCheck;
+
+  /// Settings: explanation of the spell checker switch
+  ///
+  /// In es, this message translates to:
+  /// **'Subraya en rojo las palabras mal escritas en los cuadros de texto y sugiere correcciones (clic derecho o mantener apretada la palabra). Usa el idioma de la escritura.'**
+  String get settingsSpellCheckHelp;
+
+  /// Context menu of a misspelled word: add it to the personal list so it is no longer underlined
+  ///
+  /// In es, this message translates to:
+  /// **'Ignorar'**
+  String get spellIgnore;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

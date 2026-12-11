@@ -159,6 +159,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: Text(l.settingsInkHelp, style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant)),
             ),
           ],
+          SwitchListTile(
+            key: const Key('settingsSpellCheck'),
+            secondary: const Icon(Symbols.spellcheck, weight: 300),
+            title: Text(l.settingsSpellCheck),
+            subtitle: Text(l.settingsSpellCheckHelp),
+            value: lang.spellCheck,
+            onChanged: (v) {
+              lang.spellCheck = v;
+              widget.store.savePrefs({'spellCheck': v});
+            },
+          ),
           if (Updates.platform() != null) ...[
             _section(l.settingsSectionUpdates),
             SwitchListTile(

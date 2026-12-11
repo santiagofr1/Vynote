@@ -7,6 +7,9 @@ import '../core/domain/domain.dart';
 /// Color de la letra de los textos (y del lápiz por defecto).
 const kInk = Color(0xFF22211E);
 
+/// Subrayado ondulado de las palabras mal escritas.
+const kSpellError = Color(0xFFE53935);
+
 /// Interlineado fijo = un renglón de [line] unidades, así el texto cae siempre sobre las líneas.
 StrutStyle textStrut(double line, {double scale = 1, int lines = 1}) =>
     StrutStyle(fontSize: fontForLine(line) * scale, height: lines * line / fontForLine(line), forceStrutHeight: true);
@@ -80,22 +83,46 @@ class ParaLayout {
 
   /// Los tramos como hijos de un [TextSpan]; [lead] va antes (el campo lo usa para su carácter guía).
   /// [sel] es un rango local [inicio, fin) que se pinta como seleccionado (selección entre párrafos).
-  TextSpan span({String lead = '', (int, int)? sel}) {
+  /// [misspelled] son rangos locales (del contenido, sin [lead]) que se subrayan en rojo ondulado (corrector).
+  TextSpan span({String lead = '', (int, int)? sel, List<(int, int)> misspelled = const []}) {
     final kids = <InlineSpan>[if (lead.isNotEmpty) TextSpan(text: lead)];
     var pos = 0;
     for (final r in para.runs) {
       final a = pos, b = pos + r.text.length;
       pos = b;
       final st = runStyle(r.style, scale: scale);
-      final from = sel == null ? b : max(sel.$1, a), to = sel == null ? b : min(sel.$2, b);
-      if (from >= to) {
-        kids.add(TextSpan(text: r.text, style: st));
-        continue;
+      // el run se corta en los bordes de la selección y de cada palabra mal escrita
+      final cuts = <int>{a, b};
+      void cut((int, int) x) {
+        if (x.$1 > a && x.$1 < b) cuts.add(x.$1);
+        if (x.$2 > a && x.$2 < b) cuts.add(x.$2);
       }
-      final hl = st.merge(const TextStyle(backgroundColor: kSelectionPaint));
-      if (from > a) kids.add(TextSpan(text: r.text.substring(0, from - a), style: st));
-      kids.add(TextSpan(text: r.text.substring(from - a, to - a), style: hl));
-      if (to < b) kids.add(TextSpan(text: r.text.substring(to - a), style: st));
+
+      if (sel != null) cut(sel);
+      misspelled.forEach(cut);
+      final pts = cuts.toList()..sort();
+      if (pts.length == 1) kids.add(TextSpan(text: r.text, style: st)); // run vacío
+      for (var k = 0; k + 1 < pts.length; k++) {
+        final x = pts[k], y = pts[k + 1];
+        final inSel = sel != null && x >= sel.$1 && y <= sel.$2;
+        final bad = misspelled.any((m) => x >= m.$1 && y <= m.$2);
+        var ts = st;
+        if (inSel) ts = ts.merge(const TextStyle(backgroundColor: kSelectionPaint));
+        if (bad) {
+          final deco = st.decoration;
+          ts = ts.merge(
+            TextStyle(
+              decoration: deco == null || deco == TextDecoration.none
+                  ? TextDecoration.underline
+                  : TextDecoration.combine([deco, TextDecoration.underline]),
+              decorationStyle: TextDecorationStyle.wavy,
+              decorationColor: kSpellError,
+              decorationThickness: 1.4,
+            ),
+          );
+        }
+        kids.add(TextSpan(text: r.text.substring(x - a, y - a), style: ts));
+      }
     }
     return TextSpan(style: base, children: kids);
   }

@@ -19,6 +19,14 @@ class RichController extends TextEditingController {
     }
   }
 
+  /// Palabras mal escritas del contenido del párrafo (las pone el corrector); se subrayan en [buildTextSpan].
+  List<SpellIssue> get spell => _spell;
+  List<SpellIssue> _spell = const [];
+  set spell(List<SpellIssue> v) {
+    _spell = v;
+    notifyListeners();
+  }
+
   /// Texto del párrafo (sin el carácter guía).
   String get content => text.startsWith(kGuide) ? text.substring(1) : text;
 
@@ -43,7 +51,9 @@ class RichController extends TextEditingController {
 
   @override
   TextSpan buildTextSpan({required BuildContext context, TextStyle? style, required bool withComposing}) =>
-      ed.layoutFor(index).span(lead: kGuide, sel: ed.acrossLocal(index));
+      ed
+          .layoutFor(index)
+          .span(lead: kGuide, sel: ed.acrossLocal(index), misspelled: [for (final s in _spell) (s.start, s.end)]);
 
   @override
   set value(TextEditingValue v) {
@@ -78,5 +88,6 @@ class RichController extends TextEditingController {
 class ParaField {
   final RichController ctl;
   final FocusNode focus;
+  SpellChecker? spell;
   ParaField(this.ctl, this.focus);
 }

@@ -7,7 +7,9 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../../core/domain/domain.dart';
 import '../../../core/theme/colors.dart';
 import '../../../core/theme/metrics.dart';
+import '../../../l10n/language_settings.dart';
 import '../../../rendering/text_layout.dart';
+import '../spell/spell_menu.dart';
 import 'rich_editing/rich_editing.dart';
 
 /// Campos de edición (uno por párrafo, con su foco) de los bloques de texto de una página.
@@ -175,9 +177,14 @@ class TextBlockView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = block;
+    final lang = LanguageScope.maybeOf(context, listen: true);
     editor
       ..line = line
-      ..scale = scale;
+      ..scale = scale
+      // corrector: el idioma de la escritura (o el de la app), el ajuste y la lista personal
+      ..spellLang = lang?.effectiveInk(Localizations.localeOf(context).languageCode) ?? Localizations.localeOf(context).languageCode
+      ..spellOn = lang?.spellCheck ?? true
+      ..spellIgnore = lang?.spellIgnore ?? const {};
     final focused = editor.hasFocus && textMode;
     final view = Positioned(
       left: t.x * scale,
@@ -326,6 +333,27 @@ class TextBlockView extends StatelessWidget {
               strutStyle: pl.strut,
               decoration: desktopUi ? _deskField : const InputDecoration.collapsed(hintText: ''),
               cursorColor: kAccent,
+              // no se usa `spellCheckConfiguration`: pisaría el `buildTextSpan` del controlador y se perdería el formato
+              contextMenuBuilder: (ctx, state) => spellContextMenu(
+                ctx,
+                state,
+                issues: f.ctl.spell,
+                lead: 1,
+                onReplace: (issue, word) {
+                  final c = f.ctl;
+                  // pasa por `RichController.value` como si lo hubiera escrito la persona (con deshacer y formato)
+                  c.value = c.value.copyWith(
+                    text: c.text.replaceRange(1 + issue.start, 1 + issue.end, word),
+                    selection: TextSelection.collapsed(offset: 1 + issue.start + word.length),
+                    composing: TextRange.empty,
+                  );
+                },
+                onIgnore: (word) {
+                  editor.spellIgnore = {...editor.spellIgnore, word.toLowerCase()};
+                  LanguageScope.maybeOf(ctx)?.addSpellIgnore(word);
+                  f.spell?.schedule(f.ctl.content);
+                },
+              ),
             ),
           ),
         ),
