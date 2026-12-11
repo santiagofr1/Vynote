@@ -122,7 +122,11 @@ class _LibraryState extends State<Library> with WidgetsBindingObserver {
     await store.init();
     store.onSaved = (_) => sync.notifySaved();
     final prefs = await store.loadPrefs();
-    if (mounted) LanguageScope.maybeOf(context)?.load(prefs);
+    if (mounted) {
+      final lang = LanguageScope.maybeOf(context);
+      lang?.persist = store.savePrefs; // la lista de palabras ignoradas del corrector se guarda sola
+      lang?.load(prefs);
+    }
     syncSetup.setupBackground(sync, prefs, onChanged: () => unawaited(_reloadAfterSync()));
     try {
       tools.load(prefs);

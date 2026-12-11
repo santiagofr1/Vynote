@@ -102,6 +102,11 @@ install(CODE "
 install(DIRECTORY "${PROJECT_BUILD_DIR}/${FLUTTER_ASSET_DIR_NAME}"
   DESTINATION "${INSTALL_BUNDLE_DATA_DIR}" COMPONENT Runtime)
 
+# Diccionarios Hunspell del corrector ortografico (solo en los paquetes de escritorio).
+install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/../dictionaries/"
+  DESTINATION "${INSTALL_BUNDLE_DATA_DIR}/dictionaries" COMPONENT Runtime
+  FILES_MATCHING PATTERN "*.aff" PATTERN "*.dic" PATTERN "LICENSE*")
+
 # Install the AOT library on non-Debug builds only.
 install(FILES "${AOT_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"
   CONFIGURATIONS Profile;Release

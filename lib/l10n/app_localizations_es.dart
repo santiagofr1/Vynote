@@ -2232,4 +2232,14 @@ class LEs extends L {
 
   @override
   String get shareFailed => 'No se pudo abrir el programa. Probá con Guardar como…';
+
+  @override
+  String get settingsSpellCheck => 'Corrector ortográfico';
+
+  @override
+  String get settingsSpellCheckHelp =>
+      'Subraya en rojo las palabras mal escritas en los cuadros de texto y sugiere correcciones (clic derecho o mantener apretada la palabra). Usa el idioma de la escritura.';
+
+  @override
+  String get spellIgnore => 'Ignorar';
 }

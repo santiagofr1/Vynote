@@ -7,6 +7,7 @@ import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/media_import.dart';
 import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
+import 'package:apuntes/features/editor/spell/spell_service.dart';
 import 'package:apuntes/rendering/text_layout.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -84,6 +85,32 @@ void textTests() {
     final saved = (await s.loadNotebook(nb)).texts.values.single;
     expect(saved.text, 'hola mundo');
     expect(saved.body.paras[0].runs.first.style.bold, isTrue);
+  });
+
+  testWidgets('texto: el corrector subraya la palabra mal escrita y la corrige desde el menú', (t) async {
+    await start(t);
+    await createNotebook(t, 'Corrector');
+    await t.tap(find.byTooltip('Texto con teclado'));
+    await settle(t, 600);
+    final ed = editor(t);
+    final b = ed.doc.texts.values.single;
+    final field = find.byKey(Key('para-${b.id}-0'));
+    await t.enterText(field, 'una aplicacion');
+    await settle(t, 1500); // el debounce + el motor (la primera vez carga el diccionario)
+    final ctl = ed.texts.editor(b.id)!.fields[0].ctl;
+    final issue = issueAt(ctl.spell, 8);
+    expect(issue, isNotNull, reason: 'el motor real marca "aplicacion"');
+    expect(ctl.content.substring(issue!.start, issue.end), 'aplicacion');
+    // la tablet simulada saca la palabra de la selección: el cursor queda al final de "aplicacion"
+    ctl.selection = const TextSelection.collapsed(offset: 1 + 8);
+    await t.pump();
+    t.state<EditableTextState>(find.descendant(of: field, matching: find.byType(EditableText))).showToolbar();
+    await settle(t, 300);
+    expect(find.text('aplicación'), findsOneWidget);
+    await t.tap(find.text('aplicación'));
+    await settle(t, 600);
+    expect(ctl.content, 'una aplicación');
+    expect(b.text, 'una aplicación');
   });
 
   testWidgets(

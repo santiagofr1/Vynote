@@ -685,5 +685,8 @@
   "shareShowFileHint": "Abre a pasta com o PDF: arraste-o para o WhatsApp, Telegram ou onde quiser",
   "shareSaveAs": "Salvar como…",
   "shareSaveAsHint": "Escolha onde salvar o PDF",
-  "shareFailed": "Não foi possível abrir o app. Tente Salvar como…"
+  "shareFailed": "Não foi possível abrir o app. Tente Salvar como…",
+  "settingsSpellCheck": "Corretor ortográfico",
+  "settingsSpellCheckHelp": "Sublinha em vermelho as palavras escritas errado nas caixas de texto e sugere correções (clique direito ou mantenha a palavra pressionada). Usa o idioma da escrita.",
+  "spellIgnore": "Ignorar"
 }
