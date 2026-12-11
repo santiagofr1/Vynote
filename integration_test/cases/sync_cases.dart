@@ -8,6 +8,7 @@ import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/sheet_codec.dart';
 import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
+import 'package:apuntes/sync/remote_store.dart';
 import 'package:apuntes/sync/sync_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart' hide testWidgets;
@@ -54,6 +55,54 @@ void syncTests() {
     await s2.init();
     await SyncEngine(s2, remote, account: 'x').sync();
     expect((await s2.loadIndex()).notebooks.map((n) => n.name), contains('Para nube'));
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('sincronización: el indicador avisa si no hay cuenta o si la sesión venció, y reconectar lo saca', (
+    t,
+  ) async {
+    final remote = FakeRemoteStore();
+    sim(t);
+    await t.pumpWidget(ApuntesApp(root: root, backend: FakeBackend(remote)));
+    await settle(t, 1500);
+    expect(find.byKey(const Key('syncIndicator')), findsOneWidget, reason: 'sin conectar también se ve');
+    await t.tap(find.byKey(const Key('libraryMenu')));
+    await settle(t);
+    await t.tap(find.byKey(const Key('syncMenu')));
+    await settle(t, 600);
+    await t.tap(find.byKey(const Key('syncConnect')));
+    for (var i = 0; i < 60 && find.byKey(const Key('syncNow')).evaluate().isEmpty; i++) {
+      await settle(t, 100);
+    }
+    // se espera a que termine la pasada que arranca al conectar (mientras tanto el botón está deshabilitado y un toque
+    // no hace nada)
+    bool idle() => t.widget<ButtonStyleButton>(find.byKey(const Key('syncNow'))).onPressed != null;
+    for (var i = 0; i < 100 && !idle(); i++) {
+      await settle(t, 100);
+    }
+    expect(idle(), isTrue, reason: 'la primera pasada termina');
+    // la sesión vence en la próxima pasada
+    remote.failNext = const RemoteAuthException();
+    await t.tap(find.byKey(const Key('syncNow')));
+    await settle(t, 1500);
+    await t.tapAt(const Offset(2, 2)); // cierra la hoja si sigue abierta
+    await settle(t, 600);
+    for (var i = 0; i < 60 && find.text('Volvé a conectar').evaluate().isEmpty; i++) {
+      await settle(t, 100);
+    }
+    expect(find.text('Volvé a conectar'), findsWidgets);
+
+    // tocar el indicador abre la hoja con el botón de conectar
+    await t.tap(find.byKey(const Key('syncIndicator')).first);
+    await settle(t, 600);
+    expect(find.byKey(const Key('syncConnect')), findsOneWidget);
+    await t.tap(find.byKey(const Key('syncConnect')));
+    for (var i = 0; i < 60 && find.byKey(const Key('syncNow')).evaluate().isEmpty; i++) {
+      await settle(t, 100);
+    }
+    expect(find.byKey(const Key('syncNow')), findsOneWidget);
+    await settle(t, 1500);
+    expect(find.text('Volvé a conectar'), findsNothing);
     expect(t.takeException(), isNull);
   });
 

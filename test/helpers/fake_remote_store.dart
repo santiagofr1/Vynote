@@ -18,6 +18,9 @@ class FakeRemoteStore implements RemoteStore {
   final uploaded = <String>[];
   int? failAfter;
   bool offline = false;
+
+  /// Si no es null, la próxima llamada a [changes] tira esto una sola vez (por ejemplo una `RemoteAuthException`).
+  Object? failNext;
   int _ops = 0;
 
   /// Gancho opcional: corre al empezar cada subida, antes de que se complete (simula que la app sigue guardando
@@ -59,6 +62,11 @@ class FakeRemoteStore implements RemoteStore {
 
   @override
   Future<RemoteChanges> changes(String? token) async {
+    final f = failNext;
+    if (f != null) {
+      failNext = null;
+      throw f;
+    }
     _tick();
     changeCalls++;
     RemoteFile rf(String p) => RemoteFile(p, _files[p]!.md5, _files[p]!.modified);

@@ -865,6 +865,18 @@
   "@syncIndicatorError": {
     "description": "Tooltip of the sync indicator: sync error"
   },
+  "syncIndicatorSignedOut": "Sin conectar a Google. Tocá para conectar.",
+  "@syncIndicatorSignedOut": {
+    "description": "Tooltip of the sync indicator: no Google account connected"
+  },
+  "syncIndicatorExpired": "Volvé a conectar",
+  "@syncIndicatorExpired": {
+    "description": "Label of the sync indicator: the Google session expired, reconnect"
+  },
+  "syncIndicatorErrorShort": "Error al sincronizar",
+  "@syncIndicatorErrorShort": {
+    "description": "Short label of the sync indicator: sync error"
+  },
   "dateToday": "hoy {time}",
   "@dateToday": {
     "description": "Date of a notebook edited today, followed by the time",
@@ -2839,6 +2851,10 @@
   "deskSyncOffline": "Sin conexión",
   "@deskSyncOffline": {
     "description": "Desktop status bar: sync state (Sin conexión)"
+  },
+  "deskSyncSignedOut": "Sin conectar",
+  "@deskSyncSignedOut": {
+    "description": "Desktop status bar: sync state (no Google account connected)"
   },
   "deskSyncError": "Error de sincronización",
   "@deskSyncError": {

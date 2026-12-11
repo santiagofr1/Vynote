@@ -595,6 +595,15 @@ class LEs extends L {
   String get syncIndicatorError => 'Error de sincronización';
 
   @override
+  String get syncIndicatorSignedOut => 'Sin conectar a Google. Tocá para conectar.';
+
+  @override
+  String get syncIndicatorExpired => 'Volvé a conectar';
+
+  @override
+  String get syncIndicatorErrorShort => 'Error al sincronizar';
+
+  @override
   String dateToday(String time) {
     return 'hoy $time';
   }
@@ -1996,6 +2005,9 @@ class LEs extends L {
 
   @override
   String get deskSyncOffline => 'Sin conexión';
+
+  @override
+  String get deskSyncSignedOut => 'Sin conectar';
 
   @override
   String get deskSyncError => 'Error de sincronización';

@@ -1119,6 +1119,24 @@ abstract class L {
   /// **'Error de sincronización'**
   String get syncIndicatorError;
 
+  /// Tooltip of the sync indicator: no Google account connected
+  ///
+  /// In es, this message translates to:
+  /// **'Sin conectar a Google. Tocá para conectar.'**
+  String get syncIndicatorSignedOut;
+
+  /// Label of the sync indicator: the Google session expired, reconnect
+  ///
+  /// In es, this message translates to:
+  /// **'Volvé a conectar'**
+  String get syncIndicatorExpired;
+
+  /// Short label of the sync indicator: sync error
+  ///
+  /// In es, this message translates to:
+  /// **'Error al sincronizar'**
+  String get syncIndicatorErrorShort;
+
   /// Date of a notebook edited today, followed by the time
   ///
   /// In es, this message translates to:
@@ -3692,6 +3710,12 @@ abstract class L {
   /// In es, this message translates to:
   /// **'Sin conexión'**
   String get deskSyncOffline;
+
+  /// Desktop status bar: sync state (no Google account connected)
+  ///
+  /// In es, this message translates to:
+  /// **'Sin conectar'**
+  String get deskSyncSignedOut;
 
   /// Desktop status bar: sync state (Error de sincronización)
   ///

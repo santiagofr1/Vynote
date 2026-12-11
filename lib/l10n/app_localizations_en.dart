@@ -595,6 +595,15 @@ class LEn extends L {
   String get syncIndicatorError => 'Sync error';
 
   @override
+  String get syncIndicatorSignedOut => 'Not connected to Google. Tap to connect.';
+
+  @override
+  String get syncIndicatorExpired => 'Reconnect';
+
+  @override
+  String get syncIndicatorErrorShort => 'Sync error';
+
+  @override
   String dateToday(String time) {
     return 'Today $time';
   }
@@ -1994,6 +2003,9 @@ class LEn extends L {
 
   @override
   String get deskSyncOffline => 'Offline';
+
+  @override
+  String get deskSyncSignedOut => 'Not connected';
 
   @override
   String get deskSyncError => 'Sync error';

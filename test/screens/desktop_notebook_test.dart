@@ -814,6 +814,8 @@ void main() {
       (SyncStatus.pending, 'Cambios sin subir'),
       (SyncStatus.offline, 'Sin conexión'),
       (SyncStatus.error, 'Error de sincronización'),
+      (SyncStatus.signedOut, 'Sin conectar'),
+      (SyncStatus.expired, 'Volvé a conectar'),
     ]) {
       sync.set(st);
       await t.pump();

@@ -290,7 +290,7 @@ void main() {
       unawaited(c.syncNow(manual: true));
       tick(2);
       expect(c.phase, SyncPhase.disconnected);
-      expect(c.status, SyncStatus.off);
+      expect(c.status, SyncStatus.expired, reason: 'el indicador no desaparece: avisa que hay que reconectar');
       final p = passes;
       tick(3600);
       expect(passes, p);
@@ -310,7 +310,21 @@ void main() {
       tick(3);
       expect(c.phase, SyncPhase.idle);
       expect(backend.signOuts, 0, reason: 'reconectar no pasa por signOut');
+      expect(c.status, isNot(SyncStatus.expired));
+      expect(c.status, anyOf(SyncStatus.synced, SyncStatus.syncing));
     });
+  });
+
+  test('status: signedOut recién creado sin sesión; off si el backend no está configurado', () {
+    final c1 = SyncController(store: Storage(root: Directory.systemTemp), backend: FakeBackend(FakeRemoteStore()));
+    expect(c1.status, SyncStatus.signedOut);
+    c1.dispose();
+    final c2 = SyncController(
+      store: Storage(root: Directory.systemTemp),
+      backend: FakeBackend(FakeRemoteStore(), configured: false),
+    );
+    expect(c2.status, SyncStatus.off);
+    c2.dispose();
   });
 
   test('disconnect() olvida solo este dispositivo; disconnect(everywhere: true) revoca el acceso en Google', () {
