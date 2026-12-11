@@ -18,6 +18,11 @@ AppName={#AppName}
 AppVersion={#AppVersion}
 AppPublisher=Vynote
 AppPublisherURL=https://github.com/santiagofr1/Vynote
+; Metadatos del .exe: SignPath exige el mismo nombre de producto y la misma versión que en Vynote.exe (windows/runner/Runner.rc)
+VersionInfoCompany={#AppName}
+VersionInfoProductName={#AppName}
+VersionInfoVersion={#AppVersion}
+VersionInfoProductTextVersion={#AppVersion}
 DefaultDirName={autopf}\{#AppName}
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes

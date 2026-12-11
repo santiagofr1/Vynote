@@ -155,8 +155,11 @@ Then open it from the applications menu or with `vynote`.
 Download `Vynote-v<version>-windows-setup.exe` from the [latest release](https://github.com/santiagofr1/Vynote/releases/latest)
 and run it (Windows 10 or 11, 64-bit). It installs to `Program Files\Vynote`, creates a Start menu shortcut (and a
 desktop one if you choose), and uninstalls from **Installed apps**. The installer comes out
-a few minutes after the APK and is not signed: Windows SmartScreen may warn you, so pick **More info**
-and then **Run anyway**. No background sync (same as Linux); Google login opens your browser.
+a few minutes after the APK. No background sync (same as Linux); Google login opens your browser.
+
+Windows builds are being set up for free code signing through the SignPath Foundation program (see the
+[code signing policy](CODE_SIGNING.md)). Until then the installer is not signed: Windows SmartScreen may warn you, so
+pick **More info** and then **Run anyway**.
 
 ### From the source
 
@@ -216,6 +219,11 @@ Some good first contributions:
 - [ ] More pure-logic tests in `test/`
 
 The contributing guide is in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by
+[SignPath Foundation](https://signpath.org/). Roles, what gets signed and how: [CODE_SIGNING.md](CODE_SIGNING.md).
 
 ## License
 
