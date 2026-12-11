@@ -302,6 +302,10 @@ jobs:
   windows:
     needs: version
     runs-on: windows-latest
+    # actions: read lo pide la acción de SignPath para leer el run y bajar los artefactos sin firmar
+    permissions:
+      contents: read
+      actions: read
     defaults:
       run:
         shell: bash
@@ -346,6 +350,52 @@ jobs:
             $DART_DEFINES
           rm -f google_config.json
 
+      # Firma con SignPath Foundation (CODE_SIGNING.md). Solo si existe el secreto SIGNPATH_API_TOKEN: sin él el
+      # instalador sale sin firmar, como antes. Son dos pedidos (Vynote.exe y después el instalador, porque Inno lo
+      # empaqueta) y cada uno espera a que se apruebe a mano en SignPath. Si la firma falla o nadie la aprueba en una
+      # hora, falla este job y la release sale sin el .exe.
+      - name: Firma configurada?
+        id: firma
+        env:
+          SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+        run: |
+          if [ -n "$SIGNPATH_API_TOKEN" ]; then
+            echo "activa=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "activa=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Sin SIGNPATH_API_TOKEN: el instalador de Windows sale sin firmar."
+          fi
+
+      - name: Subir la app sin firmar
+        id: app-sin-firmar
+        if: steps.firma.outputs.activa == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: sin-firmar-app
+          path: build/windows/x64/runner/Release/
+          retention-days: 1
+          if-no-files-found: error
+
+      # Configuración de artefacto `vynote-app` en SignPath: un zip con la carpeta Release donde se firma solo Vynote.exe
+      # (las DLL de Flutter y de los plugins son de otros proyectos y van sin firmar).
+      - name: Firmar Vynote.exe
+        if: steps.firma.outputs.activa == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ secrets.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ secrets.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: vynote-app
+          github-artifact-id: ${{ steps.app-sin-firmar.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: firmado-app
+
+      - name: Usar el Vynote.exe firmado
+        if: steps.firma.outputs.activa == 'true'
+        run: cp firmado-app/Vynote.exe build/windows/x64/runner/Release/Vynote.exe
+
       - name: Armar instalador (Inno Setup)
         run: |
           if ! command -v iscc >/dev/null 2>&1; then
@@ -353,6 +403,35 @@ jobs:
             export PATH="$PATH:/c/Program Files (x86)/Inno Setup 6"
           fi
           iscc "//DAppVersion=${VERSION_NAME}" windows/installer/vynote.iss
+
+      - name: Subir el instalador sin firmar
+        id: instalador-sin-firmar
+        if: steps.firma.outputs.activa == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: sin-firmar-instalador
+          path: dist/Vynote-v${{ env.VERSION_NAME }}-windows-setup.exe
+          retention-days: 1
+          if-no-files-found: error
+
+      # Configuración de artefacto `vynote-installer` en SignPath: un zip con el instalador.
+      - name: Firmar el instalador
+        if: steps.firma.outputs.activa == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ secrets.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ secrets.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: vynote-installer
+          github-artifact-id: ${{ steps.instalador-sin-firmar.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: firmado-instalador
+
+      - name: Usar el instalador firmado
+        if: steps.firma.outputs.activa == 'true'
+        run: cp "firmado-instalador/Vynote-v${VERSION_NAME}-windows-setup.exe" dist/
 
       - name: Guardar el instalador
         uses: actions/upload-artifact@v4
@@ -382,29 +461,30 @@ jobs:
           echo "VERSION_NAME=${{ needs.version.outputs.name }}" >> "$GITHUB_ENV"
           echo "VERSION_CODE=${{ needs.version.outputs.code }}" >> "$GITHUB_ENV"
 
+      # Cada artefacto en su carpeta (out/apk, out/exe, ...): los sin-firmar-* que suben los pasos de firma de Windows
+      # quedan aparte y nunca pisan al instalador firmado.
       - name: Bajar los archivos
         uses: actions/download-artifact@v4
         with:
           path: out
-          merge-multiple: true
 
       - name: Archivos de la release
         run: |
-          ls -l out
+          ls -lR out
           {
             echo "FILES<<EOF"
-            echo "out/Vynote-v${VERSION_NAME}.apk"
-            if [ -f "out/Vynote-v${VERSION_NAME}-foss.apk" ]; then
-              echo "out/Vynote-v${VERSION_NAME}-foss.apk"
+            echo "out/apk/Vynote-v${VERSION_NAME}.apk"
+            if [ -f "out/apk-foss/Vynote-v${VERSION_NAME}-foss.apk" ]; then
+              echo "out/apk-foss/Vynote-v${VERSION_NAME}-foss.apk"
             fi
-            echo "out/vynote_${VERSION_NAME}_amd64.deb"
-            if [ -f "out/Vynote-v${VERSION_NAME}-windows-setup.exe" ]; then
-              echo "out/Vynote-v${VERSION_NAME}-windows-setup.exe"
+            echo "out/deb/vynote_${VERSION_NAME}_amd64.deb"
+            if [ -f "out/exe/Vynote-v${VERSION_NAME}-windows-setup.exe" ]; then
+              echo "out/exe/Vynote-v${VERSION_NAME}-windows-setup.exe"
             fi
             echo "EOF"
           } >> "$GITHUB_ENV"
-          [ -f "out/Vynote-v${VERSION_NAME}-windows-setup.exe" ] || echo "::warning::El instalador de Windows falló: la release sale sin el .exe."
-          [ -f "out/Vynote-v${VERSION_NAME}-foss.apk" ] || echo "::warning::El APK sin Google falló: la release sale sin él."
+          [ -f "out/exe/Vynote-v${VERSION_NAME}-windows-setup.exe" ] || echo "::warning::El instalador de Windows falló: la release sale sin el .exe."
+          [ -f "out/apk-foss/Vynote-v${VERSION_NAME}-foss.apk" ] || echo "::warning::El APK sin Google falló: la release sale sin él."
 
       # Las tags nuevas cuelgan de un commit de versión que no está en main, así que `git describe` no las ve: se busca la
       # última tag vX.Y.Z por versión y se parte desde su ancestro común con main.
@@ -429,6 +509,8 @@ jobs:
             echo "**Código de versión:** ${VERSION_CODE}"
             echo ""
             echo "**Windows:** Vynote-v${VERSION_NAME}-windows-setup.exe"
+            echo ""
+            echo "[Code signing policy](https://github.com/santiagofr1/Vynote/blob/main/CODE_SIGNING.md)"
             echo ""
             echo "**Linux (Debian/Ubuntu):** vynote_${VERSION_NAME}_amd64.deb"
             echo ""
