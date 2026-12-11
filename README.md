@@ -4,6 +4,8 @@
 
 **A free handwritten notes app for Android tablets with a stylus, synced with your Linux or Windows PC.**
 
+**Website: [santiagofr1.github.io/Vynote](https://santiagofr1.github.io/Vynote/)** · [Download](https://github.com/santiagofr1/Vynote/releases/latest)
+
 [![Release](https://img.shields.io/github/v/release/santiagofr1/Vynote?color=brightgreen)](https://github.com/santiagofr1/Vynote/releases/latest)
 [![Release workflow](https://github.com/santiagofr1/Vynote/actions/workflows/release.yml/badge.svg)](https://github.com/santiagofr1/Vynote/actions/workflows/release.yml)
 [![Downloads](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fsantiagofr1%2FVynote%2Fstats%2Fdownloads.json&query=%24.total&label=downloads&color=blue)](https://github.com/santiagofr1/Vynote/releases)
