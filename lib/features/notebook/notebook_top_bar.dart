@@ -70,7 +70,7 @@ class NotebookTopBar extends StatelessWidget {
           if (searching)
             _BarButton(Symbols.close, context.l10n.notebookSearchClose, onCloseSearch)
           else ...[
-            if (sync != null && onOpenSync != null) SyncIndicator(sync: sync!, onTap: onOpenSync!),
+            if (sync != null && onOpenSync != null) SyncIndicator(sync: sync!, onTap: onOpenSync!, compact: true),
             if (!compact)
               _BarButton(
                 Symbols.menu_book,

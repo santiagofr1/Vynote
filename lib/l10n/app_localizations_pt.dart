@@ -594,6 +594,15 @@ class LPt extends L {
   String get syncIndicatorError => 'Erro de sincronização';
 
   @override
+  String get syncIndicatorSignedOut => 'Não conectado ao Google. Toque para conectar.';
+
+  @override
+  String get syncIndicatorExpired => 'Conecte de novo';
+
+  @override
+  String get syncIndicatorErrorShort => 'Erro ao sincronizar';
+
+  @override
   String dateToday(String time) {
     return 'Hoje $time';
   }
@@ -1995,6 +2004,9 @@ class LPt extends L {
 
   @override
   String get deskSyncOffline => 'Sem conexão';
+
+  @override
+  String get deskSyncSignedOut => 'Não conectado';
 
   @override
   String get deskSyncError => 'Erro de sincronização';
