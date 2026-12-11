@@ -74,6 +74,13 @@ void syncTests() {
     for (var i = 0; i < 60 && find.byKey(const Key('syncNow')).evaluate().isEmpty; i++) {
       await settle(t, 100);
     }
+    // se espera a que termine la pasada que arranca al conectar (mientras tanto el botón está deshabilitado y un toque
+    // no hace nada)
+    bool idle() => t.widget<ButtonStyleButton>(find.byKey(const Key('syncNow'))).onPressed != null;
+    for (var i = 0; i < 100 && !idle(); i++) {
+      await settle(t, 100);
+    }
+    expect(idle(), isTrue, reason: 'la primera pasada termina');
     // la sesión vence en la próxima pasada
     remote.failNext = const RemoteAuthException();
     await t.tap(find.byKey(const Key('syncNow')));
