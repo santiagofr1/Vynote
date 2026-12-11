@@ -504,8 +504,11 @@ void penToolsTests() {
     expect(find.byKey(const ValueKey('tool-laser')), findsOneWidget);
     await tapMoreIcon(t, 'toolbar');
     expect(find.byKey(const Key('toolbarCustomize')), findsOneWidget);
-    await t.tap(find.byKey(const ValueKey('barShow-laser')));
-    await t.tap(find.byKey(const ValueKey('barShow-title')));
+    for (final n in ['laser', 'title']) {
+      await t.ensureVisible(find.byKey(ValueKey('barShow-$n')));
+      await settle(t, 200);
+      await t.tap(find.byKey(ValueKey('barShow-$n')));
+    }
     await settle(t);
     await t.tap(find.byKey(const Key('toolbarCustomizeDone')));
     await settle(t, 600);

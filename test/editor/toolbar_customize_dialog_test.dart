@@ -59,7 +59,14 @@ void main() {
       of: find.byKey(const ValueKey('barRow-title')),
       matching: find.byType(ReorderableDragStartListener),
     );
-    await t.drag(handle, const Offset(0, -400)); // sube la última fila hasta arriba
+    // sube la última fila hasta arriba de la primera
+    final dy = t.getRect(find.byKey(const ValueKey('barRow-pen'))).top - t.getCenter(handle).dy - 4;
+    final g = await t.startGesture(t.getCenter(handle));
+    for (var i = 1; i <= 10; i++) {
+      await g.moveBy(Offset(0, dy / 10));
+      await t.pump(const Duration(milliseconds: 16));
+    }
+    await g.up();
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('toolbarCustomizeDone')));
     await t.pumpAndSettle();

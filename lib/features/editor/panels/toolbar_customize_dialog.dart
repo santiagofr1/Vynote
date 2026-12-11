@@ -41,6 +41,9 @@ Future<bool> showToolbarCustomizeDialog(BuildContext context, ToolState ts) asyn
                       for (final (i, t) in order.indexed)
                         ListTile(
                           key: ValueKey('barRow-${t.name}'),
+                          // compactas: así entran las 8 en la tablet horizontal sin tener que desplazar
+                          dense: true,
+                          visualDensity: VisualDensity.compact,
                           contentPadding: const EdgeInsets.only(left: 0, right: 8),
                           leading: ReorderableDragStartListener(
                             index: i,
