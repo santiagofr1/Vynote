@@ -318,12 +318,20 @@ extension FingerGestures on PageEditorState {
   /// un audio o una nota adhesiva la elige (la misma barrita y manijas que con el lápiz, sin cambiar de herramienta);
   /// afuera, si había algo elegido, lo deselecciona. No entra al historial.
   void _fingerTap(Offset global) {
-    if (!mounted || widget.readOnly || ts.tool == Tool.text) return;
+    if (!mounted || widget.readOnly || (ts.tool == Tool.text && _placing == null)) return;
     final box = _sheetKey.currentContext?.findRenderObject() as RenderBox?;
     if (box == null) return;
     final local = box.globalToLocal(global);
     if (!(Offset.zero & box.size).contains(local)) return;
     final p = _toPage(local);
+    if (_placing != null) {
+      if (_loadedAt(p.dy)) {
+        _placeAt(p); // modo "poner nota" (#68)
+      } else {
+        _requestSync();
+      }
+      return;
+    }
     if (!_loadedAt(p.dy)) return;
     Item? hit;
     for (final e in sel.hitStack(doc, p, 4 / scale)) {

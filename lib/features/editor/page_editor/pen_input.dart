@@ -6,8 +6,24 @@ extension PenInput on PageEditorState {
     _linkCand = e.kind == PointerDeviceKind.mouse && e.buttons == kPrimaryMouseButton
         ? (pointer: e.pointer, global: e.position, t: e.timeStamp)
         : _linkCand;
-    if (widget.readOnly || pointer != null || sel.moving) return;
+    if (widget.readOnly) return;
     final primary = e.kind == PointerDeviceKind.mouse ? e.buttons == kPrimaryMouseButton : isStylus(e);
+    if (_placing != null && (primary || (e.kind == PointerDeviceKind.mouse && e.buttons == kSecondaryMouseButton))) {
+      // modo "poner nota" (#68): el clic la pone centrada ahí; el clic derecho cancela
+      if (primary) {
+        final p = _toPage(e.localPosition);
+        if (!_loadedAt(p.dy)) {
+          _requestSync();
+          return;
+        }
+        _placedPointer = e.pointer;
+        _placeAt(p);
+      } else {
+        cancelPlace();
+      }
+      return;
+    }
+    if (pointer != null || sel.moving) return;
     if (primary && !wantsEraser(e) && _startGripOrImageDrag(e)) return;
     final action = penActionFor(e, ts.tool);
     if (action == null) return;
@@ -194,6 +210,10 @@ extension PenInput on PageEditorState {
       _linkCand = null;
       // clic corto del mouse sobre un link: lo abre (el lápiz y el dedo no pasan por acá)
       if (e is PointerUpEvent && e.timeStamp - lc.t < PageEditorState.kLinkTapMax) _linkTapAt(_toPage(e.localPosition));
+    }
+    if (e.pointer == _placedPointer) {
+      _placedPointer = null; // el mismo clic que puso la nota (#68)
+      return;
     }
     if (e.pointer != pointer) return;
     pointer = null;

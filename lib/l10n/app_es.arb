@@ -1262,6 +1262,10 @@
   "@menuInsertSticky": {
     "description": "Insert menu: sticky note"
   },
+  "stickyPlaceHint": "Hacé clic o tocá donde va la nota (Esc cancela)",
+  "@stickyPlaceHint": {
+    "description": "Snackbar after choosing Insert > Sticky note: the next click or tap places it"
+  },
   "menuInsertSheet": "Hoja nueva",
   "@menuInsertSheet": {
     "description": "Insert menu: new sheet"

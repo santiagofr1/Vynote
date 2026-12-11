@@ -405,6 +405,37 @@ void selectionTests() {
     expect(it2.h, closeTo(h0, 1e-6), reason: 'el alto queda igual: la proporción se rompe');
   });
 
+  testWidgets('nota adhesiva: se pone con un toque del lápiz y se mueve desde su agarradera (#68, #69)', (t) async {
+    await start(t);
+    await createNotebook(t, 'Notas');
+    final ed = editor(t);
+    await t.tap(find.byKey(const Key('insert')));
+    await settle(t);
+    await t.tap(find.text('Nota adhesiva'));
+    await settle(t, 600);
+    expect(ed.doc.items, isEmpty, reason: 'todavía hay que tocar donde va');
+    expect(ed.placing, isTrue);
+    // un toque del lápiz la pone centrada ahí
+    final p = docToScreen(t);
+    const at = Offset(400, 450);
+    final put = await t.startGesture(p(at), kind: PointerDeviceKind.stylus);
+    await put.up();
+    await settle(t, 600);
+    final it = ed.doc.items.values.single;
+    expect(it.type, 'sticky');
+    expect(ed.placing, isFalse);
+    expect((it.rect.center - at).distance, lessThan(2));
+    expect(ed.doc.strokes, isEmpty);
+    // el lápiz arrastra desde la agarradera de arriba y la nota se mueve (con la herramienta que haya)
+    final x0 = it.x, y0 = it.y;
+    final grip = t.getRect(find.byKey(ValueKey('sticky-grip-${it.id}')));
+    await stylusDrag(t, grip.center, grip.center + const Offset(90, 60));
+    expect(it.x - x0, closeTo(90 / ed.scale, 1.5));
+    expect(it.y - y0, closeTo(60 / ed.scale, 1.5));
+    expect(ed.doc.strokes, isEmpty, reason: 'no dibujó nada');
+    expect(ed.sel.items, {it.id});
+  });
+
   testWidgets('con el dedo se selecciona y mueve una imagen / audio (issue #11a)', (t) async {
     final img = await fakeImage(400, 300);
     Pickers.image = (_) async => img;

@@ -254,6 +254,7 @@
   "menuInsertCamera": "Câmera",
   "menuInsertAudio": "Arquivo de áudio",
   "menuInsertSticky": "Nota adesiva",
+  "stickyPlaceHint": "Clique ou toque onde a nota vai ficar (Esc cancela)",
   "menuInsertSheet": "Nova página",
   "menuMoreReadingExit": "Sair do modo leitura",
   "menuMoreReading": "Modo leitura",

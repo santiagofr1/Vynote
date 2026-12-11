@@ -99,6 +99,33 @@ void main() {
   PageEditorState editor(WidgetTester t) => t.state<PageEditorState>(find.byType(PageEditor));
   NotebookScreenState screen(WidgetTester t) => t.state<NotebookScreenState>(find.byType(NotebookScreen));
 
+  /// Documento -> pantalla: la capa de la hoja mide exactamente kW * escala y se pregunta al render (cuenta scroll y zoom).
+  Offset Function(Offset) docToScreen(WidgetTester t) {
+    final ed = editor(t);
+    final layers = find
+        .descendant(of: find.byType(PageEditor), matching: find.byType(Listener))
+        .evaluate()
+        .map((e) => e.renderObject as RenderBox)
+        .firstWhere((b) => b.hasSize && (b.size.width - kW * ed.scale).abs() < .5);
+    return (Offset p) => layers.localToGlobal(p * ed.scale);
+  }
+
+  /// Insertar > Nota adhesiva por la barra de menús (queda en modo "poner": todavía no hay nota).
+  Future<void> insertStickyMenu(WidgetTester t) async {
+    await t.tap(find.byKey(const ValueKey('menu-insert')));
+    await settle(t, 300);
+    await t.tap(find.byKey(const ValueKey('menu-insert-sticky')));
+    await settle(t, 400);
+  }
+
+  /// Un clic del mouse en el punto [at] de la hoja: pone la nota que esté en modo "poner" (#68).
+  Future<void> clickAt(WidgetTester t, Offset at) async {
+    await t.tapAt(docToScreen(t)(at), kind: PointerDeviceKind.mouse);
+    await settle(t, 400);
+  }
+
+  Iterable<Item> stickies(WidgetTester t) => editor(t).doc.items.values.where((i) => i.type == 'sticky');
+
   /// Cada test de escritorio simula la plataforma linux y la deja como estaba al terminar.
   void desk(String name, Future<void> Function(WidgetTester t) body) {
     testWidgets(name, (t) async {
@@ -169,10 +196,9 @@ void main() {
       expect(find.byKey(ValueKey('menu-$m')), findsOneWidget);
     }
     expect(editor(t).doc.items.values.where((i) => i.type == 'sticky'), isEmpty);
-    await t.tap(find.byKey(const ValueKey('menu-insert')));
-    await settle(t, 300);
-    await t.tap(find.byKey(const ValueKey('menu-insert-sticky')));
-    await settle(t, 400);
+    await insertStickyMenu(t);
+    expect(editor(t).doc.items.values.where((i) => i.type == 'sticky'), isEmpty); // todavía hay que hacer clic donde va (#68)
+    await clickAt(t, const Offset(400, 350));
     expect(editor(t).doc.items.values.where((i) => i.type == 'sticky'), hasLength(1));
     await settle(t, 1000); // el guardado diferido termina antes de cerrar el test
   });
@@ -181,10 +207,8 @@ void main() {
     await open(t);
     await t.tap(find.byKey(const ValueKey('ribbon-pen')));
     await settle(t, 200);
-    await t.tap(find.byKey(const ValueKey('menu-insert')));
-    await settle(t, 300);
-    await t.tap(find.byKey(const ValueKey('menu-insert-sticky')));
-    await settle(t, 400);
+    await insertStickyMenu(t);
+    await clickAt(t, const Offset(400, 350));
     final it = editor(t).doc.items.values.singleWhere((i) => i.type == 'sticky');
     // queda con el cursor adentro: lo que se tipea va a la nota
     expect(editor(t).tools.tool, Tool.text);
@@ -213,10 +237,8 @@ void main() {
   desk('(#62) las notas adhesivas se borran con el teclado', (t) async {
     await open(t);
     Future<Item> addSticky() async {
-      await t.tap(find.byKey(const ValueKey('menu-insert')));
-      await settle(t, 300);
-      await t.tap(find.byKey(const ValueKey('menu-insert-sticky')));
-      await settle(t, 400);
+      await insertStickyMenu(t);
+      await clickAt(t, const Offset(400, 350));
       return editor(t).doc.items.values.where((i) => i.type == 'sticky').last;
     }
 
@@ -251,6 +273,124 @@ void main() {
     await t.sendKeyEvent(LogicalKeyboardKey.backspace);
     await settle(t, 300);
     expect(editor(t).doc.items.containsKey(b.id), isFalse);
+    await settle(t, 1000);
+  });
+
+  desk('(#68) Insertar > Nota adhesiva: la nota sigue al mouse y un clic la pone ahí', (t) async {
+    await open(t);
+    await insertStickyMenu(t);
+    final ed = editor(t);
+    expect(stickies(t), isEmpty);
+    expect(ed.placing, isTrue);
+    expect(find.byKey(const ValueKey('sticky-ghost')), findsNothing); // sin mouse sobre la hoja no hay fantasma
+    // el mouse pasa por la hoja: aparece la nota fantasma
+    const p = Offset(380, 420);
+    final mouse = await t.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: docToScreen(t)(const Offset(200, 200)));
+    await mouse.moveTo(docToScreen(t)(p));
+    await t.pump();
+    expect(find.byKey(const ValueKey('sticky-ghost')), findsOneWidget);
+    // el clic la pone centrada en el punto, lista para escribir, sin crear ningún bloque de texto
+    await mouse.down(docToScreen(t)(p));
+    await mouse.up();
+    await settle(t, 600);
+    final it = stickies(t).single;
+    expect(ed.placing, isFalse);
+    expect(find.byKey(const ValueKey('sticky-ghost')), findsNothing);
+    expect((it.rect.center - p).distance, lessThan(2));
+    expect(ed.tools.tool, Tool.text);
+    expect(t.testTextInput.hasAnyClients, isTrue);
+    expect(ed.doc.texts, isEmpty);
+    // deshacer la saca
+    ed.undo();
+    await settle(t, 300);
+    expect(stickies(t), isEmpty);
+    await settle(t, 1000);
+  });
+
+  desk('(#68) Esc sale del modo poner sin insertar nada', (t) async {
+    await open(t);
+    await insertStickyMenu(t);
+    expect(editor(t).placing, isTrue);
+    await t.sendKeyEvent(LogicalKeyboardKey.escape);
+    await settle(t, 300);
+    expect(editor(t).placing, isFalse);
+    expect(stickies(t), isEmpty);
+    await settle(t, 1000);
+  });
+
+  for (final tool in [Tool.text, Tool.pen]) {
+    desk('(#69) la nota se mueve desde su agarradera con la herramienta ${tool.name}', (t) async {
+      await open(t);
+      await insertStickyMenu(t);
+      await clickAt(t, const Offset(380, 420));
+      final ed = editor(t);
+      final it = stickies(t).single;
+      ed.tapTool(tool);
+      await settle(t, 300);
+      expect(ed.tools.tool, tool);
+      final x0 = it.x, y0 = it.y;
+      final grip = t.getRect(find.byKey(ValueKey('sticky-grip-${it.id}')));
+      expect(grip.height, closeTo(kStickyGrip * ed.scale, .01));
+      // un clic en la agarradera sin mover: queda elegida, la herramienta no cambia y no se entra a escribir
+      await t.tapAt(grip.center, kind: PointerDeviceKind.mouse);
+      await settle(t, 500);
+      expect(ed.sel.items, {it.id});
+      expect(ed.tools.tool, tool);
+      expect(t.testTextInput.hasAnyClients, isFalse);
+      expect(ed.doc.texts, isEmpty);
+      expect((it.x - x0).abs() + (it.y - y0).abs(), lessThan(.01));
+      // arrastrarla con el mouse la mueve el delta / escala, sin trazos ni textos
+      final g = await t.startGesture(grip.center, kind: PointerDeviceKind.mouse);
+      for (var i = 1; i <= 8; i++) {
+        await g.moveTo(grip.center + Offset(10.0 * i, 6.0 * i));
+        await t.pump(const Duration(milliseconds: 16));
+      }
+      await g.up();
+      await settle(t, 400);
+      expect(it.x - x0, closeTo(80 / ed.scale, 1));
+      expect(it.y - y0, closeTo(48 / ed.scale, 1));
+      expect(ed.doc.strokes, isEmpty);
+      expect(ed.doc.texts, isEmpty);
+      expect(ed.tools.tool, tool);
+      // deshacer la devuelve
+      ed.undo();
+      await settle(t, 300);
+      expect(ed.doc.items[it.id]!.x, closeTo(x0, .01)); // deshacer pone una copia: se lee de nuevo del documento
+      expect(ed.doc.items[it.id]!.y, closeTo(y0, .01));
+      await settle(t, 1000);
+    });
+  }
+
+  desk('(#69) en modo Texto una imagen elegida con un clic se arrastra con el mouse', (t) async {
+    await open(t);
+    final ed = editor(t);
+    final img = Item('img1', 'image', 300, 300, 200, 120)..z = ed.doc.nextZ();
+    ed.doc.items[img.id] = img;
+    ed.doc.markDirtyElement(img);
+    ed.refresh();
+    await settle(t, 300);
+    expect(ed.tools.tool, Tool.text);
+    // clic en el borde: queda elegida (#62)
+    await t.tapAt(docToScreen(t)(Offset(img.x + 100, img.y + 1)), kind: PointerDeviceKind.mouse);
+    await settle(t, 400);
+    expect(ed.sel.items, {img.id});
+    final x0 = img.x, y0 = img.y;
+    final a = docToScreen(t)(img.rect.center);
+    final g = await t.startGesture(a, kind: PointerDeviceKind.mouse);
+    for (var i = 1; i <= 8; i++) {
+      await g.moveTo(a + Offset(8.0 * i, 5.0 * i));
+      await t.pump(const Duration(milliseconds: 16));
+    }
+    await g.up();
+    await settle(t, 400);
+    expect(img.x - x0, closeTo(64 / ed.scale, 1));
+    expect(img.y - y0, closeTo(40 / ed.scale, 1));
+    expect(ed.tools.tool, Tool.text);
+    expect(ed.doc.texts, isEmpty);
+    ed.undo();
+    await settle(t, 300);
+    expect(ed.doc.items[img.id]!.x, closeTo(x0, .01));
     await settle(t, 1000);
   });
 
