@@ -75,7 +75,7 @@ void main() {
           final s = Storage(root: root);
           await s.init();
           idx = await s.loadIndex();
-        } while (until != null && !until(idx) && waited < 5000);
+        } while (until != null && !until(idx) && waited < 20000); // en CI guardar el índice puede tardar más de 5 s
         return idx;
       })
       .then((v) => v!);

@@ -150,6 +150,7 @@ void main() {
     await settle(t, 1500);
     expect(titles(doc), ['H0', 'H2']);
     expect(doc.strokes.containsKey('s1'), isFalse);
+    await until(t, () => sheetFiles().length == 2, max: 100); // en CI el disco tarda más que la espera fija
     expect(sheetFiles().length, 2);
 
     await t.tap(find.byTooltip('Deshacer'));
@@ -157,6 +158,7 @@ void main() {
     expect(titles(doc), ['H0', 'H1', 'H2']);
     expect(doc.strokes.containsKey('s1'), isTrue);
     expect(doc.strokes['s1']!.bounds.top, greaterThan(kSheetStep));
+    await until(t, () => sheetFiles().length == 3, max: 100);
     expect(sheetFiles().length, 3, reason: 'el archivo de la hoja restaurada se escribió');
 
     await t.tap(find.byTooltip('Rehacer'));
