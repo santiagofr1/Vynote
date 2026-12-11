@@ -33,6 +33,11 @@ extension MenuActions on NotebookScreenState {
         await _export();
       case 'shortcuts':
         await showShortcutsDialog(context);
+      case 'toolbar':
+        if (await showToolbarCustomizeDialog(context, widget.tools) && mounted) {
+          _set(() {});
+          _prefsChanged();
+        }
       case 'fav':
         _set(() => nb.favorite = !nb.favorite);
         await _saveIndex();

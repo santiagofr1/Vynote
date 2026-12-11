@@ -908,6 +908,18 @@ class LEs extends L {
   String get menuMorePaperColor => 'Color del papel';
 
   @override
+  String get menuMoreToolbar => 'Personalizar barra';
+
+  @override
+  String get toolbarCustomizeTitle => 'Barra de herramientas';
+
+  @override
+  String get toolbarCustomizeHint => 'Arrastrá para cambiar el orden. Apagá las que no uses para achicar la barra.';
+
+  @override
+  String get toolbarCustomizeReset => 'Restablecer';
+
+  @override
   String get menuMoreShortcuts => 'Atajos de teclado';
 
   @override

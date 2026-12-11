@@ -907,6 +907,18 @@ class LEn extends L {
   String get menuMorePaperColor => 'Paper color';
 
   @override
+  String get menuMoreToolbar => 'Customize toolbar';
+
+  @override
+  String get toolbarCustomizeTitle => 'Toolbar';
+
+  @override
+  String get toolbarCustomizeHint => 'Drag to reorder. Turn off the ones you don\'t use to make the bar smaller.';
+
+  @override
+  String get toolbarCustomizeReset => 'Reset';
+
+  @override
   String get menuMoreShortcuts => 'Keyboard shortcuts';
 
   @override

@@ -23,6 +23,7 @@ import '../../shared/dialogs/shortcuts_dialog.dart';
 import '../../shared/widgets/mind_map_export.dart';
 import '../../sync/sync_controller.dart';
 import '../editor/page_editor/page_editor.dart';
+import '../editor/panels/toolbar_customize_dialog.dart';
 import '../editor/platform/link_open.dart';
 import '../editor/platform/voice_recorder.dart';
 import '../editor/tools/history.dart';

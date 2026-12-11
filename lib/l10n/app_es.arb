@@ -1326,6 +1326,22 @@
   "@menuMorePaperColor": {
     "description": "More menu: paper color of an infinite canvas, and dialog title"
   },
+  "menuMoreToolbar": "Personalizar barra",
+  "@menuMoreToolbar": {
+    "description": "More menu: customize the editor toolbar (order and visibility of tools)"
+  },
+  "toolbarCustomizeTitle": "Barra de herramientas",
+  "@toolbarCustomizeTitle": {
+    "description": "Title of the dialog to customize the toolbar"
+  },
+  "toolbarCustomizeHint": "Arrastrá para cambiar el orden. Apagá las que no uses para achicar la barra.",
+  "@toolbarCustomizeHint": {
+    "description": "Hint in the toolbar customization dialog"
+  },
+  "toolbarCustomizeReset": "Restablecer",
+  "@toolbarCustomizeReset": {
+    "description": "Button that restores the factory order and shows every tool"
+  },
   "menuMoreShortcuts": "Atajos de teclado",
   "@menuMoreShortcuts": {
     "description": "More menu: keyboard shortcuts"

@@ -1665,6 +1665,30 @@ abstract class L {
   /// **'Color del papel'**
   String get menuMorePaperColor;
 
+  /// More menu: customize the editor toolbar (order and visibility of tools)
+  ///
+  /// In es, this message translates to:
+  /// **'Personalizar barra'**
+  String get menuMoreToolbar;
+
+  /// Title of the dialog to customize the toolbar
+  ///
+  /// In es, this message translates to:
+  /// **'Barra de herramientas'**
+  String get toolbarCustomizeTitle;
+
+  /// Hint in the toolbar customization dialog
+  ///
+  /// In es, this message translates to:
+  /// **'Arrastrá para cambiar el orden. Apagá las que no uses para achicar la barra.'**
+  String get toolbarCustomizeHint;
+
+  /// Button that restores the factory order and shows every tool
+  ///
+  /// In es, this message translates to:
+  /// **'Restablecer'**
+  String get toolbarCustomizeReset;
+
   /// More menu: keyboard shortcuts
   ///
   /// In es, this message translates to:

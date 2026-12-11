@@ -908,6 +908,18 @@ class LPt extends L {
   String get menuMorePaperColor => 'Cor do papel';
 
   @override
+  String get menuMoreToolbar => 'Personalizar barra';
+
+  @override
+  String get toolbarCustomizeTitle => 'Barra de ferramentas';
+
+  @override
+  String get toolbarCustomizeHint => 'Arraste para mudar a ordem. Desligue as que não usa para diminuir a barra.';
+
+  @override
+  String get toolbarCustomizeReset => 'Restaurar';
+
+  @override
   String get menuMoreShortcuts => 'Atalhos de teclado';
 
   @override
