@@ -147,15 +147,10 @@ bool spellEnginePlatformEnabled = true;
 
 SpellEngine? spellEngineForPlatform() {
   if (!spellEnginePlatformEnabled || kIsWeb) return null;
-  switch (defaultTargetPlatform) {
-    case TargetPlatform.android:
-      return AndroidSpellEngine();
-    case TargetPlatform.linux:
-    case TargetPlatform.windows:
-      return HunspellSpellEngine();
-    default:
-      return null;
-  }
+  // por el sistema operativo real (no por `defaultTargetPlatform`, que los tests de la tablet simulada ponen en android)
+  if (Platform.isAndroid) return AndroidSpellEngine();
+  if (Platform.isLinux || Platform.isWindows) return HunspellSpellEngine();
+  return null;
 }
 
 SpellEngine? _platformEngine;
