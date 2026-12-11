@@ -163,6 +163,89 @@ jobs:
           retention-days: 3
           if-no-files-found: error
 
+  # Variante sin Google (la misma preparación que la receta de F-Droid: tool/fdroid_prepare.sh, sin ML Kit ni
+  # auto-actualizador), firmada con la misma clave y con la misma versión que el APK principal. Si falla, la release
+  # sale igual, sin este APK.
+  android-foss:
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.1  # la misma que en la PC: 3.50.2 rompe los textos en español y portugués de los tests
+          cache: true
+
+      - name: Preparar la variante sin Google
+        run: tool/fdroid_prepare.sh
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Set version
+        run: |
+          echo "VERSION_NAME=${{ needs.version.outputs.name }}" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=${{ needs.version.outputs.code }}" >> "$GITHUB_ENV"
+
+      - name: Decode signing keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "::error::Falta el secreto ANDROID_KEYSTORE_BASE64. No se publica una release firmada con la clave de debug."
+            exit 1
+          fi
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/release.jks
+
+      - name: Write key.properties
+        env:
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          cat > android/key.properties <<EOF
+          storeFile=release.jks
+          storePassword=${STORE_PASSWORD}
+          keyAlias=${KEY_ALIAS}
+          keyPassword=${KEY_PASSWORD}
+          EOF
+
+      - name: Build release APK (sin Google)
+        run: |
+          flutter build apk --release \
+            --build-name="$VERSION_NAME" \
+            --build-number="$VERSION_CODE" \
+            --dart-define-from-file=google_oauth.json
+          rm -f android/key.properties android/app/release.jks
+          mv build/app/outputs/flutter-apk/app-release.apk "Vynote-v${VERSION_NAME}-foss.apk"
+
+      - name: Sin código de Google en el APK
+        run: |
+          mkdir dex
+          unzip -o -q "Vynote-v${VERSION_NAME}-foss.apk" 'classes*.dex' -d dex
+          N=$(cat dex/*.dex | grep -a -c 'Lcom/google/mlkit/\|Lcom/google/android/gms/' || true)
+          echo "Coincidencias con ML Kit o Play Services: $N"
+          [ "$N" = "0" ] || { echo "::error::El APK sin Google trae código de Google ($N coincidencias)"; exit 1; }
+
+      - name: Guardar el APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk-foss
+          path: Vynote-v${{ env.VERSION_NAME }}-foss.apk
+          retention-days: 3
+          if-no-files-found: error
+
   linux:
     needs: version
     runs-on: ubuntu-24.04
@@ -279,10 +362,10 @@ jobs:
           retention-days: 3
           if-no-files-found: error
 
-  # Publica solo si pasaron los tests y salieron el APK y el .deb; el .exe va si salió. Lanzado a mano, solo si se
+  # Publica solo si pasaron los tests y salieron el APK y el .deb; el .exe y el APK sin Google van si salieron. Lanzado a mano, solo si se
   # marca "publicar" (si no, sirve para probar que todo compila sin sacar una release).
   publish:
-    needs: [version, test, android, linux, windows]
+    needs: [version, test, android, android-foss, linux, windows]
     if: >-
       always() && needs.test.result == 'success' && needs.android.result == 'success' &&
       needs.linux.result == 'success' &&
@@ -311,6 +394,9 @@ jobs:
           {
             echo "FILES<<EOF"
             echo "out/Vynote-v${VERSION_NAME}.apk"
+            if [ -f "out/Vynote-v${VERSION_NAME}-foss.apk" ]; then
+              echo "out/Vynote-v${VERSION_NAME}-foss.apk"
+            fi
             echo "out/vynote_${VERSION_NAME}_amd64.deb"
             if [ -f "out/Vynote-v${VERSION_NAME}-windows-setup.exe" ]; then
               echo "out/Vynote-v${VERSION_NAME}-windows-setup.exe"
@@ -318,6 +404,7 @@ jobs:
             echo "EOF"
           } >> "$GITHUB_ENV"
           [ -f "out/Vynote-v${VERSION_NAME}-windows-setup.exe" ] || echo "::warning::El instalador de Windows falló: la release sale sin el .exe."
+          [ -f "out/Vynote-v${VERSION_NAME}-foss.apk" ] || echo "::warning::El APK sin Google falló: la release sale sin él."
 
       # Las tags nuevas cuelgan de un commit de versión que no está en main, así que `git describe` no las ve: se busca la
       # última tag vX.Y.Z por versión y se parte desde su ancestro común con main.
@@ -338,6 +425,7 @@ jobs:
             echo "$COMMITS"
             echo ""
             echo "**APK:** Vynote-v${VERSION_NAME}.apk"
+            echo "**APK sin Google (sin lectura de letra ni auto-actualizador):** Vynote-v${VERSION_NAME}-foss.apk"
             echo "**Código de versión:** ${VERSION_CODE}"
             echo ""
             echo "**Windows:** Vynote-v${VERSION_NAME}-windows-setup.exe"
