@@ -3,6 +3,7 @@ import 'dart:ui' show AppLifecycleState;
 
 import 'package:flutter/foundation.dart';
 
+import '../core/log.dart';
 import '../data/storage.dart';
 import 'encrypted_remote_store.dart';
 import 'live_notebook.dart';
@@ -470,6 +471,7 @@ class SyncController extends ChangeNotifier {
       _set(SyncPhase.idle);
       return false;
     } on RemoteAuthException catch (e) {
+      Log.w('sync', 'Google rechazó la sesión: ${e.message}');
       _failWith(e);
       _cancelTimers();
       _session = null;

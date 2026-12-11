@@ -30,7 +30,9 @@ abstract class TokenStore {
 
 class SecureTokenStore implements TokenStore {
   const SecureTokenStore();
-  static const _s = FlutterSecureStorage();
+  // resetOnError: false (#70): por defecto el plugin borra TODO el almacén ante cualquier error al descifrar
+  // (Keystore caído tras una actualización, backup restaurado sin claves) y se perdían la cuenta y la clave E2E.
+  static final _s = FlutterSecureStorage(aOptions: AndroidOptions(resetOnError: false));
   // Sin llavero en Linux (ver SecretService) no se toca el plugin: leer da null, borrar no hace nada y guardar
   // avisa con un error que la pantalla muestra.
   @override
@@ -47,13 +49,54 @@ class SecureTokenStore implements TokenStore {
   }
 }
 
+/// Envuelve otro almacén para que un fallo del Keystore no tire la app ni borre nada (#70): leer con error da null,
+/// escribir con error borra la clave rota y reintenta una vez.
+class TolerantTokenStore implements TokenStore {
+  const TolerantTokenStore([this.inner = const SecureTokenStore()]);
+  final TokenStore inner;
+
+  @override
+  Future<String?> read(String key) async {
+    try {
+      return await inner.read(key);
+    } catch (e, st) {
+      Log.w('auth', 'no se pudo leer $key del almacén seguro (se toma como vacío)', e, st);
+      return null;
+    }
+  }
+
+  @override
+  Future<void> write(String key, String value) async {
+    try {
+      await inner.write(key, value);
+    } on RemoteException {
+      rethrow;
+    } catch (e, st) {
+      Log.w('auth', 'no se pudo guardar $key en el almacén seguro (se borra y se reintenta)', e, st);
+      try {
+        await inner.delete(key);
+      } catch (_) {}
+      await inner.write(key, value);
+    }
+  }
+
+  @override
+  Future<void> delete(String key) async {
+    try {
+      await inner.delete(key);
+    } catch (e, st) {
+      Log.w('auth', 'no se pudo borrar $key del almacén seguro', e, st);
+    }
+  }
+}
+
 /// Login con Google, con un solo camino para Android, Linux y Windows: `googleapis_auth`, flujo de app instalada
 /// (navegador + servidor local en 127.0.0.1 + PKCE), permiso `drive.file`. El refresh token se guarda en el
 /// almacenamiento seguro y el token de acceso se renueva solo; por eso sirve también para la tarea de fondo de Android.
 /// En Android, el canje espera a que la app vuelva a primer plano (si no, el sistema le corta la red).
 /// En otras plataformas [configured] es false.
 class GoogleBackend implements SyncBackend {
-  GoogleBackend([this._tokens = const SecureTokenStore()]);
+  GoogleBackend([this._tokens = const TolerantTokenStore()]);
   final TokenStore _tokens;
 
   static const _kDesktopKey = 'opennote.google.desktop.credentials';
@@ -136,7 +179,10 @@ class GoogleBackend implements SyncBackend {
 
   Future<SyncSession?> _restoreStored() async {
     final raw = await _tokens.read(_kDesktopKey);
-    if (raw == null) return null;
+    if (raw == null) {
+      Log.i('auth', 'no hay sesión de Google guardada');
+      return null;
+    }
     final j = jsonDecode(raw) as Map;
     final creds = auth.AccessCredentials(
       // vencido a propósito: en el primer pedido se renueva con el refresh token
