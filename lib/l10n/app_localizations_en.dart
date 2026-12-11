@@ -858,6 +858,9 @@ class LEn extends L {
   String get menuInsertSticky => 'Sticky note';
 
   @override
+  String get stickyPlaceHint => 'Click or tap where the note goes (Esc cancels)';
+
+  @override
   String get menuInsertSheet => 'New page';
 
   @override

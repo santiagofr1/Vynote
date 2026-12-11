@@ -93,11 +93,13 @@ extension ScreenApi on PageEditorState {
 
   /// Agrega un elemento centrado en lo que se está viendo y lo deja seleccionado. [onInserted] avisa cuando ya está en la hoja
   /// (puede tardar si hay que cargar la hoja de destino).
-  void insertItem(Item it, {VoidCallback? onInserted}) {
-    final c = viewCenter;
+  void insertItem(Item it, {VoidCallback? onInserted}) => _insertAt(it, viewCenter, onInserted: onInserted);
+
+  /// Lo mismo, centrado en [c] (coordenadas de la página).
+  void _insertAt(Item it, Offset c, {VoidCallback? onInserted}) {
     final y = max(0.0, c.dy - it.h / 2);
     if (!_loadedAt(y)) {
-      _whenLoaded([doc.sheets[doc.sheetOfY(y)].id], () => insertItem(it, onInserted: onInserted));
+      _whenLoaded([doc.sheets[doc.sheetOfY(y)].id], () => _insertAt(it, c, onInserted: onInserted));
       return;
     }
     it.x = (c.dx - it.w / 2).clamp(10.0, max(10.0, doc.width - it.w - 10));
@@ -116,6 +118,33 @@ extension ScreenApi on PageEditorState {
     _changed();
     _set(() {});
     liveTick.value++;
+  }
+
+  /// Modo "poner": [it] (una nota) queda pegada al mouse hasta el próximo clic o toque en la hoja, que la pone ahí (#68).
+  void beginPlaceItem(Item it) {
+    if (widget.readOnly) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    _clearSel();
+    _placeHover = null;
+    _set(() => _placing = it);
+  }
+
+  bool get placing => _placing != null;
+
+  /// Sale del modo "poner" sin insertar nada. false si no estaba.
+  bool cancelPlace() {
+    if (_placing == null) return false;
+    _placeHover = null;
+    _set(() => _placing = null);
+    return true;
+  }
+
+  void _placeAt(Offset p) {
+    final it = _placing!;
+    _placing = null;
+    _placeHover = null;
+    _placedAt = DateTime.now();
+    _insertAt(it, p);
   }
 
   /// Termina la grabación del audio [id]: le pone la duración [ms] (también en las copias del historial, así deshacer y
