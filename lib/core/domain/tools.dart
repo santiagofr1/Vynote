@@ -110,6 +110,20 @@ class ToolState {
   int penFavSel = 0, hlFavSel = 0, paintFavSel = 0; // favorito elegido de cada herramienta (-1 = ninguno)
   int eraserSize = 1;
   String dock = 'top'; // top | left | right
+  /// Herramientas de la barra en el orden de fábrica.
+  static const kBarTools = [
+    Tool.pen,
+    Tool.hl,
+    Tool.paint,
+    Tool.laser,
+    Tool.shape,
+    Tool.text,
+    Tool.select,
+    Tool.title,
+  ];
+  // Barra personalizable (#72): el orden de los botones de herramienta y cuáles están escondidos (siempre queda alguno visible).
+  List<Tool> barOrder = List.of(kBarTools);
+  Set<Tool> barHidden = {};
   double zoom = 1; // 1 = la hoja entra justa a lo ancho
   bool zoomLocked = false;
   bool shapeSnap = true; // figuras inteligentes: lápiz quieto al final del trazo lo vuelve figura limpia
@@ -137,6 +151,18 @@ class ToolState {
     Tool.laser => laserFav,
     _ => penFav,
   };
+  /// Las herramientas que se ven en la barra, en su orden.
+  List<Tool> get barTools => [
+    for (final t in barOrder)
+      if (!barHidden.contains(t)) t,
+  ];
+
+  /// Vuelve la barra al orden de fábrica y con todo visible.
+  void resetBar() {
+    barOrder = List.of(kBarTools);
+    barHidden = {};
+  }
+
   double get eraserRadius => eraserSizes[eraserSize];
 
   /// Favorito elegido de la herramienta actual (-1 = ninguno).
@@ -220,6 +246,8 @@ class ToolState {
     'laserFavSel': laserFavSel,
     'eraserSize': eraserSize,
     'dock': dock,
+    'barOrder': [for (final t in barOrder) t.name],
+    'barHidden': [for (final t in barHidden) t.name],
     'zoom': zoom,
     'zoomLocked': zoomLocked,
     'shapeSnap': shapeSnap,
@@ -259,6 +287,23 @@ class ToolState {
     final es = j['eraserSize'];
     eraserSize = es is num && es.isFinite ? es.round().clamp(0, 2) : 1;
     if (const ['top', 'left', 'right'].contains(j['dock'])) dock = j['dock'] as String;
+    final order = <Tool>[];
+    if (j['barOrder'] is List) {
+      for (final n in j['barOrder'] as List) {
+        final t = kBarTools.where((k) => k.name == n).firstOrNull;
+        if (t != null && !order.contains(t)) order.add(t);
+      }
+      order.addAll(kBarTools.where((t) => !order.contains(t))); // herramientas nuevas de versiones futuras
+    }
+    barOrder = order.isEmpty ? List.of(kBarTools) : order;
+    final hidden = <Tool>{};
+    if (j['barHidden'] is List) {
+      for (final n in j['barHidden'] as List) {
+        final t = kBarTools.where((k) => k.name == n).firstOrNull;
+        if (t != null) hidden.add(t);
+      }
+    }
+    barHidden = hidden.length >= kBarTools.length ? {} : hidden; // no se pueden esconder todas
     final z = j['zoom'];
     zoom = z is num && z.isFinite ? z.toDouble().clamp(.5, 4.0) : 1.0;
     zoomLocked = j['zoomLocked'] is bool ? j['zoomLocked'] as bool : false;

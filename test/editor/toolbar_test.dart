@@ -13,10 +13,12 @@ void main() {
     bool clip = false,
     ValueChanged<int>? onUse,
     Tool tool = Tool.pen,
+    void Function(ToolState)? config,
   }) async {
     final ts = ToolState()
       ..dock = vertical ? 'left' : 'top'
       ..tool = tool;
+    config?.call(ts);
     if (clip) ts.clipboard.strokes.add(Stroke('a', 'pen', '#000000', 1, [0, 0, .5, 1, 1, .5]));
     await t.binding.setSurfaceSize(Size(w, vertical ? h : 400));
     t.view.devicePixelRatio = 1;
@@ -158,5 +160,25 @@ void main() {
     await pump(t, 900, tool: Tool.laser);
     expect(find.byTooltip('Punta, grosor y opacidad'), findsNothing);
     expect(t.getSize(find.byType(EditorToolbar)).width, w0);
+  });
+
+  testWidgets('herramientas escondidas no están en la barra (#72)', (t) async {
+    await pump(t, 900, config: (ts) => ts.barHidden = {Tool.laser, Tool.title});
+    expect(find.byKey(const ValueKey('tool-laser')), findsNothing);
+    expect(find.byKey(const ValueKey('tool-title')), findsNothing);
+    expect(find.byKey(const ValueKey('tool-pen')), findsOneWidget);
+  });
+
+  testWidgets('el orden de la barra sigue barOrder (#72)', (t) async {
+    await pump(t, 900, config: (ts) => ts.barOrder = ts.barOrder.reversed.toList());
+    final title = t.getRect(find.byKey(const ValueKey('tool-title'))).left;
+    final pen = t.getRect(find.byKey(const ValueKey('tool-pen'))).left;
+    expect(title, lessThan(pen));
+  });
+
+  testWidgets('con 2 herramientas escondidas la barra entra en 594 dp sin desplazarse (#72)', (t) async {
+    await pump(t, 690 - 96, config: (ts) => ts.barHidden = {Tool.laser, Tool.title});
+    expect(t.takeException(), isNull);
+    expect(t.state<ScrollableState>(find.byType(Scrollable)).position.maxScrollExtent, 0);
   });
 }

@@ -19,6 +19,8 @@ void main() {
     // clave -> valores de tipo equivocado o fuera de rango que puede traer un archivo editado o de otra versión
     final raros = <String, List<Object?>>{
       'tool': [3, null, 'nada', [], {}],
+      'barOrder': [3, 'x', {}, [1, null, 'nada'], true],
+      'barHidden': [3, 'x', {}, [1, null, 'nada'], true],
       'pen': [5, 'x', [], true],
       'hl': [5, 'x', [], true],
       'paint': [5, 'x', [], true],
@@ -99,6 +101,39 @@ void main() {
         });
       }
     }
+
+    test('barra personalizable (#72): ida y vuelta, nombres raros, herramienta que falta y todo escondido', () {
+      final t = ToolState()
+        ..barOrder = [Tool.title, Tool.pen, Tool.hl, Tool.paint, Tool.laser, Tool.shape, Tool.text, Tool.select]
+        ..barHidden = {Tool.laser, Tool.text};
+      final u = ToolState()..load(jsonDecode(jsonEncode(t.toJson())) as Map);
+      expect(u.barOrder, t.barOrder);
+      expect(u.barHidden, {Tool.laser, Tool.text});
+      expect(u.barTools.first, Tool.title);
+      expect(u.barTools, isNot(contains(Tool.laser)));
+
+      // inválidos, repetidos y fuera de la barra (goma): se descartan; los que faltan van al final
+      final v = ToolState()
+        ..load({
+          'barOrder': ['select', 'nada', 'select', 'eraser', 'pen'],
+          'barHidden': ['nada', 'eraser', 'hl'],
+        });
+      expect(v.barOrder, [Tool.select, Tool.pen, Tool.hl, Tool.paint, Tool.laser, Tool.shape, Tool.text, Tool.title]);
+      expect(v.barHidden, {Tool.hl});
+
+      // todas escondidas: no se esconde ninguna
+      final w = ToolState()..load({'barHidden': [for (final x in ToolState.kBarTools) x.name]});
+      expect(w.barHidden, isEmpty);
+
+      // sin claves: de fábrica
+      final x = ToolState()..load({});
+      expect(x.barOrder, ToolState.kBarTools);
+      expect(x.barHidden, isEmpty);
+
+      t.resetBar();
+      expect(t.barOrder, ToolState.kBarTools);
+      expect(t.barHidden, isEmpty);
+    });
 
     test('lo que se carga queda dentro de los rangos (zoom, borrador, colores favoritos) con valores numéricos fuera de rango', () {
       final t = ToolState()
