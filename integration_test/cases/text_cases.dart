@@ -8,6 +8,7 @@ import 'package:apuntes/data/media_import.dart';
 import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:apuntes/rendering/text_layout.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart' hide testWidgets;
@@ -23,6 +24,10 @@ void textTests() {
     await t.tap(find.byKey(const Key('insert')));
     await settle(t);
     await t.tap(find.text('Nota adhesiva'));
+    await settle(t, 600);
+    // la nota se pone con un toque del lápiz en la hoja (#68)
+    final put = await t.startGesture(sheetCenter(t), kind: PointerDeviceKind.stylus);
+    await put.up();
     await settle(t, 600);
     final items = editor(t).doc.items.values;
     expect(items.length, 1);

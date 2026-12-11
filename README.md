@@ -2,7 +2,9 @@
 
 # Vynote
 
-**Take handwritten notes on your tablet, free and without strings attached.**
+**A free handwritten notes app for Android tablets with a stylus, synced with your Linux or Windows PC.**
+
+**Website: [santiagofr1.github.io/Vynote](https://santiagofr1.github.io/Vynote/)** · [Download](https://github.com/santiagofr1/Vynote/releases/latest)
 
 [![Release](https://img.shields.io/github/v/release/santiagofr1/Vynote?color=brightgreen)](https://github.com/santiagofr1/Vynote/releases/latest)
 [![Release workflow](https://github.com/santiagofr1/Vynote/actions/workflows/release.yml/badge.svg)](https://github.com/santiagofr1/Vynote/actions/workflows/release.yml)
@@ -12,9 +14,10 @@
 [![Platform: Android | Linux | Windows](https://img.shields.io/badge/platform-Android%20%7C%20Linux%20%7C%20Windows-3DDC84.svg)](https://github.com/santiagofr1/Vynote/releases/latest)
 [![Made with Flutter](https://img.shields.io/badge/made%20with-Flutter-02569B.svg?logo=flutter&logoColor=white)](https://flutter.dev)
 
-Vynote is a note-taking app for writing by hand on Android tablets, with a pen like the S Pen, and with the keyboard
-when you need it. It's free and open source, it works offline, and your notes stay yours: they live on your device, with
-no accounts and no servers of ours. If you want, your own Google Drive keeps the tablet and your PC in sync.
+Vynote is a handwritten note-taking app for Android tablets: write with a stylus like the S Pen, annotate PDFs, and type
+with the keyboard when you need it. It's free and open source, it works offline, and your notes stay yours: they live on
+your device, with no accounts and no servers of ours. If you want, your own Google Drive keeps the tablet and your PC in
+sync.
 
 It's available in English, Spanish and Brazilian Portuguese.
 
@@ -35,35 +38,41 @@ It's available in English, Spanish and Brazilian Portuguese.
 
 ## Features
 
-**Writing and drawing**
+### Handwriting with a stylus
+
 - Ink that responds to pen pressure, with several pen tips, a highlighter and your own colors.
 - Neat shapes: draw roughly, hold the pen still, and it snaps into a clean shape you can still resize.
 - The pen button erases, so you never have to switch tools.
 - Typed text with the usual formatting (headings, lists, bold, colors) next to your handwriting.
 - Images, sticky notes and voice recordings on the page.
 
-**Editing**
+### Editing
+
 - Select anything with a box or a tap, then move, resize, rotate, copy or reorder it.
 - Every change can be undone, including adding, moving or deleting pages.
 
-**Finding your way**
+### Finding your notes
+
 - An index built from your handwritten titles, numbered by level, that takes you to each one.
 - A page panel with thumbnails to jump around, bookmark and reorder pages.
 - Search across typed text, sticky notes and page titles.
 - A library with nested folders, favorites and PIN-locked notebooks.
 
-**Paper**
+### Paper and templates
+
 - Ruled, grid, dotted and plain backgrounds, plus templates (Cornell, to-do list, music staff, planners), all at real
   paper size, so they print to scale.
 - Your own templates from any image, and a style per page or for the whole notebook.
 - An infinite canvas when a page isn't enough.
 
-**PDFs**
+### PDF annotation
+
 - Import a PDF and write, highlight and answer right on top of it.
 - Export notebooks as PDF or PNG, or as a `.vynote` file to back them up or move them; whole folders export and import
   as a `.zip`.
 
-**Sync and PC**
+### Sync between tablet and PC
+
 - Optional Google Drive sync between the tablet and the Linux and Windows apps, merged page by page
   ([how it works](docs/SYNC.md)).
 - End-to-end encryption with a passphrase, so only your devices can read your notes.
@@ -72,7 +81,8 @@ It's available in English, Spanish and Brazilian Portuguese.
   full screen (F11). Notebooks open ready to type, with zoom on Ctrl + mouse wheel and keyboard shortcuts
   (Ctrl+/ lists them).
 
-**Made to read and present**
+### Reading and presenting
+
 - Reading mode to go through your notes without touching anything by mistake, and full screen.
 - A Material You look that follows your tablet's theme, and works on phones too.
 
@@ -147,8 +157,11 @@ Then open it from the applications menu or with `vynote`.
 Download `Vynote-v<version>-windows-setup.exe` from the [latest release](https://github.com/santiagofr1/Vynote/releases/latest)
 and run it (Windows 10 or 11, 64-bit). It installs to `Program Files\Vynote`, creates a Start menu shortcut (and a
 desktop one if you choose), and uninstalls from **Installed apps**. The installer comes out
-a few minutes after the APK and is not signed: Windows SmartScreen may warn you, so pick **More info**
-and then **Run anyway**. No background sync (same as Linux); Google login opens your browser.
+a few minutes after the APK. No background sync (same as Linux); Google login opens your browser.
+
+Windows builds are being set up for free code signing through the SignPath Foundation program (see the
+[code signing policy](CODE_SIGNING.md)). Until then the installer is not signed: Windows SmartScreen may warn you, so
+pick **More info** and then **Run anyway**.
 
 ### From the source
 
@@ -208,6 +221,11 @@ Some good first contributions:
 - [ ] More pure-logic tests in `test/`
 
 The contributing guide is in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by
+[SignPath Foundation](https://signpath.org/). Roles, what gets signed and how: [CODE_SIGNING.md](CODE_SIGNING.md).
 
 ## License
 

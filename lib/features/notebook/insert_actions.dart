@@ -12,7 +12,10 @@ extension InsertActions on NotebookScreenState {
           final it = await makeImageItem(store, camera: v == 'camera');
           if (it != null) ed?.insertItem(it);
         case 'sticky':
-          ed?.insertItem(makeSticky());
+          if (ed != null && !reading) {
+            ed.beginPlaceItem(makeSticky());
+            snack(context, context.l10n.stickyPlaceHint);
+          }
         case 'audio':
           final it = await makeAudioFileItem(
             store,

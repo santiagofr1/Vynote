@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://santiagofr1.github.io/Vynote/sitemap.xml

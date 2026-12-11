@@ -21,6 +21,8 @@ extension HandleDrag on PageEditorState {
   }
 
   void _selDrop() {
+    final grip = _gripDrag;
+    _gripDrag = false;
     _edgeStop();
     final drag = sel.drag!, xf = drag.xf;
     final move = drag.handle == Handle.move;
@@ -30,7 +32,7 @@ extension HandleDrag on PageEditorState {
       sel.applyToBlocks(doc);
       sel.drag = null;
       _touchStrokes(sel.strokesOf(doc));
-      if (move) {
+      if (move && !grip) {
         _tapSelect(
           drag.from,
           sel.allIds,
