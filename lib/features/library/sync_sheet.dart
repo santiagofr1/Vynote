@@ -20,6 +20,31 @@ class SyncSheet extends StatelessWidget {
     return l.syncAgoDays(d.inDays);
   }
 
+  /// Pide confirmación y, si la dan, desconecta y le quita el acceso a la app en la cuenta de Google (los otros
+  /// dispositivos también quedan desconectados).
+  Future<void> _confirmDisconnectAll(BuildContext context) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dctx) => AlertDialog(
+        title: Text(dctx.l10n.syncDisconnectAllTitle),
+        content: Text(dctx.l10n.syncDisconnectAllBody),
+        actions: [
+          TextButton(
+            key: const Key('syncDisconnectAllCancel'),
+            onPressed: () => Navigator.pop(dctx, false),
+            child: Text(dctx.l10n.commonCancel),
+          ),
+          FilledButton(
+            key: const Key('syncDisconnectAllOk'),
+            onPressed: () => Navigator.pop(dctx, true),
+            child: Text(dctx.l10n.syncDisconnectAllConfirm),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) await sync.disconnect(everywhere: true);
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -112,6 +137,11 @@ class SyncSheet extends StatelessWidget {
                       key: const Key('syncDisconnect'),
                       onPressed: busy ? null : sync.disconnect,
                       child: Text(ctx.l10n.syncDisconnect),
+                    ),
+                    TextButton(
+                      key: const Key('syncDisconnectAll'),
+                      onPressed: busy ? null : () => _confirmDisconnectAll(ctx),
+                      child: Text(ctx.l10n.syncDisconnectAll),
                     ),
                   ],
                 ],

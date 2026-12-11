@@ -726,6 +726,19 @@ class LEs extends L {
   String get syncDisconnect => 'Desconectar';
 
   @override
+  String get syncDisconnectAll => 'Quitar acceso en todos los dispositivos';
+
+  @override
+  String get syncDisconnectAllTitle => '¿Quitar el acceso de Vynote a tu cuenta de Google?';
+
+  @override
+  String get syncDisconnectAllBody =>
+      'Se desconectan este y todos tus otros dispositivos. En cada uno vas a tener que volver a conectar. Los cuadernos y la carpeta de Drive no se borran.';
+
+  @override
+  String get syncDisconnectAllConfirm => 'Quitar acceso';
+
+  @override
   String get cryptoStatusUnknown => 'Todavía no se sabe: se ve en la próxima sincronización.';
 
   @override

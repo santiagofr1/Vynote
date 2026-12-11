@@ -1067,6 +1067,22 @@
   "@syncDisconnect": {
     "description": "Sync sheet button to disconnect the Google account"
   },
+  "syncDisconnectAll": "Quitar acceso en todos los dispositivos",
+  "@syncDisconnectAll": {
+    "description": "Sync sheet button to remove Vynote's access in the Google account (disconnects all devices)"
+  },
+  "syncDisconnectAllTitle": "¿Quitar el acceso de Vynote a tu cuenta de Google?",
+  "@syncDisconnectAllTitle": {
+    "description": "Title of the confirmation dialog for removing access on all devices"
+  },
+  "syncDisconnectAllBody": "Se desconectan este y todos tus otros dispositivos. En cada uno vas a tener que volver a conectar. Los cuadernos y la carpeta de Drive no se borran.",
+  "@syncDisconnectAllBody": {
+    "description": "Body of the confirmation dialog for removing access on all devices"
+  },
+  "syncDisconnectAllConfirm": "Quitar acceso",
+  "@syncDisconnectAllConfirm": {
+    "description": "Confirm button of the remove-access dialog"
+  },
   "cryptoStatusUnknown": "Todavía no se sabe: se ve en la próxima sincronización.",
   "@cryptoStatusUnknown": {
     "description": "Encryption status: unknown until the next sync"

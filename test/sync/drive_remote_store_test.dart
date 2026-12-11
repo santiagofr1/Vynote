@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:apuntes/sync/drive_remote_store.dart';
 import 'package:apuntes/sync/remote_store.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:googleapis_auth/auth_io.dart' as auth;
+import 'package:googleapis_auth/googleapis_auth.dart' show ServerRequestFailedException;
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
@@ -138,5 +140,51 @@ void main() {
     await store.createFolder('notebooks');
     expect(creates.first['name'], 'Vynote');
     expect(creates.first['mimeType'], 'application/vnd.google-apps.folder');
+  });
+
+  group('error al renovar el token de Google', () {
+    DriveRemoteStore conFallo(int status, Object? content) => DriveRemoteStore(
+      MockClient((req) async {
+        throw ServerRequestFailedException(
+          'Failed to obtain access credentials. Error: $content',
+          statusCode: status,
+          responseContent: content,
+        );
+      }),
+      rootName: 'Vynote',
+    );
+
+    test('400 invalid_grant: pide volver a conectar (authExpired), no "Status code: 400"', () async {
+      final store = conFallo(400, {'error': 'invalid_grant'});
+      await expectLater(
+        store.changes(null),
+        throwsA(isA<RemoteAuthException>().having((e) => e.kind, 'kind', SyncError.authExpired)),
+      );
+    });
+
+    test('503: se trata como sin conexión', () async {
+      await expectLater(conFallo(503, null).changes(null), throwsA(isA<RemoteOfflineException>()));
+    });
+
+    test('con autoRefreshingClient y credenciales vencidas, el 400 del endpoint de token da RemoteAuthException', () async {
+      final inner = MockClient((req) async {
+        expect(req.url.host, 'oauth2.googleapis.com');
+        return http.Response(
+          jsonEncode({'error': 'invalid_grant', 'error_description': 'Token has been expired or revoked.'}),
+          400,
+          headers: {'content-type': 'application/json'},
+        );
+      });
+      final vencidas = auth.AccessCredentials(
+        auth.AccessToken('Bearer', 'viejo', DateTime.now().toUtc().subtract(const Duration(hours: 1))),
+        'rt',
+        ['https://www.googleapis.com/auth/drive.file'],
+      );
+      final client = auth.autoRefreshingClient(auth.ClientId('id', 'secreto'), vencidas, inner);
+      await expectLater(
+        DriveRemoteStore(client, rootName: 'Vynote').changes(null),
+        throwsA(isA<RemoteAuthException>()),
+      );
+    });
   });
 }

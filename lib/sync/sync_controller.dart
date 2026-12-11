@@ -260,7 +260,8 @@ class SyncController extends ChangeNotifier {
     }
   }
 
-  Future<void> disconnect() async {
+  /// [everywhere] quita el acceso en Google: desconecta también los otros dispositivos.
+  Future<void> disconnect({bool everywhere = false}) async {
     await whenIdle();
     _cancelTimers();
     _session = null;
@@ -273,7 +274,7 @@ class SyncController extends ChangeNotifier {
     remoteWaiting = const {};
     try {
       await crypto?.forget(); // la clave del cifrado no queda guardada en este dispositivo
-      await backend.signOut();
+      await backend.signOut(revoke: everywhere);
       await SyncState.clear(store); // la próxima conexión empieza de cero; los cuadernos de acá no se tocan
     } catch (e) {
       _fail(e);

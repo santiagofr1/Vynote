@@ -725,6 +725,19 @@ class LEn extends L {
   String get syncDisconnect => 'Disconnect';
 
   @override
+  String get syncDisconnectAll => 'Remove access on all devices';
+
+  @override
+  String get syncDisconnectAllTitle => 'Remove Vynote\'s access to your Google account?';
+
+  @override
+  String get syncDisconnectAllBody =>
+      'This and all your other devices will be disconnected. You\'ll have to connect again on each one. Notebooks and the Drive folder are not deleted.';
+
+  @override
+  String get syncDisconnectAllConfirm => 'Remove access';
+
+  @override
   String get cryptoStatusUnknown => 'Not known yet: it will show at the next sync.';
 
   @override
