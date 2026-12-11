@@ -357,10 +357,17 @@ extension FingerGestures on PageEditorState {
 
   // ---- mover con el dedo lo ya seleccionado ----
   void _fingerMoveStart(Offset global) {
-    if (sel.isEmpty || sel.moving) return;
+    if (sel.moving) return;
+    final p = _pageOfGlobal(global);
+    if (sel.isEmpty) {
+      final grip = _stickyGripAt(p); // desde la agarradera de una nota se la mueve aunque no esté elegida (#69)
+      if (grip == null) return;
+      sel.selectOne(grip);
+      _gripDrag = true;
+    }
     stillPress.cancel();
     _tapCand = null;
-    sel.startDrag(doc, _pageOfGlobal(global));
+    sel.startDrag(doc, p);
     _touchStrokes(sel.strokesOf(doc)); // oculta los seleccionados de la capa fija
     _set(() {});
   }

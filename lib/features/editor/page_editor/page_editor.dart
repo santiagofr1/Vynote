@@ -473,6 +473,8 @@ class PageEditorState extends State<PageEditor> with TickerProviderStateMixin {
   /// Dónde está el mouse (sin apretar) con la goma elegida: ahí se dibuja su contorno. null si salió de la hoja.
   Offset? _eraserHover;
 
+  bool _gripDrag = false; // se arrastra una nota desde su agarradera (#69): al soltar sin mover no entra a escribir
+
   Item? _coverItem; // PDF sobre el que va el gesto
   Stroke? _cover; // corrector en curso (se dibuja en vivo)
   bool _coverColored = false; // ya llegó el color real

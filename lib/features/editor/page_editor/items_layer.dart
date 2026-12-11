@@ -71,19 +71,39 @@ class ItemView extends StatelessWidget {
           borderRadius: BorderRadius.circular(10 * s),
           boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 8, offset: Offset(0, 3))],
         ),
-        padding: EdgeInsets.fromLTRB(16 * s, 14 * s, 16 * s, 10 * s),
-        child: IgnorePointer(
-          // se escribe solo en modo texto; si no, el lápiz dibuja encima
-          ignoring: !textMode,
-          child: StickyField(
-            key: ValueKey('sticky-${it.id}'),
-            text: it.text,
-            fontSize: 20 * s,
-            onChanged: onStickyChanged,
-            onFocus: onStickyFocus,
-            onEscape: onStickyEscape,
-            autofocus: stickyAutofocus,
-          ),
+        child: Stack(
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(16 * s, kStickyGrip * s, 16 * s, 10 * s),
+              child: IgnorePointer(
+                // se escribe solo en modo texto; si no, el lápiz dibuja encima
+                ignoring: !textMode,
+                child: StickyField(
+                  key: ValueKey('sticky-${it.id}'),
+                  text: it.text,
+                  fontSize: 20 * s,
+                  onChanged: onStickyChanged,
+                  onFocus: onStickyFocus,
+                  onEscape: onStickyEscape,
+                  autofocus: stickyAutofocus,
+                ),
+              ),
+            ),
+            // la agarradera: el editor mueve la nota desde acá (el puntero lo recibe la hoja, no el ícono)
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              height: kStickyGrip * s,
+              child: MouseRegion(
+                key: ValueKey('sticky-grip-${it.id}'),
+                cursor: SystemMouseCursors.move,
+                child: IgnorePointer(
+                  child: Center(child: Icon(Icons.drag_handle, size: 18 * s, color: _stickyInk.withValues(alpha: .35))),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
       'link' => IgnorePointer(

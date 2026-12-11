@@ -10,6 +10,8 @@ extension TextEditing on PageEditorState {
 
   void _tapPage(TapUpDetails d) {
     if (ts.tool != Tool.text) return;
+    // la agarradera de una nota (#69): ya la eligió _down, no se crea texto ni se entra a escribir
+    if (_stickyGripAt(_toPage(d.localPosition)) != null) return;
     if (texts.anyFocused) {
       FocusScope.of(context).unfocus(); // primer toque afuera: solo cierra el texto
       return;
