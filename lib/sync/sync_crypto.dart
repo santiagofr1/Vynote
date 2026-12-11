@@ -7,7 +7,7 @@ import '../core/log.dart';
 import '../data/storage.dart';
 import 'e2e_crypto.dart';
 import 'encrypted_remote_store.dart';
-import 'google_auth.dart' show TokenStore, SecureTokenStore;
+import 'google_auth.dart' show TokenStore, TolerantTokenStore;
 import 'remote_store.dart';
 import 'sync_paths.dart';
 import 'sync_state.dart';
@@ -37,7 +37,7 @@ enum CryptoStep { deriving, syncBeforeEncrypt, syncBeforeDecrypt, encrypting, de
 
 class SyncCrypto extends ChangeNotifier {
   SyncCrypto({required this.store, TokenStore? tokens, this.kdf = KdfParams.standard})
-    : tokens = tokens ?? const SecureTokenStore();
+    : tokens = tokens ?? const TolerantTokenStore();
   final Storage store;
   final TokenStore tokens;
 
