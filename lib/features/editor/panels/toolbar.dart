@@ -37,6 +37,9 @@ class EditorToolbar extends StatelessWidget {
   final ValueChanged<int> onUseFavorite;
   final VoidCallback onOpenPanel, onUndo, onRedo, onToggleZoomLock;
 
+  /// Abre el diálogo para personalizar la barra (orden y herramientas ocultas). Sin él no se dibuja el engranaje.
+  final VoidCallback? onCustomize;
+
   const EditorToolbar({
     super.key,
     required this.ts,
@@ -51,6 +54,7 @@ class EditorToolbar extends StatelessWidget {
     required this.onUndo,
     required this.onRedo,
     required this.onToggleZoomLock,
+    this.onCustomize,
   });
 
   @override
@@ -63,7 +67,10 @@ class EditorToolbar extends StatelessWidget {
       builder: (context, box) {
         final room = vertical ? box.maxHeight : box.maxWidth;
         // Los favoritos (hasta 8): arriba se muestran tantos como entren; al costado (con scroll), todos.
-        final fixed = _fixedWidth - (ToolState.kBarTools.length - ts.barTools.length) * _toolSlot;
+        final fixed =
+            _fixedWidth +
+            (onCustomize == null ? 0 : _gearSlot) -
+            (ToolState.kBarTools.length - ts.barTools.length) * _toolSlot;
         final nColors = vertical
             ? ts.favorites.length
             : ((room - fixed) / _slot.width).floor().clamp(0, ts.favorites.length);
@@ -91,6 +98,11 @@ class EditorToolbar extends StatelessWidget {
           _icon(cs, Symbols.undo, context.l10n.toolUndo, canUndo ? onUndo : null),
           _icon(cs, Symbols.redo, context.l10n.toolRedo, canRedo ? onRedo : null),
           _lockBtn(context, cs),
+          if (onCustomize != null)
+            KeyedSubtree(
+              key: const Key('toolCustomize'),
+              child: _icon(cs, Symbols.settings, context.l10n.toolbarCustomizeTitle, onCustomize),
+            ),
         ];
         return Container(
           width: vertical ? 60 : null,
@@ -120,8 +132,9 @@ class EditorToolbar extends StatelessWidget {
     );
   }
 
-  /// Ancho (dp) de la barra horizontal sin los colores favoritos y con los 8 botones de herramienta. Medido: 676 con fondo y pegar, menos 44 de Pegar y 48 del fondo, más 46 de Formas y 46 del láser. Con herramientas escondidas baja [_toolSlot] por cada una.
+  /// Ancho (dp) de la barra horizontal sin los colores favoritos y con los 8 botones de herramienta. Medido: 676 con fondo y pegar, menos 44 de Pegar y 48 del fondo, más 46 de Formas y 46 del láser. Con herramientas escondidas baja [_toolSlot] por cada una. No cuenta el engranaje de personalizar ([_gearSlot]), que se suma solo si hay [onCustomize].
   static const _fixedWidth = 678.0;
+  static const _gearSlot = 44.0; // el engranaje es un _icon: 44 de ancho, igual que deshacer y rehacer
   static const _toolSlot = 48.0; // 46 de ancho + 1 de margen a cada lado
 
   Widget _lockBtn(BuildContext context, ColorScheme cs) {

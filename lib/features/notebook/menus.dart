@@ -73,12 +73,6 @@ Future<String?> showMoreMenu(
       child: MenuRow(Symbols.palette, nb.canvas ? context.l10n.menuMorePaperColor : context.l10n.menuMoreStyle),
     ),
     PopupMenuItem(value: 'shortcuts', child: MenuRow(Symbols.keyboard, context.l10n.menuMoreShortcuts)),
-    if (!desktopUi)
-      PopupMenuItem(
-        value: 'toolbar',
-        key: const Key('more-toolbar'),
-        child: MenuRow(Symbols.tune, context.l10n.menuMoreToolbar),
-      ),
     const PopupMenuDivider(),
     PopupMenuItem(value: 'export', child: MenuRow(Symbols.ios_share, context.l10n.commonExport)),
     const PopupMenuDivider(),

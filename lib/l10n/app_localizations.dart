@@ -1665,12 +1665,6 @@ abstract class L {
   /// **'Color del papel'**
   String get menuMorePaperColor;
 
-  /// More menu: customize the editor toolbar (order and visibility of tools)
-  ///
-  /// In es, this message translates to:
-  /// **'Personalizar barra'**
-  String get menuMoreToolbar;
-
   /// Title of the dialog to customize the toolbar
   ///
   /// In es, this message translates to:

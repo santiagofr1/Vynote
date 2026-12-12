@@ -498,11 +498,12 @@ void penToolsTests() {
     await settle(t, 1200);
   });
 
-  testWidgets('barra personalizable: esconder herramientas desde el menú ⋮ y restablecer (#72)', (t) async {
+  testWidgets('barra personalizable: esconder herramientas desde el engranaje de la barra y restablecer (#72)', (t) async {
     await start(t);
     await createNotebook(t, 'Barra');
     expect(find.byKey(const ValueKey('tool-laser')), findsOneWidget);
-    await tapMoreIcon(t, 'toolbar');
+    await t.tap(find.byKey(const Key('toolCustomize')));
+    await settle(t);
     expect(find.byKey(const Key('toolbarCustomize')), findsOneWidget);
     for (final n in ['laser', 'title']) {
       await t.ensureVisible(find.byKey(ValueKey('barShow-$n')));
@@ -516,7 +517,8 @@ void penToolsTests() {
     expect(find.byKey(const ValueKey('tool-title')), findsNothing);
     expect(find.byKey(const ValueKey('tool-pen')), findsOneWidget);
 
-    await tapMoreIcon(t, 'toolbar');
+    await t.tap(find.byKey(const Key('toolCustomize')));
+    await settle(t);
     await t.tap(find.byKey(const Key('toolbarCustomizeReset')));
     await settle(t);
     await t.tap(find.byKey(const Key('toolbarCustomizeDone')));

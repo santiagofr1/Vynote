@@ -907,9 +907,6 @@ class LEn extends L {
   String get menuMorePaperColor => 'Paper color';
 
   @override
-  String get menuMoreToolbar => 'Customize toolbar';
-
-  @override
   String get toolbarCustomizeTitle => 'Toolbar';
 
   @override

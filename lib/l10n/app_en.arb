@@ -270,7 +270,6 @@
   "menuMoreFullscreen": "Full screen",
   "menuMoreStyle": "Page style",
   "menuMorePaperColor": "Paper color",
-  "menuMoreToolbar": "Customize toolbar",
   "toolbarCustomizeTitle": "Toolbar",
   "toolbarCustomizeHint": "Drag to reorder. Turn off the ones you don't use to make the bar smaller.",
   "toolbarCustomizeReset": "Reset",
