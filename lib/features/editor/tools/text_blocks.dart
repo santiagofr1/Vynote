@@ -9,7 +9,9 @@ import '../../../core/theme/colors.dart';
 import '../../../core/theme/metrics.dart';
 import '../../../l10n/language_settings.dart';
 import '../../../rendering/text_layout.dart';
+import '../spell/spell_bubble.dart';
 import '../spell/spell_menu.dart';
+import '../spell/spell_service.dart';
 import 'rich_editing/rich_editing.dart';
 
 /// Campos de edición (uno por párrafo, con su foco) de los bloques de texto de una página.
@@ -282,7 +284,8 @@ class TextBlockView extends StatelessWidget {
     );
     final cached = _rows[f];
     if (cached != null && cached.$1 == key) return cached.$2;
-    final w = _buildRow(i, f, pl);
+    // con `Builder`: la fila se guarda en caché y no debe retener el contexto de un armado viejo
+    final w = Builder(key: ValueKey(f.ctl), builder: (context) => _buildRow(context, i, f, pl));
     _rows[f] = (key, w);
     return w;
   }
@@ -296,8 +299,24 @@ class TextBlockView extends StatelessWidget {
     border: InputBorder.none,
   ).copyWith(focusedBorder: InputBorder.none, enabledBorder: InputBorder.none);
 
-  Widget _buildRow(int i, ParaField f, ParaLayout pl) {
+  Widget _buildRow(BuildContext context, int i, ParaField f, ParaLayout pl) {
     final h = line * scale;
+    // pasa por `RichController.value` como si lo hubiera escrito la persona (con deshacer y formato)
+    void replace(SpellIssue issue, String word) {
+      final c = f.ctl;
+      c.value = c.value.copyWith(
+        text: c.text.replaceRange(1 + issue.start, 1 + issue.end, word),
+        selection: TextSelection.collapsed(offset: 1 + issue.start + word.length),
+        composing: TextRange.empty,
+      );
+    }
+
+    void ignore(String word) {
+      editor.spellIgnore = {...editor.spellIgnore, word.toLowerCase()};
+      LanguageScope.maybeOf(context)?.addSpellIgnore(word);
+      f.spell?.schedule(f.ctl.content);
+    }
+
     Widget marker = const SizedBox.shrink();
     if (pl.marker != null) {
       marker = Text(pl.marker!, style: pl.base, strutStyle: pl.strut);
@@ -314,7 +333,6 @@ class TextBlockView extends StatelessWidget {
       );
     }
     return Row(
-      key: ValueKey(f.ctl),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SizedBox(width: pl.indent),
@@ -323,36 +341,27 @@ class TextBlockView extends StatelessWidget {
           child: Focus(
             canRequestFocus: false,
             onKeyEvent: (_, e) => editor.handleKey(f.ctl.index, e) ? KeyEventResult.handled : KeyEventResult.ignored,
-            child: TextField(
-              key: Key('para-${block.id}-$i'),
+            child: SpellBubble(
               controller: f.ctl,
-              focusNode: f.focus,
-              maxLines: null,
-              textAlign: pl.align,
-              style: pl.base,
-              strutStyle: pl.strut,
-              decoration: desktopUi ? _deskField : const InputDecoration.collapsed(hintText: ''),
-              cursorColor: kAccent,
-              // no se usa `spellCheckConfiguration`: pisaría el `buildTextSpan` del controlador y se perdería el formato
-              contextMenuBuilder: (ctx, state) => spellContextMenu(
-                ctx,
-                state,
-                issues: f.ctl.spell,
-                lead: 1,
-                onReplace: (issue, word) {
-                  final c = f.ctl;
-                  // pasa por `RichController.value` como si lo hubiera escrito la persona (con deshacer y formato)
-                  c.value = c.value.copyWith(
-                    text: c.text.replaceRange(1 + issue.start, 1 + issue.end, word),
-                    selection: TextSelection.collapsed(offset: 1 + issue.start + word.length),
-                    composing: TextRange.empty,
-                  );
-                },
-                onIgnore: (word) {
-                  editor.spellIgnore = {...editor.spellIgnore, word.toLowerCase()};
-                  LanguageScope.maybeOf(ctx)?.addSpellIgnore(word);
-                  f.spell?.schedule(f.ctl.content);
-                },
+              focus: f.focus,
+              issues: () => f.ctl.spell,
+              lead: 1,
+              issuesChanged: f.spell,
+              onReplace: replace,
+              onIgnore: ignore,
+              child: TextField(
+                key: Key('para-${block.id}-$i'),
+                controller: f.ctl,
+                focusNode: f.focus,
+                maxLines: null,
+                textAlign: pl.align,
+                style: pl.base,
+                strutStyle: pl.strut,
+                decoration: desktopUi ? _deskField : const InputDecoration.collapsed(hintText: ''),
+                cursorColor: kAccent,
+                // no se usa `spellCheckConfiguration`: pisaría el `buildTextSpan` del controlador y se perdería el formato
+                contextMenuBuilder: (ctx, state) =>
+                    spellContextMenu(ctx, state, issues: f.ctl.spell, lead: 1, onReplace: replace, onIgnore: ignore),
               ),
             ),
           ),

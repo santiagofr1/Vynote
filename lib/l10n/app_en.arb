@@ -687,5 +687,6 @@
   "shareFailed": "Couldn't open the app. Try Save as…",
   "settingsSpellCheck": "Spell checker",
   "settingsSpellCheckHelp": "Underlines misspelled words in text boxes in red and suggests corrections (right-click or long-press the word). Uses the writing language.",
-  "spellIgnore": "Ignore"
+  "spellIgnore": "Ignore",
+  "spellNoSuggestions": "No suggestions"
 }

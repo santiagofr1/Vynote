@@ -4154,6 +4154,12 @@ abstract class L {
   /// In es, this message translates to:
   /// **'Ignorar'**
   String get spellIgnore;
+
+  /// Bubble over a misspelled word: the checker has no suggestions for it
+  ///
+  /// In es, this message translates to:
+  /// **'Sin sugerencias'**
+  String get spellNoSuggestions;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {
