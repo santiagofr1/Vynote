@@ -108,8 +108,10 @@ extension ScreenApi on PageEditorState {
     it.z = doc.nextZ();
     doc.items[it.id] = it;
     _pushUndo(EditAction(doc, itemBefore: {it.id: null}, itemAfter: {it.id: it.copy()}));
-    if (desktopUi && it.type == 'sticky') {
-      _editSticky(it); // en PC la nota sale lista para escribir (#63)
+    if (it.type == 'sticky') {
+      // en PC la nota sale lista para escribir con el teclado (#63); en la tablet queda la herramienta que estaba, así se
+      // escribe encima con el lápiz sin cambiar de herramienta (#69). Se mueve por su agarradera con cualquiera.
+      if (desktopUi) _editSticky(it);
     } else {
       _setTool(Tool.select);
       sel.replace(items: [it.id]);
