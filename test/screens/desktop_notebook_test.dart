@@ -110,11 +110,14 @@ void main() {
     return (Offset p) => layers.localToGlobal(p * ed.scale);
   }
 
-  /// Insertar > Nota adhesiva por la barra de menús (queda en modo "poner": todavía no hay nota).
+  /// Insertar > Nota adhesiva por la cinta (queda en modo "poner": todavía no hay nota). La cinta queda en Insertar.
   Future<void> insertStickyMenu(WidgetTester t) async {
-    await t.tap(find.byKey(const ValueKey('menu-insert')));
+    await t.tap(find.byKey(const ValueKey('ribbon-tab-insert')));
     await settle(t, 300);
-    await t.tap(find.byKey(const ValueKey('menu-insert-sticky')));
+    // con la letra de los tests los botones salen más anchos y la nota queda fuera de la cinta visible
+    await t.ensureVisible(find.byKey(const ValueKey('ribbon-insert-sticky')));
+    await settle(t, 200);
+    await t.tap(find.byKey(const ValueKey('ribbon-insert-sticky')));
     await settle(t, 400);
   }
 
@@ -190,11 +193,23 @@ void main() {
     expect(editor(t).tools.eraserSize, 2);
   });
 
-  desk('la barra de menús tiene sus seis menús y Insertar > Nota adhesiva agrega una nota', (t) async {
+  desk('(#81) la barra de menús no repite Insertar ni Página de la cinta, y Insertar > Nota adhesiva agrega una nota', (t) async {
     await open(t);
-    for (final m in ['file', 'edit', 'view', 'insert', 'page', 'help']) {
+    for (final m in ['file', 'edit', 'view', 'help']) {
       expect(find.byKey(ValueKey('menu-$m')), findsOneWidget);
     }
+    for (final m in ['insert', 'page']) {
+      expect(find.byKey(ValueKey('menu-$m')), findsNothing);
+      expect(find.byKey(ValueKey('ribbon-tab-$m')), findsOneWidget);
+    }
+    expect(find.text('Insertar'), findsOneWidget);
+    expect(find.text('Página'), findsOneWidget);
+    // el marcador, que estaba en el menú Página, pasó a Ver
+    await t.tap(find.byKey(const ValueKey('menu-view')));
+    await settle(t, 300);
+    expect(t.widget<MenuItemButton>(find.byKey(const ValueKey('menu-bookmark'))).onPressed, isNotNull);
+    await t.sendKeyEvent(LogicalKeyboardKey.escape);
+    await settle(t, 300);
     expect(editor(t).doc.items.values.where((i) => i.type == 'sticky'), isEmpty);
     await insertStickyMenu(t);
     expect(editor(t).doc.items.values.where((i) => i.type == 'sticky'), isEmpty); // todavía hay que hacer clic donde va (#68)
@@ -632,11 +647,15 @@ void main() {
     await settle(t, 300);
     expect(editor(t).doc.texts, hasLength(1));
     expect(editor(t).textFields.focused, isNull);
-    // los menús que editan quedan deshabilitados
-    await t.tap(find.byKey(const ValueKey('menu-insert')));
+    // los menús que editan quedan deshabilitados; el marcador (en Ver) sigue andando
+    await t.tap(find.byKey(const ValueKey('menu-edit')));
     await settle(t, 300);
-    final sticky = t.widget<MenuItemButton>(find.byKey(const ValueKey('menu-insert-sticky')));
-    expect(sticky.onPressed, isNull);
+    expect(t.widget<MenuItemButton>(find.byKey(const ValueKey('menu-paste'))).onPressed, isNull);
+    await t.sendKeyEvent(LogicalKeyboardKey.escape); // cierra el menú
+    await settle(t, 300);
+    await t.tap(find.byKey(const ValueKey('menu-view')));
+    await settle(t, 300);
+    expect(t.widget<MenuItemButton>(find.byKey(const ValueKey('menu-bookmark'))).onPressed, isNotNull);
     await t.sendKeyEvent(LogicalKeyboardKey.escape); // cierra el menú
     await settle(t, 300);
     // Esc sale del modo lectura y vuelve todo

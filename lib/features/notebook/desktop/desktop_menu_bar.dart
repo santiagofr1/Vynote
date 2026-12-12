@@ -5,7 +5,8 @@ import '../../../l10n/l10n.dart';
 import '../../editor/page_editor/page_editor.dart';
 import 'desk_actions.dart';
 
-/// Barra de menús del cuaderno de escritorio: Archivo, Editar, Ver, Insertar, Página y Ayuda.
+/// Barra de menús del cuaderno de escritorio: Archivo, Editar, Ver y Ayuda. Insertar y Página no van acá:
+/// son pestañas de la cinta y estaban repetidos (#81).
 /// El atajo de cada ítem solo se muestra a la derecha: los atajos de verdad los maneja la pantalla del cuaderno
 /// (si el ítem registrara el suyo, el atajo se ejecutaría dos veces).
 class DesktopMenuBar extends StatelessWidget {
@@ -91,21 +92,8 @@ class DesktopMenuBar extends StatelessWidget {
           item('fullscreen', l.menuMoreFullscreen, () => a.more('fullscreen'), keys: 'F11'),
           sep,
           item('zoomlock', l.deskLockZoom, ed?.toggleZoomLock, checked: ed?.tools.zoomLocked == true),
-        ]),
-        sub('insert', l.deskMenuInsert, [
-          if (!nb.canvas) item('insert-sheet', l.menuInsertSheet, edit ? () => a.insert('sheet') : null),
-          if (!nb.canvas) sep,
-          item('insert-pdf', l.deskInsertPdf, edit ? () => a.insert('pdf') : null),
-          item('insert-image', l.deskInsertImage, edit ? () => a.insert('image') : null),
-          item('insert-audio', l.deskInsertAudio, edit ? () => a.insert('audio') : null),
-          item('insert-sticky', l.menuInsertSticky, edit ? () => a.insert('sticky') : null),
-          item('insert-voice', l.deskInsertVoice, edit ? () => a.insert('voice') : null),
-        ]),
-        sub('page', l.deskMenuPage, [
-          item('style', nb.canvas ? l.deskPaperColor : l.deskStyle, edit ? () => a.more('style') : null),
+          // el marcador también sirve en modo lectura, que esconde la cinta
           item('bookmark', bookmarked ? l.menuMoreBookmarkRemove : l.menuMoreBookmarkAdd, a.hasDoc ? a.bookmark : null),
-          sep,
-          item('newSection', l.deskNewSection, edit ? a.newSection : null),
         ]),
         sub('help', l.deskMenuHelp, [item('shortcuts', l.menuMoreShortcuts, a.shortcuts, keys: 'Ctrl+/')]),
       ],
