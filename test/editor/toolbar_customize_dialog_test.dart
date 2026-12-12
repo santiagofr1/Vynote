@@ -41,7 +41,7 @@ void main() {
     await t.tap(find.byKey(const Key('toolbarCustomizeDone')));
     await t.pumpAndSettle();
     expect(r, [true]);
-    expect(ts.barHidden, {Tool.laser});
+    expect(ts.barHidden, {'laser'});
   });
 
   testWidgets('Listo sin cambios devuelve false', (t) async {
@@ -71,14 +71,15 @@ void main() {
     await t.tap(find.byKey(const Key('toolbarCustomizeDone')));
     await t.pumpAndSettle();
     expect(r, [true]);
-    expect(ts.barOrder.first, Tool.title);
-    expect(ts.barOrder.length, ToolState.kBarTools.length);
+    expect(ts.barOrder.first, 'title');
+    expect(ts.barOrder.length, ToolState.kBarItems.length);
   });
 
   testWidgets('la última herramienta visible no se puede apagar', (t) async {
     final ts = ToolState();
     await open(t, ts);
     for (final x in ToolState.kBarTools.skip(1)) {
+      await t.ensureVisible(find.byKey(ValueKey('barShow-${x.name}')));
       await t.tap(find.byKey(ValueKey('barShow-${x.name}')));
       await t.pumpAndSettle();
     }
@@ -90,15 +91,61 @@ void main() {
 
   testWidgets('Restablecer + Listo vuelve a fábrica', (t) async {
     final ts = ToolState()
-      ..barOrder = ToolState.kBarTools.reversed.toList()
-      ..barHidden = {Tool.laser, Tool.title};
+      ..barOrder = ToolState.kBarItems.reversed.toList()
+      ..barHidden = {'laser', 'title', 'colors'};
     final r = await open(t, ts);
     await t.tap(find.byKey(const Key('toolbarCustomizeReset')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('toolbarCustomizeDone')));
     await t.pumpAndSettle();
     expect(r, [true]);
-    expect(ts.barOrder, ToolState.kBarTools);
+    expect(ts.barOrder, ToolState.kBarItems);
     expect(ts.barHidden, isEmpty);
+  });
+
+  testWidgets('los bloques de colores y de deshacer se mueven y se esconden', (t) async {
+    final ts = ToolState();
+    final r = await open(t, ts);
+    expect(find.byKey(const ValueKey('barRow-colors')), findsOneWidget);
+    expect(find.byKey(const ValueKey('barRow-history')), findsOneWidget);
+    expect(find.text('Colores'), findsOneWidget);
+    expect(find.text('Deshacer y rehacer'), findsOneWidget);
+    expect(find.text('Con el candado del zoom'), findsOneWidget);
+    // sube Colores hasta arriba de la primera fila
+    final handle = find.descendant(
+      of: find.byKey(const ValueKey('barRow-colors')),
+      matching: find.byType(ReorderableDragStartListener),
+    );
+    final dy = t.getRect(find.byKey(const ValueKey('barRow-pen'))).top - t.getCenter(handle).dy - 4;
+    final g = await t.startGesture(t.getCenter(handle));
+    for (var i = 1; i <= 10; i++) {
+      await g.moveBy(Offset(0, dy / 10));
+      await t.pump(const Duration(milliseconds: 16));
+    }
+    await g.up();
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.byKey(const ValueKey('barShow-history')));
+    await t.tap(find.byKey(const ValueKey('barShow-history')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('toolbarCustomizeDone')));
+    await t.pumpAndSettle();
+    expect(r, [true]);
+    expect(ts.barOrder.first, 'colors');
+    expect(ts.barHidden, {'history'});
+  });
+
+  testWidgets('los interruptores de los bloques siguen activos con una sola herramienta visible', (t) async {
+    final ts = ToolState();
+    await open(t, ts);
+    for (final x in ToolState.kBarTools.skip(1)) {
+      await t.ensureVisible(find.byKey(ValueKey('barShow-${x.name}')));
+      await t.tap(find.byKey(ValueKey('barShow-${x.name}')));
+      await t.pumpAndSettle();
+    }
+    expect(t.widget<Switch>(find.byKey(const ValueKey('barShow-pen'))).onChanged, isNull);
+    await t.ensureVisible(find.byKey(const ValueKey('barShow-colors')));
+    expect(t.widget<Switch>(find.byKey(const ValueKey('barShow-colors'))).onChanged, isNotNull);
+    await t.ensureVisible(find.byKey(const ValueKey('barShow-history')));
+    expect(t.widget<Switch>(find.byKey(const ValueKey('barShow-history'))).onChanged, isNotNull);
   });
 }

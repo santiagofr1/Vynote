@@ -911,7 +911,17 @@ class LPt extends L {
   String get toolbarCustomizeTitle => 'Barra de ferramentas';
 
   @override
-  String get toolbarCustomizeHint => 'Arraste para mudar a ordem. Desligue as que não usa para diminuir a barra.';
+  String get toolbarCustomizeHint =>
+      'Arraste para mudar a ordem. Desligue o que não usa para diminuir a barra: ferramentas, cores ou desfazer.';
+
+  @override
+  String get toolbarBlockColors => 'Cores';
+
+  @override
+  String get toolbarBlockHistory => 'Desfazer e refazer';
+
+  @override
+  String get toolbarBlockHistoryHint => 'Com o cadeado do zoom';
 
   @override
   String get toolbarCustomizeReset => 'Restaurar';

@@ -910,7 +910,17 @@ class LEn extends L {
   String get toolbarCustomizeTitle => 'Toolbar';
 
   @override
-  String get toolbarCustomizeHint => 'Drag to reorder. Turn off the ones you don\'t use to make the bar smaller.';
+  String get toolbarCustomizeHint =>
+      'Drag to reorder. Turn off what you don\'t use to make the bar smaller: tools, colors or undo.';
+
+  @override
+  String get toolbarBlockColors => 'Colors';
+
+  @override
+  String get toolbarBlockHistory => 'Undo and redo';
+
+  @override
+  String get toolbarBlockHistoryHint => 'With the zoom lock';
 
   @override
   String get toolbarCustomizeReset => 'Reset';

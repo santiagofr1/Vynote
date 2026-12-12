@@ -5,19 +5,19 @@ import '../../../core/domain/domain.dart';
 import '../../../l10n/l10n.dart';
 import 'toolbar.dart';
 
-/// Diálogo para ordenar y esconder las herramientas de la barra (#72). Devuelve true si se cambió algo.
+/// Diálogo para ordenar y esconder los elementos de la barra (#72): las herramientas y los bloques de colores y de deshacer. Devuelve true si se cambió algo.
 /// Trabaja sobre copias: recién al tocar "Listo" se aplican a [ts].
 Future<bool> showToolbarCustomizeDialog(BuildContext context, ToolState ts) async {
-  var order = List<Tool>.of(ts.barOrder);
-  var hidden = Set<Tool>.of(ts.barHidden);
-  final before = (List<Tool>.of(order), Set<Tool>.of(hidden));
+  var order = List<String>.of(ts.barOrder);
+  var hidden = Set<String>.of(ts.barHidden);
+  final before = (List<String>.of(order), Set<String>.of(hidden));
   final done = await showDialog<bool>(
     context: context,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setS) {
         final l = ctx.l10n;
         final cs = Theme.of(ctx).colorScheme;
-        final visibles = order.where((t) => !hidden.contains(t)).length;
+        final visibles = order.where((id) => ToolState.barTool(id) != null && !hidden.contains(id)).length;
         return AlertDialog(
           key: const Key('toolbarCustomize'),
           title: Text(l.toolbarCustomizeTitle),
@@ -38,10 +38,10 @@ Future<bool> showToolbarCustomizeDialog(BuildContext context, ToolState ts) asyn
                       order.insert(newIndex, order.removeAt(oldIndex));
                     }),
                     children: [
-                      for (final (i, t) in order.indexed)
+                      for (final (i, id) in order.indexed)
                         ListTile(
-                          key: ValueKey('barRow-${t.name}'),
-                          // compactas: así entran las 8 en la tablet horizontal sin tener que desplazar
+                          key: ValueKey('barRow-$id'),
+                          // compactas: así entran en la tablet horizontal sin tener que desplazar mucho
                           dense: true,
                           visualDensity: VisualDensity.compact,
                           contentPadding: const EdgeInsets.only(left: 0, right: 8),
@@ -49,20 +49,14 @@ Future<bool> showToolbarCustomizeDialog(BuildContext context, ToolState ts) asyn
                             index: i,
                             child: const Padding(padding: EdgeInsets.all(8), child: Icon(Symbols.drag_indicator, weight: 300)),
                           ),
-                          title: Row(
-                            children: [
-                              Icon(toolLook(ctx, t).icon, size: 22, weight: 300),
-                              const SizedBox(width: 12),
-                              Expanded(child: Text(toolLook(ctx, t).label)),
-                            ],
-                          ),
+                          title: _rowTitle(ctx, id),
                           trailing: Switch(
-                            key: ValueKey('barShow-${t.name}'),
-                            value: !hidden.contains(t),
-                            // la última visible no se puede apagar
-                            onChanged: visibles == 1 && !hidden.contains(t)
+                            key: ValueKey('barShow-$id'),
+                            value: !hidden.contains(id),
+                            // la última herramienta visible no se puede apagar; los bloques sí
+                            onChanged: visibles == 1 && ToolState.barTool(id) != null && !hidden.contains(id)
                                 ? null
-                                : (v) => setS(() => v ? hidden.remove(t) : hidden.add(t)),
+                                : (v) => setS(() => v ? hidden.remove(id) : hidden.add(id)),
                           ),
                         ),
                     ],
@@ -75,7 +69,7 @@ Future<bool> showToolbarCustomizeDialog(BuildContext context, ToolState ts) asyn
             TextButton(
               key: const Key('toolbarCustomizeReset'),
               onPressed: () => setS(() {
-                order = List.of(ToolState.kBarTools);
+                order = List.of(ToolState.kBarItems);
                 hidden = {};
               }),
               child: Text(l.toolbarCustomizeReset),
@@ -96,7 +90,38 @@ Future<bool> showToolbarCustomizeDialog(BuildContext context, ToolState ts) asyn
   return !_same(before.$1, order) || before.$2.length != hidden.length || !hidden.containsAll(before.$2);
 }
 
-bool _same(List<Tool> a, List<Tool> b) {
+/// Ícono y nombre de una fila: una herramienta o un bloque de la barra.
+Widget _rowTitle(BuildContext ctx, String id) {
+  final l = ctx.l10n;
+  final tool = ToolState.barTool(id);
+  final (icon, label, hint) = tool != null
+      ? (toolLook(ctx, tool).icon, toolLook(ctx, tool).label, null)
+      : id == ToolState.kBarColors
+      ? (Symbols.palette, l.toolbarBlockColors, null)
+      : (Symbols.undo, l.toolbarBlockHistory, l.toolbarBlockHistoryHint);
+  return Row(
+    children: [
+      Icon(icon, size: 22, weight: 300),
+      const SizedBox(width: 12),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(label),
+            if (hint != null)
+              Text(
+                hint,
+                style: Theme.of(ctx).textTheme.bodySmall?.copyWith(color: Theme.of(ctx).colorScheme.onSurfaceVariant),
+              ),
+          ],
+        ),
+      ),
+    ],
+  );
+}
+
+bool _same(List<String> a, List<String> b) {
   if (a.length != b.length) return false;
   for (var i = 0; i < a.length; i++) {
     if (a[i] != b[i]) return false;
