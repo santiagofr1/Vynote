@@ -13,7 +13,8 @@ bool tipHasVertexAlpha(String k) => const {'pencil', 'chalk', 'neon', 'dotted', 
 double tipReach(String k) => switch (k) {
   'neon' => 2.0,
   'double' => .85,
-  'chisel' => 1.2,
+  'chisel' => 2.0,
+  'calli' => 1.6,
   _ => .5,
 };
 
@@ -300,12 +301,14 @@ MeshPart _chalkPart(Stroke s, int a, int b, double feather) {
 
 // ---------------- rotulador biselado ----------------
 
-/// Como `calli` (punta plana a ángulo fijo) pero más ancha, sin presión, con extremos rectos y opacidad pareja.
+/// Rotulador de punta biselada: punta plana a ángulo fijo como `calli`, pero de marcador: sin presión, extremos rectos
+/// y poco contraste: a lo largo de la punta nunca baja a un hilo, queda una franja de 1,4 del grosor (#82). La
+/// caligrafía, en cambio, va del hilo a lo grueso según la dirección y la presión.
 MeshPart _chiselPart(Stroke s, int a, int b, double feather) {
   final p = s.pts, argb = s.color.toARGB32();
   final w = _W(feather > 0);
   final col0 = feather > 0 ? argb : 0;
-  final k = s.w * 1.4, line = max(s.w * .13, .15);
+  final k = s.w * 1.6, line = max(s.w * .7, .3);
   const dx = .866, dy = -.5; // la punta plana a 30°
   if (b - a < 2) {
     final x = p[a * 3], y = p[a * 3 + 1], px = -dy * line * 1.6, py = dx * line * 1.6;
