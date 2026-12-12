@@ -67,6 +67,11 @@ class EditorToolbar extends StatelessWidget {
       builder: (context, box) {
         final room = vertical ? box.maxHeight : box.maxWidth;
         final items = ts.barItems;
+        // Arriba, en pantallas angostas (teléfono vertical) los botones se achican un poco para que entren todas las
+        // herramientas; lo que sigue (colores, deshacer) se alcanza desplazando la barra.
+        final toolSlot = vertical
+            ? _toolSlot
+            : ((room - _base) / max(1, ts.barTools.length)).clamp(_minToolSlot, _toolSlot).toDouble();
         // Segmentos: las herramientas seguidas son uno solo; cada bloque (colores, deshacer) es otro.
         final segments = <List<String>>[];
         for (final id in items) {
@@ -80,7 +85,7 @@ class EditorToolbar extends StatelessWidget {
         // Los favoritos (hasta 8): arriba se muestran tantos como entren; al costado (con scroll), todos.
         final fixed =
             _base +
-            ts.barTools.length * _toolSlot +
+            ts.barTools.length * toolSlot +
             (ts.barShows(ToolState.kBarColors) ? _colorsFixed : 0) +
             (ts.barShows(ToolState.kBarHistory) ? _historySlot : 0) +
             max(0, segments.length - 1) * _dividerSlot +
@@ -125,7 +130,7 @@ class EditorToolbar extends StatelessWidget {
           for (final (n, seg) in segments.indexed) ...[
             if (n > 0) KeyedSubtree(key: ValueKey('barDivider-$n'), child: _divider(cs)),
             for (final id in seg)
-              if (ToolState.barTool(id) case final t?) _toolBtn(context, cs, t) else block(id),
+              if (ToolState.barTool(id) case final t?) _toolBtn(context, cs, t, toolSlot) else block(id),
           ],
           if (onCustomize != null)
             KeyedSubtree(
@@ -164,6 +169,7 @@ class EditorToolbar extends StatelessWidget {
   // Anchos (dp) de la barra horizontal, medidos en un test de widgets bajo Linux (sin el ancho de los favoritos).
   static const _base = 38.0; // la agarradera (26) y el padding de 6 a cada lado
   static const _toolSlot = 48.0; // 46 de ancho + 1 de margen a cada lado
+  static const _minToolSlot = 46.0; // lo más angosto: 44 de ancho, tan ancho como alto
   static const _colorsFixed = 32.0; // el bloque de colores sin favoritos: solo "más colores", un [_slot] horizontal
   static const _historySlot = 140.0; // deshacer (48) + rehacer (48) + candado (44)
   static const _dividerSlot = 17.0; // 1 de raya + 8 de margen a cada lado
@@ -215,7 +221,7 @@ class EditorToolbar extends StatelessWidget {
   );
 
   /// [preset]: lápiz o resaltador (muestra su color con un puntito y abre opciones al mantener).
-  Widget _toolBtn(BuildContext context, ColorScheme cs, Tool t) {
+  Widget _toolBtn(BuildContext context, ColorScheme cs, Tool t, double slot) {
     final (icon, tip) = (toolLook(context, t).icon, toolLook(context, t).label);
     final preset = switch (t) {
       Tool.pen || Tool.shape => ts.pen,
@@ -236,7 +242,7 @@ class EditorToolbar extends StatelessWidget {
         child: AnimatedContainer(
           duration: kShortAnim,
           curve: Curves.easeOutQuart,
-          width: 46,
+          width: slot - 2,
           height: 44,
           margin: const EdgeInsets.all(1),
           decoration: BoxDecoration(
