@@ -437,6 +437,35 @@ void selectionTests() {
     expect(ed.sel.items, {it.id});
   });
 
+  testWidgets('nota adhesiva: el aviso tiene Cancelar para el táctil y se va al ponerla (#77)', (t) async {
+    await start(t);
+    await createNotebook(t, 'Notas');
+    final ed = editor(t);
+    Future<void> abrir() async {
+      await t.tap(find.byKey(const Key('insert')));
+      await settle(t);
+      await t.tap(find.text('Nota adhesiva'));
+      await settle(t, 600);
+    }
+
+    await abrir();
+    expect(ed.placing, isTrue);
+    await t.tap(find.widgetWithText(SnackBarAction, 'Cancelar'));
+    await settle(t, 600);
+    expect(ed.placing, isFalse);
+    expect(ed.doc.items, isEmpty);
+    expect(find.byType(SnackBar), findsNothing);
+    // al ponerla con un toque, el aviso también se va
+    await abrir();
+    expect(ed.placing, isTrue);
+    expect(find.byType(SnackBar), findsOneWidget);
+    final put = await t.startGesture(docToScreen(t)(const Offset(400, 450)), kind: PointerDeviceKind.stylus);
+    await put.up();
+    await settle(t, 600);
+    expect(ed.doc.items.values.single.type, 'sticky');
+    expect(find.byType(SnackBar), findsNothing);
+  });
+
   testWidgets('con el dedo se selecciona y mueve una imagen / audio (issue #11a)', (t) async {
     final img = await fakeImage(400, 300);
     Pickers.image = (_) async => img;

@@ -1608,7 +1608,7 @@ abstract class L {
   /// Snackbar after choosing Insert > Sticky note: the next click or tap places it
   ///
   /// In es, this message translates to:
-  /// **'Hacé clic o tocá donde va la nota (Esc cancela)'**
+  /// **'Hacé clic o tocá donde va la nota'**
   String get stickyPlaceHint;
 
   /// Insert menu: new sheet

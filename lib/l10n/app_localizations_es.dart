@@ -878,7 +878,7 @@ class LEs extends L {
   String get menuInsertSticky => 'Nota adhesiva';
 
   @override
-  String get stickyPlaceHint => 'Hacé clic o tocá donde va la nota (Esc cancela)';
+  String get stickyPlaceHint => 'Hacé clic o tocá donde va la nota';
 
   @override
   String get menuInsertSheet => 'Hoja nueva';

@@ -878,7 +878,7 @@ class LPt extends L {
   String get menuInsertSticky => 'Nota adesiva';
 
   @override
-  String get stickyPlaceHint => 'Clique ou toque onde a nota vai ficar (Esc cancela)';
+  String get stickyPlaceHint => 'Clique ou toque onde a nota vai ficar';
 
   @override
   String get menuInsertSheet => 'Nova página';

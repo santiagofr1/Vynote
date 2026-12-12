@@ -137,6 +137,7 @@ extension ScreenApi on PageEditorState {
     if (_placing == null) return false;
     _placeHover = null;
     _set(() => _placing = null);
+    ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar(); // el aviso de "tocá donde va" (#77)
     return true;
   }
 
@@ -145,6 +146,7 @@ extension ScreenApi on PageEditorState {
     _placing = null;
     _placeHover = null;
     _placedAt = DateTime.now();
+    ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar(); // el aviso de "tocá donde va" (#77)
     _insertAt(it, p);
   }
 
