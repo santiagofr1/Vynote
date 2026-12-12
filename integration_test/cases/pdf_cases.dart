@@ -269,6 +269,7 @@ void pdfTests() {
     expect(px[1], closeTo((want >> 8) & 0xFF, 6));
     expect(px[2], closeTo(want & 0xFF, 6));
     expect((px[0] - 0xFF).abs() + (px[2] - 0xFF).abs(), greaterThan(30), reason: 'no es blanco: es el fondo del PDF');
+    await settle(t, 1000); // el color del corrector agenda un guardado: que termine antes de borrar la carpeta
   });
 
   testWidgets(
