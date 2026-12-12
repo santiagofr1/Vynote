@@ -215,17 +215,26 @@ extension SheetView on PageEditorState {
     );
   }
 
-  /// La selección son solo notas adhesivas (se les puede cambiar el color, #78).
-  bool get _onlyStickies =>
-      sel.strokes.isEmpty &&
-      sel.texts.isEmpty &&
-      sel.items.isNotEmpty &&
-      sel.itemsOf(doc).every((i) => i.type == 'sticky');
+  /// La selección son solo notas adhesivas y lo que viaja con ellas (se les puede cambiar el color, #78 y #69).
+  bool get _onlyStickies {
+    final notes = [
+      for (final i in sel.itemsOf(doc))
+        if (i.type == 'sticky') i.id,
+    ];
+    if (notes.isEmpty) return false;
+    final group = Selection()
+      ..replace(items: notes)
+      ..addStickyRiders(doc, skipText: _flowSkip);
+    return group.allIds.containsAll(sel.allIds);
+  }
 
   /// El color de las notas elegidas si es el mismo en todas; si no, null.
   String? get _stickyColorOfSel {
     if (!_onlyStickies) return null;
-    final cs = sel.itemsOf(doc).map((i) => i.color).toSet();
+    final cs = {
+      for (final i in sel.itemsOf(doc))
+        if (i.type == 'sticky') i.color,
+    };
     return cs.length == 1 ? cs.first : null;
   }
 

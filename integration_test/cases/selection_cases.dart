@@ -437,6 +437,36 @@ void selectionTests() {
     expect(ed.sel.items, {it.id});
   });
 
+  testWidgets('nota adhesiva: lo escrito encima se mueve y se borra con ella (#69)', (t) async {
+    await start(t);
+    await createNotebook(t, 'Notas');
+    final ed = editor(t);
+    await t.tap(find.byKey(const Key('insert')));
+    await settle(t);
+    await t.tap(find.text('Nota adhesiva'));
+    await settle(t, 600);
+    final p = docToScreen(t);
+    final put = await t.startGesture(p(const Offset(400, 450)), kind: PointerDeviceKind.stylus);
+    await put.up();
+    await settle(t, 600);
+    final it = ed.doc.items.values.single;
+    // un trazo del lápiz adentro de la nota
+    await stylusLine(t, p(it.rect.center + const Offset(-40, 0)), p(it.rect.center + const Offset(40, 20)));
+    expect(ed.doc.strokes, hasLength(1));
+    final s0 = ed.doc.strokes.values.single.bounds.left, x0 = it.x;
+    // se arrastra la nota desde su agarradera: el trazo va con ella
+    final grip = t.getRect(find.byKey(ValueKey('sticky-grip-${it.id}')));
+    await stylusDrag(t, grip.center, grip.center + const Offset(100, 0));
+    expect(it.x - x0, closeTo(100 / ed.scale, 1.5));
+    expect(ed.doc.strokes.values.single.bounds.left - s0, closeTo(100 / ed.scale, 1.5));
+    // se borra la nota elegida: el trazo también
+    expect(ed.sel.strokes, hasLength(1));
+    expect(ed.deleteSelected(), isTrue);
+    await settle(t, 300);
+    expect(ed.doc.items, isEmpty);
+    expect(ed.doc.strokes, isEmpty);
+  });
+
   testWidgets('nota adhesiva: el aviso tiene Cancelar para el táctil y se va al ponerla (#77)', (t) async {
     await start(t);
     await createNotebook(t, 'Notas');

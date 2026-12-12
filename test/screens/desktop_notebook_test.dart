@@ -377,6 +377,52 @@ void main() {
     });
   }
 
+  desk('(#69) lo dibujado encima de la nota se mueve y se borra con ella', (t) async {
+    await open(t);
+    await insertStickyMenu(t);
+    await clickAt(t, const Offset(380, 420));
+    final ed = editor(t);
+    final it = stickies(t).single;
+    ed.tapTool(Tool.pen);
+    await settle(t, 300);
+    // un trazo con el mouse adentro de la nota
+    final c = it.rect.center;
+    final g0 = await t.startGesture(docToScreen(t)(c + const Offset(-30, 0)), kind: PointerDeviceKind.mouse);
+    for (var i = 1; i <= 6; i++) {
+      await g0.moveTo(docToScreen(t)(c + Offset(-30.0 + 10 * i, 5.0 * i)));
+      await t.pump(const Duration(milliseconds: 16));
+    }
+    await g0.up();
+    await settle(t, 400);
+    expect(ed.doc.strokes, hasLength(1));
+    final s = ed.doc.strokes.values.single;
+    final sx0 = s.bounds.left, x0 = it.x;
+    // la nota se arrastra desde su agarradera 100 px a la derecha: el trazo va con ella
+    final grip = t.getRect(find.byKey(ValueKey('sticky-grip-${it.id}')));
+    final g = await t.startGesture(grip.center, kind: PointerDeviceKind.mouse);
+    for (var i = 1; i <= 10; i++) {
+      await g.moveTo(grip.center + Offset(10.0 * i, 0));
+      await t.pump(const Duration(milliseconds: 16));
+    }
+    await g.up();
+    await settle(t, 400);
+    expect(it.x - x0, closeTo(100 / ed.scale, 1));
+    final moved = ed.doc.strokes.values.single;
+    expect(moved.bounds.left - sx0, closeTo(100 / ed.scale, 1));
+    // elegida y borrada con Supr: se va el trazo también
+    expect(ed.sel.strokes, {moved.id});
+    await t.sendKeyEvent(LogicalKeyboardKey.delete);
+    await settle(t, 300);
+    expect(ed.doc.items, isEmpty);
+    expect(ed.doc.strokes, isEmpty);
+    // deshacer devuelve los dos
+    ed.undo();
+    await settle(t, 300);
+    expect(ed.doc.items, hasLength(1));
+    expect(ed.doc.strokes, hasLength(1));
+    await settle(t, 1000);
+  });
+
   desk('(#69) en modo Texto una imagen elegida con un clic se arrastra con el mouse', (t) async {
     await open(t);
     final ed = editor(t);

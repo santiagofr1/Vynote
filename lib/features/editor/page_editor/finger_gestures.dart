@@ -354,8 +354,11 @@ extension FingerGestures on PageEditorState {
         return;
       }
     }
-    if (sel.items.length == 1 && sel.strokes.isEmpty && sel.texts.isEmpty && sel.items.contains(hit.id)) return;
-    _set(() => sel.selectOne(hit!));
+    if (_soleSelected(sel.allIds) == hit.id) return;
+    _set(() {
+      sel.selectOne(hit!);
+      _addStickyRiders();
+    });
     liveTick.value++;
   }
 
@@ -371,6 +374,7 @@ extension FingerGestures on PageEditorState {
       final grip = _stickyGripAt(p); // desde la agarradera de una nota se la mueve aunque no esté elegida (#69)
       if (grip == null) return;
       sel.selectOne(grip);
+      _addStickyRiders();
       _gripDrag = true;
     }
     stillPress.cancel();

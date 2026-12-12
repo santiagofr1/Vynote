@@ -23,10 +23,32 @@ extension KeyboardShortcuts on PageEditorState {
     liveTick.value++;
   }
 
+  /// Suma a la selección lo que está escrito o dibujado encima de las notas elegidas (#69). Se llama justo después
+  /// de elegir algo que puede incluir notas.
+  void _addStickyRiders() => sel.addStickyRiders(doc, skipText: _flowSkip);
+
+  /// Los textos que no se eligen como bloque: el flujo de texto de las hojas (null en el lienzo).
+  bool Function(TextBlock)? get _flowSkip => doc.nb.canvas ? null : (t) => isFlowBlock(t, doc.sizeAt(t.y));
+
+  /// El id del elemento elegido "a secas": el único de la selección, o la nota si la selección es ella y sus
+  /// pasajeros (#69). null si hay otra cosa.
+  String? _soleSelected(Set<String> current) {
+    if (current.length == 1) return current.first;
+    for (final id in current) {
+      if (doc.items[id]?.type != 'sticky') continue;
+      final group = Selection()
+        ..replace(items: [id])
+        ..addStickyRiders(doc, skipText: _flowSkip);
+      if (group.allIds.length == current.length && group.allIds.containsAll(current)) return id;
+    }
+    return null;
+  }
+
   /// Deja seleccionado solo [it] (suelta el teclado si lo tenía, p. ej. escribiendo en una nota).
   void _selectItem(Item it) {
     FocusManager.instance.primaryFocus?.unfocus();
     sel.selectOne(it);
+    _addStickyRiders();
     _set(() {});
     liveTick.value++;
   }
