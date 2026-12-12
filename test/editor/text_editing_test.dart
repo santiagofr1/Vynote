@@ -62,15 +62,18 @@ void main() {
     expect(b.y, lessThan(250));
   });
 
-  testWidgets('con contenido visible, el bloque nuevo queda debajo de lo último', (t) async {
+  testWidgets('con texto en la hoja, el tecladito sigue el mismo bloque (cursor al final, como en Word)', (t) async {
     final doc = NotebookDoc(Notebook.create('T'));
     doc.texts['a'] = TextBlock('a', 130, doc.snapTextY(300), 700, 'uno\ndos');
     final ed = await open(t, doc: doc);
     await tapKeyboardTool(t);
-    final nuevo = ed.doc.texts.values.firstWhere((x) => x.id != 'a');
+    await t.pump(const Duration(milliseconds: 200));
+    expect(ed.doc.texts.length, 1, reason: 'no crea otro bloque: la hoja ya tiene su texto');
     final a = ed.doc.texts['a']!;
-    expect(nuevo.y, greaterThanOrEqualTo(a.y + 2 * ed.doc.lineAt(a.y) - 1));
-    expect(nuevo.y, lessThan(a.y + 3 * ed.doc.lineAt(a.y)));
+    expect(a.x, flowLeft(ed.doc.sizeAt(a.y)), reason: 'el texto viejo pasó al flujo');
+    final be = ed.texts.editor('a')!;
+    expect(be.hasFocus, isTrue);
+    expect(be.active, a.body.paras.length - 1);
   });
 
   testWidgets('tocar de nuevo en modo texto reabre el teclado en el último bloque', (t) async {

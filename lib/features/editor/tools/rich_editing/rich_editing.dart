@@ -186,6 +186,34 @@ class BlockEditor {
     _afterStructure(before - 1, before, end + n);
   }
 
+  /// Agrega [n] párrafos normales y vacíos al principio (el bloque sube [n] renglones: el que lo llama lo mueve) y
+  /// pone el cursor en el primero.
+  void prependParagraphs(int n) {
+    if (n <= 0) return;
+    final before = fields.length;
+    var b = body.replaceRange(0, 0, '\n' * n);
+    b = b.mapParas(0, n - 1, (q) => q.copyWith(style: ParaStyle.normal, list: ListKind.none, indent: 0, checked: false));
+    _setBody(b);
+    pending = null;
+    _afterStructure(-1, before, 0);
+  }
+
+  /// Pone el cursor donde cae el punto [global] (pantalla): el párrafo de esa altura y el carácter más cercano, con la x
+  /// recortada al campo (sirve para un toque en el margen del bloque).
+  void focusAtGlobal(Offset global) {
+    if (fields.isEmpty) return;
+    final i = _paraAt(global);
+    final box = fields[i].focus.context?.findRenderObject();
+    var p = global;
+    if (box is RenderBox && box.attached) {
+      final r = box.localToGlobal(Offset.zero) & box.size;
+      p = Offset(global.dx.clamp(r.left, r.right), global.dy.clamp(r.top, max(r.top, r.bottom - 1)));
+    }
+    final l = body.locate(_globalAt(i, p));
+    focusAt(l.para, l.offset);
+    SchedulerBinding.instance.ensureVisualUpdate(); // el foco se pide después del cuadro: que haya uno
+  }
+
   // ---- selección ----
   /// Rango local [inicio, fin] del párrafo [i] y su posición global.
   (int, int) _localSel(int i) {

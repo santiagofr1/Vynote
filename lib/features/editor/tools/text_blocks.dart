@@ -162,6 +162,7 @@ class TextBlockView extends StatelessWidget {
   final double scale;
   final double line; // alto del renglón (unidades de la hoja donde está)
   final bool textMode, selected;
+  final bool free; // texto suelto del lienzo: se mueve con la agarradera (en las hojas el texto es un flujo)
   final ValueChanged<Offset> onHandleDrag; // delta en píxeles de pantalla
   final VoidCallback onHandleDragEnd;
   const TextBlockView({
@@ -172,6 +173,7 @@ class TextBlockView extends StatelessWidget {
     required this.line,
     required this.textMode,
     required this.selected,
+    required this.free,
     required this.onHandleDrag,
     required this.onHandleDragEnd,
   });
@@ -199,14 +201,8 @@ class TextBlockView extends StatelessWidget {
             clipBehavior: Clip.none,
             children: [
               Container(
-                // en PC el texto va de corrido sobre la hoja, como en un procesador de texto: sin recuadro al escribir (#59)
-                decoration: focused && !desktopUi
-                    ? BoxDecoration(
-                        color: const Color(0x082F5BD3),
-                        border: Border.all(color: const Color(0x552F5BD3)),
-                        borderRadius: BorderRadius.circular(3),
-                      )
-                    : selected
+                // el texto va de corrido sobre la hoja, como en un procesador de texto: sin recuadro al escribir (#59)
+                decoration: selected
                     ? BoxDecoration(color: const Color(0x1A2F5BD3), borderRadius: BorderRadius.circular(3))
                     // nunca null: con null el Container saca su DecoratedBox y, al tomar el foco, los campos se arman
                     // de nuevo: el campo nuevo queda con el foco pero sin conexión con el teclado (no se puede escribir)
@@ -224,7 +220,7 @@ class TextBlockView extends StatelessWidget {
                   ),
                 ),
               ),
-              if (textMode && (focused || !desktopUi)) // en PC, solo en el bloque que se está escribiendo (#59)
+              if (free && textMode && (focused || !desktopUi)) // solo en el lienzo; en PC, en el bloque que se está escribiendo (#59)
                 Positioned(
                   left: -30,
                   top: 0,
@@ -292,7 +288,7 @@ class TextBlockView extends StatelessWidget {
 
   static final _rows = Expando<(Object, Widget)>('filas de párrafo');
 
-  /// Sin ningún borde: el tema general les pone a los campos uno redondeado al tener el foco, y en PC marcaba el
+  /// Sin ningún borde: el tema general les pone a los campos uno redondeado al tener el foco, que marcaba el
   /// renglón donde se escribe (#59).
   static final _deskField = const InputDecoration.collapsed(
     hintText: '',
@@ -357,7 +353,7 @@ class TextBlockView extends StatelessWidget {
                 textAlign: pl.align,
                 style: pl.base,
                 strutStyle: pl.strut,
-                decoration: desktopUi ? _deskField : const InputDecoration.collapsed(hintText: ''),
+                decoration: _deskField,
                 cursorColor: kAccent,
                 // no se usa `spellCheckConfiguration`: pisaría el `buildTextSpan` del controlador y se perdería el formato
                 contextMenuBuilder: (ctx, state) =>

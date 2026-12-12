@@ -68,6 +68,7 @@ extension ScreenApi on PageEditorState {
 
   void _afterSheetOps() {
     texts.attach(doc);
+    _convertAll();
     _edgeStop();
     sel.clear();
     pointer = null;

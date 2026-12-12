@@ -7,12 +7,15 @@ import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/media_import.dart';
 import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
+import 'package:apuntes/core/theme/metrics.dart';
 import 'package:apuntes/features/editor/spell/spell_service.dart';
+import 'package:apuntes/features/editor/tools/text_blocks.dart';
 import 'package:apuntes/rendering/text_layout.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart' hide testWidgets;
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../helpers.dart';
 import '../tablet_sim.dart';
@@ -126,7 +129,7 @@ void textTests() {
   });
 
   testWidgets(
-    'texto con teclado como en Word: va donde se toca, tocar debajo sigue el bloque y Ctrl+Shift+H resalta (issue #16)',
+    'texto con teclado como en Word: va de margen a margen, tocar debajo sigue el bloque y Ctrl+Shift+H resalta (issue #16)',
     (t) async {
       await start(t);
       await createNotebook(t, 'Word');
@@ -142,6 +145,9 @@ void textTests() {
       await settle(t, 400);
       var b = ed.doc.texts.values.single;
       expect(b.y, lessThan(mmToUnits(24)), reason: 'queda arriba de la primera línea');
+      // en las hojas el texto es un flujo de margen a margen: no queda en la x del clic
+      expect(b.x, flowLeft(ed.doc.sizeAt(b.y)));
+      expect(b.w, flowWidth(ed.doc.sizeAt(b.y)));
       await t.enterText(find.byKey(Key('para-${b.id}-0')), 'hola');
       await settle(t, 300);
       FocusManager.instance.primaryFocus?.unfocus();
@@ -332,5 +338,121 @@ void textTests() {
     expect(tx.scale, 1);
     expect(tx.x, closeTo(x0, .01));
     expect(tx.y, closeTo(y0, .01));
+  });
+
+  testWidgets('texto en hojas: un clic a mitad de hoja pone el bloque en el margen, de margen a margen', (t) async {
+    await start(t);
+    await createNotebook(t, 'Margen');
+    final ed = editor(t);
+    await t.tap(find.byTooltip('Texto con teclado'));
+    await settle(t, 600);
+    FocusManager.instance.primaryFocus?.unfocus(); // el bloque vacío del botón se borra solo
+    await settle(t, 300);
+    expect(ed.doc.texts, isEmpty);
+
+    ed.tapTextAt(const Offset(500, 700));
+    await settle(t, 400);
+    final b = ed.doc.texts.values.single;
+    final size = ed.doc.sizeAt(b.y);
+    expect(b.x, flowLeft(size), reason: 'en la x del margen, no en la del clic');
+    expect(b.w, flowWidth(size));
+    expect(b.y, closeTo(700, ed.doc.lineAt(b.y)));
+    expect(ed.texts.editor(b.id)!.hasFocus, isTrue);
+  });
+
+  testWidgets('texto en hojas: hacer clic y escribir más abajo agrega renglones vacíos al mismo bloque', (t) async {
+    await start(t);
+    await createNotebook(t, 'Clic y escribir');
+    final ed = editor(t);
+    await t.tap(find.byTooltip('Texto con teclado'));
+    await settle(t, 600);
+    final b = ed.doc.texts.values.single;
+    await t.enterText(find.byKey(Key('para-${b.id}-0')), 'hola');
+    await settle(t, 300);
+    FocusManager.instance.primaryFocus?.unfocus();
+    await settle(t, 300);
+
+    // 4 renglones más abajo del renglón de "hola": el cursor queda en el párrafo 4
+    final line = ed.doc.lineAt(b.y), rect = textRect(b, line);
+    ed.tapTextAt(Offset(600, rect.bottom + 3 * line + 3));
+    await settle(t, 400);
+    expect(ed.doc.texts.length, 1, reason: 'sigue siendo un solo bloque');
+    expect(b.body.paras.length, 5);
+    await t.enterText(find.byKey(Key('para-${b.id}-4')), 'chau');
+    await settle(t, 300);
+    expect(ed.doc.texts.length, 1);
+    expect(b.body.paras.map((p) => p.text).toList(), ['hola', '', '', '', 'chau']);
+  });
+
+  testWidgets('texto en hojas: al abrir, los textos viejos sueltos pasan a un solo bloque de flujo', (t) async {
+    final s = Storage(root: root);
+    await s.init();
+    final nb = Notebook.create('Viejo');
+    final doc = NotebookDoc(nb);
+    final line = doc.lineAt(100);
+    doc.texts['a'] = TextBlock('a', 150, 200, 300, 'uno');
+    doc.texts['b'] = TextBlock('b', 500, 200 + line * 3, 300, 'dos');
+    await s.saveIndex(NotesIndex(last: nb.id, notebooks: [nb]));
+    await s.saveNotebook(doc);
+
+    await start(t);
+    await t.tap(find.byKey(const Key('nb-Viejo')));
+    await settle(t, 2000);
+    final ed = editor(t);
+    expect(ed.doc.texts.length, 1);
+    final m = ed.doc.texts.values.single;
+    expect(m.x, flowLeft(ed.doc.sizeAt(m.y)));
+    expect(m.w, flowWidth(ed.doc.sizeAt(m.y)));
+    expect(m.body.paras.map((p) => p.text).toList(), ['uno', '', '', 'dos']);
+  });
+
+  testWidgets('texto en hojas: un clic arriba del primer renglón escrito sube el bloque y deja el cursor arriba', (
+    t,
+  ) async {
+    await start(t);
+    await createNotebook(t, 'Arriba');
+    final ed = editor(t);
+    await t.tap(find.byTooltip('Texto con teclado'));
+    await settle(t, 600);
+    FocusManager.instance.primaryFocus?.unfocus();
+    await settle(t, 300);
+    ed.tapTextAt(const Offset(500, 700));
+    await settle(t, 400);
+    var b = ed.doc.texts.values.single;
+    await t.enterText(find.byKey(Key('para-${b.id}-0')), 'abajo');
+    await settle(t, 300);
+    FocusManager.instance.primaryFocus?.unfocus();
+    await settle(t, 300);
+    final y0 = b.y, line = ed.doc.lineAt(b.y);
+
+    ed.tapTextAt(Offset(500, y0 - 2.5 * line));
+    await settle(t, 400);
+    expect(ed.doc.texts.length, 1);
+    b = ed.doc.texts.values.single;
+    final up = ((y0 - b.y) / line).round();
+    expect(up, greaterThanOrEqualTo(2));
+    expect(b.y, lessThan(y0));
+    expect(b.body.paras.length, up + 1);
+    expect(b.body.paras.last.text, 'abajo');
+    final be = ed.texts.editor(b.id)!;
+    expect(be.hasFocus, isTrue);
+    expect(be.active, 0, reason: 'el cursor queda en el primer renglón, arriba');
+  });
+
+  testWidgets('texto en la tablet: sin recuadro azul al tener el foco ni agarradera para moverlo', (t) async {
+    await start(t);
+    await createNotebook(t, 'Sin recuadro');
+    final ed = editor(t);
+    await t.tap(find.byTooltip('Texto con teclado'));
+    await settle(t, 600);
+    final b = ed.doc.texts.values.single;
+    expect(desktopUi, isFalse, reason: 'la tablet simulada usa la interfaz táctil');
+    expect(ed.texts.editor(b.id)!.hasFocus, isTrue);
+    final decos = find.descendant(of: find.byType(TextBlockView), matching: find.byType(DecoratedBox));
+    for (final w in decos.evaluate().map((e) => e.widget as DecoratedBox)) {
+      final d = w.decoration;
+      expect(d is BoxDecoration && d.border != null, isFalse, reason: 'ningún borde alrededor del texto');
+    }
+    expect(find.descendant(of: find.byType(TextBlockView), matching: find.byIcon(Symbols.drag_indicator)), findsNothing);
   });
 }
