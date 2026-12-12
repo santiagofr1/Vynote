@@ -1541,6 +1541,27 @@ class LEn extends L {
   String get selOrder => 'Order';
 
   @override
+  String get selStickyColor => 'Color';
+
+  @override
+  String get stickyColorYellow => 'Yellow';
+
+  @override
+  String get stickyColorPink => 'Pink';
+
+  @override
+  String get stickyColorBlue => 'Blue';
+
+  @override
+  String get stickyColorGreen => 'Green';
+
+  @override
+  String get stickyColorOrange => 'Orange';
+
+  @override
+  String get stickyColorPurple => 'Purple';
+
+  @override
   String get selFront => 'Bring to front';
 
   @override

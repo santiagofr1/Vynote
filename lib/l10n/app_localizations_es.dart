@@ -1543,6 +1543,27 @@ class LEs extends L {
   String get selOrder => 'Orden';
 
   @override
+  String get selStickyColor => 'Color';
+
+  @override
+  String get stickyColorYellow => 'Amarillo';
+
+  @override
+  String get stickyColorPink => 'Rosa';
+
+  @override
+  String get stickyColorBlue => 'Celeste';
+
+  @override
+  String get stickyColorGreen => 'Verde';
+
+  @override
+  String get stickyColorOrange => 'Naranja';
+
+  @override
+  String get stickyColorPurple => 'Lila';
+
+  @override
   String get selFront => 'Traer al frente';
 
   @override

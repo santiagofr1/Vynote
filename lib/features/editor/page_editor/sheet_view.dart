@@ -215,6 +215,20 @@ extension SheetView on PageEditorState {
     );
   }
 
+  /// La selección son solo notas adhesivas (se les puede cambiar el color, #78).
+  bool get _onlyStickies =>
+      sel.strokes.isEmpty &&
+      sel.texts.isEmpty &&
+      sel.items.isNotEmpty &&
+      sel.itemsOf(doc).every((i) => i.type == 'sticky');
+
+  /// El color de las notas elegidas si es el mismo en todas; si no, null.
+  String? get _stickyColorOfSel {
+    if (!_onlyStickies) return null;
+    final cs = sel.itemsOf(doc).map((i) => i.color).toSet();
+    return cs.length == 1 ? cs.first : null;
+  }
+
   /// La barrita de la selección (copiar, cortar, duplicar, links...) sobre el recuadro [r]; con la manija de rotar arriba se sube.
   Widget _selectionMenu(Rect r, bool canRotate) => Positioned.fill(
     key: const ValueKey('selMenu'),
@@ -244,6 +258,8 @@ extension SheetView on PageEditorState {
                     sel.itemsOf(doc).any((i) => i.type == 'audio')
                 ? _renameSel
                 : null,
+            onStickyColor: _onlyStickies ? _setStickyColorSel : null,
+            stickyColor: _stickyColorOfSel,
             onStraighten: sel.textsOf(doc).any((t) => t.transformed) ? _straightenSel : null,
             onLink: sel.itemsOf(doc).any((i) => i.type == 'link') ? null : _linkSel,
             onEditLink: _singleLink != null ? _editLinkSel : null,

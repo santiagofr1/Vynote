@@ -466,6 +466,32 @@ void selectionTests() {
     expect(find.byType(SnackBar), findsNothing);
   });
 
+  testWidgets('nota adhesiva: se le cambia el color desde la barrita y se deshace (#78)', (t) async {
+    await start(t);
+    await createNotebook(t, 'Notas');
+    final ed = editor(t);
+    await t.tap(find.byKey(const Key('insert')));
+    await settle(t);
+    await t.tap(find.text('Nota adhesiva'));
+    await settle(t, 600);
+    final put = await t.startGesture(docToScreen(t)(const Offset(400, 450)), kind: PointerDeviceKind.stylus);
+    await put.up();
+    await settle(t, 600);
+    final id = ed.doc.items.values.single.id;
+    // la agarradera la deja seleccionada (como en el caso de arriba)
+    final grip = t.getRect(find.byKey(ValueKey('sticky-grip-$id')));
+    await stylusDrag(t, grip.center, grip.center + const Offset(10, 10));
+    expect(ed.sel.items, {id});
+    await t.tap(find.byKey(const Key('selStickyColor')));
+    await settle(t);
+    await t.tap(find.byKey(const Key('stickyColor-#bae6fd')));
+    await settle(t);
+    expect(ed.doc.items[id]!.color, '#bae6fd');
+    ed.undo();
+    await settle(t);
+    expect(ed.doc.items[id]!.color, '#fde68a');
+  });
+
   testWidgets('con el dedo se selecciona y mueve una imagen / audio (issue #11a)', (t) async {
     final img = await fakeImage(400, 300);
     Pickers.image = (_) async => img;

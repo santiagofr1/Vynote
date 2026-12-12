@@ -190,6 +190,26 @@ extension ScreenApi on PageEditorState {
     _set(() {});
   }
 
+  /// Pinta de [color] las notas adhesivas [ids] (una sola acción para deshacer); las que ya tienen ese color no cuentan.
+  void setStickyColor(Iterable<String> ids, String color) {
+    final before = <String, Item>{}, after = <String, Item>{};
+    for (final id in ids) {
+      final it = doc.items[id];
+      if (it == null || it.type != 'sticky' || it.color == color) continue;
+      before[id] = it.copy();
+      doc.markDirtyElement(it);
+      it.color = color;
+      doc.markDirtyElement(it);
+      after[id] = it.copy();
+    }
+    if (before.isEmpty) return;
+    _pushUndo(EditAction(doc, itemBefore: before, itemAfter: after));
+    _changed();
+    _set(() {});
+  }
+
+  void _setStickyColorSel(String c) => setStickyColor(sel.items.toList(), c);
+
   /// Pide el nombre del audio elegido (barrita de la selección).
   Future<void> _renameSel() async {
     final it = sel.itemsOf(doc).singleOrNull;

@@ -2799,6 +2799,48 @@ abstract class L {
   /// **'Orden'**
   String get selOrder;
 
+  /// Selection toolbar: menu to change the color of sticky notes
+  ///
+  /// In es, this message translates to:
+  /// **'Color'**
+  String get selStickyColor;
+
+  /// Sticky note color name in the selection toolbar color menu
+  ///
+  /// In es, this message translates to:
+  /// **'Amarillo'**
+  String get stickyColorYellow;
+
+  /// Sticky note color name in the selection toolbar color menu
+  ///
+  /// In es, this message translates to:
+  /// **'Rosa'**
+  String get stickyColorPink;
+
+  /// Sticky note color name in the selection toolbar color menu
+  ///
+  /// In es, this message translates to:
+  /// **'Celeste'**
+  String get stickyColorBlue;
+
+  /// Sticky note color name in the selection toolbar color menu
+  ///
+  /// In es, this message translates to:
+  /// **'Verde'**
+  String get stickyColorGreen;
+
+  /// Sticky note color name in the selection toolbar color menu
+  ///
+  /// In es, this message translates to:
+  /// **'Naranja'**
+  String get stickyColorOrange;
+
+  /// Sticky note color name in the selection toolbar color menu
+  ///
+  /// In es, this message translates to:
+  /// **'Lila'**
+  String get stickyColorPurple;
+
   /// Selection toolbar: button or menu item
   ///
   /// In es, this message translates to:
