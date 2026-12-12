@@ -2239,4 +2239,7 @@ class LPt extends L {
 
   @override
   String get spellIgnore => 'Ignorar';
+
+  @override
+  String get spellNoSuggestions => 'Sem sugestões';
 }

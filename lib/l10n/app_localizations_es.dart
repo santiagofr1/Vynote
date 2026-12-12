@@ -2239,4 +2239,7 @@ class LEs extends L {
 
   @override
   String get spellIgnore => 'Ignorar';
+
+  @override
+  String get spellNoSuggestions => 'Sin sugerencias';
 }

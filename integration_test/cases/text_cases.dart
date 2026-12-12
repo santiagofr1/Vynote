@@ -104,13 +104,25 @@ void textTests() {
     // la tablet simulada saca la palabra de la selección: el cursor queda al final de "aplicacion"
     ctl.selection = const TextSelection.collapsed(offset: 1 + 8);
     await t.pump();
-    t.state<EditableTextState>(find.descendant(of: field, matching: find.byType(EditableText))).showToolbar();
     await settle(t, 300);
-    expect(find.text('aplicación'), findsOneWidget);
-    await t.tap(find.text('aplicación'));
+    // burbuja sobre la palabra: tocar la primera sugerencia la corrige
+    expect(find.byKey(const Key('spellBubble')), findsOneWidget);
+    await t.tap(find.byKey(const Key('spellSuggest-0')));
     await settle(t, 600);
     expect(ctl.content, 'una aplicación');
     expect(b.text, 'una aplicación');
+    // el menú contextual sigue siendo una alternativa
+    await t.enterText(field, 'una aplicacion');
+    await settle(t, 1500);
+    ctl.selection = const TextSelection.collapsed(offset: 1 + 8);
+    await t.pump();
+    t.state<EditableTextState>(find.descendant(of: field, matching: find.byType(EditableText))).showToolbar();
+    await settle(t, 300);
+    final menu = find.descendant(of: find.byType(AdaptiveTextSelectionToolbar), matching: find.text('aplicación'));
+    expect(menu, findsOneWidget);
+    await t.tap(menu);
+    await settle(t, 600);
+    expect(ctl.content, 'una aplicación');
   });
 
   testWidgets(

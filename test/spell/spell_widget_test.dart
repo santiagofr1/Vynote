@@ -84,9 +84,10 @@ void main() {
     final state = t.state<EditableTextState>(find.descendant(of: field, matching: find.byType(EditableText)));
     state.showToolbar();
     await t.pump();
-    expect(find.text('aplicación'), findsOneWidget);
-    expect(find.text('Ignorar'), findsOneWidget);
-    await t.tap(find.text('aplicación'));
+    // el menú sigue andando aunque la burbuja también ofrezca la corrección
+    expect(find.descendant(of: find.byType(AdaptiveTextSelectionToolbar), matching: find.text('aplicación')), findsOneWidget);
+    expect(find.descendant(of: find.byType(AdaptiveTextSelectionToolbar), matching: find.text('Ignorar')), findsOneWidget);
+    await t.tap(find.descendant(of: find.byType(AdaptiveTextSelectionToolbar), matching: find.text('aplicación')));
     await t.pump(const Duration(milliseconds: 500));
     expect(ctl.content, 'hola aplicación');
     expect(ed.doc.texts.values.single.body.plainText, 'hola aplicación');
@@ -114,7 +115,7 @@ void main() {
     await t.pump();
     state.showToolbar();
     await t.pump();
-    await t.tap(find.text('aplicación'));
+    await t.tap(find.descendant(of: find.byType(AdaptiveTextSelectionToolbar), matching: find.text('aplicación')));
     await t.pump(const Duration(milliseconds: 500));
     final runs = ed.doc.texts.values.single.body.paras[0].runs;
     expect(runs.first.text, 'hola ');
@@ -142,10 +143,60 @@ void main() {
     c.selection = const TextSelection.collapsed(offset: 8);
     t.state<EditableTextState>(find.byType(EditableText)).showToolbar();
     await t.pump();
-    await t.tap(find.text('aplicación'));
+    await t.tap(find.descendant(of: find.byType(AdaptiveTextSelectionToolbar), matching: find.text('aplicación')));
     await t.pump(const Duration(milliseconds: 500));
     expect(c.text, 'hola aplicación');
     expect(changes.last, 'hola aplicación');
+  });
+
+  testWidgets('bloque de texto: la burbuja sugiere sobre la palabra y tocar la sugerencia la corrige', (t) async {
+    final ed = await open(t);
+    await t.tap(find.byTooltip('Texto con teclado'));
+    await t.pump(const Duration(milliseconds: 700));
+    final b = ed.doc.texts.values.single;
+    final field = find.byKey(Key('para-${b.id}-0'));
+    await t.enterText(field, 'hola aplicacion');
+    await t.pump(const Duration(milliseconds: 500));
+    final ctl = ed.texts.editor(b.id)!.fields[0].ctl;
+    expect(ctl.spell, hasLength(1));
+    ctl.selection = const TextSelection.collapsed(offset: 8);
+    await t.pump();
+    expect(find.byKey(const Key('spellBubble')), findsOneWidget);
+    // arriba de la palabra, no encima del texto
+    expect(t.getRect(find.byKey(const Key('spellBubble'))).bottom, lessThan(t.getRect(field).bottom));
+    await t.tap(find.byKey(const Key('spellSuggest-0')));
+    await t.pump(const Duration(milliseconds: 500));
+    expect(ctl.content, 'hola aplicación');
+    expect(ed.doc.texts.values.single.body.plainText, 'hola aplicación');
+    expect(find.byKey(const Key('spellBubble')), findsNothing);
+  });
+
+  testWidgets('nota adhesiva: la burbuja corrige y avisa para guardar', (t) async {
+    final changes = <String>[];
+    await t.pumpWidget(
+      l10nApp(
+        Scaffold(
+          body: Padding(
+            padding: const EdgeInsets.only(top: 150),
+            child: SizedBox(
+              height: 100,
+              child: StickyField(text: 'hola aplicacion', fontSize: 16, onChanged: changes.add),
+            ),
+          ),
+        ),
+      ),
+    );
+    await t.pump(const Duration(milliseconds: 500));
+    final c = t.widget<TextField>(find.byType(TextField)).controller!;
+    await t.tap(find.byType(TextField));
+    await t.pump();
+    c.selection = const TextSelection.collapsed(offset: 8);
+    await t.pump();
+    await t.tap(find.byKey(const Key('spellSuggest-0')));
+    await t.pump(const Duration(milliseconds: 500));
+    expect(c.text, 'hola aplicación');
+    expect(changes.last, 'hola aplicación');
+    expect(find.byKey(const Key('spellBubble')), findsNothing);
   });
 
   testWidgets('ajustes: el interruptor del corrector guarda spellCheck', (t) async {

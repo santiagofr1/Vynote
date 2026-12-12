@@ -11,6 +11,7 @@ import '../../../core/theme/metrics.dart';
 import '../../../l10n/l10n.dart';
 import '../../../l10n/language_settings.dart';
 import '../platform/voice_recorder.dart';
+import '../spell/spell_bubble.dart';
 import '../spell/spell_menu.dart';
 import '../spell/spell_service.dart';
 import 'pdf_page_image.dart';
@@ -242,6 +243,21 @@ class _StickyFieldState extends State<StickyField> {
     return _field(context);
   }
 
+  void _replace(SpellIssue issue, String word) {
+    // un cambio por código no llama a `onChanged`: se avisa a mano para que la nota se guarde
+    c.value = c.value.copyWith(
+      text: c.text.replaceRange(issue.start, issue.end, word),
+      selection: TextSelection.collapsed(offset: issue.start + word.length),
+      composing: TextRange.empty,
+    );
+    widget.onChanged(c.text);
+  }
+
+  void _ignore(BuildContext context, String word) {
+    LanguageScope.maybeOf(context)?.addSpellIgnore(word);
+    spell.schedule(c.text);
+  }
+
   Widget _field(BuildContext context) => Focus(
     canRequestFocus: false,
     onFocusChange: widget.onFocus,
@@ -252,37 +268,29 @@ class _StickyFieldState extends State<StickyField> {
       widget.onEscape!();
       return KeyEventResult.handled;
     },
-    child: TextField(
+    child: SpellBubble(
       controller: c,
-      focusNode: focus,
-      maxLines: null,
-      expands: true,
-      style: TextStyle(fontSize: widget.fontSize, height: 1.35, color: _stickyInk),
-      decoration: InputDecoration.collapsed(
-        hintText: context.l10n.stickyHint,
-        hintStyle: const TextStyle(color: Color(0x662B2A27)),
-      ),
-      cursorColor: _stickyInk,
-      onChanged: widget.onChanged,
-      // no se usa `spellCheckConfiguration`: el subrayado lo arma [SpellTextController]
-      contextMenuBuilder: (ctx, state) => spellContextMenu(
-        ctx,
-        state,
-        issues: c.spell,
-        lead: 0,
-        onReplace: (issue, word) {
-          // un cambio por código no llama a `onChanged`: se avisa a mano para que la nota se guarde
-          c.value = c.value.copyWith(
-            text: c.text.replaceRange(issue.start, issue.end, word),
-            selection: TextSelection.collapsed(offset: issue.start + word.length),
-            composing: TextRange.empty,
-          );
-          widget.onChanged(c.text);
-        },
-        onIgnore: (word) {
-          LanguageScope.maybeOf(ctx)?.addSpellIgnore(word);
-          spell.schedule(c.text);
-        },
+      focus: focus,
+      issues: () => c.spell,
+      lead: 0,
+      issuesChanged: spell,
+      onReplace: _replace,
+      onIgnore: (w) => _ignore(context, w),
+      child: TextField(
+        controller: c,
+        focusNode: focus,
+        maxLines: null,
+        expands: true,
+        style: TextStyle(fontSize: widget.fontSize, height: 1.35, color: _stickyInk),
+        decoration: InputDecoration.collapsed(
+          hintText: context.l10n.stickyHint,
+          hintStyle: const TextStyle(color: Color(0x662B2A27)),
+        ),
+        cursorColor: _stickyInk,
+        onChanged: widget.onChanged,
+        // no se usa `spellCheckConfiguration`: el subrayado lo arma [SpellTextController]
+        contextMenuBuilder: (ctx, state) =>
+            spellContextMenu(ctx, state, issues: c.spell, lead: 0, onReplace: _replace, onIgnore: (w) => _ignore(ctx, w)),
       ),
     ),
   );

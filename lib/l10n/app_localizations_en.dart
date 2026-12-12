@@ -2237,4 +2237,7 @@ class LEn extends L {
 
   @override
   String get spellIgnore => 'Ignore';
+
+  @override
+  String get spellNoSuggestions => 'No suggestions';
 }

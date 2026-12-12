@@ -687,5 +687,6 @@
   "shareFailed": "Não foi possível abrir o app. Tente Salvar como…",
   "settingsSpellCheck": "Corretor ortográfico",
   "settingsSpellCheckHelp": "Sublinha em vermelho as palavras escritas errado nas caixas de texto e sugere correções (clique direito ou mantenha a palavra pressionada). Usa o idioma da escrita.",
-  "spellIgnore": "Ignorar"
+  "spellIgnore": "Ignorar",
+  "spellNoSuggestions": "Sem sugestões"
 }
