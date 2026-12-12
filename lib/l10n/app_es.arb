@@ -1326,10 +1326,6 @@
   "@menuMorePaperColor": {
     "description": "More menu: paper color of an infinite canvas, and dialog title"
   },
-  "menuMoreToolbar": "Personalizar barra",
-  "@menuMoreToolbar": {
-    "description": "More menu: customize the editor toolbar (order and visibility of tools)"
-  },
   "toolbarCustomizeTitle": "Barra de herramientas",
   "@toolbarCustomizeTitle": {
     "description": "Title of the dialog to customize the toolbar"

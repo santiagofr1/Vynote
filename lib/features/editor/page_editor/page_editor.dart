@@ -99,6 +99,7 @@ class PageEditor extends StatefulWidget {
   final ValueNotifier<int>? sheetNotifier; // hoja que se está viendo (la actualiza el editor al scrollear)
   final VoidCallback onChanged; // cambió el cuaderno (hay que guardarlo)
   final VoidCallback onPrefsChanged; // cambiaron las herramientas (prefs.json)
+  final VoidCallback? onCustomizeToolbar; // engranaje de la barra; sin él no se muestra
 
   /// Cambiaron las hojas desde el editor (deshacer / rehacer una operación de hojas, hoja agregada tirando o con el menú):
   /// el panel tiene que redibujarse. Recibe la hoja que conviene mostrar (null si no hay que moverse).
@@ -133,6 +134,7 @@ class PageEditor extends StatefulWidget {
     this.sheetNotifier,
     required this.onChanged,
     required this.onPrefsChanged,
+    this.onCustomizeToolbar,
   });
 
   @override
@@ -535,6 +537,7 @@ class PageEditorState extends State<PageEditor> with TickerProviderStateMixin {
       onUndo: () => _undoRedo(undo: true),
       onRedo: () => _undoRedo(undo: false),
       onToggleZoomLock: _toggleZoomLock,
+      onCustomize: widget.onCustomizeToolbar,
     ),
     onDock: (d) {
       setState(() => ts.dock = d);

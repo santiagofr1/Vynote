@@ -4,6 +4,8 @@ import 'package:apuntes/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+void _noop() {}
+
 void main() {
   Future<void> pump(
     WidgetTester t,
@@ -14,6 +16,7 @@ void main() {
     ValueChanged<int>? onUse,
     Tool tool = Tool.pen,
     void Function(ToolState)? config,
+    VoidCallback? onCustomize = _noop,
   }) async {
     final ts = ToolState()
       ..dock = vertical ? 'left' : 'top'
@@ -48,6 +51,7 @@ void main() {
                 onUndo: () {},
                 onRedo: () {},
                 onToggleZoomLock: () {},
+                onCustomize: onCustomize,
               ),
             ),
           ),
@@ -61,6 +65,20 @@ void main() {
       await pump(t, w);
       expect(t.takeException(), isNull, reason: 'ancho $w');
     }
+  });
+
+  testWidgets('engranaje: llama a onCustomize al tocarlo y no aparece sin el callback', (t) async {
+    var n = 0;
+    await pump(t, 1400, onCustomize: () => n++);
+    expect(find.byKey(const Key('toolCustomize')), findsOneWidget);
+    await t.tap(find.byKey(const Key('toolCustomize')));
+    expect(n, 1);
+    await pump(t, 1400, onCustomize: null);
+    expect(find.byKey(const Key('toolCustomize')), findsNothing);
+    // sin engranaje el ancho fijo baja 44: entra justo en 678 + 12
+    await pump(t, 690, onCustomize: null);
+    expect(t.takeException(), isNull);
+    expect(t.state<ScrollableState>(find.byType(Scrollable)).position.maxScrollExtent, 0);
   });
 
   testWidgets('tocar un favorito pide elegirlo', (t) async {
@@ -115,11 +133,11 @@ void main() {
     await pump(t, 1400);
     expect(find.byTooltip('Pegar'), findsNothing);
     expect(find.byTooltip('Fondo de la hoja'), findsNothing);
-    // ancho útil = _fixedWidth (678) + 12 de padding: justo entra, sin colores y sin desplazarse
-    await pump(t, 690);
+    // ancho útil = _fixedWidth (678) + 44 del engranaje + 12 de padding: justo entra, sin colores y sin desplazarse
+    await pump(t, 734);
     expect(t.takeException(), isNull);
     expect(t.state<ScrollableState>(find.byType(Scrollable)).position.maxScrollExtent, 0);
-    await pump(t, 640);
+    await pump(t, 684);
     expect(t.state<ScrollableState>(find.byType(Scrollable)).position.maxScrollExtent, greaterThan(0));
   });
 
@@ -130,15 +148,15 @@ void main() {
     }
   });
 
-  testWidgets('ancho intermedio (692 dp, el que desbordaba 52 px) entra sin desplazarse', (t) async {
-    await pump(t, 692);
+  testWidgets('ancho intermedio (736 dp, el que desbordaba 52 px sin engranaje: 692) entra sin desplazarse', (t) async {
+    await pump(t, 736);
     expect(t.takeException(), isNull);
     final scroll = t.state<ScrollableState>(find.byType(Scrollable));
     expect(scroll.position.maxScrollExtent, 0);
   });
 
-  testWidgets('con los 8 botones de herramienta, a 722 dp entra sin desplazarse', (t) async {
-    await pump(t, 722, clip: true);
+  testWidgets('con los 8 botones de herramienta, a 766 dp entra sin desplazarse', (t) async {
+    await pump(t, 766, clip: true);
     expect(t.takeException(), isNull);
     final scroll = t.state<ScrollableState>(find.byType(Scrollable));
     expect(scroll.position.maxScrollExtent, 0);
@@ -176,8 +194,8 @@ void main() {
     expect(title, lessThan(pen));
   });
 
-  testWidgets('con 2 herramientas escondidas la barra entra en 594 dp sin desplazarse (#72)', (t) async {
-    await pump(t, 690 - 96, config: (ts) => ts.barHidden = {Tool.laser, Tool.title});
+  testWidgets('con 2 herramientas escondidas la barra entra en 638 dp sin desplazarse (#72)', (t) async {
+    await pump(t, 734 - 96, config: (ts) => ts.barHidden = {Tool.laser, Tool.title});
     expect(t.takeException(), isNull);
     expect(t.state<ScrollableState>(find.byType(Scrollable)).position.maxScrollExtent, 0);
   });

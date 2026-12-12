@@ -553,6 +553,7 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
     externalToolbar: desktopUi,
     onChanged: _docChanged,
     onPrefsChanged: _prefsChanged,
+    onCustomizeToolbar: customizeToolbar,
     onSheetsChanged: _sheetsChangedByEditor,
     onHeadingsChanged: () => _headings.value++,
     recorder: recorder,
