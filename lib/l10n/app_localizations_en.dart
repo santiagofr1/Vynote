@@ -241,6 +241,11 @@ class LEn extends L {
   String get updateConnecting => 'Connecting…';
 
   @override
+  String updateDownloadedOf(String done, String total) {
+    return '$done of $total';
+  }
+
+  @override
   String get updateDownloadFailed => 'We couldn\'t download the update. Try again in a while.';
 
   @override
