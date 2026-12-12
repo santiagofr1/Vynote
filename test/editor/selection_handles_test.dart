@@ -75,7 +75,7 @@ void main() {
     doc.strokes['a'] = line('a', const Offset(200, 300), const Offset(400, 300), w: 4);
     doc.strokes['h'] = line('h', const Offset(200, 330), const Offset(400, 330), k: 'hl', w: 20);
     doc.items['i'] = Item('i', 'sticky', 500, 280, 100, 80);
-    doc.texts['t'] = TextBlock('t', 200, doc.snapTextY(400), 400, 'hola');
+    doc.texts['t'] = TextBlock('t', flowLeft('a4'), doc.snapTextY(400), flowWidth('a4'), 'hola', scale: 1.01);
     return doc;
   }
 
@@ -145,7 +145,7 @@ void main() {
       expect(it.h, closeTo(80 * k, .01));
       expect(it.x, closeTo(box.left + (i0.left - box.left) * k, .01));
       final tb = doc.texts['t']!;
-      expect(tb.w, 400, reason: 'el texto no cambia de tamaño');
+      expect(tb.w, flowWidth('a4'), reason: 'el texto no cambia de tamaño');
       expect(Offset(tb.x, tb.y), isNot(t0), reason: 'solo se movió');
       expect(ed.history.canUndo, isTrue);
 

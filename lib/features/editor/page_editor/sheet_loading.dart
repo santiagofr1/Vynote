@@ -123,6 +123,7 @@ extension SheetLoading on PageEditorState {
   /// aplicó lo de otro dispositivo): se rearma todo, pero NO se marca nada para guardar (ya está en disco).
   void liveStructureChanged() {
     texts.attach(doc);
+    _convertAll();
     _set(() {});
     _touchAll();
     liveTick.value++;

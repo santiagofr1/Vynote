@@ -5,6 +5,10 @@ extension HandleDrag on PageEditorState {
   Offset _pageOfGlobal(Offset g) =>
       _toPage((_sheetKey.currentContext!.findRenderObject() as RenderBox).globalToLocal(g));
 
+  /// La inversa de [_pageOfGlobal]: el punto [p] de la hoja en coordenadas de pantalla.
+  Offset _globalOfPage(Offset p) =>
+      (_sheetKey.currentContext!.findRenderObject() as RenderBox).localToGlobal(p * scale);
+
   void _handleStart(Handle h, Offset global) {
     if (sel.isEmpty || sel.moving) return;
     sel.startHandle(doc, h, _pageOfGlobal(global));

@@ -7,12 +7,16 @@ import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/media_import.dart';
 import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
+import 'package:apuntes/core/theme/metrics.dart';
 import 'package:apuntes/features/editor/spell/spell_service.dart';
+import 'package:apuntes/features/editor/tools/rich_editing/rich_editing.dart';
+import 'package:apuntes/features/editor/tools/text_blocks.dart';
 import 'package:apuntes/rendering/text_layout.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart' hide testWidgets;
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../helpers.dart';
 import '../tablet_sim.dart';
@@ -126,7 +130,7 @@ void textTests() {
   });
 
   testWidgets(
-    'texto con teclado como en Word: va donde se toca, tocar debajo sigue el bloque y Ctrl+Shift+H resalta (issue #16)',
+    'texto con teclado como en Word: va de margen a margen, tocar debajo sigue el bloque y Ctrl+Shift+H resalta (issue #16)',
     (t) async {
       await start(t);
       await createNotebook(t, 'Word');
@@ -142,6 +146,9 @@ void textTests() {
       await settle(t, 400);
       var b = ed.doc.texts.values.single;
       expect(b.y, lessThan(mmToUnits(24)), reason: 'queda arriba de la primera línea');
+      // en las hojas el texto es un flujo de margen a margen: no queda en la x del clic
+      expect(b.x, flowLeft(ed.doc.sizeAt(b.y)));
+      expect(b.w, flowWidth(ed.doc.sizeAt(b.y)));
       await t.enterText(find.byKey(Key('para-${b.id}-0')), 'hola');
       await settle(t, 300);
       FocusManager.instance.primaryFocus?.unfocus();
@@ -254,6 +261,111 @@ void textTests() {
     expect(be.across, isNull);
   });
 
+  /// Escribe [text] (con saltos de línea = párrafos) en el bloque de texto de la hoja y devuelve el bloque y su editor.
+  Future<(TextBlock, BlockEditor)> writeParas(WidgetTester t, String text) async {
+    await t.tap(find.byTooltip('Texto con teclado'));
+    await settle(t, 600);
+    final ed = editor(t);
+    final b = ed.doc.texts.values.single;
+    await t.enterText(find.byKey(Key('para-${b.id}-0')), text);
+    await settle(t, 400);
+    return (b, ed.texts.editor(b.id)!);
+  }
+
+  Future<void> shiftKey(WidgetTester t, LogicalKeyboardKey k) async {
+    await t.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await t.sendKeyEvent(k);
+    await t.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await t.pump();
+  }
+
+  testWidgets('texto: Shift+flechas entre párrafos y Título se aplica solo a lo seleccionado, sin cambiar de herramienta', (
+    t,
+  ) async {
+    await start(t);
+    await createNotebook(t, 'TituloSel');
+    final (b, be) = await writeParas(t, 'Introduccion al tema\nsegundo parrafo');
+    final ed = editor(t);
+    expect(b.body.paras.length, 2);
+    be.focusAt(0, 13); // Introduccion |al tema
+    await settle(t, 300);
+    await shiftKey(t, LogicalKeyboardKey.arrowDown);
+    await settle(t, 300);
+    final x = be.across;
+    expect(x, isNotNull, reason: 'Shift+abajo cruzó al párrafo de abajo');
+    expect(x!.$1, 13);
+    final want = b.body.plainText.substring(x.$1, x.$2).replaceAll('\n', ' ').trim();
+
+    await t.tap(find.byTooltip('Título para el índice'));
+    await settle(t, 600);
+    expect(find.byKey(const Key('headingName')), findsOneWidget);
+    expect(t.widget<TextField>(find.byKey(const Key('headingName'))).controller!.text, want);
+    expect(ed.tools.tool, Tool.text, reason: 'no cambia de herramienta');
+    await t.tap(find.byKey(const Key('headingOk')));
+    await settle(t, 600);
+    final h = ed.doc.sheets[0].heads.single;
+    expect(h.title, want);
+    expect(h.ids, [b.id]);
+    expect(be.globalSel, x, reason: 'la selección sigue');
+    expect(ed.tools.tool, Tool.text);
+  });
+
+  testWidgets('texto: con Seleccionar, una banda sobre un renglón elige ese tramo; subrayar y Título trabajan sobre él', (
+    t,
+  ) async {
+    await start(t);
+    await createNotebook(t, 'SelTexto');
+    final (b, be) = await writeParas(t, 'Primera linea\nSegunda linea');
+    final ed = editor(t);
+    FocusManager.instance.primaryFocus?.unfocus();
+    await settle(t, 300);
+    await t.tap(find.byTooltip('Seleccionar'));
+    await settle(t);
+    final r0 = layoutBlock(b, ed.doc.lineAt(b.y)).paras[0];
+    final p = docToScreen(t);
+    await stylusDrag(
+      t,
+      p(Offset(b.x + r0.left + 1, b.y + r0.top + 2)),
+      p(Offset(b.x + r0.right + 80, b.y + r0.bottom - 2)),
+    );
+    await settle(t, 400);
+    final x = be.across;
+    expect(x, isNotNull, reason: 'la banda eligió un tramo del texto');
+    expect(be.acrossText, 'Primera linea');
+    expect(ed.sel.texts, isEmpty, reason: 'el bloque de flujo no se elige entero');
+    expect(find.byKey(const Key('fmt-underline')), findsOneWidget, reason: 'la barra de formato aparece sin foco');
+
+    await t.tap(find.byKey(const Key('fmt-underline')));
+    await settle(t, 300);
+    expect(b.body.paras[0].runs.every((r) => r.style.underline), isTrue);
+    expect(b.body.paras[1].runs.every((r) => !r.style.underline), isTrue, reason: 'solo ese tramo');
+
+    await t.tap(find.byTooltip('Título para el índice'));
+    await settle(t, 600);
+    expect(t.widget<TextField>(find.byKey(const Key('headingName'))).controller!.text, 'Primera linea');
+    expect(ed.tools.tool, Tool.select);
+    await t.tap(find.byKey(const Key('headingOk')));
+    await settle(t, 600);
+    expect(ed.doc.sheets[0].heads.single.ids, [b.id]);
+  });
+
+  testWidgets('texto: Ctrl+A en un texto largo y la negrita se aplican a todo (#85)', (t) async {
+    await start(t);
+    await createNotebook(t, 'CtrlA');
+    final (b, be) = await writeParas(t, 'uno\ndos\ntres\ncuatro\ncinco');
+    expect(b.body.paras.length, 5);
+    be.focusAt(4, 2);
+    await settle(t, 300);
+    await t.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await t.sendKeyEvent(LogicalKeyboardKey.keyA);
+    await t.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await settle(t, 300);
+    expect(be.across, (0, b.body.length));
+    await t.tap(find.byKey(const Key('fmt-bold')));
+    await settle(t, 300);
+    expect(b.body.allHave(0, b.body.length, Fmt.bold), isTrue);
+  });
+
   testWidgets('insertar imagen (selector simulado) mantiene la proporción', (t) async {
     final img = await fakeImage(400, 300);
     Pickers.image = (_) async => img;
@@ -286,8 +398,10 @@ void textTests() {
     await settle(t);
     final p = docToScreen(t);
     final r = textRect(b0, ed.doc.lineAt(b0.y));
-    // ventana alrededor del texto
-    await stylusDrag(t, p(r.topLeft - const Offset(25, 25)), p(r.bottomRight + const Offset(25, 25)));
+    // un toque sobre el texto lo elige entero (la banda, en las hojas, elige un tramo del texto)
+    final tap = await t.startGesture(p(r.centerLeft + const Offset(20, 0)), kind: PointerDeviceKind.stylus);
+    await tap.up();
+    await settle(t, 300);
     expect(ed.sel.texts, {b0.id});
     expect(
       find.byKey(const Key('selHandle-rotate')),
@@ -332,5 +446,121 @@ void textTests() {
     expect(tx.scale, 1);
     expect(tx.x, closeTo(x0, .01));
     expect(tx.y, closeTo(y0, .01));
+  });
+
+  testWidgets('texto en hojas: un clic a mitad de hoja pone el bloque en el margen, de margen a margen', (t) async {
+    await start(t);
+    await createNotebook(t, 'Margen');
+    final ed = editor(t);
+    await t.tap(find.byTooltip('Texto con teclado'));
+    await settle(t, 600);
+    FocusManager.instance.primaryFocus?.unfocus(); // el bloque vacío del botón se borra solo
+    await settle(t, 300);
+    expect(ed.doc.texts, isEmpty);
+
+    ed.tapTextAt(const Offset(500, 700));
+    await settle(t, 400);
+    final b = ed.doc.texts.values.single;
+    final size = ed.doc.sizeAt(b.y);
+    expect(b.x, flowLeft(size), reason: 'en la x del margen, no en la del clic');
+    expect(b.w, flowWidth(size));
+    expect(b.y, closeTo(700, ed.doc.lineAt(b.y)));
+    expect(ed.texts.editor(b.id)!.hasFocus, isTrue);
+  });
+
+  testWidgets('texto en hojas: hacer clic y escribir más abajo agrega renglones vacíos al mismo bloque', (t) async {
+    await start(t);
+    await createNotebook(t, 'Clic y escribir');
+    final ed = editor(t);
+    await t.tap(find.byTooltip('Texto con teclado'));
+    await settle(t, 600);
+    final b = ed.doc.texts.values.single;
+    await t.enterText(find.byKey(Key('para-${b.id}-0')), 'hola');
+    await settle(t, 300);
+    FocusManager.instance.primaryFocus?.unfocus();
+    await settle(t, 300);
+
+    // 4 renglones más abajo del renglón de "hola": el cursor queda en el párrafo 4
+    final line = ed.doc.lineAt(b.y), rect = textRect(b, line);
+    ed.tapTextAt(Offset(600, rect.bottom + 3 * line + 3));
+    await settle(t, 400);
+    expect(ed.doc.texts.length, 1, reason: 'sigue siendo un solo bloque');
+    expect(b.body.paras.length, 5);
+    await t.enterText(find.byKey(Key('para-${b.id}-4')), 'chau');
+    await settle(t, 300);
+    expect(ed.doc.texts.length, 1);
+    expect(b.body.paras.map((p) => p.text).toList(), ['hola', '', '', '', 'chau']);
+  });
+
+  testWidgets('texto en hojas: al abrir, los textos viejos sueltos pasan a un solo bloque de flujo', (t) async {
+    final s = Storage(root: root);
+    await s.init();
+    final nb = Notebook.create('Viejo');
+    final doc = NotebookDoc(nb);
+    final line = doc.lineAt(100);
+    doc.texts['a'] = TextBlock('a', 150, 200, 300, 'uno');
+    doc.texts['b'] = TextBlock('b', 500, 200 + line * 3, 300, 'dos');
+    await s.saveIndex(NotesIndex(last: nb.id, notebooks: [nb]));
+    await s.saveNotebook(doc);
+
+    await start(t);
+    await t.tap(find.byKey(const Key('nb-Viejo')));
+    await settle(t, 2000);
+    final ed = editor(t);
+    expect(ed.doc.texts.length, 1);
+    final m = ed.doc.texts.values.single;
+    expect(m.x, flowLeft(ed.doc.sizeAt(m.y)));
+    expect(m.w, flowWidth(ed.doc.sizeAt(m.y)));
+    expect(m.body.paras.map((p) => p.text).toList(), ['uno', '', '', 'dos']);
+  });
+
+  testWidgets('texto en hojas: un clic arriba del primer renglón escrito sube el bloque y deja el cursor arriba', (
+    t,
+  ) async {
+    await start(t);
+    await createNotebook(t, 'Arriba');
+    final ed = editor(t);
+    await t.tap(find.byTooltip('Texto con teclado'));
+    await settle(t, 600);
+    FocusManager.instance.primaryFocus?.unfocus();
+    await settle(t, 300);
+    ed.tapTextAt(const Offset(500, 700));
+    await settle(t, 400);
+    var b = ed.doc.texts.values.single;
+    await t.enterText(find.byKey(Key('para-${b.id}-0')), 'abajo');
+    await settle(t, 300);
+    FocusManager.instance.primaryFocus?.unfocus();
+    await settle(t, 300);
+    final y0 = b.y, line = ed.doc.lineAt(b.y);
+
+    ed.tapTextAt(Offset(500, y0 - 2.5 * line));
+    await settle(t, 400);
+    expect(ed.doc.texts.length, 1);
+    b = ed.doc.texts.values.single;
+    final up = ((y0 - b.y) / line).round();
+    expect(up, greaterThanOrEqualTo(2));
+    expect(b.y, lessThan(y0));
+    expect(b.body.paras.length, up + 1);
+    expect(b.body.paras.last.text, 'abajo');
+    final be = ed.texts.editor(b.id)!;
+    expect(be.hasFocus, isTrue);
+    expect(be.active, 0, reason: 'el cursor queda en el primer renglón, arriba');
+  });
+
+  testWidgets('texto en la tablet: sin recuadro azul al tener el foco ni agarradera para moverlo', (t) async {
+    await start(t);
+    await createNotebook(t, 'Sin recuadro');
+    final ed = editor(t);
+    await t.tap(find.byTooltip('Texto con teclado'));
+    await settle(t, 600);
+    final b = ed.doc.texts.values.single;
+    expect(desktopUi, isFalse, reason: 'la tablet simulada usa la interfaz táctil');
+    expect(ed.texts.editor(b.id)!.hasFocus, isTrue);
+    final decos = find.descendant(of: find.byType(TextBlockView), matching: find.byType(DecoratedBox));
+    for (final w in decos.evaluate().map((e) => e.widget as DecoratedBox)) {
+      final d = w.decoration;
+      expect(d is BoxDecoration && d.border != null, isFalse, reason: 'ningún borde alrededor del texto');
+    }
+    expect(find.descendant(of: find.byType(TextBlockView), matching: find.byIcon(Symbols.drag_indicator)), findsNothing);
   });
 }

@@ -225,7 +225,7 @@ class EditorToolbar extends StatelessWidget {
       _ => null,
     };
     final on = ts.tool == t;
-    return Tooltip(
+    final btn = Tooltip(
       key: ValueKey('tool-${t.name}'),
       message: tip,
       waitDuration: kTooltipWait,
@@ -271,6 +271,8 @@ class EditorToolbar extends StatelessWidget {
         ),
       ),
     );
+    // Título se aplica solo al texto elegido: tocarlo no tiene que sacarle el foco al campo
+    return t == Tool.title ? TextFieldTapRegion(child: btn) : btn;
   }
 
   Size get _slot => vertical ? const Size(48, 34) : const Size(32, 44);

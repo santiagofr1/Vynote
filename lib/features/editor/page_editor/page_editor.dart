@@ -43,6 +43,7 @@ import '../tools/history.dart';
 import '../tools/ink.dart';
 import '../tools/laser.dart';
 import '../tools/pull_to_add.dart';
+import '../tools/rich_editing/rich_editing.dart' show BlockEditor;
 import '../tools/selection.dart';
 import '../tools/selection_handles.dart';
 import '../tools/slop_drag.dart';
@@ -292,6 +293,7 @@ class PageEditorState extends State<PageEditor> with TickerProviderStateMixin {
   void initState() {
     super.initState();
     texts.attach(doc);
+    _convertAll();
     doc.addRenderListener(_onSheetTouched);
     doc.addLoadListener(_onSheetLoaded);
     scroll.addListener(_onScroll);
@@ -329,6 +331,7 @@ class PageEditorState extends State<PageEditor> with TickerProviderStateMixin {
       _loading.clear();
       _syncedRange = null;
       texts.attach(doc);
+      _convertAll();
       history.clear();
       _edgeStop();
       sel.clear();
@@ -412,6 +415,7 @@ class PageEditorState extends State<PageEditor> with TickerProviderStateMixin {
 
   /// Una hoja se cargó o se descargó: se arman (o sueltan) los campos de sus textos y se rearma.
   void _onSheetLoaded(String id, bool loaded) {
+    if (loaded) _convertFlow(doc.indexOfSheet(id)); // los textos viejos pasan al flujo de la hoja
     texts.adoptNew();
     texts.releaseGone();
     if (!loaded) _imgs.dropSheet(id); // la hoja salió de memoria: sus imágenes también

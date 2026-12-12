@@ -68,7 +68,7 @@ void main() {
 
   NotebookDoc armado() {
     final doc = NotebookDoc(Notebook.create('T'));
-    doc.texts['t'] = TextBlock('t', 200, doc.snapTextY(400), 400, 'hola mundo');
+    doc.texts['t'] = TextBlock('t', 200, doc.snapTextY(400), 400, 'hola mundo', scale: 1.01); // un poco escalado: el texto de flujo de una hoja no se elige entero con la banda
     return doc;
   }
 
@@ -89,7 +89,6 @@ void main() {
         findsOneWidget,
         reason: 'con solo textos también se puede rotar',
       );
-      expect(find.text('Enderezar'), findsNothing);
 
       final y0 = doc.texts['t']!.y;
       final tl = t.getCenter(find.byKey(const ValueKey('selHandle-tl'))),
@@ -114,7 +113,7 @@ void main() {
       expect(doc.texts['t']!.scale, closeTo(1.6, .1), reason: 'deshacer el giro deja la escala');
       await t.tap(find.byTooltip('Deshacer'));
       await t.pump();
-      expect(doc.texts['t']!.scale, 1);
+      expect(doc.texts['t']!.scale, closeTo(1.01, 1e-9));
       expect(doc.texts['t']!.y, closeTo(y0, 1e-6));
       await t.tap(find.byTooltip('Rehacer'));
       await t.tap(find.byTooltip('Rehacer'));

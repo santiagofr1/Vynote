@@ -59,7 +59,7 @@ void robustnessTests() {
     await store.init();
     final nb = Notebook.create('Original');
     final doc = NotebookDoc(nb);
-    doc.texts['t'] = TextBlock('t', 90, 44, 800, 'hola');
+    doc.texts['t'] = TextBlock('t', flowLeft('a4'), 44, flowWidth('a4'), 'hola');
     await store.saveNotebook(doc);
     await store.saveIndex(NotesIndex(notebooks: [nb]));
     final bytes = await exportNotebookBytes(store, nb);

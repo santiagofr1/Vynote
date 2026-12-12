@@ -51,7 +51,7 @@ void main() {
     nb.sheets[20].title = 'Veinte';
     final d = NotebookDoc(nb);
     for (var k = 0; k < sheets; k++) {
-      d.texts['t$k'] = TextBlock('t$k', 90, k * kSheetStep + 44, 800, 'hoja $k');
+      d.texts['t$k'] = TextBlock('t$k', flowLeft('a4'), k * kSheetStep + 44, flowWidth('a4'), 'hoja $k');
     }
     d.strokes['s7'] = Stroke('s7', 'pen', '#22211e', 2.6, [
       100,

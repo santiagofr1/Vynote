@@ -8,14 +8,69 @@ extension TextEditing on PageEditorState {
     _changed();
   }
 
+  /// Los textos de las hojas cargadas pasan al modelo de flujo (ver [_convertFlow]).
+  void _convertAll() {
+    for (var k = 0; k < doc.sheets.length; k++) {
+      _convertFlow(k);
+    }
+  }
+
+  /// Pasa al modelo de flujo los textos de la hoja [k]: un solo bloque de margen a margen (ver [mergeSheetFlow]). No entra
+  /// al historial de deshacer. Se llama al cargar, así que el aviso de que cambió algo se da recién después del cuadro.
+  void _convertFlow(int k) {
+    if (doc.nb.canvas || widget.readOnly || k < 0 || k >= doc.sheets.length || !doc.isLoadedAt(k)) return;
+    final m = doc.sheets[k];
+    final r = mergeSheetFlow(
+      [
+        for (final t in doc.texts.values)
+          if (!t.transformed && doc.sheetOfY(t.y) == k) t,
+      ],
+      line: doc.lineAt(k * kSheetStep + 1),
+      size: m.size,
+      heads: m.heads,
+      sheetTop: k * kSheetStep,
+    );
+    if (r == null) return;
+    for (final id in r.removed) {
+      final old = doc.texts[id];
+      if (old != null) doc.markDirtyElement(old);
+      texts.put(id, null);
+    }
+    final merged = r.merged;
+    if (merged != null) {
+      final old = doc.texts[merged.id];
+      if (old != null) doc.markDirtyElement(old);
+      doc.markDirtyElement(merged);
+      texts.put(merged.id, merged);
+    }
+    m.updated = DateTime.now().millisecondsSinceEpoch;
+    syncHeadings(doc);
+    _outline = null;
+    void notify() {
+      if (!mounted) return;
+      widget.onHeadingsChanged?.call();
+      _changed();
+      _set(() {});
+      liveTick.value++;
+    }
+
+    if (SchedulerBinding.instance.schedulerPhase == SchedulerPhase.idle) {
+      notify();
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback((_) => notify());
+    }
+    if (merged != null) _flowSoon(merged.id);
+  }
+
   void _tapPage(TapUpDetails d) {
     if (ts.tool != Tool.text) return;
     // el mismo clic que puso una nota (#68), o el que eligió una nota por su agarradera (#69): ya está resuelto
     final placed = _placedAt;
     if (placed != null && DateTime.now().difference(placed) < const Duration(milliseconds: 500)) return;
     if (_stickyGripAt(_toPage(d.localPosition)) != null) return;
-    if (texts.anyFocused) {
-      FocusScope.of(context).unfocus(); // primer toque afuera: solo cierra el texto
+    // en el lienzo, el primer toque afuera solo cierra el texto; en las hojas el texto es un flujo y el toque sigue
+    if (doc.nb.canvas && texts.anyFocused) {
+      FocusScope.of(context).unfocus();
       return;
     }
     if (d.kind != PointerDeviceKind.stylus && _linkItemAt(_toPage(d.localPosition)) != null) {
@@ -51,8 +106,74 @@ extension TextEditing on PageEditorState {
     if (!doc.nb.canvas && y % kSheetStep + doc.lineAt(y) > kSheetH && y ~/ kSheetStep < doc.sheetCount - 1) {
       y = doc.snapTextY((y ~/ kSheetStep + 1) * kSheetStep, floor: true);
     }
+    if (!doc.nb.canvas) return _flowTap(p, y);
     if (_followBlockAbove(p)) return;
     _placeText(x.toDouble(), y);
+  }
+
+  /// El bloque de flujo de la hoja [k] más cercano a la altura [py]: el de más abajo que empieza arriba de [py], o si
+  /// ninguno, el primero de abajo. null si la hoja no tiene.
+  TextBlock? _flowBlockOf(int k, double py) {
+    final size = doc.sheets[k].size;
+    TextBlock? above, below;
+    for (final t in doc.texts.values) {
+      if (doc.sheetOfY(t.y) != k || !isFlowBlock(t, size)) continue;
+      if (t.y <= py) {
+        if (above == null || t.y > above.y) above = t;
+      } else if (below == null || t.y < below.y) {
+        below = t;
+      }
+    }
+    return above ?? below;
+  }
+
+  /// Un toque en modo texto de una hoja, como en Word: debajo del texto agrega renglones vacíos hasta ahí ("hacer clic y
+  /// escribir"), arriba de todo agrega renglones arriba y en el margen del texto pone el cursor ahí. [y] es el renglón
+  /// tocado (ya en la hoja que corresponde).
+  void _flowTap(Offset p, double y) {
+    final k = doc.sheetOfY(y);
+    if (!doc.isLoadedAt(k)) {
+      _requestSync();
+      return;
+    }
+    final size = doc.sheets[k].size;
+    final flow = _flowBlockOf(k, p.dy);
+    final ed = flow == null ? null : texts.editor(flow.id);
+    if (flow == null || ed == null) {
+      _placeText(flowLeft(size), y);
+      return;
+    }
+    final line = doc.lineAt(flow.y), r = textRect(flow, line);
+    if (p.dy >= r.bottom) {
+      ed.appendParagraphs(((p.dy - r.bottom) / line).floor() + 1);
+      showKeyboard();
+      _textEdited(flow);
+      _changed();
+      return;
+    }
+    if (p.dy < flow.y) {
+      final n = ((flow.y - y) / line).round();
+      if (n > 0) {
+        ed.prependParagraphs(n);
+        _set(() {
+          doc.markDirtyElement(flow);
+          flow.y = y;
+          doc.markDirtyElement(flow);
+          texts.put(flow.id, flow);
+          // las zonas de los títulos son relativas a la esquina del bloque, que subió n renglones
+          for (final h in doc.sheets[k].heads) {
+            final b = h.box;
+            if (b != null && h.ids.contains(flow.id)) h.box = b.shift(Offset(0, n * line));
+          }
+        });
+        showKeyboard();
+        _textEdited(flow);
+        _changed();
+        return;
+      }
+    }
+    ed.focusAtGlobal(_globalOfPage(p));
+    showKeyboard();
   }
 
   /// Tocar debajo del último renglón de un bloque (a lo sumo 3 renglones) y en su ancho sigue ese bloque:
@@ -82,17 +203,20 @@ extension TextEditing on PageEditorState {
 
   /// Un bloque nuevo y vacío en ([x], [y]) (y ya sobre el renglón), con el foco y el teclado.
   void _placeText(double x, double y) {
+    // en las hojas el texto es un flujo de margen a margen; en el lienzo, de donde se hizo clic
+    final size = doc.sizeAt(y);
+    final left = flowLeft(size);
     final t = TextBlock(
       newId('t'),
-      x.roundToDouble(),
+      doc.nb.canvas ? x.roundToDouble() : left,
       y,
-      (doc.nb.canvas ? min(doc.width - x - 30, kW - 60) : kW - x - 30).roundToDouble(),
+      doc.nb.canvas ? min(doc.width - x - 30, kW - 60).roundToDouble() : flowWidth(size),
       '',
     )..z = doc.nextZ();
     _set(() => texts.put(t.id, t));
     texts.editor(t.id)?.focusAt(0, 0);
     showKeyboard();
-    _growIfNeeded(y + doc.lineAt(y), right: x + t.w);
+    _growIfNeeded(y + doc.lineAt(y), right: t.x + t.w);
     _changed();
   }
 
@@ -112,6 +236,24 @@ extension TextEditing on PageEditorState {
       doc.width,
       min(top + vh, sheetTop + (doc.nb.canvas ? kSheetStep : kSheetH)),
     );
+    if (!doc.nb.canvas) {
+      // la hoja ya tiene su texto: el cursor va al final, como en Word
+      final flow = _flowBlockOf(k, sheetTop + kSheetH);
+      if (flow != null && texts.editor(flow.id) != null) {
+        texts.focusEnd(flow.id);
+        if (scroll.hasClients) {
+          final end = textRect(flow, doc.lineAt(flow.y)).bottom * scale + kTopPad, vh = scroll.position.viewportDimension;
+          if (end > scroll.offset + vh || end < scroll.offset) {
+            scroll.animateTo(
+              (end - vh * .6).clamp(0.0, scroll.position.maxScrollExtent),
+              duration: const Duration(milliseconds: 300),
+              curve: Curves.easeOutQuart,
+            );
+          }
+        }
+        return;
+      }
+    }
     double? bottom;
     void see(Rect r) {
       if (r.overlaps(region)) bottom = max(bottom ?? r.bottom, r.bottom);
@@ -136,7 +278,7 @@ extension TextEditing on PageEditorState {
     if (!doc.nb.canvas && y - sheetTop > kSheetH - line && k < doc.sheetCount - 1) {
       y = doc.snapTextY((k + 1) * kSheetStep + 1, floor: false); // no entra: a la hoja siguiente
     }
-    _placeText(marginUnits(doc.sheets[k].size) + 10, y);
+    _placeText(flowLeft(doc.sheets[k].size), y);
     if (scroll.hasClients && y + line > region.bottom) {
       final to = (y * scale + kTopPad - scroll.position.viewportDimension * .4).clamp(
         0.0,
@@ -167,10 +309,9 @@ extension TextEditing on PageEditorState {
     _flowSoon(t.id);
   }
 
-  /// En PC el texto sigue en la hoja siguiente al llegar al final de la hoja, como en un procesador de texto (#53,
-  /// #57). Se mira después del cuadro: el modelo no se cambia en medio de una edición del campo.
+  /// El texto sigue en la hoja siguiente al llegar al final de la hoja, como en un procesador de texto (#53, #57). Se mira después del cuadro: el modelo no se cambia en medio de una edición del campo.
   void _flowSoon(String id) {
-    if (!desktopUi || doc.nb.canvas || !_flowPending.add(id)) return;
+    if (doc.nb.canvas || !_flowPending.add(id)) return;
     // después del cuadro y de la microtarea en la que el campo toma el foco (Enter o pegar varios párrafos lo mueven)
     WidgetsBinding.instance.addPostFrameCallback((_) => scheduleMicrotask(() => _flowNow(id)));
   }
@@ -258,6 +399,29 @@ extension TextEditing on PageEditorState {
     if (top >= scroll.offset && top + doc.lineAt(t.y) * scale <= scroll.offset + vh) return;
     final to = (top - vh * .2).clamp(0.0, scroll.position.maxScrollExtent);
     scroll.animateTo(to, duration: const Duration(milliseconds: 300), curve: Curves.easeOutQuart);
+  }
+
+  /// Con Seleccionar, una banda sobre el texto de una hoja elige el tramo que cubre: del carácter de su esquina de arriba a
+  /// la izquierda al de abajo a la derecha (sin foco ni teclado). Se toma el bloque que más se superpone con la banda.
+  void _selectTextRange(Rect band) {
+    TextBlock? best;
+    Rect? bestRect;
+    var bestArea = 0.0;
+    for (final t in doc.texts.values) {
+      if (!isFlowBlock(t, doc.sizeAt(t.y)) || texts.editor(t.id) == null) continue;
+      final r = textRect(t, doc.lineAt(t.y)), c = r.intersect(band);
+      final area = c.width > 0 && c.height > 0 ? c.width * c.height : 0.0;
+      if (area > bestArea) {
+        best = t;
+        bestRect = r;
+        bestArea = area;
+      }
+    }
+    final t = best, r = bestRect, ed = t == null ? null : texts.editor(t.id);
+    if (t == null || r == null || ed == null) return;
+    final a = band.top <= r.top ? 0 : ed.positionAtGlobal(_globalOfPage(band.topLeft));
+    final b = band.bottom >= r.bottom ? ed.body.length : ed.positionAtGlobal(_globalOfPage(band.bottomRight));
+    if (a < b) texts.selectRange(t.id, a, b);
   }
 
   // ---------------- herramientas ----------------

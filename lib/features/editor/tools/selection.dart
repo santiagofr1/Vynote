@@ -353,7 +353,8 @@ class Selection {
   /// textos y elementos, si su centro cae adentro. Con [capture], todo lo que [r] toca: trazos cuyo
   /// recorrido cruza el rectángulo (ver [Stroke.touchesRect]), textos y elementos que se superponen.
   /// Un rectángulo mínimo (un toque) no elige nada.
-  void selectIn(NotebookDoc doc, Rect r, {bool capture = false}) {
+  /// [skipText] deja afuera textos que no se eligen como bloque (el flujo de texto de las hojas se elige por tramos).
+  void selectIn(NotebookDoc doc, Rect r, {bool capture = false, bool Function(TextBlock)? skipText}) {
     replace();
     if (r.width < 4 && r.height < 4) return;
     if (capture) {
@@ -361,6 +362,7 @@ class Selection {
         if (s.touchesRect(r)) strokes.add(s.id);
       }
       for (final t in doc.texts.values) {
+        if (skipText != null && skipText(t)) continue;
         if (r.overlaps(textBounds(t, doc.lineAt(t.y)))) texts.add(t.id);
       }
       for (final it in doc.items.values) {
@@ -377,6 +379,7 @@ class Selection {
       if (inside * 2 >= s.n) strokes.add(s.id);
     }
     for (final t in doc.texts.values) {
+      if (skipText != null && skipText(t)) continue;
       if (r.contains(textBounds(t, doc.lineAt(t.y)).center)) texts.add(t.id);
     }
     for (final it in doc.items.values) {

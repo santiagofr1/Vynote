@@ -354,6 +354,7 @@ extension InkLayers on PageEditorState {
       line: doc.lineAt(t.y),
       textMode: textMode,
       selected: sel.texts.contains(t.id),
+      free: doc.nb.canvas,
       onHandleDrag: (delta) => _set(() {
         doc.markDirtyElement(t);
         t.x = (t.x + delta.dx / scale).clamp(0.0, doc.width - 60);

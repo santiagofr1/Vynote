@@ -238,7 +238,7 @@ void syncTests() {
       await SyncEngine(s2, remote, account: 'otro').sync();
       final idx2 = await s2.loadIndex();
       final d2 = await s2.loadNotebook(idx2.notebooks.firstWhere((n) => n.name == 'Auto'));
-      d2.texts['t'] = TextBlock('t', 90, 44, 800, 'desde la otra tablet');
+      d2.texts['t'] = TextBlock('t', flowLeft('a4'), 44, flowWidth('a4'), 'desde la otra tablet');
       d2.markDirtyAt(44);
       await s2.saveNotebook(d2);
       await s2.saveIndex(idx2);
@@ -314,7 +314,7 @@ void syncTests() {
       await mine.init();
       final nb = Notebook.create('Vivo');
       final d0 = NotebookDoc(nb);
-      d0.texts['t'] = TextBlock('t', 90, 44, 800, 'texto original');
+      d0.texts['t'] = TextBlock('t', flowLeft('a4'), 44, flowWidth('a4'), 'texto original');
       await mine.saveNotebook(d0);
       await mine.saveIndex(NotesIndex(notebooks: [nb]));
       final other = await Directory.systemTemp.createTemp('apuntes_test_otro');
@@ -345,7 +345,7 @@ void syncTests() {
       // el otro dispositivo cambia el texto y lo sube
       final idx2 = await s2.loadIndex();
       final d2 = await s2.loadNotebook(idx2.notebooks.first);
-      d2.texts['t'] = TextBlock('t', 90, 44, 800, 'cambiado en la otra tablet');
+      d2.texts['t'] = TextBlock('t', flowLeft('a4'), 44, flowWidth('a4'), 'cambiado en la otra tablet');
       d2.markDirtyAt(44);
       await s2.saveNotebook(d2);
       await SyncEngine(s2, r, account: 'otro').sync();

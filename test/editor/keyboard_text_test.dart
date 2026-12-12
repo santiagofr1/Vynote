@@ -59,7 +59,8 @@ void main() {
       await settle(t);
       final b = ed.doc.texts.values.single;
       expect(b.y, lessThan(mmToUnits(ruleYsFirstMm(ed.doc))));
-      expect(b.x, 200);
+      expect(b.x, flowLeft(ed.doc.sizeAt(b.y)), reason: 'de margen a margen, no en la x del clic');
+      expect(b.w, flowWidth(ed.doc.sizeAt(b.y)));
     });
 
     testWidgets('cerca del borde de abajo con lugar para un renglón no salta a la hoja siguiente', (t) async {
@@ -107,17 +108,39 @@ void main() {
       expect(ed.texts.editor('a')!.active, 3);
     });
 
-    testWidgets('lejos en x o más de 3 renglones: bloque nuevo', (t) async {
+    testWidgets('en cualquier x y a cualquier distancia debajo: sigue el mismo bloque con los renglones vacíos', (t) async {
       final (ed, a, line) = await withBlock(t);
       ed.tapTextAt(Offset(900, textRect(a, line).bottom + 3));
       await settle(t);
-      expect(ed.doc.texts.length, 2);
-      expect(a.body.paras.length, 1);
+      expect(ed.doc.texts.length, 1);
+      expect(a.body.paras.length, 2);
       FocusManager.instance.primaryFocus?.unfocus();
       await settle(t);
       ed.tapTextAt(Offset(200, textRect(a, line).bottom + 4 * line));
       await settle(t);
-      expect(a.body.paras.length, 1);
+      expect(ed.doc.texts.length, 1);
+      // el bloque ya tiene 2 párrafos: 4 renglones más abajo de su final agrega 4
+      expect(a.body.paras.length, 6, reason: 'hacer clic y escribir: los párrafos vacíos hasta ahí');
+      expect(ed.texts.editor('a')!.active, 5);
+    });
+
+    testWidgets('arriba del primer renglón: el bloque sube y el cursor queda arriba', (t) async {
+      final (ed, a, line) = await withBlock(t);
+      final y0 = a.y;
+      ed.tapTextAt(Offset(200, y0 - 2.5 * line));
+      await settle(t);
+      expect(ed.doc.texts.length, 1);
+      expect(a.y, closeTo(y0 - 3 * line, .01));
+      expect(a.body.paras.map((p) => p.text).toList(), ['', '', '', 'uno']);
+      expect(ed.texts.editor('a')!.active, 0);
+    });
+
+    testWidgets('en el margen de al lado del texto: el cursor va a ese renglón y no se crea otro bloque', (t) async {
+      final (ed, a, line) = await withBlock(t);
+      ed.tapTextAt(Offset(10, a.y + line / 2));
+      await settle(t);
+      expect(ed.doc.texts.length, 1);
+      expect(ed.texts.editor('a')!.hasFocus, isTrue);
     });
 
     testWidgets('tocar adentro del bloque pone el cursor ahí y no crea otro', (t) async {

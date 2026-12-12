@@ -281,7 +281,15 @@ extension PenInput on PageEditorState {
         _tapSelect(band.topLeft, _selBefore);
         return;
       }
-      sel.selectIn(doc, band, capture: sel.capture);
+      final sheets = !doc.nb.canvas;
+      // en las hojas el texto es un flujo: la banda elige un tramo (no el bloque entero)
+      sel.selectIn(
+        doc,
+        band,
+        capture: sel.capture,
+        skipText: sheets ? (t) => isFlowBlock(t, doc.sizeAt(t.y)) : null,
+      );
+      if (sheets) _selectTextRange(band);
       sel.bandA = sel.bandB = null;
       _set(() {});
       liveTick.value++;

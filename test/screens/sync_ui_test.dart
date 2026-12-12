@@ -133,7 +133,7 @@ void main() {
   Future<void> otherWrites(WidgetTester t, Storage s2, FakeRemoteStore r, String text) => t.runAsync(() async {
     final idx2 = await s2.loadIndex();
     final d2 = await s2.loadNotebook(idx2.notebooks.first);
-    d2.texts['t'] = TextBlock('t', 90, 44, 800, text);
+    d2.texts['t'] = TextBlock('t', flowLeft('a4'), 44, flowWidth('a4'), text);
     d2.markDirtyAt(44);
     await s2.saveNotebook(d2);
     await s2.saveIndex(idx2);
@@ -191,7 +191,7 @@ void main() {
     await t.runAsync(() async {
       final nb = (await d.mine.loadIndex()).notebooks.first;
       final f = d.mine.sheetFile(nb.id, nb.sheets.first.id);
-      await f.writeAsBytes(encodeSheet(SheetContent(texts: [TextBlock('l', 90, 44, 800, 'escrito acá')])));
+      await f.writeAsBytes(encodeSheet(SheetContent(texts: [TextBlock('l', flowLeft('a4'), 44, flowWidth('a4'), 'escrito acá')])));
     });
     await otherWrites(t, d.s2, d.r, 'escrito en la otra tablet');
     await until(t, () => find.byKey(const Key('remoteBanner')).evaluate().isNotEmpty);

@@ -18,6 +18,7 @@ export 'rich_text.dart';
 export 'shape_recognizer.dart';
 export 'stroke.dart';
 export 'stroke_mesh.dart';
+export 'text_flow.dart';
 export 'tools.dart';
 export 'values.dart';
 export 'z_order.dart';

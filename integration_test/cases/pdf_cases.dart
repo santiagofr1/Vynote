@@ -29,7 +29,7 @@ void pdfTests() {
     final nb = Notebook.create('PDF');
     nb.sheets.addAll([nb.newSheet(), nb.newSheet()..bg = 'grid']); // 3 hojas
     final doc = NotebookDoc(nb);
-    doc.texts['t1'] = TextBlock('t1', 90, 44, 800, 'Hola PDF');
+    doc.texts['t1'] = TextBlock('t1', flowLeft('a4'), 44, flowWidth('a4'), 'Hola PDF');
     final bytes = await buildNotebookPdf(s, doc);
     expect(String.fromCharCodes(bytes.take(4)), '%PDF');
     final pages = await Printing.raster(bytes, dpi: 20).toList();

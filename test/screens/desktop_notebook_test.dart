@@ -564,7 +564,7 @@ void main() {
     await settle(t, 1000);
   });
 
-  desk('(#59) el texto va de corrido: sin recuadro, sin borde en el renglón y la manija solo en el que se escribe', (t) async {
+  desk('(#59) el texto va de corrido: sin recuadro, sin borde en el renglón y sin manija en las hojas', (t) async {
     await open(t);
     final ed = editor(t);
     final b = await focusText(t);
@@ -593,8 +593,8 @@ void main() {
     );
     expect(deco.isFocused, isTrue);
     expect(deco.decoration.focusedBorder, InputBorder.none);
-    // la manija de mover: una sola, la del bloque que se escribe
-    expect(find.byIcon(Symbols.drag_indicator), findsOneWidget);
+    // en las hojas el texto es un flujo: ningún bloque tiene la manija de mover (solo los del lienzo)
+    expect(find.byIcon(Symbols.drag_indicator), findsNothing);
     await settle(t, 1000);
   });
 

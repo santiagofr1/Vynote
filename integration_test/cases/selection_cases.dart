@@ -146,7 +146,7 @@ void selectionTests() {
     expect(find.byType(SelectionMenu), findsNothing);
   });
 
-  testWidgets('selección: el resaltador sobre un texto queda seleccionado con él (sin filtros) y se mueven juntos', (
+  testWidgets('selección: el resaltador sobre un texto de la hoja se elige con la banda y el texto queda elegido como tramo', (
     t,
   ) async {
     await start(t);
@@ -176,13 +176,14 @@ void selectionTests() {
     // recuadro de captura (derecha a izquierda) sobre todo
     await stylusDrag(t, p(Offset(tb.x + 400, y + 60)), p(Offset(tb.x - 20, tbY - 20)));
     expect(ed.sel.strokes, {hl.id});
-    expect(ed.sel.texts, {tb.id});
+    expect(ed.sel.texts, isEmpty, reason: 'el texto de una hoja es un flujo: la banda elige un tramo, no el bloque');
+    expect(ed.texts.editor(tb.id)!.across, isNotNull, reason: 'el tramo de texto queda elegido');
     expect(find.text('Solo resaltador'), findsNothing, reason: 'ya no hay filtros: lo de adentro queda seleccionado');
     expect(find.text('Sin resaltador'), findsNothing);
 
-    // se mueven juntos
+    // se mueve el resaltador; el texto de la hoja se queda donde está
     await stylusDrag(t, p(Offset(tb.x + 100, y)), p(Offset(tb.x + 100, y + 80)));
-    expect(ed.doc.texts[tb.id]!.y, greaterThan(tbY + 30), reason: 'el texto se movió con el resaltador');
+    expect(ed.doc.texts[tb.id]!.y, tbY, reason: 'el texto de la hoja no se mueve');
     expect(ed.doc.strokes[hl.id]!.bounds.top, greaterThan(hlBefore.top + 40));
   });
 

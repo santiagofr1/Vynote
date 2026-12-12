@@ -25,14 +25,18 @@ class DeskRibbonContent extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final ts = ed?.tools;
-    DeskButton tool(Tool t, IconData icon, String name, {String? key, bool text = false}) => DeskButton(
-      key: ValueKey('ribbon-${t.name}'),
-      icon: icon,
-      tooltip: key == null ? name : '$name ($key)',
-      label: text ? name : null,
-      selected: ts?.tool == t,
-      onPressed: ed == null ? null : () => ed!.tapTool(t),
-    );
+    Widget tool(Tool t, IconData icon, String name, {String? key, bool text = false}) {
+      final b = DeskButton(
+        key: ValueKey('ribbon-${t.name}'),
+        icon: icon,
+        tooltip: key == null ? name : '$name ($key)',
+        label: text ? name : null,
+        selected: ts?.tool == t,
+        onPressed: ed == null ? null : () => ed!.tapTool(t),
+      );
+      // Título se aplica solo al texto elegido: tocarlo no tiene que sacarle el foco al campo (en PC se desenfoca al tocar afuera)
+      return t == Tool.title ? TextFieldTapRegion(child: b) : b;
+    }
     DeskButton ins(String v, IconData icon, String name) => DeskButton(
       key: ValueKey('ribbon-insert-$v'),
       icon: icon,
@@ -50,7 +54,7 @@ class DeskRibbonContent extends StatelessWidget {
             onOpenPanel: ed!.openToolPanel,
           );
     // escribiendo, el formato ocupa lugar: las herramientas van solo con el ícono (el nombre queda en el tooltip)
-    final typing = ed?.textFields.focused != null;
+    final typing = ed?.textFields.target != null;
     final children = switch (tab) {
       RibbonTab.home => [
         DeskButton(
