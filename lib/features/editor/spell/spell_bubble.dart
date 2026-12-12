@@ -9,7 +9,9 @@ import '../../../l10n/l10n.dart';
 import 'spell_service.dart';
 
 /// Burbuja como la de Word: con el cursor sobre una palabra mal escrita aparece arriba de ella con las sugerencias.
-/// Tocar una la aplica; con teclado, Tab aplica la primera y Escape la cierra. Envuelve al `TextField` sin tocar su
+/// Tocar una la aplica; con teclado, Tab (Shift+Tab hacia atrás) recorre las sugerencias y después Ignorar, Enter
+/// aplica la resaltada, espacio la aplica y deja un espacio después, y Escape quita el resaltado (y si no hay, cierra
+/// la burbuja). Cualquier otra tecla quita el resaltado y sigue al campo. Envuelve al `TextField` sin tocar su
 /// diseño: la burbuja vive en el `Overlay`.
 class SpellBubble extends StatefulWidget {
   const SpellBubble({
@@ -45,6 +47,9 @@ class _SpellBubbleState extends State<SpellBubble> {
   final _portal = OverlayPortalController();
   final _rect = ValueNotifier<Rect?>(null);
   SpellIssue? _issue;
+
+  /// Opción resaltada con el teclado (sugerencias y al final Ignorar); null = ninguna.
+  final _hi = ValueNotifier<int?>(null);
 
   /// La lista de palabras sobre la que se aplicó algo: queda vieja hasta que el corrector vuelva a chequear.
   List<SpellIssue>? _appliedOn;
@@ -88,6 +93,7 @@ class _SpellBubbleState extends State<SpellBubble> {
   void dispose() {
     _detach(widget);
     _rect.dispose();
+    _hi.dispose();
     super.dispose();
   }
 
@@ -117,6 +123,7 @@ class _SpellBubbleState extends State<SpellBubble> {
     final was = _visible;
     final changed = i != _issue;
     _issue = i;
+    if (changed || i == null) _hi.value = null;
     if (i == null) {
       if (was) {
         _portal.hide();
@@ -200,23 +207,64 @@ class _SpellBubbleState extends State<SpellBubble> {
     _recompute();
   }
 
+  /// Cantidad de opciones navegables: las sugerencias mostradas y Ignorar al final.
+  int _count(SpellIssue i) => min(3, i.suggestions.length) + 1;
+
+  /// Aplica la opción resaltada; con [space] el texto queda con un espacio después de la palabra.
+  void _applyHi(SpellIssue i, int h, {required bool space}) {
+    final n = _count(i);
+    if (h < n - 1) {
+      _apply(i, space ? '${i.suggestions[h]} ' : i.suggestions[h]);
+      return;
+    }
+    final word = widget.controller.text.substring(widget.lead + i.start, widget.lead + i.end);
+    _ignore(i);
+    if (space) widget.onReplace(i, '$word ');
+  }
+
   KeyEventResult _onKey(FocusNode _, KeyEvent e) {
     final i = _issue;
     if (i == null || e is! KeyDownEvent) return KeyEventResult.ignored;
     final k = HardwareKeyboard.instance;
-    if (e.logicalKey == LogicalKeyboardKey.escape) {
+    final key = e.logicalKey;
+    final h = _hi.value;
+    if (key == LogicalKeyboardKey.escape) {
+      if (h != null) {
+        _hi.value = null;
+        return KeyEventResult.handled;
+      }
       _dismissed = (widget.controller.selection, widget.controller.text);
       _recompute();
       return KeyEventResult.handled;
     }
-    if (e.logicalKey == LogicalKeyboardKey.tab &&
-        !k.isShiftPressed &&
-        !k.isControlPressed &&
-        !k.isAltPressed &&
-        i.suggestions.isNotEmpty) {
-      _apply(i, i.suggestions.first);
+    if (key == LogicalKeyboardKey.tab && !k.isControlPressed && !k.isAltPressed) {
+      final n = _count(i);
+      _hi.value = k.isShiftPressed
+          ? (h == null ? n - 1 : (h - 1 + n) % n)
+          : (h == null ? 0 : (h + 1) % n);
       return KeyEventResult.handled;
     }
+    if (h == null) return KeyEventResult.ignored;
+    if (key == LogicalKeyboardKey.enter || key == LogicalKeyboardKey.numpadEnter) {
+      _applyHi(i, h, space: false);
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.space) {
+      _applyHi(i, h, space: true);
+      return KeyEventResult.handled;
+    }
+    // los modificadores solos no cuentan: hay que poder apretar Shift antes de Tab
+    if (key == LogicalKeyboardKey.shiftLeft ||
+        key == LogicalKeyboardKey.shiftRight ||
+        key == LogicalKeyboardKey.controlLeft ||
+        key == LogicalKeyboardKey.controlRight ||
+        key == LogicalKeyboardKey.altLeft ||
+        key == LogicalKeyboardKey.altRight ||
+        key == LogicalKeyboardKey.metaLeft ||
+        key == LogicalKeyboardKey.metaRight) {
+      return KeyEventResult.ignored;
+    }
+    _hi.value = null;
     return KeyEventResult.ignored;
   }
 
@@ -230,9 +278,10 @@ class _SpellBubbleState extends State<SpellBubble> {
   Widget _overlay(BuildContext ctx) {
     final ov = Overlay.of(ctx).context.findRenderObject();
     final size = ov is RenderBox && ov.hasSize ? ov.size : MediaQuery.sizeOf(ctx);
-    return ValueListenableBuilder<Rect?>(
-      valueListenable: _rect,
-      builder: (ctx, r, _) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([_rect, _hi]),
+      builder: (ctx, _) {
+        final r = _rect.value;
         final i = _issue;
         if (r == null || i == null) return const SizedBox.shrink();
         const gap = 6.0, w = 320.0;
@@ -251,10 +300,17 @@ class _SpellBubbleState extends State<SpellBubble> {
   Widget _bubble(BuildContext ctx, SpellIssue i) {
     final cs = Theme.of(ctx).colorScheme;
     final l = ctx.l10n;
+    final hi = _hi.value;
+    final nSug = min(3, i.suggestions.length);
     final btn = TextButton.styleFrom(
       visualDensity: VisualDensity.compact,
       minimumSize: const Size(0, 36),
       padding: const EdgeInsets.symmetric(horizontal: 10),
+    );
+    // el botón resaltado con el teclado se pinta distinto y lleva la clave spellBubbleHi
+    Widget opt(int idx, Widget b) => idx == hi ? KeyedSubtree(key: const Key('spellBubbleHi'), child: b) : b;
+    final hiStyle = btn.merge(
+      TextButton.styleFrom(backgroundColor: cs.primaryContainer, foregroundColor: cs.onPrimaryContainer),
     );
     return Material(
       key: const Key('spellBubble'),
@@ -275,12 +331,15 @@ class _SpellBubbleState extends State<SpellBubble> {
                 ),
               )
             else
-              for (var k = 0; k < min(3, i.suggestions.length); k++)
-                TextButton(
-                  key: Key('spellSuggest-$k'),
-                  style: btn,
-                  onPressed: () => _apply(i, i.suggestions[k]),
-                  child: Text(i.suggestions[k], style: k == 0 ? const TextStyle(fontWeight: FontWeight.w600) : null),
+              for (var k = 0; k < nSug; k++)
+                opt(
+                  k,
+                  TextButton(
+                    key: Key('spellSuggest-$k'),
+                    style: k == hi ? hiStyle : btn,
+                    onPressed: () => _apply(i, i.suggestions[k]),
+                    child: Text(i.suggestions[k], style: k == 0 ? const TextStyle(fontWeight: FontWeight.w600) : null),
+                  ),
                 ),
             Container(
               width: 1,
@@ -288,11 +347,17 @@ class _SpellBubbleState extends State<SpellBubble> {
               margin: const EdgeInsets.symmetric(horizontal: 4),
               color: cs.outlineVariant,
             ),
-            TextButton(
-              key: const Key('spellBubbleIgnore'),
-              style: btn,
-              onPressed: () => _ignore(i),
-              child: Text(l.spellIgnore, style: TextStyle(color: cs.onSurfaceVariant)),
+            opt(
+              nSug,
+              TextButton(
+                key: const Key('spellBubbleIgnore'),
+                style: nSug == hi ? hiStyle : btn,
+                onPressed: () => _ignore(i),
+                child: Text(
+                  l.spellIgnore,
+                  style: nSug == hi ? null : TextStyle(color: cs.onSurfaceVariant),
+                ),
+              ),
             ),
           ],
         ),
