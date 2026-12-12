@@ -140,6 +140,7 @@ class ToolState {
   String shapeFillColor = '#93c5fd';
   bool shapeGrid = true; // pegar a la cuadrícula del fondo
   String libraryView = 'list'; // biblioteca de escritorio: 'list' (tabla) o 'grid' (portadas)
+  String colorFormat = 'hex'; // hex | rgb | hsl: cómo se escribe el color en el selector (#83)
   bool exportBackground = true; // exportar con el fondo de la hoja (papel, rayado, imagen) o solo lo escrito
   final clipboard = SelectionClipboard(); // no se guarda
 
@@ -271,6 +272,7 @@ class ToolState {
     'shapeGrid': shapeGrid,
     'exportBg': exportBackground,
     'libraryView': libraryView,
+    'colorFormat': colorFormat,
   };
 
   void load(Map? j) {
@@ -330,5 +332,6 @@ class ToolState {
     shapeGrid = j['shapeGrid'] is bool ? j['shapeGrid'] as bool : true;
     exportBackground = j['exportBg'] is bool ? j['exportBg'] as bool : true;
     libraryView = j['libraryView'] == 'grid' ? 'grid' : 'list';
+    colorFormat = const ['hex', 'rgb', 'hsl'].contains(j['colorFormat']) ? j['colorFormat'] as String : 'hex';
   }
 }
