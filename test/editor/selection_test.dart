@@ -69,6 +69,21 @@ void main() {
       expect(sel.items, {'n', 'img'});
     });
 
+    test('cada nota es independiente: otra nota encima no viaja, y lo escrito sobre ella es suyo', () {
+      final d = withNote();
+      d.items['arriba'] = Item('arriba', 'sticky', 150, 150, 100, 100)..z = 3;
+      d.strokes['enLaDeArriba'] = line('enLaDeArriba', 160, 240, 5);
+      d.strokes['enLaDeAbajo'] = Stroke('enLaDeAbajo', 'pen', '#000000', 2, [110, 110, .5, 140, 120, .5])..z = 5;
+      final sel = pick(d);
+      expect(sel.items, {'n'});
+      expect(sel.strokes, {'enLaDeAbajo'});
+      final top = Selection()
+        ..selectOne(d.items['arriba']!)
+        ..addStickyRiders(d);
+      expect(top.items, {'arriba'});
+      expect(top.strokes, {'enLaDeArriba'});
+    });
+
     test('sin notas elegidas no suma nada', () {
       final d = withNote();
       d.strokes['s'] = line('s', 120, 280, 5);

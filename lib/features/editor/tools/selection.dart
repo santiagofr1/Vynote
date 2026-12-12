@@ -353,8 +353,9 @@ class Selection {
   /// sus "pasajeros", que se mueven, copian, duplican y borran junto con la nota. No se guarda en el archivo: la
   /// pertenencia se calcula acá, por geometría, cuando se elige la nota. Es pasajero lo que se dibuja después que la
   /// nota (más arriba en [NotebookDoc.drawOrder]) y cae adentro de su rectángulo:
-  /// trazos con el 80 % o más de sus puntos adentro, textos con el centro adentro y elementos (imágenes, audios,
-  /// otras notas) con el centro adentro. Un solo nivel: no se buscan pasajeros de los pasajeros.
+  /// trazos con el 80 % o más de sus puntos adentro, textos con el centro adentro y elementos
+  /// (imágenes, audios) con el centro adentro. Cada nota es independiente: otra nota nunca es pasajera, y lo que cae
+  /// sobre varias notas encimadas es de la de más arriba.
   /// [skipText] deja afuera los textos que no se eligen como bloque (el flujo de texto de las hojas).
   void addStickyRiders(NotebookDoc doc, {bool Function(TextBlock)? skipText}) {
     final stickies = [
@@ -363,31 +364,48 @@ class Selection {
     ];
     if (stickies.isEmpty) return;
     final order = doc.drawOrder();
-    final pos = {for (var i = 0; i < order.length; i++) order[i].id: i};
-    for (final note in stickies) {
-      final from = pos[note.id];
-      if (from == null) continue;
-      final r = note.rect;
-      final loose = r.inflate(2);
-      for (var i = from + 1; i < order.length; i++) {
-        switch (order[i]) {
-          case final Stroke s:
-            if (!loose.overlaps(s.bounds)) continue;
-            var inside = 0;
-            for (var k = 0; k < s.pts.length; k += 3) {
-              if (loose.contains(Offset(s.pts[k], s.pts[k + 1]))) inside++;
-            }
-            if (inside >= s.n * .8) strokes.add(s.id);
-          case final TextBlock t:
-            if (skipText != null && skipText(t)) continue;
-            if (r.contains(textBounds(t, doc.lineAt(t.y)).center)) texts.add(t.id);
-          case final Item it:
-            if (selectable(it) && r.contains(it.rect.center)) items.add(it.id);
-          default:
-            break;
+    final chosen = {for (final n in stickies) n.id};
+    bool on(Item note, Layered e) => switch (e) {
+      Stroke s => _strokeOn(s, note.rect.inflate(2)),
+      TextBlock t => (skipText == null || !skipText(t)) && note.rect.contains(textBounds(t, doc.lineAt(t.y)).center),
+      Item it => selectable(it) && note.rect.contains(it.rect.center),
+      _ => false,
+    };
+    // cada nota es independiente: lo de encima pertenece a la nota de más arriba (debajo de él) que lo contiene, y otra
+    // nota nunca es pasajera de una nota
+    final below = <Item>[]; // notas ya dibujadas, de abajo hacia arriba
+    for (final e in order) {
+      if (e is Item && e.type == 'sticky') {
+        below.add(e);
+        continue;
+      }
+      Item? owner;
+      for (final n in below.reversed) {
+        if (on(n, e)) {
+          owner = n;
+          break;
         }
       }
+      if (owner == null || !chosen.contains(owner.id)) continue;
+      switch (e) {
+        case Stroke s:
+          strokes.add(s.id);
+        case TextBlock t:
+          texts.add(t.id);
+        case Item it:
+          items.add(it.id);
+      }
     }
+  }
+
+  /// El trazo tiene el 80 % o más de sus puntos dentro de [r].
+  static bool _strokeOn(Stroke s, Rect r) {
+    if (!r.overlaps(s.bounds)) return false;
+    var inside = 0;
+    for (var k = 0; k < s.pts.length; k += 3) {
+      if (r.contains(Offset(s.pts[k], s.pts[k + 1]))) inside++;
+    }
+    return inside >= s.n * .8;
   }
 
   /// Selecciona lo que queda dentro de [r] ("ventana"): trazos con la mitad o más de sus puntos adentro;
