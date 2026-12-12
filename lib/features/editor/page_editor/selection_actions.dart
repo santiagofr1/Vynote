@@ -34,6 +34,7 @@ extension SelectionActions on PageEditorState {
 
   // ---------------- selección ----------------
   void _clearSel() {
+    texts.clearRanges(); // los tramos de texto elegidos con Seleccionar también se sueltan
     if (sel.isEmpty && sel.bandA == null) return;
     _edgeStop();
     sel.clear();

@@ -36,6 +36,32 @@ extension OutlineActions on PageEditorState {
     );
   }
 
+  /// Marca como título el tramo [s, e] (posiciones del texto) del bloque [ed]: los párrafos que toca quedan atados al título y
+  /// el nombre sugerido es el texto elegido. Al cerrar el diálogo (con o sin título) vuelve a quedar elegido el tramo.
+  Future<void> _markTextRange(BlockEditor ed, int s, int e) async {
+    final t = ed.block, body = ed.body;
+    final pa = body.locate(s).para;
+    var pb = body.locate(e).para;
+    if (pb > pa && body.locate(e).offset == 0) pb--; // si el tramo termina justo al empezar un párrafo, ese no cuenta
+    final rects = layoutBlock(t, doc.lineAt(t.y)).paras;
+    Rect? box;
+    for (var i = pa; i <= pb && i < rects.length; i++) {
+      box = box == null ? rects[i] : box.expandToInclude(rects[i]);
+    }
+    if (box == null) return;
+    var initial = body.plainText.substring(s, e).replaceAll(RegExp(r'\s*\n\s*'), ' ').trim();
+    if (initial.length > 120) initial = initial.substring(0, 120);
+    final hadFocus = ed.hasFocus;
+    await _addHeading(t.y + box.top, [t.id], initial: initial, box: box);
+    final cur = texts.editor(t.id);
+    if (cur == null || !mounted || !doc.texts.containsKey(t.id)) return;
+    if (hadFocus) {
+      cur.restoreSelection(s, e);
+    } else {
+      texts.selectRange(t.id, s, e);
+    }
+  }
+
   /// Marca como título los párrafos de un texto escrito que toca [band] (un toque o un recuadro sobre un renglón): el
   /// título queda atado a esos párrafos dentro del bloque, aunque el bloque sea largo (#64). false si no hay ninguno.
   bool _markTextParas(Rect band) {

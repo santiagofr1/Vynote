@@ -460,7 +460,7 @@ void main() {
       t,
     ) async {
       final doc = armado();
-      doc.texts['t'] = TextBlock('t', 100, doc.snapTextY(300), 600, 'hola');
+      doc.texts['t'] = TextBlock('t', 100, doc.snapTextY(300), 600, 'hola', scale: 1.01);
       doc.items['i'] = Item('i', 'sticky', 500, 2 * kSheetStep + 600, 200, 150, text: 'nota');
       final ed = await open(t, doc);
       await t.runAsync(() => store.saveNotebook(doc));

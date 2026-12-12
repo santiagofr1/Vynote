@@ -401,6 +401,29 @@ extension TextEditing on PageEditorState {
     scroll.animateTo(to, duration: const Duration(milliseconds: 300), curve: Curves.easeOutQuart);
   }
 
+  /// Con Seleccionar, una banda sobre el texto de una hoja elige el tramo que cubre: del carácter de su esquina de arriba a
+  /// la izquierda al de abajo a la derecha (sin foco ni teclado). Se toma el bloque que más se superpone con la banda.
+  void _selectTextRange(Rect band) {
+    TextBlock? best;
+    Rect? bestRect;
+    var bestArea = 0.0;
+    for (final t in doc.texts.values) {
+      if (!isFlowBlock(t, doc.sizeAt(t.y)) || texts.editor(t.id) == null) continue;
+      final r = textRect(t, doc.lineAt(t.y)), c = r.intersect(band);
+      final area = c.width > 0 && c.height > 0 ? c.width * c.height : 0.0;
+      if (area > bestArea) {
+        best = t;
+        bestRect = r;
+        bestArea = area;
+      }
+    }
+    final t = best, r = bestRect, ed = t == null ? null : texts.editor(t.id);
+    if (t == null || r == null || ed == null) return;
+    final a = band.top <= r.top ? 0 : ed.positionAtGlobal(_globalOfPage(band.topLeft));
+    final b = band.bottom >= r.bottom ? ed.body.length : ed.positionAtGlobal(_globalOfPage(band.bottomRight));
+    if (a < b) texts.selectRange(t.id, a, b);
+  }
+
   // ---------------- herramientas ----------------
   void _setTool(Tool t) {
     if (_placing != null) cancelPlace();

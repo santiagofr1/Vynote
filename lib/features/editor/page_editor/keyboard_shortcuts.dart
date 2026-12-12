@@ -41,7 +41,56 @@ extension KeyboardShortcuts on PageEditorState {
     _toolTap(t);
   }
 
+  /// Teclas sobre un tramo de texto elegido con Seleccionar, sin foco en ningún campo: Supr / Retroceso lo borran,
+  /// Ctrl+C / X lo copian / cortan y Ctrl+B / I / U le cambian el formato. true si se atendió la tecla.
+  bool textRangeKey(LogicalKeyboardKey k, {required bool ctrl}) {
+    final b = texts.target;
+    if (b == null || b.across == null || b.hasFocus) return false;
+    if (ctrl && k == LogicalKeyboardKey.keyC) {
+      unawaited(b.copyAcross());
+      return true;
+    }
+    if (widget.readOnly) return false;
+    if (!ctrl && (k == LogicalKeyboardKey.delete || k == LogicalKeyboardKey.backspace)) {
+      b.deleteAcross();
+      return true;
+    }
+    if (!ctrl) return false;
+    if (k == LogicalKeyboardKey.keyX) {
+      unawaited(b.cutAcross());
+      return true;
+    }
+    final f = switch (k) {
+      LogicalKeyboardKey.keyB => Fmt.bold,
+      LogicalKeyboardKey.keyI => Fmt.italic,
+      LogicalKeyboardKey.keyU => Fmt.underline,
+      _ => null,
+    };
+    if (f == null) return false;
+    b.toggleFmt(f);
+    return true;
+  }
+
+  /// Título sobre lo que ya está seleccionado: un tramo de texto (con foco o elegido con Seleccionar) o lo elegido con
+  /// Seleccionar (trazos, ítems, textos). false si no hay nada seleccionado: ahí Título es la herramienta de siempre.
+  bool _titleOnSelection() {
+    final b = texts.target;
+    if (b != null) {
+      final (s, e) = b.globalSel;
+      if (s < e) {
+        unawaited(_markTextRange(b, s, e));
+        return true;
+      }
+    }
+    if (!sel.isEmpty) {
+      unawaited(_markHeading(sel.strokesOf(doc), sel.textsOf(doc), sel.itemsOf(doc)));
+      return true;
+    }
+    return false;
+  }
+
   void _toolTap(Tool t) {
+    if (t == Tool.title && _titleOnSelection()) return;
     if (t == Tool.text) {
       if (ts.tool == Tool.text) {
         _reopenKeyboard();

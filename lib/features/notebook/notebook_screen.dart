@@ -374,6 +374,7 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
         return true;
       }
       if (reading) return false;
+      if (!hw.isShiftPressed && ed.textRangeKey(k, ctrl: true)) return true;
       if (k == LogicalKeyboardKey.keyZ) {
         hw.isShiftPressed ? ed.redo() : ed.undo();
         return true;
@@ -389,7 +390,7 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
       return false;
     }
     if (reading || hw.isAltPressed || hw.isShiftPressed) return false;
-    if (k == LogicalKeyboardKey.delete || k == LogicalKeyboardKey.backspace) return ed.deleteSelected();
+    if (k == LogicalKeyboardKey.delete || k == LogicalKeyboardKey.backspace) return ed.deleteSelected() || ed.textRangeKey(k, ctrl: false);
     final t = k == LogicalKeyboardKey.keyP
         ? Tool.pen
         : k == LogicalKeyboardKey.keyH

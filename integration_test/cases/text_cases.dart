@@ -9,6 +9,7 @@ import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:apuntes/core/theme/metrics.dart';
 import 'package:apuntes/features/editor/spell/spell_service.dart';
+import 'package:apuntes/features/editor/tools/rich_editing/rich_editing.dart';
 import 'package:apuntes/features/editor/tools/text_blocks.dart';
 import 'package:apuntes/rendering/text_layout.dart';
 import 'package:flutter/gestures.dart';
@@ -260,6 +261,111 @@ void textTests() {
     expect(be.across, isNull);
   });
 
+  /// Escribe [text] (con saltos de línea = párrafos) en el bloque de texto de la hoja y devuelve el bloque y su editor.
+  Future<(TextBlock, BlockEditor)> writeParas(WidgetTester t, String text) async {
+    await t.tap(find.byTooltip('Texto con teclado'));
+    await settle(t, 600);
+    final ed = editor(t);
+    final b = ed.doc.texts.values.single;
+    await t.enterText(find.byKey(Key('para-${b.id}-0')), text);
+    await settle(t, 400);
+    return (b, ed.texts.editor(b.id)!);
+  }
+
+  Future<void> shiftKey(WidgetTester t, LogicalKeyboardKey k) async {
+    await t.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await t.sendKeyEvent(k);
+    await t.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await t.pump();
+  }
+
+  testWidgets('texto: Shift+flechas entre párrafos y Título se aplica solo a lo seleccionado, sin cambiar de herramienta', (
+    t,
+  ) async {
+    await start(t);
+    await createNotebook(t, 'TituloSel');
+    final (b, be) = await writeParas(t, 'Introduccion al tema\nsegundo parrafo');
+    final ed = editor(t);
+    expect(b.body.paras.length, 2);
+    be.focusAt(0, 13); // Introduccion |al tema
+    await settle(t, 300);
+    await shiftKey(t, LogicalKeyboardKey.arrowDown);
+    await settle(t, 300);
+    final x = be.across;
+    expect(x, isNotNull, reason: 'Shift+abajo cruzó al párrafo de abajo');
+    expect(x!.$1, 13);
+    final want = b.body.plainText.substring(x.$1, x.$2).replaceAll('\n', ' ').trim();
+
+    await t.tap(find.byTooltip('Título para el índice'));
+    await settle(t, 600);
+    expect(find.byKey(const Key('headingName')), findsOneWidget);
+    expect(t.widget<TextField>(find.byKey(const Key('headingName'))).controller!.text, want);
+    expect(ed.tools.tool, Tool.text, reason: 'no cambia de herramienta');
+    await t.tap(find.byKey(const Key('headingOk')));
+    await settle(t, 600);
+    final h = ed.doc.sheets[0].heads.single;
+    expect(h.title, want);
+    expect(h.ids, [b.id]);
+    expect(be.globalSel, x, reason: 'la selección sigue');
+    expect(ed.tools.tool, Tool.text);
+  });
+
+  testWidgets('texto: con Seleccionar, una banda sobre un renglón elige ese tramo; subrayar y Título trabajan sobre él', (
+    t,
+  ) async {
+    await start(t);
+    await createNotebook(t, 'SelTexto');
+    final (b, be) = await writeParas(t, 'Primera linea\nSegunda linea');
+    final ed = editor(t);
+    FocusManager.instance.primaryFocus?.unfocus();
+    await settle(t, 300);
+    await t.tap(find.byTooltip('Seleccionar'));
+    await settle(t);
+    final r0 = layoutBlock(b, ed.doc.lineAt(b.y)).paras[0];
+    final p = docToScreen(t);
+    await stylusDrag(
+      t,
+      p(Offset(b.x + r0.left + 1, b.y + r0.top + 2)),
+      p(Offset(b.x + r0.right + 80, b.y + r0.bottom - 2)),
+    );
+    await settle(t, 400);
+    final x = be.across;
+    expect(x, isNotNull, reason: 'la banda eligió un tramo del texto');
+    expect(be.acrossText, 'Primera linea');
+    expect(ed.sel.texts, isEmpty, reason: 'el bloque de flujo no se elige entero');
+    expect(find.byKey(const Key('fmt-underline')), findsOneWidget, reason: 'la barra de formato aparece sin foco');
+
+    await t.tap(find.byKey(const Key('fmt-underline')));
+    await settle(t, 300);
+    expect(b.body.paras[0].runs.every((r) => r.style.underline), isTrue);
+    expect(b.body.paras[1].runs.every((r) => !r.style.underline), isTrue, reason: 'solo ese tramo');
+
+    await t.tap(find.byTooltip('Título para el índice'));
+    await settle(t, 600);
+    expect(t.widget<TextField>(find.byKey(const Key('headingName'))).controller!.text, 'Primera linea');
+    expect(ed.tools.tool, Tool.select);
+    await t.tap(find.byKey(const Key('headingOk')));
+    await settle(t, 600);
+    expect(ed.doc.sheets[0].heads.single.ids, [b.id]);
+  });
+
+  testWidgets('texto: Ctrl+A en un texto largo y la negrita se aplican a todo (#85)', (t) async {
+    await start(t);
+    await createNotebook(t, 'CtrlA');
+    final (b, be) = await writeParas(t, 'uno\ndos\ntres\ncuatro\ncinco');
+    expect(b.body.paras.length, 5);
+    be.focusAt(4, 2);
+    await settle(t, 300);
+    await t.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await t.sendKeyEvent(LogicalKeyboardKey.keyA);
+    await t.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await settle(t, 300);
+    expect(be.across, (0, b.body.length));
+    await t.tap(find.byKey(const Key('fmt-bold')));
+    await settle(t, 300);
+    expect(b.body.allHave(0, b.body.length, Fmt.bold), isTrue);
+  });
+
   testWidgets('insertar imagen (selector simulado) mantiene la proporción', (t) async {
     final img = await fakeImage(400, 300);
     Pickers.image = (_) async => img;
@@ -292,8 +398,10 @@ void textTests() {
     await settle(t);
     final p = docToScreen(t);
     final r = textRect(b0, ed.doc.lineAt(b0.y));
-    // ventana alrededor del texto
-    await stylusDrag(t, p(r.topLeft - const Offset(25, 25)), p(r.bottomRight + const Offset(25, 25)));
+    // un toque sobre el texto lo elige entero (la banda, en las hojas, elige un tramo del texto)
+    final tap = await t.startGesture(p(r.centerLeft + const Offset(20, 0)), kind: PointerDeviceKind.stylus);
+    await tap.up();
+    await settle(t, 300);
     expect(ed.sel.texts, {b0.id});
     expect(
       find.byKey(const Key('selHandle-rotate')),

@@ -72,7 +72,7 @@ class _DesktopRibbonState extends State<DesktopRibbon> {
               listenable: Listenable.merge([widget.refresh, ?ed?.chrome, ?ed?.textFields.tick]),
               builder: (context, _) {
                 // al enfocar un bloque de texto la cinta salta sola a Inicio, donde está el formato
-                final hasText = ed?.textFields.focused != null;
+                final hasText = ed?.textFields.target != null;
                 if (hasText && !_hadText && _tab != RibbonTab.home) {
                   WidgetsBinding.instance.addPostFrameCallback((_) {
                     if (mounted) setState(() => _tab = RibbonTab.home);

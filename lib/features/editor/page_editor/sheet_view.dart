@@ -112,7 +112,7 @@ extension SheetView on PageEditorState {
                 ),
               ),
               Positioned(left: 0, right: 0, bottom: 28, child: Center(child: PullIndicator(pull))),
-              if (ts.tool == Tool.text && texts.anyFocused && !widget.externalToolbar)
+              if (texts.target != null && !widget.externalToolbar)
                 Positioned(left: 0, right: 0, bottom: 0, child: FormatBar(fields: texts)),
               Positioned(
                 left: 0,

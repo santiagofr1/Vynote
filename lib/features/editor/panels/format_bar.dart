@@ -43,7 +43,7 @@ class _FormatBarState extends State<FormatBar> {
         child: ValueListenableBuilder<int>(
           valueListenable: widget.fields.tick,
           builder: (context, _, _) {
-            final ed = widget.fields.focused;
+            final ed = widget.fields.target;
             if (ed == null) return const SizedBox(height: 0);
             return Column(
               mainAxisSize: MainAxisSize.min,

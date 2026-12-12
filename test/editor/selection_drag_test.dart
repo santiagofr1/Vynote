@@ -129,7 +129,7 @@ void main() {
     final doc = armado();
     // el texto arranca dentro de la zona y se extiende mucho más allá: su centro queda afuera
     final y = doc.snapTextY(420);
-    doc.texts['T'] = TextBlock('T', 350, y, 500, 'un texto largo que sale del recuadro');
+    doc.texts['T'] = TextBlock('T', 350, y, 500, 'un texto largo que sale del recuadro', scale: 1.01);
     final h = await open(t, doc);
 
     await drag(t, at(h, zone.left, zone.top), at(h, zone.right, zone.bottom));

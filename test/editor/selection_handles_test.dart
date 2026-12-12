@@ -75,7 +75,7 @@ void main() {
     doc.strokes['a'] = line('a', const Offset(200, 300), const Offset(400, 300), w: 4);
     doc.strokes['h'] = line('h', const Offset(200, 330), const Offset(400, 330), k: 'hl', w: 20);
     doc.items['i'] = Item('i', 'sticky', 500, 280, 100, 80);
-    doc.texts['t'] = TextBlock('t', flowLeft('a4'), doc.snapTextY(400), flowWidth('a4'), 'hola');
+    doc.texts['t'] = TextBlock('t', flowLeft('a4'), doc.snapTextY(400), flowWidth('a4'), 'hola', scale: 1.01);
     return doc;
   }
 

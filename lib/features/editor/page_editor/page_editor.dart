@@ -43,6 +43,7 @@ import '../tools/history.dart';
 import '../tools/ink.dart';
 import '../tools/laser.dart';
 import '../tools/pull_to_add.dart';
+import '../tools/rich_editing/rich_editing.dart' show BlockEditor;
 import '../tools/selection.dart';
 import '../tools/selection_handles.dart';
 import '../tools/slop_drag.dart';

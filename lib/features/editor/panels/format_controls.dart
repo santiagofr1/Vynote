@@ -30,7 +30,7 @@ class _FormatControlsState extends State<FormatControls> {
       child: ValueListenableBuilder<int>(
         valueListenable: widget.fields.tick,
         builder: (context, _, _) {
-          final ed = widget.fields.focused;
+          final ed = widget.fields.target;
           if (ed == null) return const SizedBox.shrink();
           return RibbonGroups(children: [if (ed.across != null) ..._across(ed, cs), ..._row(ed, cs)]);
         },

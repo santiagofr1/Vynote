@@ -75,6 +75,42 @@ class TextFields {
     return null;
   }
 
+  /// El bloque al que se le aplican formato y herramientas: el que tiene el foco o, si no, el que tiene un rango
+  /// seleccionado (con la herramienta Seleccionar o con Shift / Ctrl+A) aunque no tenga el foco.
+  BlockEditor? get target {
+    final f = focused;
+    if (f != null) return f;
+    for (final e in _eds.values) {
+      if (e.across != null) return e;
+    }
+    return null;
+  }
+
+  /// Selecciona el rango [a, b] del texto [id] sin pedir el foco (herramienta Seleccionar); suelta el de los demás.
+  void selectRange(String id, int a, int b) {
+    final ed = _eds[id];
+    if (ed == null) return;
+    for (final o in _eds.values) {
+      if (o != ed && o.across != null) {
+        o.selectAcross(0, 0);
+      }
+    }
+    ed.selectAcross(a, b);
+    _notify();
+  }
+
+  /// Suelta todos los rangos seleccionados sin foco.
+  void clearRanges() {
+    var any = false;
+    for (final e in _eds.values) {
+      if (e.across != null && !e.hasFocus) {
+        e.selectAcross(0, 0);
+        any = true;
+      }
+    }
+    if (any) _notify();
+  }
+
   void _notify() => tick.value++;
 
   void _bind(TextBlock t) {

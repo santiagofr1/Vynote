@@ -166,6 +166,7 @@ class BlockEditor {
       f.ctl.setSilently(f.ctl.value.copyWith(selection: TextSelection.collapsed(offset: o)));
       f.focus.requestFocus();
     });
+    SchedulerBinding.instance.ensureVisualUpdate(); // el foco se pide después del cuadro: que haya uno
   }
 
   void focusEnd() => focusAt(fields.length - 1, body.paras.last.length);
@@ -247,7 +248,18 @@ class BlockEditor {
   // cortar y borrar trabajan sobre ella (el modelo ya acepta rangos entre párrafos).
 
   /// Rango global ordenado [inicio, fin] de la selección que cruza párrafos; null si no hay.
-  (int, int)? across;
+  (int, int)? get across => _across;
+  set across((int, int)? v) {
+    _across = v;
+    if (v == null) _acrossAnchor = _acrossExtent = null; // sin rango no hay dirección
+  }
+
+  (int, int)? _across;
+
+  /// Extremos con dirección de la selección entre párrafos: el fijo y el que se mueve con Shift+flechas.
+  int? _acrossAnchor, _acrossExtent;
+  int? get acrossAnchor => _acrossAnchor;
+  int? get acrossExtent => _acrossExtent;
 
   int? _pointer; // dedo / mouse apretado sobre el bloque
   bool _armed = false; // el dedo ya aguantó lo suficiente para que arrastrar seleccione
@@ -277,9 +289,68 @@ class BlockEditor {
     a = a.clamp(0, body.length);
     b = b.clamp(0, body.length);
     across = a == b ? null : (min(a, b), max(a, b));
+    if (across != null) {
+      _acrossAnchor = a;
+      _acrossExtent = b;
+    }
     pending = null;
     _syncAll();
     onFocus();
+  }
+
+  /// Ctrl+A: todo el bloque (entre párrafos si hay más de uno; si hay uno, la selección nativa del campo).
+  void selectAll() {
+    if (body.paras.length > 1) {
+      selectAcross(0, body.length);
+    } else {
+      _setNative(0, 0, body.length);
+    }
+  }
+
+  /// Vuelve a dejar seleccionado el rango global [s, e] (con dirección: [s] fijo, [e] el que se mueve), dentro del
+  /// campo si cae en un solo párrafo y como selección entre párrafos si no.
+  void restoreSelection(int s, int e) {
+    s = s.clamp(0, body.length);
+    e = e.clamp(0, body.length);
+    final a = body.locate(s), b = body.locate(e);
+    if (a.para == b.para) {
+      across = null;
+      _syncAll();
+      _setNative(a.para, a.offset, b.offset);
+    } else {
+      selectAcross(s, e);
+    }
+  }
+
+  /// Selección nativa [a, b] (offsets locales, [a] la base) del campo [para], con el foco.
+  void _setNative(int para, int a, int b) {
+    para = para.clamp(0, fields.length - 1);
+    final len = body.paras[para].length, f = fields[para];
+    f.ctl.setSilently(
+      f.ctl.value.copyWith(selection: TextSelection(baseOffset: a.clamp(0, len) + 1, extentOffset: b.clamp(0, len) + 1)),
+    );
+    if (!f.focus.hasFocus) {
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (para < fields.length && identical(fields[para], f)) f.focus.requestFocus();
+      });
+      SchedulerBinding.instance.ensureVisualUpdate();
+    }
+    pending = null;
+    onFocus();
+  }
+
+  /// Posición global (en el texto del bloque) del carácter que está bajo el punto [g] de la pantalla, con la x recortada
+  /// al campo del párrafo de esa altura.
+  int positionAtGlobal(Offset g) {
+    if (fields.isEmpty) return 0;
+    final i = _paraAt(g);
+    final box = fields[i].focus.context?.findRenderObject();
+    var p = g;
+    if (box is RenderBox && box.attached) {
+      final r = box.localToGlobal(Offset.zero) & box.size;
+      p = Offset(g.dx.clamp(r.left, r.right), g.dy);
+    }
+    return _globalAt(i, p);
   }
 
   Future<void> copyAcross() async {
@@ -331,10 +402,30 @@ class BlockEditor {
     return body.globalOf(i, off);
   }
 
+  /// Posición global de la base (el extremo fijo) de la selección nativa del campo con foco.
+  int _nativeBase() {
+    final i = active, s = fields[i].ctl.selection, len = body.paras[i].length;
+    final off = s.isValid ? (s.baseOffset - 1).clamp(0, len) : len;
+    return body.globalOf(i, off);
+  }
+
+  /// Shift+clic en curso: (fijo, clic, lo resuelve el propio campo).
+  (int, int, bool)? _shiftClick;
+
   void pointerDown(PointerDownEvent e) {
     if (_pointer != null) return;
+    // Shift+clic: la selección va del extremo fijo (o de la base del campo con foco) hasta donde se hizo clic
+    int? shiftAnchor;
+    if (fields.isNotEmpty &&
+        e.kind == PointerDeviceKind.mouse &&
+        HardwareKeyboard.instance.isShiftPressed &&
+        (across != null || hasFocus)) {
+      shiftAnchor = _acrossAnchor ?? _nativeBase();
+    }
+    final hadAcross = across != null;
     _pointer = e.pointer;
     _anchor = null;
+    _shiftClick = null;
     // con el mouse arrastrar ya es seleccionar; con el dedo / lápiz hace falta mantener apretado
     _armed = e.kind == PointerDeviceKind.mouse;
     _holdTimer?.cancel();
@@ -344,6 +435,12 @@ class BlockEditor {
       _syncAll();
     }
     if (fields.isNotEmpty) _anchor = _globalAt(_paraAt(e.position), e.position);
+    if (shiftAnchor != null) {
+      final x = positionAtGlobal(e.position);
+      _anchor = shiftAnchor;
+      // en el mismo párrafo y sin selección entre párrafos previa, Flutter ya extiende con Shift+clic
+      _shiftClick = (shiftAnchor, x, !hadAcross && body.locate(shiftAnchor).para == body.locate(x).para);
+    }
   }
 
   void pointerMove(PointerMoveEvent e) {
@@ -358,6 +455,17 @@ class BlockEditor {
     if (e.pointer != _pointer) return;
     _pointer = null;
     _holdTimer?.cancel();
+    final sc = _shiftClick;
+    _shiftClick = null;
+    if (sc != null) {
+      if (!sc.$3 || across != null) {
+        // después de que el campo procese su toque (que lo deja con el cursor en el clic); si se arrastró, hasta donde llegó
+        final ext = _acrossExtent ?? sc.$2;
+        SchedulerBinding.instance.addPostFrameCallback((_) => restoreSelection(sc.$1, ext));
+        SchedulerBinding.instance.ensureVisualUpdate();
+      }
+      return;
+    }
     final x = across;
     if (x == null) return;
     // el campo de origen quedó con su propia selección (y su menú nativo): se lo deja con el cursor
