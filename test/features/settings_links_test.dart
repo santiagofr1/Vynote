@@ -102,15 +102,18 @@ void main() {
       }
     }
 
-    test('barra personalizable (#72): ida y vuelta, nombres raros, herramienta que falta y todo escondido', () {
+    test('barra personalizable (#72): ida y vuelta, nombres raros, bloques y todo escondido', () {
       final t = ToolState()
-        ..barOrder = [Tool.title, Tool.pen, Tool.hl, Tool.paint, Tool.laser, Tool.shape, Tool.text, Tool.select]
-        ..barHidden = {Tool.laser, Tool.text};
+        ..barOrder = ['colors', 'title', 'pen', 'hl', 'paint', 'laser', 'shape', 'text', 'select', 'history']
+        ..barHidden = {'laser', 'text', 'history'};
       final u = ToolState()..load(jsonDecode(jsonEncode(t.toJson())) as Map);
       expect(u.barOrder, t.barOrder);
-      expect(u.barHidden, {Tool.laser, Tool.text});
+      expect(u.barHidden, {'laser', 'text', 'history'});
       expect(u.barTools.first, Tool.title);
       expect(u.barTools, isNot(contains(Tool.laser)));
+      expect(u.barItems, ['colors', 'title', 'pen', 'hl', 'paint', 'shape', 'select']);
+      expect(u.barShows('colors'), isTrue);
+      expect(u.barShows('history'), isFalse);
 
       // inválidos, repetidos y fuera de la barra (goma): se descartan; los que faltan van al final
       final v = ToolState()
@@ -118,20 +121,29 @@ void main() {
           'barOrder': ['select', 'nada', 'select', 'eraser', 'pen'],
           'barHidden': ['nada', 'eraser', 'hl'],
         });
-      expect(v.barOrder, [Tool.select, Tool.pen, Tool.hl, Tool.paint, Tool.laser, Tool.shape, Tool.text, Tool.title]);
-      expect(v.barHidden, {Tool.hl});
+      expect(v.barOrder, ['select', 'pen', 'hl', 'paint', 'laser', 'shape', 'text', 'title', 'colors', 'history']);
+      expect(v.barHidden, {'hl'});
 
-      // todas escondidas: no se esconde ninguna
-      final w = ToolState()..load({'barHidden': [for (final x in ToolState.kBarTools) x.name]});
-      expect(w.barHidden, isEmpty);
+      // prefs viejas (solo herramientas): los bloques quedan al final, en el orden de antes
+      final old = ToolState()
+        ..load({
+          'barOrder': ['title', 'pen', 'hl', 'paint', 'laser', 'shape', 'text', 'select'],
+        });
+      expect(old.barOrder, ['title', 'pen', 'hl', 'paint', 'laser', 'shape', 'text', 'select', 'colors', 'history']);
+      expect(old.barItems.last, 'history');
+
+      // todas las herramientas escondidas: se muestran todas, pero los bloques escondidos siguen así
+      final w = ToolState()..load({'barHidden': [for (final x in ToolState.kBarTools) x.name, 'colors']});
+      expect(w.barHidden, {'colors'});
+      expect(w.barTools, ToolState.kBarTools);
 
       // sin claves: de fábrica
       final x = ToolState()..load({});
-      expect(x.barOrder, ToolState.kBarTools);
+      expect(x.barOrder, ToolState.kBarItems);
       expect(x.barHidden, isEmpty);
 
       t.resetBar();
-      expect(t.barOrder, ToolState.kBarTools);
+      expect(t.barOrder, ToolState.kBarItems);
       expect(t.barHidden, isEmpty);
     });
 

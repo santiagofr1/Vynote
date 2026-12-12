@@ -75,8 +75,8 @@ void main() {
     expect(n, 1);
     await pump(t, 1400, onCustomize: null);
     expect(find.byKey(const Key('toolCustomize')), findsNothing);
-    // sin engranaje el ancho fijo baja 44: entra justo en 678 + 12
-    await pump(t, 690, onCustomize: null);
+    // sin engranaje el ancho fijo baja 48: entra justo en 628
+    await pump(t, 628, onCustomize: null);
     expect(t.takeException(), isNull);
     expect(t.state<ScrollableState>(find.byType(Scrollable)).position.maxScrollExtent, 0);
   });
@@ -133,11 +133,11 @@ void main() {
     await pump(t, 1400);
     expect(find.byTooltip('Pegar'), findsNothing);
     expect(find.byTooltip('Fondo de la hoja'), findsNothing);
-    // ancho útil = _fixedWidth (678) + 44 del engranaje + 12 de padding: justo entra, sin colores y sin desplazarse
-    await pump(t, 734);
+    // ancho fijo medido (676, con engranaje y padding): justo entra, sin colores y sin desplazarse
+    await pump(t, 676);
     expect(t.takeException(), isNull);
     expect(t.state<ScrollableState>(find.byType(Scrollable)).position.maxScrollExtent, 0);
-    await pump(t, 684);
+    await pump(t, 668);
     expect(t.state<ScrollableState>(find.byType(Scrollable)).position.maxScrollExtent, greaterThan(0));
   });
 
@@ -148,7 +148,7 @@ void main() {
     }
   });
 
-  testWidgets('ancho intermedio (736 dp, el que desbordaba 52 px sin engranaje: 692) entra sin desplazarse', (t) async {
+  testWidgets('ancho intermedio (736 dp) entra sin desplazarse', (t) async {
     await pump(t, 736);
     expect(t.takeException(), isNull);
     final scroll = t.state<ScrollableState>(find.byType(Scrollable));
@@ -171,9 +171,9 @@ void main() {
     }
   });
 
-  testWidgets('con el láser no hay botón de grosor y el ancho no cambia', (t) async {
+  testWidgets('no hay punto de grosor y con el láser el ancho no cambia', (t) async {
     await pump(t, 900);
-    expect(find.byTooltip('Punta, grosor y opacidad'), findsOneWidget);
+    expect(find.byTooltip('Punta, grosor y opacidad'), findsNothing);
     final w0 = t.getSize(find.byType(EditorToolbar)).width;
     await pump(t, 900, tool: Tool.laser);
     expect(find.byTooltip('Punta, grosor y opacidad'), findsNothing);
@@ -181,7 +181,7 @@ void main() {
   });
 
   testWidgets('herramientas escondidas no están en la barra (#72)', (t) async {
-    await pump(t, 900, config: (ts) => ts.barHidden = {Tool.laser, Tool.title});
+    await pump(t, 900, config: (ts) => ts.barHidden = {'laser', 'title'});
     expect(find.byKey(const ValueKey('tool-laser')), findsNothing);
     expect(find.byKey(const ValueKey('tool-title')), findsNothing);
     expect(find.byKey(const ValueKey('tool-pen')), findsOneWidget);
@@ -194,9 +194,53 @@ void main() {
     expect(title, lessThan(pen));
   });
 
-  testWidgets('con 2 herramientas escondidas la barra entra en 638 dp sin desplazarse (#72)', (t) async {
-    await pump(t, 734 - 96, config: (ts) => ts.barHidden = {Tool.laser, Tool.title});
+  testWidgets('con 2 herramientas escondidas la barra entra en 580 dp sin desplazarse (#72)', (t) async {
+    await pump(t, 676 - 96, config: (ts) => ts.barHidden = {'laser', 'title'});
     expect(t.takeException(), isNull);
     expect(t.state<ScrollableState>(find.byType(Scrollable)).position.maxScrollExtent, 0);
+  });
+
+  int dividers(WidgetTester t) => find
+      .byWidgetPredicate((w) => w.key is ValueKey && '${(w.key as ValueKey).value}'.startsWith('barDivider-'))
+      .evaluate()
+      .length;
+
+  testWidgets('esconder los colores saca el bloque y un divisor', (t) async {
+    await pump(t, 900);
+    expect(find.byKey(const Key('barColors')), findsOneWidget);
+    expect(dividers(t), 2);
+    await pump(t, 900, config: (ts) => ts.barHidden = {'colors'});
+    expect(find.byKey(const Key('barColors')), findsNothing);
+    expect(find.byKey(const ValueKey('moreColors')), findsNothing);
+    expect(find.byKey(const Key('barHistory')), findsOneWidget);
+    expect(dividers(t), 1);
+  });
+
+  testWidgets('esconder deshacer saca deshacer, rehacer y el candado', (t) async {
+    await pump(t, 900, config: (ts) => ts.barHidden = {'history'});
+    expect(find.byKey(const Key('barHistory')), findsNothing);
+    expect(find.byTooltip('Deshacer'), findsNothing);
+    expect(find.byTooltip('Rehacer'), findsNothing);
+    expect(find.byTooltip('Fijar el zoom'), findsNothing);
+    expect(find.byKey(const Key('toolCustomize')), findsOneWidget);
+    expect(dividers(t), 1);
+  });
+
+  testWidgets('el orden de los bloques sigue barOrder', (t) async {
+    await pump(t, 1000, config: (ts) => ts.barOrder = ['history', ...ToolState.kBarTools.map((x) => x.name), 'colors']);
+    final hist = t.getRect(find.byKey(const Key('barHistory'))).left;
+    final pen = t.getRect(find.byKey(const ValueKey('tool-pen'))).left;
+    final colors = t.getRect(find.byKey(const Key('barColors'))).left;
+    expect(hist, lessThan(pen));
+    expect(pen, lessThan(colors));
+    expect(dividers(t), 2);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('sin bloques ni divisores sobrantes; el engranaje queda al final', (t) async {
+    await pump(t, 900, config: (ts) => ts.barHidden = {'colors', 'history'});
+    expect(dividers(t), 0);
+    final x = t.getRect(find.byKey(const Key('toolCustomize'))).left;
+    expect(x, greaterThan(t.getRect(find.byKey(const ValueKey('tool-title'))).right - 1));
   });
 }

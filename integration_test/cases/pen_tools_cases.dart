@@ -502,10 +502,11 @@ void penToolsTests() {
     await start(t);
     await createNotebook(t, 'Barra');
     expect(find.byKey(const ValueKey('tool-laser')), findsOneWidget);
+    expect(find.byKey(const Key('barColors')), findsOneWidget);
     await t.tap(find.byKey(const Key('toolCustomize')));
     await settle(t);
     expect(find.byKey(const Key('toolbarCustomize')), findsOneWidget);
-    for (final n in ['laser', 'title']) {
+    for (final n in ['laser', 'title', 'colors']) {
       await t.ensureVisible(find.byKey(ValueKey('barShow-$n')));
       await settle(t, 200);
       await t.tap(find.byKey(ValueKey('barShow-$n')));
@@ -516,6 +517,7 @@ void penToolsTests() {
     expect(find.byKey(const ValueKey('tool-laser')), findsNothing);
     expect(find.byKey(const ValueKey('tool-title')), findsNothing);
     expect(find.byKey(const ValueKey('tool-pen')), findsOneWidget);
+    expect(find.byKey(const Key('barColors')), findsNothing);
 
     await t.tap(find.byKey(const Key('toolCustomize')));
     await settle(t);
@@ -525,6 +527,7 @@ void penToolsTests() {
     await settle(t, 600);
     expect(find.byKey(const ValueKey('tool-laser')), findsOneWidget);
     expect(find.byKey(const ValueKey('tool-title')), findsOneWidget);
+    expect(find.byKey(const Key('barColors')), findsOneWidget);
     await t.tap(find.byKey(const Key('back')));
     await settle(t, 1200);
   });

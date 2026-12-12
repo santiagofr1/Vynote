@@ -1674,8 +1674,26 @@ abstract class L {
   /// Hint in the toolbar customization dialog
   ///
   /// In es, this message translates to:
-  /// **'Arrastrá para cambiar el orden. Apagá las que no uses para achicar la barra.'**
+  /// **'Arrastrá para cambiar el orden. Apagá lo que no uses para achicar la barra: herramientas, colores o deshacer.'**
   String get toolbarCustomizeHint;
+
+  /// Name of the colors block in the toolbar customization dialog
+  ///
+  /// In es, this message translates to:
+  /// **'Colores'**
+  String get toolbarBlockColors;
+
+  /// Name of the undo/redo block in the toolbar customization dialog
+  ///
+  /// In es, this message translates to:
+  /// **'Deshacer y rehacer'**
+  String get toolbarBlockHistory;
+
+  /// Small second line of the undo/redo block: it includes the zoom lock
+  ///
+  /// In es, this message translates to:
+  /// **'Con el candado del zoom'**
+  String get toolbarBlockHistoryHint;
 
   /// Button that restores the factory order and shows every tool
   ///

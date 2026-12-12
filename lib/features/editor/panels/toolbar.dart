@@ -24,8 +24,8 @@ import '../../../l10n/l10n.dart';
 }
 
 /// Barra de herramientas del editor. Zonas de tamaño fijo para que nada salte al cambiar de herramienta.
-/// Arriba:   [mover][herramientas] | [colores][más colores][grosor] | [deshacer][rehacer][candado]
-/// Costado:  lo mismo, en columna.
+/// Arriba:   [mover][herramientas] | [colores][más colores] | [deshacer][rehacer][candado] [engranaje]
+/// Costado:  lo mismo, en columna. Las herramientas, el bloque de colores y el de deshacer se ordenan y esconden desde el engranaje.
 class EditorToolbar extends StatelessWidget {
   final ToolState ts;
   final bool vertical;
@@ -66,38 +66,67 @@ class EditorToolbar extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, box) {
         final room = vertical ? box.maxHeight : box.maxWidth;
+        final items = ts.barItems;
+        // Segmentos: las herramientas seguidas son uno solo; cada bloque (colores, deshacer) es otro.
+        final segments = <List<String>>[];
+        for (final id in items) {
+          final isTool = ToolState.barTool(id) != null;
+          if (isTool && segments.isNotEmpty && ToolState.barTool(segments.last.first) != null) {
+            segments.last.add(id);
+          } else {
+            segments.add([id]);
+          }
+        }
         // Los favoritos (hasta 8): arriba se muestran tantos como entren; al costado (con scroll), todos.
         final fixed =
-            _fixedWidth +
-            (onCustomize == null ? 0 : _gearSlot) -
-            (ToolState.kBarTools.length - ts.barTools.length) * _toolSlot;
+            _base +
+            ts.barTools.length * _toolSlot +
+            (ts.barShows(ToolState.kBarColors) ? _colorsFixed : 0) +
+            (ts.barShows(ToolState.kBarHistory) ? _historySlot : 0) +
+            max(0, segments.length - 1) * _dividerSlot +
+            (onCustomize == null ? 0 : _gearSlot);
         final nColors = vertical
             ? ts.favorites.length
             : ((room - fixed) / _slot.width).floor().clamp(0, ts.favorites.length);
         final side = BorderSide(color: cs.outlineVariant.withValues(alpha: .6));
-        final children = <Widget>[
-          grip,
-          if (vertical) const SizedBox(height: 4),
-          for (final t in ts.barTools) _toolBtn(context, cs, t),
-          _divider(cs),
-          AnimatedOpacity(
-            opacity: colored ? 1 : .38,
-            duration: kShortAnim,
+        Widget block(String id) => switch (id) {
+          ToolState.kBarColors => KeyedSubtree(
+            key: const Key('barColors'),
+            child: AnimatedOpacity(
+              opacity: colored ? 1 : .38,
+              duration: kShortAnim,
+              child: Flex(
+                direction: axis,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final (i, c) in ts.favorites.take(nColors).indexed)
+                    _swatch(cs, c, colored && ts.favSel == i, slot: i),
+                  _moreColors(context, cs, colored && ts.favSel < 0, cur.color),
+                ],
+              ),
+            ),
+          ),
+          _ => KeyedSubtree(
+            key: const Key('barHistory'),
             child: Flex(
               direction: axis,
               mainAxisSize: MainAxisSize.min,
               children: [
-                for (final (i, c) in ts.favorites.take(nColors).indexed)
-                  _swatch(cs, c, colored && ts.favSel == i, slot: i),
-                _moreColors(context, cs, colored && ts.favSel < 0, cur.color),
-                _widthBtn(context, cs, cur),
+                _icon(cs, Symbols.undo, context.l10n.toolUndo, canUndo ? onUndo : null),
+                _icon(cs, Symbols.redo, context.l10n.toolRedo, canRedo ? onRedo : null),
+                _lockBtn(context, cs),
               ],
             ),
           ),
-          _divider(cs),
-          _icon(cs, Symbols.undo, context.l10n.toolUndo, canUndo ? onUndo : null),
-          _icon(cs, Symbols.redo, context.l10n.toolRedo, canRedo ? onRedo : null),
-          _lockBtn(context, cs),
+        };
+        final children = <Widget>[
+          grip,
+          if (vertical) const SizedBox(height: 4),
+          for (final (n, seg) in segments.indexed) ...[
+            if (n > 0) KeyedSubtree(key: ValueKey('barDivider-$n'), child: _divider(cs)),
+            for (final id in seg)
+              if (ToolState.barTool(id) case final t?) _toolBtn(context, cs, t) else block(id),
+          ],
           if (onCustomize != null)
             KeyedSubtree(
               key: const Key('toolCustomize'),
@@ -132,10 +161,13 @@ class EditorToolbar extends StatelessWidget {
     );
   }
 
-  /// Ancho (dp) de la barra horizontal sin los colores favoritos y con los 8 botones de herramienta. Medido: 676 con fondo y pegar, menos 44 de Pegar y 48 del fondo, más 46 de Formas y 46 del láser. Con herramientas escondidas baja [_toolSlot] por cada una. No cuenta el engranaje de personalizar ([_gearSlot]), que se suma solo si hay [onCustomize].
-  static const _fixedWidth = 678.0;
-  static const _gearSlot = 44.0; // el engranaje es un _icon: 44 de ancho, igual que deshacer y rehacer
+  // Anchos (dp) de la barra horizontal, medidos en un test de widgets bajo Linux (sin el ancho de los favoritos).
+  static const _base = 38.0; // la agarradera (26) y el padding de 6 a cada lado
   static const _toolSlot = 48.0; // 46 de ancho + 1 de margen a cada lado
+  static const _colorsFixed = 32.0; // el bloque de colores sin favoritos: solo "más colores", un [_slot] horizontal
+  static const _historySlot = 140.0; // deshacer (48) + rehacer (48) + candado (44)
+  static const _dividerSlot = 17.0; // 1 de raya + 8 de margen a cada lado
+  static const _gearSlot = 48.0; // el engranaje es un _icon: 48 de ancho con su área de toque
 
   Widget _lockBtn(BuildContext context, ColorScheme cs) {
     final on = ts.zoomLocked;
@@ -318,34 +350,4 @@ class EditorToolbar extends StatelessWidget {
       Color(0xFFD9625B),
     ],
   );
-
-  /// Muestra el grosor actual: punto para el lápiz, barrita para el resaltador.
-  Widget _widthBtn(BuildContext context, ColorScheme cs, PenPreset p) {
-    // el láser no tiene grosor: un hueco del mismo tamaño para que nada salte
-    if (ts.tool == Tool.laser) return SizedBox(width: vertical ? 48 : 40, height: vertical ? 40 : 44);
-    final hl = ts.tool == Tool.hl || ts.tool == Tool.paint;
-    final d = hl ? (p.width / 60 * 18).clamp(5.0, 18.0) : p.width.clamp(2.5, 16.0);
-    return Tooltip(
-      message: context.l10n.toolPenOptions,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(10),
-        onTap: onOpenPanel,
-        child: SizedBox(
-          width: vertical ? 48 : 40,
-          height: vertical ? 40 : 44,
-          child: Center(
-            child: Container(
-              width: d,
-              height: hl ? d * .6 : d,
-              decoration: BoxDecoration(
-                color: cs.onSurfaceVariant,
-                shape: hl ? BoxShape.rectangle : BoxShape.circle,
-                borderRadius: hl ? BorderRadius.circular(1.5) : null,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }

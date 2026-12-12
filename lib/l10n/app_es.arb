@@ -1330,9 +1330,21 @@
   "@toolbarCustomizeTitle": {
     "description": "Title of the dialog to customize the toolbar"
   },
-  "toolbarCustomizeHint": "Arrastrá para cambiar el orden. Apagá las que no uses para achicar la barra.",
+  "toolbarCustomizeHint": "Arrastrá para cambiar el orden. Apagá lo que no uses para achicar la barra: herramientas, colores o deshacer.",
   "@toolbarCustomizeHint": {
     "description": "Hint in the toolbar customization dialog"
+  },
+  "toolbarBlockColors": "Colores",
+  "@toolbarBlockColors": {
+    "description": "Name of the colors block in the toolbar customization dialog"
+  },
+  "toolbarBlockHistory": "Deshacer y rehacer",
+  "@toolbarBlockHistory": {
+    "description": "Name of the undo/redo block in the toolbar customization dialog"
+  },
+  "toolbarBlockHistoryHint": "Con el candado del zoom",
+  "@toolbarBlockHistoryHint": {
+    "description": "Small second line of the undo/redo block: it includes the zoom lock"
   },
   "toolbarCustomizeReset": "Restablecer",
   "@toolbarCustomizeReset": {

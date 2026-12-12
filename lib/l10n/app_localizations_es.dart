@@ -911,7 +911,17 @@ class LEs extends L {
   String get toolbarCustomizeTitle => 'Barra de herramientas';
 
   @override
-  String get toolbarCustomizeHint => 'Arrastrá para cambiar el orden. Apagá las que no uses para achicar la barra.';
+  String get toolbarCustomizeHint =>
+      'Arrastrá para cambiar el orden. Apagá lo que no uses para achicar la barra: herramientas, colores o deshacer.';
+
+  @override
+  String get toolbarBlockColors => 'Colores';
+
+  @override
+  String get toolbarBlockHistory => 'Deshacer y rehacer';
+
+  @override
+  String get toolbarBlockHistoryHint => 'Con el candado del zoom';
 
   @override
   String get toolbarCustomizeReset => 'Restablecer';
