@@ -14,7 +14,16 @@ extension InsertActions on NotebookScreenState {
         case 'sticky':
           if (ed != null && !reading) {
             ed.beginPlaceItem(makeSticky());
-            snack(context, context.l10n.stickyPlaceHint);
+            // sin teclado no hay Esc: el aviso trae su Cancelar y dura mientras se está poniendo (#77)
+            snack(
+              context,
+              context.l10n.stickyPlaceHint,
+              duration: const Duration(seconds: 30),
+              action: SnackBarAction(
+                label: context.l10n.commonCancel,
+                onPressed: () => editorKey.currentState?.cancelPlace(),
+              ),
+            );
           }
         case 'audio':
           final it = await makeAudioFileItem(

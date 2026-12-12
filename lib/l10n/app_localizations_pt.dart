@@ -878,7 +878,7 @@ class LPt extends L {
   String get menuInsertSticky => 'Nota adesiva';
 
   @override
-  String get stickyPlaceHint => 'Clique ou toque onde a nota vai ficar (Esc cancela)';
+  String get stickyPlaceHint => 'Clique ou toque onde a nota vai ficar';
 
   @override
   String get menuInsertSheet => 'Nova página';
@@ -1540,6 +1540,27 @@ class LPt extends L {
 
   @override
   String get selOrder => 'Ordem';
+
+  @override
+  String get selStickyColor => 'Cor';
+
+  @override
+  String get stickyColorYellow => 'Amarelo';
+
+  @override
+  String get stickyColorPink => 'Rosa';
+
+  @override
+  String get stickyColorBlue => 'Azul';
+
+  @override
+  String get stickyColorGreen => 'Verde';
+
+  @override
+  String get stickyColorOrange => 'Laranja';
+
+  @override
+  String get stickyColorPurple => 'Lilás';
 
   @override
   String get selFront => 'Trazer para frente';

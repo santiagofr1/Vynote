@@ -337,6 +337,37 @@ void penToolsTests() {
     },
   );
 
+  testWidgets('selector de color: se escribe en RGB y el formato queda elegido (#83)', (t) async {
+    await start(t);
+    await createNotebook(t, 'Formato');
+    final ed = editor(t);
+    Future<void> abrir() async {
+      await t.tap(find.byTooltip('Lápiz · tocá de nuevo para opciones'));
+      await settle(t);
+    }
+
+    await abrir();
+    await t.ensureVisible(find.text('RGB'));
+    await t.tap(find.text('RGB'));
+    await settle(t);
+    await t.enterText(find.byKey(const Key('colorHex')), '255, 0, 0');
+    await t.testTextInput.receiveAction(TextInputAction.done);
+    await settle(t);
+    expect(ed.ts.pen.color, '#ff0000');
+    expect(ed.ts.colorFormat, 'rgb');
+    await t.tapAt(const Offset(4, 600)); // cierra el panel
+    await settle(t);
+    expect(find.byKey(const Key('colorWheel')), findsNothing);
+    await abrir();
+    await t.ensureVisible(find.byKey(const Key('colorHex')));
+    expect(t.widget<TextField>(find.byKey(const Key('colorHex'))).controller!.text, '255, 0, 0');
+    expect(ed.ts.colorFormat, 'rgb');
+    await t.tapAt(const Offset(4, 600));
+    await settle(t);
+    await t.tap(find.byKey(const Key('back')));
+    await settle(t, 1200);
+  });
+
   testWidgets('cuentagotas: toma el color de un trazo, lo deja en el lápiz y vuelve a abrir el panel', (t) async {
     await start(t);
     await createNotebook(t, 'Cuentagotas');

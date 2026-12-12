@@ -271,6 +271,60 @@ void main() {
     });
   });
 
+  group('formatos RGB y HSL (#83)', () {
+    String texto(WidgetTester t) => t.widget<TextField>(find.byKey(const Key('colorHex'))).controller!.text;
+    Future<void> formato(WidgetTester t, String label) async {
+      await t.ensureVisible(find.text(label));
+      await t.tap(find.text(label));
+      await t.pump();
+    }
+
+    testWidgets('RGB: el campo muestra el color actual como R, G, B y se escribe uno nuevo', (t) async {
+      await open(t);
+      await formato(t, 'RGB');
+      expect(ts.colorFormat, 'rgb');
+      expect(texto(t), '34, 33, 30'); // #22211e
+      await t.enterText(find.byKey(const Key('colorHex')), '255, 0, 0');
+      await t.pump();
+      expect(ts.pen.color, '#ff0000');
+    });
+
+    testWidgets('HSL: "120, 100%, 50%" es verde puro y el campo muestra el color actual con H, S%, L%', (t) async {
+      await open(t);
+      await t.enterText(find.byKey(const Key('colorHex')), 'ff8800');
+      await t.pump();
+      await formato(t, 'HSL');
+      expect(ts.colorFormat, 'hsl');
+      expect(texto(t), '32, 100%, 50%');
+      await t.enterText(find.byKey(const Key('colorHex')), '120, 100%, 50%');
+      await t.pump();
+      expect(ts.pen.color, '#00ff00');
+    });
+
+    testWidgets('un RGB inválido no se aplica y marca el error al confirmar', (t) async {
+      await open(t);
+      await formato(t, 'RGB');
+      final antes = ts.pen.color;
+      await t.enterText(find.byKey(const Key('colorHex')), '300, 0, 0');
+      await t.testTextInput.receiveAction(TextInputAction.done);
+      await t.pump();
+      expect(ts.pen.color, antes);
+      final err = Theme.of(t.element(find.byKey(const Key('colorHex')))).colorScheme.error;
+      final dec = t.widget<TextField>(find.byKey(const Key('colorHex'))).decoration!;
+      expect((dec.enabledBorder as OutlineInputBorder).borderSide.color, err);
+    });
+
+    testWidgets('al confirmar, el campo queda normalizado y 360 de tono vale 0', (t) async {
+      await open(t);
+      await formato(t, 'HSL');
+      await t.enterText(find.byKey(const Key('colorHex')), '360 100 50');
+      await t.testTextInput.receiveAction(TextInputAction.done);
+      await t.pump();
+      expect(ts.pen.color, '#ff0000');
+      expect(texto(t), '0, 100%, 50%');
+    });
+  });
+
   group('favoritos', () {
     Future<void> longPressDot(WidgetTester t, Finder f) async {
       await t.ensureVisible(f);

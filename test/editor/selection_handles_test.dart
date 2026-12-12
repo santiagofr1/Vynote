@@ -114,6 +114,32 @@ void main() {
     expect(find.byKey(const ValueKey('selHandle-rotate')), findsNothing);
   });
 
+  testWidgets('una nota adhesiva elegida: la barrita cambia su color de una vez y deshacer lo devuelve (#78)', (t) async {
+    final doc = NotebookDoc(Notebook.create('T'));
+    doc.strokes['a'] = line('a', const Offset(200, 600), const Offset(400, 600));
+    doc.items['i'] = Item('i', 'sticky', 500, 280, 100, 80);
+    final h = await open(t, doc);
+    await stylus(t, h.at(450, 250), h.at(700, 400));
+    expect(h.ed.sel.items, {'i'});
+    expect(find.byKey(const Key('selStickyColor')), findsOneWidget);
+    await t.tap(find.byKey(const Key('selStickyColor')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('stickyColor-#bae6fd')));
+    await t.pumpAndSettle();
+    expect(doc.items['i']!.color, '#bae6fd');
+    h.ed.undo();
+    await t.pump();
+    expect(doc.items['i']!.color, '#fde68a');
+    h.ed.redo();
+    await t.pump();
+    expect(doc.items['i']!.color, '#bae6fd');
+
+    // con un trazo en la selección no hay menú de color
+    await stylus(t, h.at(100, 200), h.at(800, 700));
+    expect(h.ed.sel.strokes, isNotEmpty);
+    expect(find.byKey(const Key('selStickyColor')), findsNothing);
+  });
+
   testWidgets(
     'escalar desde una esquina: trazos (puntos y grosor), elemento y texto; un solo deshacer lo vuelve exacto',
     (t) async {

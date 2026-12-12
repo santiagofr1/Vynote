@@ -176,6 +176,8 @@ class _PenPanelState extends State<_PenPanel> with _PanelParts<_PenPanel> {
     ColorChooser(
       color: p.color,
       onPick: (hex, {required fromWheel}) => _set(() => ts.setColor(hex)),
+      format: ts.colorFormat,
+      onFormat: (f) => _set(() => ts.colorFormat = f),
       onEyedropper: () => Navigator.of(context).pop(EyeTarget.tool),
     ),
   ];

@@ -52,6 +52,14 @@ void main() {
     expect((ToolState()..load({'tool': 'pen'})).shapeSnap, isTrue, reason: 'sin la clave queda prendido');
   });
 
+  test('prefs: el formato del color del selector, ida y vuelta; uno raro o ausente vuelve a hex (#83)', () {
+    expect(ToolState().colorFormat, 'hex');
+    final a = ToolState()..colorFormat = 'hsl';
+    expect((ToolState()..load(jsonDecode(jsonEncode(a.toJson())) as Map)).colorFormat, 'hsl');
+    expect((ToolState()..load({'colorFormat': 'cmyk'})).colorFormat, 'hex');
+    expect((ToolState()..load({'tool': 'pen'})).colorFormat, 'hex');
+  });
+
   test('prefs viejas o raras: valores por defecto y límites', () {
     final t = ToolState()
       ..load({

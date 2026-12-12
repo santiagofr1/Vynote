@@ -878,7 +878,7 @@ class LEs extends L {
   String get menuInsertSticky => 'Nota adhesiva';
 
   @override
-  String get stickyPlaceHint => 'Hacé clic o tocá donde va la nota (Esc cancela)';
+  String get stickyPlaceHint => 'Hacé clic o tocá donde va la nota';
 
   @override
   String get menuInsertSheet => 'Hoja nueva';
@@ -1541,6 +1541,27 @@ class LEs extends L {
 
   @override
   String get selOrder => 'Orden';
+
+  @override
+  String get selStickyColor => 'Color';
+
+  @override
+  String get stickyColorYellow => 'Amarillo';
+
+  @override
+  String get stickyColorPink => 'Rosa';
+
+  @override
+  String get stickyColorBlue => 'Celeste';
+
+  @override
+  String get stickyColorGreen => 'Verde';
+
+  @override
+  String get stickyColorOrange => 'Naranja';
+
+  @override
+  String get stickyColorPurple => 'Lila';
 
   @override
   String get selFront => 'Traer al frente';

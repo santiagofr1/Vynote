@@ -877,7 +877,7 @@ class LEn extends L {
   String get menuInsertSticky => 'Sticky note';
 
   @override
-  String get stickyPlaceHint => 'Click or tap where the note goes (Esc cancels)';
+  String get stickyPlaceHint => 'Click or tap where the note goes';
 
   @override
   String get menuInsertSheet => 'New page';
@@ -1539,6 +1539,27 @@ class LEn extends L {
 
   @override
   String get selOrder => 'Order';
+
+  @override
+  String get selStickyColor => 'Color';
+
+  @override
+  String get stickyColorYellow => 'Yellow';
+
+  @override
+  String get stickyColorPink => 'Pink';
+
+  @override
+  String get stickyColorBlue => 'Blue';
+
+  @override
+  String get stickyColorGreen => 'Green';
+
+  @override
+  String get stickyColorOrange => 'Orange';
+
+  @override
+  String get stickyColorPurple => 'Purple';
 
   @override
   String get selFront => 'Bring to front';

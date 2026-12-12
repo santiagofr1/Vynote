@@ -1286,7 +1286,7 @@
   "@menuInsertSticky": {
     "description": "Insert menu: sticky note"
   },
-  "stickyPlaceHint": "Hacé clic o tocá donde va la nota (Esc cancela)",
+  "stickyPlaceHint": "Hacé clic o tocá donde va la nota",
   "@stickyPlaceHint": {
     "description": "Snackbar after choosing Insert > Sticky note: the next click or tap places it"
   },
@@ -2217,6 +2217,34 @@
   "selOrder": "Orden",
   "@selOrder": {
     "description": "Selection toolbar: button or menu item"
+  },
+  "selStickyColor": "Color",
+  "@selStickyColor": {
+    "description": "Selection toolbar: menu to change the color of sticky notes"
+  },
+  "stickyColorYellow": "Amarillo",
+  "@stickyColorYellow": {
+    "description": "Sticky note color name in the selection toolbar color menu"
+  },
+  "stickyColorPink": "Rosa",
+  "@stickyColorPink": {
+    "description": "Sticky note color name in the selection toolbar color menu"
+  },
+  "stickyColorBlue": "Celeste",
+  "@stickyColorBlue": {
+    "description": "Sticky note color name in the selection toolbar color menu"
+  },
+  "stickyColorGreen": "Verde",
+  "@stickyColorGreen": {
+    "description": "Sticky note color name in the selection toolbar color menu"
+  },
+  "stickyColorOrange": "Naranja",
+  "@stickyColorOrange": {
+    "description": "Sticky note color name in the selection toolbar color menu"
+  },
+  "stickyColorPurple": "Lila",
+  "@stickyColorPurple": {
+    "description": "Sticky note color name in the selection toolbar color menu"
   },
   "selFront": "Traer al frente",
   "@selFront": {

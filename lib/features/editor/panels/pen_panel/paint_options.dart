@@ -104,6 +104,8 @@ class _PaintPanelState extends State<_PaintPanel> with _PanelParts<_PaintPanel> 
                       const SizedBox(height: 12),
                       ColorChooser(
                         color: p.color,
+                        format: ts.colorFormat,
+                        onFormat: (f) => _set(() => ts.colorFormat = f),
                         onPick: (hex, {required fromWheel}) => _set(() => ts.setColor(hex)),
                         onEyedropper: () => Navigator.of(context).pop(EyeTarget.tool),
                       ),
@@ -258,6 +260,8 @@ class _PaintPanelState extends State<_PaintPanel> with _PanelParts<_PaintPanel> 
       const SizedBox(height: 12),
       ColorChooser(
         color: custom,
+        format: ts.colorFormat,
+        onFormat: (f) => _set(() => ts.colorFormat = f),
         onPick: (hex, {required fromWheel}) => _pp((q) => q.copyWith(shapeColor: hex)),
         onEyedropper: () => Navigator.of(context).pop(EyeTarget.paintShape),
         extras: Wrap(

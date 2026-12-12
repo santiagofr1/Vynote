@@ -55,6 +55,10 @@ class TextBlock extends Layered {
 /// Alto (en unidades de hoja) de la agarradera de arriba de cada nota adhesiva: desde ahí se la mueve con cualquier herramienta (#69).
 const kStickyGrip = 26.0;
 
+/// Colores que se pueden elegir para una nota adhesiva (el primero es el de las nuevas): amarillo, rosa, celeste, verde,
+/// naranja y lila (#78).
+const kStickyColors = ['#fde68a', '#fbcfe8', '#bae6fd', '#bbf7d0', '#fed7aa', '#ddd6fe'];
+
 /// Elemento insertado en una hoja: imagen, nota adhesiva, audio, página de PDF o zona de link.
 class Item extends Layered {
   @override

@@ -282,10 +282,12 @@ class _StickyFieldState extends State<StickyField> {
         maxLines: null,
         expands: true,
         style: TextStyle(fontSize: widget.fontSize, height: 1.35, color: _stickyInk),
+        // el tema general pone borde violeta al enfocar y `collapsed` no lo anula: se saca a mano (#76)
         decoration: InputDecoration.collapsed(
           hintText: context.l10n.stickyHint,
           hintStyle: const TextStyle(color: Color(0x662B2A27)),
-        ),
+          border: InputBorder.none,
+        ).copyWith(focusedBorder: InputBorder.none, enabledBorder: InputBorder.none, filled: false),
         cursorColor: _stickyInk,
         onChanged: widget.onChanged,
         // no se usa `spellCheckConfiguration`: el subrayado lo arma [SpellTextController]
