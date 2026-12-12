@@ -80,13 +80,15 @@ extension _LibraryActions on _LibraryState {
   }
 
   Future<void> _createFolder() async {
-    final name = await askName(
-      context,
-      context.l10n.libraryNewFolder,
-      hint: context.l10n.libraryFolderHint,
-      ok: context.l10n.commonCreate,
-    );
-    if (name == null) return;
+    final l = context.l10n;
+    // sin nombre se crea igual, como los cuadernos: "Carpeta nueva" (y un número si ya hay otra igual acá) (#74)
+    final auto = uniqueName(l.libraryNewFolder, {
+      for (final f in index!.folders)
+        if (f.parent == current) f.name,
+    });
+    final typed = await askText(context, l.libraryNewFolder, hint: auto, ok: l.commonCreate);
+    if (typed == null || !mounted) return;
+    final name = typed.trim().isEmpty ? auto : typed.trim();
     _set(() => index!.folders.add(Folder.create(name, parent: current)));
     await store.saveIndex(index!);
   }

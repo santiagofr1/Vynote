@@ -187,6 +187,29 @@ void main() {
     expect(idx.folders.firstWhere((f) => f.name == 'Parciales').parent, 'f1');
   });
 
+  testWidgets('(#74) carpeta sin nombre: se crea como "Carpeta nueva", la siguiente con número, y cancelar no crea', (t) async {
+    await start(t);
+    final before = (await disk(t)).folders.length;
+    await tap(t, k('new'));
+    await tap(t, k('newFolder'));
+    final field = t.widget<TextField>(k('askText'));
+    expect(field.decoration?.hintText, 'Carpeta nueva', reason: 'el nombre que recibe se ve en el campo');
+    await tap(t, k('askOk'));
+    expect(k('folder-Carpeta nueva'), findsOneWidget);
+    await tap(t, k('new'));
+    await tap(t, k('newFolder'));
+    await t.enterText(k('askText'), '   ');
+    await tap(t, k('askOk'));
+    expect(k('folder-Carpeta nueva 2'), findsOneWidget);
+    await tap(t, k('new'));
+    await tap(t, k('newFolder'));
+    await t.binding.handlePopRoute(); // atrás: cancela
+    await settle(t, 300);
+    final idx = await disk(t);
+    expect(idx.folders.length, before + 2);
+    expect(idx.folders.where((f) => f.name.startsWith('Carpeta nueva')).map((f) => f.parent), [null, null]);
+  });
+
   testWidgets('mover un cuaderno a una carpeta y de vuelta al inicio', (t) async {
     await start(t);
     await hold(t, k('nb-Suelto'));

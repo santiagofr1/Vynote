@@ -951,12 +951,6 @@ abstract class L {
   /// **'No se pudo exportar: {error}'**
   String libraryExportFailed(String error);
 
-  /// Hint of the new folder name field
-  ///
-  /// In es, this message translates to:
-  /// **'Ej: Facultad'**
-  String get libraryFolderHint;
-
   /// Title of the rename notebook dialog
   ///
   /// In es, this message translates to:

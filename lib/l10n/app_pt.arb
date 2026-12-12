@@ -151,7 +151,6 @@
   "libraryImportedFolder": "Pasta \"{name}\" importada: {count} cadernos{fail}",
   "libraryExportDone": "Caderno \"{name}\" salvo",
   "libraryExportFailed": "Não foi possível exportar: {error}",
-  "libraryFolderHint": "Ex.: Faculdade",
   "libraryRenameNotebook": "Renomear caderno",
   "libraryRenameFolder": "Renomear pasta",
   "libraryCopySuffix": "{name} (cópia)",

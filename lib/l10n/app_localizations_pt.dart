@@ -494,9 +494,6 @@ class LPt extends L {
   }
 
   @override
-  String get libraryFolderHint => 'Ex.: Faculdade';
-
-  @override
   String get libraryRenameNotebook => 'Renomear caderno';
 
   @override
