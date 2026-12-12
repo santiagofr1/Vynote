@@ -30,7 +30,13 @@ extension TextEditing on PageEditorState {
       heads: m.heads,
       sheetTop: k * kSheetStep,
     );
-    if (r == null) return;
+    if (r == null) {
+      // ya era un solo flujo, pero puede pasarse del final de la hoja (cuadernos viejos): lo que sobra sigue en la siguiente (#53)
+      for (final t in doc.texts.values.toList()) {
+        if (!t.transformed && doc.sheetOfY(t.y) == k) _flowSoon(t.id);
+      }
+      return;
+    }
     for (final id in r.removed) {
       final old = doc.texts[id];
       if (old != null) doc.markDirtyElement(old);
@@ -359,9 +365,13 @@ extension TextEditing on PageEditorState {
       return null;
     }
     final startY = doc.snapTextY(nextTop + topMarginUnits(next.size) - 0.01, floor: true);
-    TextBlock? cont; // el que ya sigue al principio de la hoja siguiente
+    // el flujo que ya tiene la hoja siguiente: el de más arriba. En los cuadernos viejos puede empezar más abajo del
+    // margen de arriba; entonces lo que sigue se le antepone y el bloque sube al principio de la hoja (#53)
+    TextBlock? cont;
     for (final o in doc.texts.values) {
-      if (o.id != id && !o.transformed && (o.x - t.x).abs() < 1 && (o.y - startY).abs() < 1) cont = o;
+      if (o.id == id || o.transformed || (o.x - t.x).abs() >= 1 || doc.sheetOfY(o.y) != k + 1) continue;
+      if (o.y < startY - 1) continue;
+      if (cont == null || o.y < cont.y) cont = o;
     }
     final cutG = t.body.globalOf(cut.$1, cut.$2);
     final (head, tail) = t.body.splitAt(cut.$1, cut.$2);
@@ -377,8 +387,23 @@ extension TextEditing on PageEditorState {
       nextCaret = caret;
     } else {
       final c = cont != null
-          ? (cont.copy()..body = tail.followedBy(cont.body))
+          ? (cont.copy(d: Offset(0, startY - cont.y))..body = tail.followedBy(cont.body))
           : (TextBlock(newId('t'), t.x, startY, t.w, '', body: tail)..z = doc.nextZ());
+      if (cont != null) {
+        doc.markDirtyElement(cont);
+        // las zonas de los títulos del bloque son relativas a su esquina, que subió, y ahora hay texto antes
+        final shift = textRect(TextBlock('', t.x, 0, cont.w, '', body: tail), doc.lineAt(startY)).height;
+        for (final h in next.heads) {
+          if (!h.ids.contains(cont.id)) continue;
+          final b = h.box;
+          if (b != null) {
+            h.box = b.shift(Offset(0, shift));
+            h.y = c.y + h.box!.top - nextTop;
+          } else {
+            h.y += startY - cont.y + shift;
+          }
+        }
+      }
       doc.markDirtyElement(c);
       texts.put(c.id, c);
       doc.markDirtyElement(t);

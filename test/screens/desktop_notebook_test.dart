@@ -5,6 +5,7 @@ import 'package:apuntes/app/app.dart';
 import 'package:apuntes/app/share_desktop.dart';
 import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
+import 'package:apuntes/data/vynote_file.dart';
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:apuntes/features/editor/panels/toolbar.dart';
 import 'package:apuntes/features/editor/panels/format_bar.dart';
@@ -125,6 +126,13 @@ void main() {
   Future<void> clickAt(WidgetTester t, Offset at) async {
     await t.tapAt(docToScreen(t)(at), kind: PointerDeviceKind.mouse);
     await settle(t, 400);
+  }
+
+  /// Las palabras de todo el texto del cuaderno, hoja por hoja y de arriba abajo (para ver que nada se perdió).
+  String flowWords(NotebookDoc d) {
+    final blocks = d.texts.values.where((b) => !b.body.isBlank).toList()
+      ..sort((a, b) => a.y != b.y ? a.y.compareTo(b.y) : a.x.compareTo(b.x));
+    return blocks.map((b) => b.text).join(' ').split(RegExp(r'\s+')).where((w) => w.isNotEmpty).join(' ');
   }
 
   Iterable<Item> stickies(WidgetTester t) => editor(t).doc.items.values.where((i) => i.type == 'sticky');
@@ -376,6 +384,55 @@ void main() {
       await settle(t, 1000);
     });
   }
+
+  desk('(#53) un cuaderno viejo con texto que pasa del final de la hoja lo sigue en la hoja siguiente', (t) async {
+    t.view.physicalSize = const Size(1440, 900);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final bytes = File('test/fixtures/issue53_old_text.vynote').readAsBytesSync();
+    // el texto plano de todo el cuaderno tal como viene en el archivo, antes de abrirlo
+    late Notebook imported;
+    var before = '';
+    await t.runAsync(() async {
+      final store = Storage(root: root);
+      await store.init();
+      imported = await importNotebookBytes(store, bytes, taken: {});
+      await store.saveIndex(NotesIndex(notebooks: [imported]));
+      final d = await store.loadNotebook(
+        Notebook(imported.id, imported.name)..sheets.addAll(imported.sheets.map((m) => m.copy())),
+      );
+      before = flowWords(d);
+    });
+    expect(before, isNotEmpty);
+    await t.pumpWidget(ApuntesApp(root: root));
+    await until(t, () => find.text(imported.name).evaluate().isNotEmpty);
+    await t.tap(find.text(imported.name));
+    await t.pump(const Duration(milliseconds: 60));
+    await t.tap(find.text(imported.name).first);
+    await until(t, () => find.byType(PageEditor).evaluate().isNotEmpty);
+    await settle(t, 400);
+    final ed = editor(t);
+    // se cargan todas las hojas (como al recorrerlas) y se deja que el texto siga solo
+    await t.runAsync(() => ed.widget.store.loadSheets(ed.doc, [for (final m in ed.doc.sheets) m.id]));
+    await settle(t, 1500);
+    final d = ed.doc;
+    for (var k = 0; k < d.sheetCount; k++) {
+      final limit = k * kSheetStep + kSheetH - bottomMarginUnits(d.sheets[k].size);
+      expect(
+        d.texts.values.where((b) => !b.body.isBlank && d.sheetOfY(b.y) == k),
+        hasLength(lessThanOrEqualTo(1)),
+        reason: 'hoja $k: el texto es un solo flujo (sin bloques encimados)',
+      );
+      for (final tb in d.texts.values) {
+        if (d.sheetOfY(tb.y) != k) continue;
+        final r = textRect(tb, d.lineAt(tb.y));
+        expect(overflowCut(tb, d.lineAt(tb.y), limit - tb.y), isNull, reason: 'hoja $k: el texto pasa del margen de abajo');
+        expect(r.bottom, lessThanOrEqualTo(limit + 1), reason: 'hoja $k: el texto termina debajo del margen');
+      }
+    }
+    expect(flowWords(d), before, reason: 'no se perdió ni se movió de lugar ninguna palabra');
+    await settle(t, 1000);
+  });
 
   desk('(#69) lo dibujado encima de la nota se mueve y se borra con ella', (t) async {
     await open(t);
