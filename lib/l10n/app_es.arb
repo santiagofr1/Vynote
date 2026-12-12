@@ -715,10 +715,6 @@
       }
     }
   },
-  "libraryFolderHint": "Ej: Facultad",
-  "@libraryFolderHint": {
-    "description": "Hint of the new folder name field"
-  },
   "libraryRenameNotebook": "Renombrar cuaderno",
   "@libraryRenameNotebook": {
     "description": "Title of the rename notebook dialog"

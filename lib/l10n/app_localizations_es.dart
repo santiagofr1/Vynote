@@ -495,9 +495,6 @@ class LEs extends L {
   }
 
   @override
-  String get libraryFolderHint => 'Ej: Facultad';
-
-  @override
   String get libraryRenameNotebook => 'Renombrar cuaderno';
 
   @override

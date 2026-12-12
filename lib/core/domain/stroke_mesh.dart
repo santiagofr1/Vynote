@@ -215,7 +215,8 @@ MeshPart _buildPart(Stroke s, int a, int b, double feather) {
     case 'calli':
       final w = _W(feather > 0);
       final col0 = feather > 0 ? argb : 0;
-      final line = s.w * .22 / 2;
+      // pluma: mucho contraste entre el hilo (en la dirección de la punta) y lo grueso, que crece con la presión (#82)
+      final line = s.w * .1 / 2;
       if (n == 1) {
         _circle(w, x(0), y(0), line, col0, 8, feather: feather);
         return w.done();
@@ -224,7 +225,7 @@ MeshPart _buildPart(Stroke s, int a, int b, double feather) {
       const d = .7071;
       int? prev;
       for (var i = 0; i < n; i++) {
-        final k = s.w * (.55 + .9 * pr(i));
+        final k = s.w * (.3 + 1.3 * pr(i));
         final int v0;
         if (feather > 0) {
           // borde solo en los costados largos (la cinta se abre sobre el vector fijo); las puntas quedan rectas

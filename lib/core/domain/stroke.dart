@@ -159,7 +159,8 @@ class Stroke extends Layered {
       y0 = min(y0, pts[i + 1]);
       y1 = max(y1, pts[i + 1]);
     }
-    final r = w * (k == 'neon' ? 2.1 : 1.6); // cubre la franja de pintura (ancho w) con sus puntas y el halo del neón
+    // cubre la franja de pintura (ancho w) con sus puntas, el halo del neón y la punta ancha del biselado
+    final r = w * max(1.6, tipReach(k) + .1);
     return _bounds = Rect.fromLTRB(x0 - r, y0 - r, x1 + r, y1 + r);
   }
 

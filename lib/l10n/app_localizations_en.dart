@@ -495,9 +495,6 @@ class LEn extends L {
   }
 
   @override
-  String get libraryFolderHint => 'E.g.: University';
-
-  @override
   String get libraryRenameNotebook => 'Rename notebook';
 
   @override

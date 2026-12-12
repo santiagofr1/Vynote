@@ -151,7 +151,6 @@
   "libraryImportedFolder": "Folder \"{name}\" imported: {count} notebooks{fail}",
   "libraryExportDone": "Notebook \"{name}\" saved",
   "libraryExportFailed": "Couldn't export: {error}",
-  "libraryFolderHint": "E.g.: University",
   "libraryRenameNotebook": "Rename notebook",
   "libraryRenameFolder": "Rename folder",
   "libraryCopySuffix": "{name} (copy)",
