@@ -6,6 +6,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:image/image.dart' as im;
 
+import 'native_png_ffi.dart';
+
 /// Lectura de los píxeles de una imagen ya dibujada (RGBA sin premultiplicar). Es una variable para que los tests (y las
 /// pruebas en la tablet) la reemplacen y simulen un motor que devuelve basura.
 @visibleForTesting
@@ -102,11 +104,21 @@ Uint8List _rgbOf(Uint8List rgba, int w, int h) {
   return rgb;
 }
 
-/// PNG (RGB, sin alfa: la hoja es opaca) de píxeles RGBA de [w] x [h]. Se arma en otro isolate.
-Future<Uint8List> opaquePng(Uint8List rgba, int w, int h) => Isolate.run(() {
+/// Para los tests: si es true, [opaquePng] usa siempre el codificador de Dart.
+@visibleForTesting
+bool forceDartPng = false;
+
+/// PNG (RGB, sin alfa: la hoja es opaca) de píxeles RGBA de [w] x [h]. Se arma en otro isolate: en Rust si está la
+/// librería nativa (~9 veces más rápido, el archivo ~4 % más grande) y si no con `package:image`.
+Future<Uint8List> opaquePng(Uint8List rgba, int w, int h) {
+  final dart = forceDartPng; // las variables globales no pasan solas al isolate
+  return Isolate.run(() => (dart ? null : nativeOpaquePng(rgba, w, h)) ?? _dartOpaquePng(rgba, w, h));
+}
+
+Uint8List _dartOpaquePng(Uint8List rgba, int w, int h) {
   final image = im.Image.fromBytes(width: w, height: h, bytes: _rgbOf(rgba, w, h).buffer, numChannels: 3);
   return Uint8List.fromList(im.PngEncoder(level: 3).encode(image));
-});
+}
 
 /// Una hoja dibujada lista para una página del PDF: [w] x [h] píxeles RGB comprimidos con zlib ([deflated]), tal cual
 /// van en el PDF (/FlateDecode). Es lo mismo que el paquete pdf escribía a partir del PNG, sin pasar por el PNG: ni

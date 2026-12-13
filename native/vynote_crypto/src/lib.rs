@@ -1,5 +1,8 @@
 //! Cifrado de Vynote en nativo: XChaCha20-Poly1305 y Argon2id, con el mismo resultado exacto que
 //! `package:cryptography` (ver lib/sync/e2e_crypto.dart). API C para usar por FFI.
+//! También el PNG de las hojas exportadas (módulo [png_hoja]): es la librería nativa que va en todas las plataformas.
+
+mod png_hoja;
 
 use argon2::{Algorithm, Argon2, Params, Version};
 use chacha20poly1305::aead::AeadInPlace;
