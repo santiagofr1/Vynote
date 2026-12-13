@@ -87,7 +87,7 @@ Future<List<_PdfLink>> _sheetLinks(Storage store, NotebookDoc doc, int sheet) as
 }
 
 /// Lo que se sabe de una hoja ya dibujada, para armar su página del PDF.
-typedef _PagePlan = ({String id, SheetMeta meta, Uint8List png, List<_PdfLink> links, List<String> pdfKeys});
+typedef _PagePlan = ({String id, SheetMeta meta, PdfRaster raster, List<_PdfLink> links, List<String> pdfKeys});
 
 /// La preferencia recordada de exportar con el fondo de la hoja (prefs.json, 'exportBg'); por defecto sí.
 // espera los guardados en curso: si se acaba de cambiar el interruptor y se exporta enseguida, vale lo nuevo
@@ -108,9 +108,10 @@ Future<Uint8List> buildNotebookPdf(
   final pdf = pw.Document(title: nb.nb.name, creator: 'Vynote');
   if (nb.nb.canvas) {
     // lienzo infinito: se parte en páginas de ancho A4 (solo las que tienen algo)
-    await for (final p in canvasPagePngs(
+    await for (final p in _canvasPageRenders(
       store,
       nb,
+      renderSheetPdfRaster,
       sections: sections,
       onProgress: onProgress,
       background: background,
@@ -122,7 +123,7 @@ Future<Uint8List> buildNotebookPdf(
             kA4WidthMm * kSheetStep / kW * PdfPageFormat.mm,
           ),
           margin: pw.EdgeInsets.zero,
-          build: (_) => pw.Image(pw.MemoryImage(p.png), fit: pw.BoxFit.fill),
+          build: (_) => _SheetImage(p.out),
         ),
       );
     }
@@ -135,9 +136,9 @@ Future<Uint8List> buildNotebookPdf(
     // las hojas sin cargar se leen de disco de a una y se sueltan: el PDF no necesita todo el cuaderno en memoria
     final (src, i) = await exportSource(store, nb, e);
     final images = await loadImages(store, src, sheet: i, background: background);
-    final Uint8List png;
+    final PdfRaster raster;
     try {
-      png = await renderSheetPng(src, i, images: images, background: background);
+      raster = await renderSheetPdfRaster(src, i, images: images, background: background);
     } finally {
       for (final img in images.values) {
         img.dispose();
@@ -150,7 +151,7 @@ Future<Uint8List> buildNotebookPdf(
         if (it.type == 'pdf' && it.file != null && area.contains(it.rect.center)) '${it.file}#${it.page}',
     ];
     final m = src.sheets[i];
-    plans.add((id: m.id, meta: m, png: png, links: links, pdfKeys: pdfKeys));
+    plans.add((id: m.id, meta: m, raster: raster, links: links, pdfKeys: pdfKeys));
     onProgress?.call(++done, sheets.length);
   }
   // a qué hoja del PDF va cada página de un PDF importado, y cuáles hojas hay (un link solo va a una que esté)
@@ -185,7 +186,7 @@ Future<Uint8List> buildNotebookPdf(
           child: pw.Stack(
             fit: pw.StackFit.expand,
             children: [
-              pw.Image(pw.MemoryImage(p.png), fit: pw.BoxFit.fill),
+              _SheetImage(p.raster),
               ...over,
             ],
           ),
@@ -239,6 +240,26 @@ Stream<({Section section, int n, Uint8List png})> canvasPagePngs(
   void Function(int, int)? onProgress,
   bool Function()? cancelled,
   bool background = true,
+}) => _canvasPageRenders(
+  store,
+  doc,
+  renderSheetPng,
+  sections: sections,
+  onProgress: onProgress,
+  cancelled: cancelled,
+  background: background,
+).map((p) => (section: p.section, n: p.n, png: p.out));
+
+/// Como [canvasPagePngs], con lo que arme [render] de cada página (el PNG o la imagen del PDF).
+Stream<({Section section, int n, T out})> _canvasPageRenders<T>(
+  Storage store,
+  NotebookDoc doc,
+  Future<T> Function(NotebookDoc doc, int sheet, {Map<String, ui.Image>? images, ui.Rect? region, bool background})
+  render, {
+  Set<String>? sections,
+  void Function(int, int)? onProgress,
+  bool Function()? cancelled,
+  bool background = true,
 }) async* {
   final secs = [
     for (final s in doc.nb.sections)
@@ -259,7 +280,7 @@ Stream<({Section section, int n, Uint8List png})> canvasPagePngs(
         yield (
           section: s,
           n: i,
-          png: await renderSheetPng(sdoc, 0, images: images, region: pages[i], background: background),
+          out: await render(sdoc, 0, images: images, region: pages[i], background: background),
         );
       } finally {
         for (final img in images.values) {
@@ -393,6 +414,25 @@ Future<Uint8List> renderSheetPng(
   Map<String, ui.Image>? images,
   ui.Rect? region,
   bool background = true,
+}) => _renderSheet(doc, sheet, opaquePng, images: images, region: region, background: background);
+
+/// Como [renderSheetPng], pero lista para una página del PDF (ver [PdfRaster]).
+Future<PdfRaster> renderSheetPdfRaster(
+  NotebookDoc doc,
+  int sheet, {
+  Map<String, ui.Image>? images,
+  ui.Rect? region,
+  bool background = true,
+}) => _renderSheet(doc, sheet, pdfRaster, images: images, region: region, background: background);
+
+/// Dibuja la hoja y le pasa sus píxeles RGBA a [finish] (que arma el PNG o la imagen del PDF).
+Future<T> _renderSheet<T>(
+  NotebookDoc doc,
+  int sheet,
+  Future<T> Function(Uint8List rgba, int w, int h) finish, {
+  Map<String, ui.Image>? images,
+  ui.Rect? region,
+  bool background = true,
 }) async {
   const k = _pxWidth / kW;
   final rec = ui.PictureRecorder();
@@ -401,7 +441,38 @@ Future<Uint8List> renderSheetPng(
   paintSheet(c, doc, sheet, k, images: images, region: region, background: background);
   final w = _pxWidth.round(), h = ((region?.height ?? kSheetH) * k).round();
   // los píxeles se leen con cuidado (ver [rasterizeStable]): el PNG directo del motor salía roto en algunas tablets
-  return opaquePng(await rasterizeStable(rec.endRecording(), w, h), w, h);
+  return finish(await rasterizeStable(rec.endRecording(), w, h), w, h);
+}
+
+/// La imagen de una hoja ([PdfRaster]) ocupando todo su lugar en la página. Escribe en el PDF los píxeles ya
+/// comprimidos tal cual, en vez de pasarlos por `pw.Image`, que necesita un PNG para volver a decodificarlo. Usa
+/// `PdfImage.jpegStream` (la única forma pública de dar los bytes de una imagen ya armados) cambiándole el filtro: es
+/// una imagen RGB /FlateDecode, igual a la que el paquete armaba a partir del PNG.
+class _SheetImage extends pw.Widget {
+  _SheetImage(this.r);
+
+  final PdfRaster r;
+
+  @override
+  void layout(pw.Context context, pw.BoxConstraints constraints, {bool parentUsesSize = false}) {
+    box = PdfRect.fromPoints(PdfPoint.zero, constraints.biggest);
+  }
+
+  @override
+  void paint(pw.Context context) {
+    super.paint(context);
+    final img = PdfImage.jpegStream(
+      context.document,
+      width: r.w,
+      height: r.h,
+      length: r.deflated.length,
+      write: (out) => out.putBytes(r.deflated),
+    );
+    img.params['/Filter'] = const PdfName('/FlateDecode');
+    img.params.values.remove('/Intent');
+    final b = box!;
+    context.canvas.drawImage(img, b.left, b.bottom, b.width, b.height);
+  }
 }
 
 /// Textos de los archivos que se exportan y de los diálogos de guardado del sistema. La app los cambia al idioma

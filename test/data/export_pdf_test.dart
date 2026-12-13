@@ -445,4 +445,21 @@ void main() {
       await expectLater(buildNotebookPdf(store, doc), throwsA(isA<StateError>()));
     });
   });
+
+  group('imagen de la página', () {
+    // el PDF lleva los píxeles RGB comprimidos tal cual (sin pasar por PNG): tienen que ser exactamente los del PNG
+    // de la misma hoja, que es lo que el paquete pdf metía antes al decodificar el PNG
+    rt('la imagen del PDF tiene los mismos píxeles que el PNG de la hoja', (t) async {
+      final doc = await saved(2, bg: 'grid', paper: '#fff8e1');
+      for (var k = 0; k < 2; k++) {
+        final png = im.decodePng(await renderSheetPng(doc, k))!;
+        final raster = await renderSheetPdfRaster(doc, k);
+        expect((raster.w, raster.h), (png.width, png.height));
+        final rgb = Uint8List.fromList(zlib.decode(raster.deflated));
+        expect(rgb.length, png.width * png.height * 3);
+        expect(rgb, png.convert(numChannels: 3).getBytes(order: im.ChannelOrder.rgb), reason: 'hoja $k');
+      }
+    });
+  });
+
 }
