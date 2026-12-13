@@ -257,4 +257,72 @@ void main() {
       expect(order(back), ['i1', ...c.strokes.map((s) => s.id), 't1']);
     });
   });
+
+  group('puntos en Float64List y huella binaria', () {
+    Stroke mk(String id, List<double> pts, {int z = 0}) => Stroke(id, 'pen', '#22211e', 2.6, pts)..z = z;
+    SheetContent sheet(List<Stroke> ss, {String text = 'hola'}) =>
+        SheetContent(strokes: ss, texts: [TextBlock('t1', 10, 20, 300, text)], items: []);
+    List<Stroke> base() => [
+      mk('a', [1.0, 2.0, .5, 3.5, 4.5, .7, 6.0, 7.0, .2], z: 1),
+      mk('b', [10.0, 20.0, .5, 30.0, 40.0, .9], z: 2),
+    ];
+
+    test('decodeSheet da Float64List y re-codificar da los mismos bytes', () {
+      final b = encodeSheet(sheet(base()));
+      final d = decodeSheet(b);
+      for (final s in d.strokes) {
+        expect(s.pts is Float64List, isTrue);
+      }
+      expect(encodeSheet(d), b);
+    });
+
+    test('moved, transformed y fromJson devuelven Float64List', () {
+      final s = base().first;
+      expect(s.moved(const Offset(1, 2)).pts is Float64List, isTrue);
+      expect(s.moved(Offset.zero).pts is Float64List, isTrue);
+      expect(s.transformed(const Xform(scale: 2)).pts is Float64List, isTrue);
+      expect(Stroke.fromJson(s.toJson()).pts is Float64List, isTrue);
+    });
+
+    test('la huella no cambia al codificar y decodificar', () {
+      final c = sheet(base());
+      expect(sheetDigest(decodeSheet(encodeSheet(c))), sheetDigest(c));
+    });
+
+    test('la huella ignora ruido de 1e-9 pero ve 0,1 de diferencia', () {
+      final h = sheetDigest(sheet(base()));
+      final ruido = base();
+      ruido[0].pts[3] += 1e-9;
+      expect(sheetDigest(sheet(ruido)), h);
+      final mov = base();
+      mov[0].pts[3] += .1;
+      expect(sheetDigest(sheet(mov)), isNot(h));
+    });
+
+    test('la huella ve la presión (2/255), el orden z y el texto', () {
+      final h = sheetDigest(sheet(base()));
+      final pr = base();
+      pr[0].pts[2] += 2 / 255;
+      expect(sheetDigest(sheet(pr)), isNot(h));
+      final z = base();
+      z[0].z = 2;
+      z[1].z = 1;
+      expect(sheetDigest(sheet(z)), isNot(h));
+      expect(sheetDigest(sheet(base(), text: 'chau')), isNot(h));
+    });
+
+    test('coordenadas enormes iguales dan la misma huella', () {
+      SheetContent big() => sheet([
+        mk('a', [9e8, -9e8, .5, -9e8, 9e8, .5]),
+        mk('b', [9e8, 9e8, .5]),
+      ]);
+      expect(sheetDigest(big()), sheetDigest(big()));
+    });
+
+    test('lista growable y Float64List con los mismos valores dan la misma huella', () {
+      final a = [mk('a', [1.0, 2.0, .5, 3.5, 4.5, .7])];
+      final b = [mk('a', Float64List.fromList([1.0, 2.0, .5, 3.5, 4.5, .7]))];
+      expect(sheetDigest(sheet(a)), sheetDigest(sheet(b)));
+    });
+  });
 }

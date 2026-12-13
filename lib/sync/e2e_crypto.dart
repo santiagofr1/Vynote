@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:cryptography/cryptography.dart';
 
 import '../core/log.dart';
+import 'native_crypto_ffi.dart';
 import 'remote_store.dart';
 
 /// Cifrado de extremo a extremo de los archivos que se suben a la nube.
@@ -136,8 +137,16 @@ Uint8List _randomBytes(int n) {
   return Uint8List.fromList([for (var i = 0; i < n; i++) r.nextInt(256)]);
 }
 
-/// Deriva la clave de 32 bytes. Argon2id en Dart puro tarda: va en otro isolate para no trabar la interfaz.
-Future<Uint8List> deriveKey(String passphrase, Uint8List salt, KdfParams p) => Isolate.run(() async {
+/// Deriva la clave de 32 bytes. Va en otro isolate para no trabar la interfaz. Usa el Argon2id nativo (Rust)
+/// si está; si no, el de Dart puro (más lento, mismo resultado exacto).
+Future<Uint8List> deriveKey(String passphrase, Uint8List salt, KdfParams p) {
+  final dart = NativeCrypto.forceDart; // el isolate nuevo no hereda las variables estáticas
+  return Isolate.run(() => _deriveKeySync(passphrase, salt, p, dart));
+}
+
+Future<Uint8List> _deriveKeySync(String passphrase, Uint8List salt, KdfParams p, bool forceDart) async {
+  NativeCrypto.forceDart = forceDart;
+  if (NativeCrypto.available) return NativeCrypto.argon2id(passphrase, salt, p);
   final k = await Argon2id(
     parallelism: p.parallelism,
     memory: p.memoryKiB,
@@ -145,7 +154,16 @@ Future<Uint8List> deriveKey(String passphrase, Uint8List salt, KdfParams p) => I
     hashLength: 32,
   ).deriveKeyFromPassword(password: passphrase, nonce: salt);
   return Uint8List.fromList(await k.extractBytes());
-});
+}
+
+/// Desde este tamaño el cifrado nativo va en otro isolate para no trabar la interfaz.
+const _isolateThreshold = 1 << 20;
+
+Uint8List _nativeSealJob((Uint8List, Uint8List, Uint8List, Uint8List) a) =>
+    NativeCrypto.seal(a.$1, a.$2, a.$3, a.$4);
+
+Uint8List? _nativeOpenJob((Uint8List, Uint8List, Uint8List, Uint8List) a) =>
+    NativeCrypto.open(a.$1, a.$2, a.$3, a.$4);
 
 /// Una clave ya derivada, con la que se cifra y descifra archivo por archivo.
 class Vault {
@@ -186,6 +204,19 @@ class Vault {
   /// Cifra [plain] para guardarlo en [path]. Cada llamada usa un nonce nuevo al azar.
   Future<Uint8List> encrypt(String path, Uint8List plain) async {
     final nonce = _randomBytes(_nonceLen);
+    if (NativeCrypto.available) {
+      final aad = Uint8List.fromList(_aad(path));
+      final k = key; // una copia local: la clausura no arrastra el Vault
+      final sealed = plain.length > _isolateThreshold
+          ? await Isolate.run(() => _nativeSealJob((k, nonce, aad, plain)))
+          : NativeCrypto.seal(k, nonce, aad, plain);
+      final out = Uint8List(_headerLen + _nonceLen + sealed.length)
+        ..setAll(0, _magic)
+        ..[4] = _formatVersion
+        ..setAll(_headerLen, nonce)
+        ..setAll(_headerLen + _nonceLen, sealed);
+      return out;
+    }
     final box = await _algo.encrypt(plain, secretKey: SecretKey(key), nonce: nonce, aad: _aad(path));
     final out = BytesBuilder(copy: false)
       ..add(_magic)
@@ -202,6 +233,16 @@ class Vault {
     if (!hasEncryptedHeader(data)) throw CorruptEncryptedException('$path no está cifrado');
     if (data[4] != _formatVersion) throw CorruptEncryptedException('$path: versión de cifrado desconocida');
     final nonce = data.sublist(_headerLen, _headerLen + _nonceLen);
+    if (NativeCrypto.available) {
+      final aad = Uint8List.fromList(_aad(path));
+      final body = Uint8List.sublistView(data, _headerLen + _nonceLen);
+      final k = key;
+      final plain = data.length > _isolateThreshold
+          ? await Isolate.run(() => _nativeOpenJob((k, nonce, aad, body)))
+          : NativeCrypto.open(k, nonce, aad, body);
+      if (plain == null) throw CorruptEncryptedException('$path no se pudo descifrar (dañado o de otra clave)');
+      return plain;
+    }
     final cipher = data.sublist(_headerLen + _nonceLen, data.length - _macLen);
     final mac = Mac(data.sublist(data.length - _macLen));
     try {

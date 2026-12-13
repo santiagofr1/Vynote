@@ -47,6 +47,17 @@ jobs:
       - name: Preparar la variante de F-Droid
         run: tool/fdroid_prepare.sh
 
+      # Los mismos comandos que la receta de tool/fdroid/ (rustup de apt allá; acá el runner ya lo trae)
+      - name: Rust (cifrado nativo, native/vynote_crypto)
+        run: |
+          command -v rustup >/dev/null || { sudo apt-get update && sudo apt-get install -y rustup; }
+          rustup toolchain install 1.93.1 --profile minimal --target aarch64-linux-android
+          rustup default 1.93.1
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: native/vynote_crypto
+
       - name: Install dependencies
         run: |
           echo "PUB_CACHE=$PWD/.pub-cache" >> "$GITHUB_ENV"

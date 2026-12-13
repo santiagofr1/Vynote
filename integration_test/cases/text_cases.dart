@@ -92,6 +92,16 @@ void textTests() {
   });
 
   testWidgets('texto: el corrector subraya la palabra mal escrita y la corrige desde el menú', (t) async {
+    // en Android el motor es el corrector del sistema: si está apagado o no corrige (el del teclado de Samsung contesta
+    // una lista vacía a todo, en cualquier idioma) no hay qué probar de él; igual se prueba lo de Vynote (subrayado,
+    // burbuja y menú) con un motor que marca "aplicacion"
+    if (Platform.isAndroid &&
+        ((await DefaultSpellCheckService().fetchSpellCheckSuggestions(const Locale('es'), 'una aplicacion'))?.isEmpty ??
+            true)) {
+      debugPrint('AVISO: el corrector del sistema no marca "aplicacion" (apagado o no corrige): se prueba con uno falso');
+      spellEngineOverride = _AplicacionSpell();
+      addTearDown(() => spellEngineOverride = null);
+    }
     await start(t);
     await createNotebook(t, 'Corrector');
     await t.tap(find.byTooltip('Texto con teclado'));
@@ -563,4 +573,12 @@ void textTests() {
     }
     expect(find.descendant(of: find.byType(TextBlockView), matching: find.byIcon(Symbols.drag_indicator)), findsNothing);
   });
+}
+
+/// Motor de prueba para cuando el corrector del sistema no contesta: marca cada "aplicacion" y sugiere "aplicación".
+class _AplicacionSpell implements SpellEngine {
+  @override
+  Future<List<SpellIssue>?> check(String text, String lang) async => [
+    for (final m in RegExp('aplicacion').allMatches(text)) SpellIssue(m.start, m.end, const ['aplicación']),
+  ];
 }
