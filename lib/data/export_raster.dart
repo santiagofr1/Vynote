@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show zlib;
 import 'dart:isolate';
 import 'dart:ui' as ui;
 
@@ -90,14 +91,29 @@ Future<Uint8List> rasterizeStable(ui.Picture pic, int w, int h) async {
   throw StateError('no se pudo leer la hoja dibujada: el motor gráfico devolvió datos inestables');
 }
 
-/// PNG (RGB, sin alfa: la hoja es opaca) de píxeles RGBA de [w] x [h]. Se arma en otro isolate.
-Future<Uint8List> opaquePng(Uint8List rgba, int w, int h) => Isolate.run(() {
+/// RGB de píxeles RGBA (la hoja es opaca: el alfa se descarta).
+Uint8List _rgbOf(Uint8List rgba, int w, int h) {
   final rgb = Uint8List(w * h * 3);
   for (var i = 0, j = 0; i < rgba.length; i += 4, j += 3) {
     rgb[j] = rgba[i];
     rgb[j + 1] = rgba[i + 1];
     rgb[j + 2] = rgba[i + 2];
   }
-  final image = im.Image.fromBytes(width: w, height: h, bytes: rgb.buffer, numChannels: 3);
+  return rgb;
+}
+
+/// PNG (RGB, sin alfa: la hoja es opaca) de píxeles RGBA de [w] x [h]. Se arma en otro isolate.
+Future<Uint8List> opaquePng(Uint8List rgba, int w, int h) => Isolate.run(() {
+  final image = im.Image.fromBytes(width: w, height: h, bytes: _rgbOf(rgba, w, h).buffer, numChannels: 3);
   return Uint8List.fromList(im.PngEncoder(level: 3).encode(image));
 });
+
+/// Una hoja dibujada lista para una página del PDF: [w] x [h] píxeles RGB comprimidos con zlib ([deflated]), tal cual
+/// van en el PDF (/FlateDecode). Es lo mismo que el paquete pdf escribía a partir del PNG, sin pasar por el PNG: ni
+/// codificarlo ni volver a decodificarlo (eso pasaba en el hilo principal al guardar), y sin guardar hasta el final los
+/// píxeles crudos de cada página (~11 MB cada una).
+typedef PdfRaster = ({int w, int h, Uint8List deflated});
+
+/// [PdfRaster] de píxeles RGBA de [w] x [h]. Se arma en otro isolate.
+Future<PdfRaster> pdfRaster(Uint8List rgba, int w, int h) =>
+    Isolate.run(() => (w: w, h: h, deflated: Uint8List.fromList(zlib.encode(_rgbOf(rgba, w, h)))));
