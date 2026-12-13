@@ -49,6 +49,11 @@ extension PenInput on PageEditorState {
         sel.titleBand = true;
         liveTick.value++;
       case PenAction.draw:
+        // dibujar fuera de lo elegido lo suelta (p. ej. una nota elegida con un clic en su borde)
+        if (!sel.isEmpty) {
+          final r = sel.bounds(doc);
+          if (r == null || !r.inflate(4).contains(p)) _clearSel();
+        }
         if (ts.tool == Tool.shape) {
           _shapeDown(e, p);
           return;

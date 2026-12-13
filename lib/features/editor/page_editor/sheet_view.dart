@@ -148,7 +148,8 @@ extension SheetView on PageEditorState {
     final drag = sel.drag;
     final handled = !sel.isEmpty && (idle || (drag != null && drag.handle != Handle.move));
     final box = handled ? sel.bounds(doc) : null;
-    final canRotate = sel.strokes.isNotEmpty || sel.texts.isNotEmpty;
+    // los elementos (imágenes, notas, audios) no giran: con alguno elegido no se ofrece rotar, que si no giraría solo la tinta
+    final canRotate = (sel.strokes.isNotEmpty || sel.texts.isNotEmpty) && sel.items.isEmpty;
     final xf = drag?.xf ?? const Xform();
     Offset px(Offset p) => xf.apply(p) * scale;
     final up = Offset(sin(xf.angle), -cos(xf.angle)); // "arriba" del recuadro, ya rotado

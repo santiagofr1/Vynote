@@ -562,6 +562,43 @@ void main() {
     await settle(t, 1000);
   });
 
+  desk('(#69) nota elegida con su dibujo: no se ofrece rotar, y dibujar afuera la suelta', (t) async {
+    await open(t);
+    await insertStickyMenu(t);
+    await clickAt(t, const Offset(380, 420));
+    final ed = editor(t);
+    final it = stickies(t).single;
+    ed.tapTool(Tool.pen);
+    await settle(t, 300);
+    Future<void> line(Offset a) async {
+      final g = await t.startGesture(docToScreen(t)(a), kind: PointerDeviceKind.mouse);
+      for (var i = 1; i <= 6; i++) {
+        await g.moveTo(docToScreen(t)(a + Offset(10.0 * i, 5.0 * i)));
+        await t.pump(const Duration(milliseconds: 16));
+      }
+      await g.up();
+      await settle(t, 400);
+    }
+
+    await line(it.rect.center + const Offset(-30, 0));
+    // se elige desde la agarradera: nota + trazo, sin manija de rotar (giraría solo la tinta)
+    final grip = t.getRect(find.byKey(ValueKey('sticky-grip-${it.id}')));
+    final g = await t.startGesture(grip.center, kind: PointerDeviceKind.mouse);
+    await g.moveTo(grip.center + const Offset(20, 0));
+    await t.pump(const Duration(milliseconds: 16));
+    await g.up();
+    await settle(t, 400);
+    expect(ed.sel.items, {it.id});
+    expect(ed.sel.strokes, hasLength(1));
+    expect(find.byKey(const ValueKey('selHandle-br')), findsOneWidget);
+    expect(find.byKey(const ValueKey('selHandle-rotate')), findsNothing);
+    // dibujar lejos de la nota la suelta
+    await line(Offset(it.rect.left - 150, it.rect.center.dy));
+    expect(ed.sel.isEmpty, isTrue);
+    expect(ed.doc.strokes, hasLength(2));
+    await settle(t, 1000);
+  });
+
   desk('(#69) en modo Texto una imagen elegida con un clic se arrastra con el mouse', (t) async {
     await open(t);
     final ed = editor(t);
