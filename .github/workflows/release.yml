@@ -69,6 +69,16 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libx11-dev libxi-dev
 
+      - name: Rust (cifrado nativo, native/vynote_crypto)
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.93.1
+          targets: x86_64-unknown-linux-gnu
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: native/vynote_crypto
+
       - name: Install dependencies
         run: flutter pub get
 
@@ -99,6 +109,16 @@ jobs:
           channel: stable
           flutter-version: 3.50.1  # la misma que en la PC: 3.50.2 rompe los textos en español y portugués de los tests
           cache: true
+
+      - name: Rust (cifrado nativo, native/vynote_crypto)
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.93.1
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: native/vynote_crypto
 
       - name: Install dependencies
         run: flutter pub get
@@ -190,6 +210,16 @@ jobs:
       - name: Preparar la variante sin Google
         run: tool/fdroid_prepare.sh
 
+      - name: Rust (cifrado nativo, native/vynote_crypto)
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.93.1
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: native/vynote_crypto
+
       - name: Install dependencies
         run: flutter pub get
 
@@ -266,6 +296,16 @@ jobs:
           sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libx11-dev libxi-dev libsecret-1-dev \
             libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev python3-pil
 
+      - name: Rust (cifrado nativo, native/vynote_crypto)
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.93.1
+          targets: x86_64-unknown-linux-gnu
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: native/vynote_crypto
+
       - name: Install dependencies
         run: flutter pub get
 
@@ -319,6 +359,16 @@ jobs:
           channel: stable
           flutter-version: 3.50.1  # la misma que en la PC: 3.50.2 rompe los textos en español y portugués de los tests
           cache: true
+
+      - name: Rust (cifrado nativo, native/vynote_crypto)
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.93.1
+          targets: x86_64-pc-windows-msvc
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: native/vynote_crypto
 
       - name: Install dependencies
         run: flutter pub get

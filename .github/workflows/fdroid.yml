@@ -47,6 +47,16 @@ jobs:
       - name: Preparar la variante de F-Droid
         run: tool/fdroid_prepare.sh
 
+      - name: Rust (cifrado nativo, native/vynote_crypto)
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.93.1
+          targets: aarch64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: native/vynote_crypto
+
       - name: Install dependencies
         run: |
           echo "PUB_CACHE=$PWD/.pub-cache" >> "$GITHUB_ENV"
