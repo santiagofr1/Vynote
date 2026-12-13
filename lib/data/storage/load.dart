@@ -184,7 +184,7 @@ extension StorageLoad on Storage {
     final gens = [for (final s in todo) s.meshGen];
     final feather = meshFeather;
     // solo valores (no los Stroke, que arrastran a la UI): [k, c, w, o, copia de los puntos]
-    final specs = [for (final s in todo) (s.id, s.k, s.c, s.w, s.o, List<double>.of(s.pts), s.pp)];
+    final specs = [for (final s in todo) (s.id, s.k, s.c, s.w, s.o, Float64List.fromList(s.pts), s.pp)];
     final groups = <List<int>>[
       for (var g = 0; g < max(1, par); g++) [for (var i = g; i < todo.length; i += max(1, par)) i],
     ];

@@ -233,7 +233,7 @@ SheetContent decodeSheet(Uint8List bytes) {
       if (n < 0 || n * 3 > r.left) throw SheetFormatException('cantidad de puntos inválida');
       final xs = r.plane(n), ys = r.plane(n);
       if (r.left < n) throw SheetFormatException('faltan presiones');
-      final pts = List<double>.filled(n * 3, 0);
+      final pts = Float64List(n * 3);
       for (var i = 0; i < n; i++) {
         pts[i * 3] = xs[i] / 10;
         pts[i * 3 + 1] = ys[i] / 10;
@@ -273,31 +273,65 @@ Object? _round6(Object? v) => switch (v) {
   _ => v,
 };
 
+/// Recibe el único `Digest` que entrega `md5.startChunkedConversion` al cerrar.
+class _DigestSink implements Sink<Digest> {
+  Digest? last;
+  @override
+  void add(Digest data) => last = data;
+  @override
+  void close() {}
+}
+
 /// Huella del CONTENIDO de una hoja (todo lo que se guarda en su archivo: elementos, orden de dibujo, puntos en
 /// décimas, presión en 1/255), insensible al ruido de 1e-13 que dejan las sumas y restas de `kSheetStep` al cargar y
 /// partir las hojas. Dos contenidos con la misma huella se guardan igual. La carga perezosa la usa para comprobar que
-/// lo que hay en memoria es lo que hay en disco antes de soltar una hoja.
+/// lo que hay en memoria es lo que hay en disco antes de soltar una hoja. Se hashea en binario, sin pasar por texto:
+/// la cabecera de cada trazo y los textos van en UTF-8 y cada punto como entero zigzag-varint en un búfer que se vuelca
+/// al md5 cuando se llena (armar un String con cada punto en decimal costaba 29 ms por hoja en la tablet).
 String sheetDigest(SheetContent c) {
-  final b = StringBuffer();
+  final out = _DigestSink();
+  final sink = md5.startChunkedConversion(out);
+  final buf = Uint8List(1 << 16);
+  var len = 0;
+  void flush() {
+    if (len > 0) sink.add(Uint8List.sublistView(buf, 0, len)); // el md5 lo consume en el momento
+    len = 0;
+  }
+
+  void text(String s) {
+    flush();
+    sink.add(utf8.encode(s));
+  }
+
+  void entero(int v) {
+    if (buf.length - len < 10) flush();
+    var z = _zigzag(v);
+    while (z >= 0x80 || z < 0) {
+      buf[len++] = (z & 0x7F) | 0x80;
+      z >>>= 7;
+    }
+    buf[len++] = z;
+  }
+
   for (final e in sortByZ([...c.items, ...c.strokes, ...c.texts])) {
     switch (e) {
       case final Stroke s:
         final pts = _cleanPts(s.pts); // lo mismo que se guarda (ver encodeSheet)
-        b.write(
+        text(
           'S|${s.id}|${s.k}|${s.c}|${s.w.isFinite ? s.w : 2.0}|${s.o.isFinite && s.o < 1 ? round2(s.o) : 1}|${s.pp == null ? '' : jsonEncode(s.pp!.toJson())}${s.fill == null ? '' : '|f${s.fill}'}|${pts.length ~/ 3}|',
         );
         for (var i = 0; i < pts.length; i++) {
-          b
-            ..write(i % 3 == 2 ? (pts[i] * 255).round().clamp(0, 255) : (pts[i] * 10).round())
-            ..write(',');
+          entero(i % 3 == 2 ? (pts[i] * 255).round().clamp(0, 255) : (pts[i] * 10).round());
         }
       case final TextBlock t:
-        b.write('T|${jsonEncode(_round6(t.toJson()..remove('z')))}');
+        text('T|${jsonEncode(_round6(t.toJson()..remove('z')))}');
       case final Item i:
-        b.write('I|${jsonEncode(_round6(i.toJson()..remove('z')))}');
+        text('I|${jsonEncode(_round6(i.toJson()..remove('z')))}');
       default:
     }
-    b.write('\n');
+    text('\n');
   }
-  return md5.convert(utf8.encode(b.toString())).toString();
+  flush();
+  sink.close();
+  return out.last.toString();
 }

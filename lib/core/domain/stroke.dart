@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'dart:typed_data';
 import 'dart:ui';
 
 import 'geometry.dart';
@@ -166,7 +167,7 @@ class Stroke extends Layered {
 
   /// Copia corrida [d] (con otro [id] si se pega o duplica).
   Stroke moved(Offset d, {String? id}) {
-    final p = List<double>.of(pts);
+    final p = Float64List.fromList(pts);
     if (d != Offset.zero) {
       for (var i = 0; i < p.length; i += 3) {
         p[i] += d.dx;
@@ -182,7 +183,7 @@ class Stroke extends Layered {
   /// Copia transformada por [t] (con otro [id] si hace falta): todos los puntos, y el grosor se multiplica por la escala.
   Stroke transformed(Xform t, {String? id}) {
     if (t.isMove) return moved(t.shift, id: id);
-    final p = List<double>.of(pts);
+    final p = Float64List.fromList(pts);
     for (var i = 0; i < p.length; i += 3) {
       final q = t.apply(Offset(p[i], p[i + 1]));
       p[i] = q.dx;
@@ -239,7 +240,7 @@ class Stroke extends Layered {
   /// Promedio con los vecinos: saca el temblequeo sin deformar. La presión no se toca.
   void smooth() {
     if (n < 4) return;
-    final c = List<double>.of(pts);
+    final c = Float64List.fromList(pts);
     for (var i = 1; i < n - 1; i++) {
       for (var k = 0; k < 2; k++) {
         pts[i * 3 + k] = (c[(i - 1) * 3 + k] + 2 * c[i * 3 + k] + c[(i + 1) * 3 + k]) / 4;
@@ -253,13 +254,13 @@ class Stroke extends Layered {
     (j['k'] ?? 'pen') as String,
     (j['c'] ?? '#22211e') as String,
     jsonDouble(j['w'], 2),
-    [
+    Float64List.fromList([
       for (final p in (j['pts'] as List)) ...[
         jsonDouble(p[0]),
         jsonDouble(p[1]),
         (p as List).length > 2 ? jsonDouble(p[2], .5) : .5,
       ],
-    ],
+    ]),
     jsonDouble(j['o'], 1),
     j['pp'] is Map ? PaintParams.fromJson(j['pp'] as Map) : null,
     j['f'] is String ? j['f'] as String : null,
