@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'affix.dart';
 import 'dictionary.dart';
+import 'text_checker.dart' show WordSpeller;
 
 enum _Cap { none, initial, all, mixed, mixedInitial }
 
@@ -18,12 +19,15 @@ enum _Cap { none, initial, all, mixed, mixedInitial }
 /// This class is synchronous and pure Dart, so it runs on every platform.
 /// For text fields use `HunspellSpellChecker`, which moves the work off the
 /// UI isolate where the platform allows it.
-class Hunspell {
+class Hunspell implements WordSpeller {
   /// Creates a checker for [dictionary].
   Hunspell(this.dictionary);
 
   /// The dictionary this checker uses.
   final HunspellDictionary dictionary;
+
+  @override
+  String get wordChars => dictionary.wordChars;
 
   List<String>? _lowerKeys;
   List<List<WordEntry>>? _entriesByKey;
@@ -88,6 +92,7 @@ class Hunspell {
   /// misspelled, as `(start, end)` offsets into [word]. Returns an empty list
   /// when the whole word is correct, or a single range covering the word when
   /// it has no break points.
+  @override
   List<(int, int)> misspelledParts(String word) {
     if (check(word)) {
       return const <(int, int)>[];
@@ -116,6 +121,7 @@ class Hunspell {
   /// `KEY`, wrong letters from `TRY`, moved letters, split words). If none
   /// of them is a real word an n-gram search over the word list is used.
   /// Words flagged `NOSUGGEST` or `FORBIDDENWORD` are never returned.
+  @override
   List<String> suggest(String word, {int max = 5}) {
     if (max <= 0) {
       return const <String>[];

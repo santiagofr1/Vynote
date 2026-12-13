@@ -32,7 +32,7 @@ jobs:
           flutter-version: 3.50.1  # la misma que en la PC: 3.50.2 rompe los textos en español y portugués de los tests
           cache: true
 
-      - name: Rust (cifrado nativo, native/vynote_crypto)
+      - name: Rust (cifrado y corrector nativos, native/)
         uses: dtolnay/rust-toolchain@master
         with:
           toolchain: 1.93.1
@@ -40,7 +40,9 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: native/vynote_crypto
+          workspaces: |
+            native/vynote_crypto
+            native/vynote_spell
 
       - name: Install dependencies
         run: flutter pub get
