@@ -3,10 +3,21 @@ import 'dart:async';
 
 import 'models.dart';
 import 'tokenizer.dart';
-import 'dictionary.dart';
-import 'hunspell.dart';
 
-/// Checks whole texts with a [Hunspell] instance, caching per-word results.
+/// Lo que el chequeo de textos necesita de un diccionario (agregado en Vynote): el [Hunspell] de Dart o el nativo
+/// (`NativeSpeller`, en Rust).
+abstract interface class WordSpeller {
+  /// Misspelled parts of [word] (start, end), or empty if it is correct.
+  List<(int, int)> misspelledParts(String word);
+
+  /// Up to [max] suggestions for [word], best first.
+  List<String> suggest(String word, {int max = 5});
+
+  /// The dictionary's `WORDCHARS` (extra characters that belong to words).
+  String get wordChars;
+}
+
+/// Checks whole texts with a [WordSpeller], caching per-word results.
 ///
 /// Used inside the background isolate (native) or directly (web).
 class HunspellTextChecker {
@@ -14,7 +25,7 @@ class HunspellTextChecker {
   HunspellTextChecker(this.hunspell, {this.cacheSize = 20000});
 
   /// The word-level checker.
-  final Hunspell hunspell;
+  final WordSpeller hunspell;
 
   /// Maximum number of cached word results before the cache is reset.
   final int cacheSize;
@@ -22,9 +33,6 @@ class HunspellTextChecker {
   final Map<String, List<(int, int)>> _partsCache =
       <String, List<(int, int)>>{};
   final Map<String, List<String>> _suggestCache = <String, List<String>>{};
-
-  /// The dictionary backing [hunspell].
-  HunspellDictionary get dictionary => hunspell.dictionary;
 
   /// Misspelled parts of [word] (cached).
   List<(int, int)> misspelledParts(String word) {
@@ -50,7 +58,7 @@ class HunspellTextChecker {
     final List<SpellCheckRange> out = <SpellCheckRange>[];
     for (final WordToken t in tokenizeWords(
       text,
-      extraWordChars: dictionary.wordChars,
+      extraWordChars: hunspell.wordChars,
     )) {
       _checkToken(t, maxSuggestions, out);
     }
@@ -68,7 +76,7 @@ class HunspellTextChecker {
     final Stopwatch sw = Stopwatch()..start();
     for (final WordToken t in tokenizeWords(
       text,
-      extraWordChars: dictionary.wordChars,
+      extraWordChars: hunspell.wordChars,
     )) {
       _checkToken(t, maxSuggestions, out);
       if (sw.elapsed > budget) {

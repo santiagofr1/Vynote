@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import '../../../third_party/hunspell/dictionary.dart';
 import '../../../third_party/hunspell/hunspell.dart';
 import '../../../third_party/hunspell/text_checker.dart';
+import 'native_spell_ffi.dart';
 
 /// Una palabra mal escrita: offsets UTF-16 del texto chequeado, fin exclusivo.
 class SpellIssue {
@@ -48,7 +49,7 @@ class AndroidSpellEngine implements SpellEngine {
   }
 }
 
-/// Hunspell en Dart puro, con los diccionarios que van junto al ejecutable. Todo el trabajo (leer los diccionarios y
+/// Hunspell (en Rust si está la librería nativa; si no, en Dart puro), con los diccionarios que van junto al ejecutable. Todo el trabajo (leer los diccionarios y
 /// chequear) pasa en un isolate de fondo que vive mientras viva el motor, así la interfaz no se traba.
 class HunspellSpellEngine implements SpellEngine {
   HunspellSpellEngine({String? dir}) : dir = dir ?? '${File(Platform.resolvedExecutable).parent.path}/data/dictionaries';
@@ -121,7 +122,12 @@ class HunspellSpellEngine implements SpellEngine {
         try {
           final aff = File('$dir/$file.aff'), dic = File('$dir/$file.dic');
           if (!aff.existsSync() || !dic.existsSync()) return null;
-          return HunspellTextChecker(Hunspell(HunspellDictionary.parse(aff.readAsStringSync(), dic.readAsStringSync())));
+          final affText = aff.readAsStringSync(), dicText = dic.readAsStringSync();
+          // el nativo (Rust) ocupa una fracción de la memoria; si no está, el Hunspell de Dart (mismas respuestas)
+          final WordSpeller speller =
+              NativeSpeller.open(affText, dicText) ??
+              Hunspell(HunspellDictionary.parse(affText, dicText));
+          return HunspellTextChecker(speller);
         } catch (_) {
           return null;
         }
