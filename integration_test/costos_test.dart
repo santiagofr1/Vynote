@@ -33,6 +33,7 @@ import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/export_raster.dart';
 import 'package:apuntes/data/sheet_codec.dart';
 import 'package:apuntes/sync/e2e_crypto.dart';
+import 'package:apuntes/sync/native_crypto_ffi.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -286,6 +287,7 @@ void main() {
     }
 
     // ------------------------------------------------ cifrado
+    _tabla.add('cifrado_nativo ${NativeCrypto.available}');
     final salt = Uint8List.fromList(List.generate(16, (i) => i + 1));
     await _medir('argon2id_estandar', () => deriveKey('frase de prueba para medir', salt, KdfParams.standard),
         calentar: 1, corridas: 3);
@@ -334,6 +336,7 @@ void main() {
         'nucleos': Platform.numberOfProcessors,
         'dart': Platform.version,
         'corridas': _corridas,
+        'cifrado_nativo': NativeCrypto.available,
       },
       'hojas': info,
       'resultados': Map<String, Object>.of(_resultados)..remove('memoria_hoja_grande'),
