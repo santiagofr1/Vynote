@@ -434,6 +434,88 @@ void main() {
     await settle(t, 1000);
   });
 
+  desk('(#53) los títulos del índice siguen exactos cuando el texto pasa a la hoja siguiente', (t) async {
+    t.view.physicalSize = const Size(1440, 900);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    late Notebook nb;
+    await t.runAsync(() async {
+      // cuaderno "viejo": un bloque de 80 renglones que se pasa del final de la hoja 1, y en la hoja 2 un texto que
+      // empieza a mitad de hoja (lejos del margen de arriba)
+      nb = Notebook.create('Viejo');
+      nb.sheets.add(nb.newSheet());
+      final d = NotebookDoc(nb);
+      final x = flowLeft(nb.sheets[0].size), w = flowWidth(nb.sheets[0].size);
+      final a = TextBlock('ta', x, 80, w, [for (var i = 1; i <= 80; i++) 'renglón $i'].join('\n'));
+      final b = TextBlock('tb', x, kSheetStep + 720, w, [for (var i = 1; i <= 10; i++) 'B$i'].join('\n'));
+      d.texts['ta'] = a;
+      d.texts['tb'] = b;
+      Heading mark(String id, String title, TextBlock blk, int para, int sheet) {
+        final r = layoutBlock(blk, d.lineAt(blk.y)).paras[para];
+        return Heading(id, title: title, ids: [blk.id], box: r, y: blk.y + r.top - sheet * kSheetStep);
+      }
+
+      nb.sheets[0].heads.add(mark('hA', 'Título A', a, 74, 0));
+      nb.sheets[1].heads.add(mark('hB', 'Título B', b, 2, 1));
+      final s = Storage(root: root);
+      await s.init();
+      await s.saveNotebook(d);
+      await s.saveIndex(NotesIndex(notebooks: [nb]));
+    });
+    await t.pumpWidget(ApuntesApp(root: root));
+    await until(t, () => find.text('Viejo').evaluate().isNotEmpty);
+    await t.tap(find.text('Viejo'));
+    await t.pump(const Duration(milliseconds: 60));
+    await t.tap(find.text('Viejo').first);
+    await until(t, () => find.byType(PageEditor).evaluate().isNotEmpty);
+    await settle(t, 400);
+    final ed = editor(t);
+    await t.runAsync(() => ed.widget.store.loadSheets(ed.doc, [for (final m in ed.doc.sheets) m.id]));
+    await settle(t, 1500);
+    final d = ed.doc;
+    // ya no hay texto debajo del margen de abajo: el reacomodo ocurrió
+    expect(d.sheetCount, greaterThan(2));
+    final outline = buildOutline(d.nb);
+    // el bloque que tiene el texto [txt] y el índice de su párrafo
+    (TextBlock, int) where(String txt) {
+      for (final b in d.texts.values) {
+        final i = b.body.paras.indexWhere((p) => p.text == txt);
+        if (i >= 0) return (b, i);
+      }
+      fail('no está el párrafo $txt');
+    }
+
+    final seen = <String, double>{};
+    for (final (id, txt) in [('hA', 'renglón 75'), ('hB', 'B3')]) {
+      final (blk, para) = where(txt);
+      final k = d.sheetOfY(blk.y);
+      final r = layoutBlock(blk, d.lineAt(blk.y)).paras[para];
+      final want = blk.y + r.top - k * kSheetStep;
+      final hs = [
+        for (var j = 0; j < d.sheets.length; j++)
+          for (final h in d.sheets[j].heads)
+            if (h.id == id) (j, h),
+      ];
+      expect(hs, hasLength(1), reason: '$id está en una sola hoja');
+      expect(hs.single.$1, k, reason: '$id está en la hoja donde ahora está "$txt"');
+      expect(hs.single.$2.ids, contains(blk.id), reason: '$id apunta al bloque que tiene "$txt"');
+      expect(hs.single.$2.y, closeTo(want, .5), reason: '$id: y exacta de "$txt"');
+      final e = outline.singleWhere((e) => e.headingId == id);
+      expect(e.sheetId, d.sheets[k].id, reason: 'el índice da la hoja de $id');
+      expect(e.y, closeTo(want, .5), reason: 'el índice da la y de $id');
+      seen[id] = want;
+    }
+    // tocar "Título B" en el índice lleva a "B3": queda a la vista
+    await t.tap(find.byKey(const Key('indexEntry-hB')));
+    await settle(t, 1200);
+    final (blk, para) = where('B3');
+    final r = layoutBlock(blk, d.lineAt(blk.y)).paras[para];
+    final p = docToScreen(t)(Offset(blk.x, blk.y + r.top));
+    final view = t.getRect(find.byType(PageEditor));
+    expect(view.contains(p), isTrue, reason: 'el renglón de B3 ($p) se ve en el editor ($view)');
+    await settle(t, 1000);
+  });
+
   desk('(#69) lo dibujado encima de la nota se mueve y se borra con ella', (t) async {
     await open(t);
     await insertStickyMenu(t);
