@@ -20,7 +20,7 @@ Builds:
     commit: ebf02adfd6f57dcc254fa5e6f6d3949bcc797c7c
     sudo:
       - apt-get update
-      - apt-get install -y gcc libc-dev ninja-build unzip
+      - apt-get install -y gcc libc-dev ninja-build unzip rustup
     output: build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
     srclibs:
       - flutter@3.50.1
@@ -38,6 +38,8 @@ Builds:
       - export PUB_CACHE=$(pwd)/.pub-cache
       - tool/fdroid/disable_prebuilt_pdfium.sh
       - tool/fdroid/build_pdfium.sh arm
+      - rustup toolchain install 1.93.1 --profile minimal --target armv7-linux-androideabi
+      - rustup default 1.93.1
       - export VYNOTE_UNSIGNED=1
       - $$flutter$$/bin/flutter build apk --release --split-per-abi --target-platform=android-arm
         --build-number=$$VERCODE$$ -P force-version-code-ignoring-abi=true --dart-define-from-file=google_oauth.json
@@ -48,7 +50,7 @@ Builds:
     commit: ebf02adfd6f57dcc254fa5e6f6d3949bcc797c7c
     sudo:
       - apt-get update
-      - apt-get install -y gcc libc-dev ninja-build unzip
+      - apt-get install -y gcc libc-dev ninja-build unzip rustup
     output: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
     srclibs:
       - flutter@3.50.1
@@ -66,6 +68,8 @@ Builds:
       - export PUB_CACHE=$(pwd)/.pub-cache
       - tool/fdroid/disable_prebuilt_pdfium.sh
       - tool/fdroid/build_pdfium.sh arm64
+      - rustup toolchain install 1.93.1 --profile minimal --target aarch64-linux-android
+      - rustup default 1.93.1
       - export VYNOTE_UNSIGNED=1
       - $$flutter$$/bin/flutter build apk --release --split-per-abi --target-platform=android-arm64
         --build-number=$$VERCODE$$ -P force-version-code-ignoring-abi=true --dart-define-from-file=google_oauth.json
@@ -76,7 +80,7 @@ Builds:
     commit: ebf02adfd6f57dcc254fa5e6f6d3949bcc797c7c
     sudo:
       - apt-get update
-      - apt-get install -y gcc libc-dev ninja-build unzip
+      - apt-get install -y gcc libc-dev ninja-build unzip rustup
     output: build/app/outputs/flutter-apk/app-x86_64-release.apk
     srclibs:
       - flutter@3.50.1
@@ -94,6 +98,8 @@ Builds:
       - export PUB_CACHE=$(pwd)/.pub-cache
       - tool/fdroid/disable_prebuilt_pdfium.sh
       - tool/fdroid/build_pdfium.sh x64
+      - rustup toolchain install 1.93.1 --profile minimal --target x86_64-linux-android
+      - rustup default 1.93.1
       - export VYNOTE_UNSIGNED=1
       - $$flutter$$/bin/flutter build apk --release --split-per-abi --target-platform=android-x64
         --build-number=$$VERCODE$$ -P force-version-code-ignoring-abi=true --dart-define-from-file=google_oauth.json
