@@ -159,7 +159,9 @@ void zoomScrollTests() {
     expect(ed.scroll.offset, greaterThan(y0 + 20), reason: 'la rueda sola scrollea');
 
     // Ctrl + rueda hacia arriba: agranda y deja quieto el punto bajo el cursor
-    final p = c + const Offset(40, 60);
+    // en el centro horizontal: en la tablet acostada la hoja es más angosta que la pantalla y va centrada, así que al
+    // agrandar crece alrededor de su centro y un punto corrido a un costado se mueve (no hay scroll lateral que lo sostenga)
+    final p = c + const Offset(0, 60);
     final f = p - vp.localToGlobal(Offset.zero);
     final y1 = ed.scroll.offset, z1 = ed.ts.zoom;
     final before = ed.layout.toPage(f, off());
