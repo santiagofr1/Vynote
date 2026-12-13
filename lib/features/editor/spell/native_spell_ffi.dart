@@ -33,16 +33,19 @@ class NativeSpeller implements WordSpeller {
   final String wordChars;
 
   /// Carga el diccionario ([aff] y [dic] son los textos de los archivos). null si no está la librería nativa (un build
-  /// sin el hook, o Android) o si no se pudo leer el diccionario: ahí se usa el Hunspell de Dart.
-  static NativeSpeller? open(String aff, String dic) {
+  /// sin el hook) o si no se pudo leer el diccionario.
+  static NativeSpeller? open(String aff, String dic) => openBytes(utf8.encode(aff), utf8.encode(dic));
+
+  /// Como [open], con los archivos tal cual (UTF-8): así no hay que decodificarlos y volver a codificarlos.
+  static NativeSpeller? openBytes(Uint8List aff, Uint8List dic) {
     final Pointer<Void> d;
     try {
-      d = _withUtf8(aff, (a, an) => _withUtf8(dic, (b, bn) => _open(a, an, b, bn)));
+      d = _withBytes(aff, (a, an) => _withBytes(dic, (b, bn) => _open(a, an, b, bn)));
     } on ArgumentError {
       return null; // falta el asset o el símbolo
     }
     if (d == nullptr) return null;
-    final (wordChars, splitsHyphens) = affWordRules(aff);
+    final (wordChars, splitsHyphens) = affWordRules(utf8.decode(aff, allowMalformed: true));
     return NativeSpeller._(d, wordChars, splitsHyphens);
   }
 
@@ -119,8 +122,10 @@ class NativeSpeller implements WordSpeller {
 }
 
 /// Llama a [f] con [s] en UTF-8 en memoria nativa (puntero y largo) y la libera después.
-T _withUtf8<T>(String s, T Function(Pointer<Uint8> p, int n) f) {
-  final Uint8List b = utf8.encode(s);
+T _withUtf8<T>(String s, T Function(Pointer<Uint8> p, int n) f) => _withBytes(utf8.encode(s), f);
+
+/// Llama a [f] con [b] copiado a memoria nativa (puntero y largo) y la libera después.
+T _withBytes<T>(Uint8List b, T Function(Pointer<Uint8> p, int n) f) {
   final p = malloc<Uint8>(b.isEmpty ? 1 : b.length);
   try {
     p.asTypedList(b.length).setAll(0, b);
