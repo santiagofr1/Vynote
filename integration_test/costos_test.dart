@@ -13,7 +13,7 @@
 //   n                     cantidad de corridas medidas
 //   rss_*  maxrss_*       memoria residente del proceso (MB) antes y después de las corridas medidas, y su pico
 // Las mediciones por hoja se llaman <medición>_<hoja> (hojas: chica ~3000 puntos, mediana = 25 renglones + 3
-// resaltados, grande ~46000 puntos, pintura = 40 trazos de pintura):
+// resaltados, grande ~140000 puntos, pintura = 40 trazos de pintura):
 //   codificar / decodificar   encodeSheet / decodeSheet
 //   huella                    sheetDigest
 //   mallas / mallas_borde     buildStrokeMesh de todos los trazos, sin borde y con el borde de la tablet (densidad 1,5)
@@ -166,7 +166,9 @@ Future<Map<String, Object>> _medir(
   return (c, sheetDigest(c));
 }
 
-SheetContent _abrirEnIsolate(Uint8List bytes, double feather) => _abrir(bytes, feather).$1;
+/// Desde una función suelta: la clausura solo lleva [bytes] y [feather] (dentro del test arrastraría el binding).
+Future<SheetContent> _abrirEnIsolate(Uint8List bytes, double feather) =>
+    Isolate.run(() => _abrir(bytes, feather).$1);
 
 (int, int) _tamMallas(SheetContent c, double feather) {
   var b = 0, v = 0;
@@ -193,7 +195,7 @@ void main() {
     final hojas = <String, SheetContent>{
       'chica': _hoja(puntosObjetivo: 3000, semilla: 1),
       'mediana': _hoja(renglones: 25, semilla: 2),
-      'grande': _hoja(puntosObjetivo: 46000, semilla: 3),
+      'grande': _hoja(puntosObjetivo: 140000, semilla: 3),
       'pintura': _pintura(),
     };
     final bytesDe = <String, Uint8List>{for (final e in hojas.entries) e.key: encodeSheet(e.value)};
@@ -228,7 +230,7 @@ void main() {
       }, extra: {'mallas_kb': _redondeo(mb1 / 1024, 1), 'vertices': v1});
       await _medir('abrir_hoja_$nombre', () => _abrir(bytes, borde));
       if (nombre == 'mediana' || nombre == 'grande') {
-        await _medir('abrir_hoja_isolate_$nombre', () => Isolate.run(() => _abrirEnIsolate(bytes, borde)));
+        await _medir('abrir_hoja_isolate_$nombre', () => _abrirEnIsolate(bytes, borde));
       }
     }
 
