@@ -241,6 +241,11 @@ class LEs extends L {
   String get updateConnecting => 'Conectando…';
 
   @override
+  String updateDownloadedOf(String done, String total) {
+    return '$done de $total';
+  }
+
+  @override
   String get updateDownloadFailed => 'No pudimos bajar la actualización. Probá de nuevo en un rato.';
 
   @override

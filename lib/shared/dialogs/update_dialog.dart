@@ -111,9 +111,26 @@ Future<void> offerUpdate(
   }
 }
 
+/// Tamaño para el cartel de descarga: KB enteros si es menos de 1 MB; si no, MB con un decimal
+/// (coma en español y portugués, punto en el resto).
+String formatDownloadSize(int bytes, String languageCode) {
+  if (bytes < 1024 * 1024) return '${(bytes / 1024).round()} KB';
+  final mb = (bytes / 1048576).toStringAsFixed(1);
+  return '${languageCode == 'es' || languageCode == 'pt' ? mb.replaceAll('.', ',') : mb} MB';
+}
+
+String _progressText(BuildContext ctx, (int done, int total)? v) {
+  if (v == null || (v.$2 <= 0 && v.$1 <= 0)) return ctx.l10n.updateConnecting;
+  final loc = Localizations.localeOf(ctx).languageCode;
+  final (done, total) = v;
+  if (total <= 0) return formatDownloadSize(done, loc);
+  final pct = (done * 100 / total).round();
+  return '${ctx.l10n.updateDownloadedOf(formatDownloadSize(done, loc), formatDownloadSize(total, loc))}  ·  $pct %';
+}
+
 Future<void> _downloadAndInstall(BuildContext context, UpdateInfo info) async {
   final cancel = CancelFlag();
-  final progress = ValueNotifier<double?>(null);
+  final progress = ValueNotifier<(int done, int total)?>(null); // null = todavía conectando
   unawaited(
     showDialog<void>(
       context: context,
@@ -122,15 +139,18 @@ Future<void> _downloadAndInstall(BuildContext context, UpdateInfo info) async {
         title: Text(ctx.l10n.updateDownloading),
         content: SizedBox(
           width: 360,
-          child: ValueListenableBuilder<double?>(
+          child: ValueListenableBuilder<(int done, int total)?>(
             valueListenable: progress,
             builder: (_, v, _) => Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                LinearProgressIndicator(key: const Key('updateProgress'), value: v),
+                LinearProgressIndicator(
+                  key: const Key('updateProgress'),
+                  value: v != null && v.$2 > 0 ? v.$1 / v.$2 : null,
+                ),
                 const SizedBox(height: 8),
-                Text(v == null ? ctx.l10n.updateConnecting : '${(v * 100).round()} %'),
+                Text(_progressText(ctx, v), key: const Key('updateProgressText')),
               ],
             ),
           ),
@@ -144,7 +164,7 @@ Future<void> _downloadAndInstall(BuildContext context, UpdateInfo info) async {
   final nav = Navigator.of(context, rootNavigator: true);
   File? file;
   try {
-    file = await Updates.download(info, (done, total) => progress.value = total > 0 ? done / total : null, cancel);
+    file = await Updates.download(info, (done, total) => progress.value = (done, total), cancel);
   } finally {
     if (nav.mounted) nav.pop(); // cierra el diálogo de progreso
     progress.dispose();

@@ -241,6 +241,11 @@ class LPt extends L {
   String get updateConnecting => 'Conectando…';
 
   @override
+  String updateDownloadedOf(String done, String total) {
+    return '$done de $total';
+  }
+
+  @override
   String get updateDownloadFailed => 'Não foi possível baixar a atualização. Tente de novo daqui a pouco.';
 
   @override

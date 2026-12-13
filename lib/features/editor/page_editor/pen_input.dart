@@ -83,6 +83,7 @@ extension PenInput on PageEditorState {
     if (grip != null) {
       FocusManager.instance.primaryFocus?.unfocus();
       sel.selectOne(grip);
+      _addStickyRiders();
       _gripDrag = true;
     } else {
       final r = sel.bounds(doc);
@@ -289,6 +290,7 @@ extension PenInput on PageEditorState {
         capture: sel.capture,
         skipText: sheets ? (t) => isFlowBlock(t, doc.sizeAt(t.y)) : null,
       );
+      _addStickyRiders();
       if (sheets) _selectTextRange(band);
       sel.bandA = sel.bandB = null;
       _set(() {});

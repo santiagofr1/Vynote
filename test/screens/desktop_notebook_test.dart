@@ -5,6 +5,7 @@ import 'package:apuntes/app/app.dart';
 import 'package:apuntes/app/share_desktop.dart';
 import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
+import 'package:apuntes/data/vynote_file.dart';
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:apuntes/features/editor/panels/toolbar.dart';
 import 'package:apuntes/features/editor/panels/format_bar.dart';
@@ -125,6 +126,13 @@ void main() {
   Future<void> clickAt(WidgetTester t, Offset at) async {
     await t.tapAt(docToScreen(t)(at), kind: PointerDeviceKind.mouse);
     await settle(t, 400);
+  }
+
+  /// Las palabras de todo el texto del cuaderno, hoja por hoja y de arriba abajo (para ver que nada se perdió).
+  String flowWords(NotebookDoc d) {
+    final blocks = d.texts.values.where((b) => !b.body.isBlank).toList()
+      ..sort((a, b) => a.y != b.y ? a.y.compareTo(b.y) : a.x.compareTo(b.x));
+    return blocks.map((b) => b.text).join(' ').split(RegExp(r'\s+')).where((w) => w.isNotEmpty).join(' ');
   }
 
   Iterable<Item> stickies(WidgetTester t) => editor(t).doc.items.values.where((i) => i.type == 'sticky');
@@ -376,6 +384,183 @@ void main() {
       await settle(t, 1000);
     });
   }
+
+  desk('(#53) un cuaderno viejo con texto que pasa del final de la hoja lo sigue en la hoja siguiente', (t) async {
+    t.view.physicalSize = const Size(1440, 900);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final bytes = File('test/fixtures/issue53_old_text.vynote').readAsBytesSync();
+    // el texto plano de todo el cuaderno tal como viene en el archivo, antes de abrirlo
+    late Notebook imported;
+    var before = '';
+    await t.runAsync(() async {
+      final store = Storage(root: root);
+      await store.init();
+      imported = await importNotebookBytes(store, bytes, taken: {});
+      await store.saveIndex(NotesIndex(notebooks: [imported]));
+      final d = await store.loadNotebook(
+        Notebook(imported.id, imported.name)..sheets.addAll(imported.sheets.map((m) => m.copy())),
+      );
+      before = flowWords(d);
+    });
+    expect(before, isNotEmpty);
+    await t.pumpWidget(ApuntesApp(root: root));
+    await until(t, () => find.text(imported.name).evaluate().isNotEmpty);
+    await t.tap(find.text(imported.name));
+    await t.pump(const Duration(milliseconds: 60));
+    await t.tap(find.text(imported.name).first);
+    await until(t, () => find.byType(PageEditor).evaluate().isNotEmpty);
+    await settle(t, 400);
+    final ed = editor(t);
+    // se cargan todas las hojas (como al recorrerlas) y se deja que el texto siga solo
+    await t.runAsync(() => ed.widget.store.loadSheets(ed.doc, [for (final m in ed.doc.sheets) m.id]));
+    await settle(t, 1500);
+    final d = ed.doc;
+    for (var k = 0; k < d.sheetCount; k++) {
+      final limit = k * kSheetStep + kSheetH - bottomMarginUnits(d.sheets[k].size);
+      expect(
+        d.texts.values.where((b) => !b.body.isBlank && d.sheetOfY(b.y) == k),
+        hasLength(lessThanOrEqualTo(1)),
+        reason: 'hoja $k: el texto es un solo flujo (sin bloques encimados)',
+      );
+      for (final tb in d.texts.values) {
+        if (d.sheetOfY(tb.y) != k) continue;
+        final r = textRect(tb, d.lineAt(tb.y));
+        expect(overflowCut(tb, d.lineAt(tb.y), limit - tb.y), isNull, reason: 'hoja $k: el texto pasa del margen de abajo');
+        expect(r.bottom, lessThanOrEqualTo(limit + 1), reason: 'hoja $k: el texto termina debajo del margen');
+      }
+    }
+    expect(flowWords(d), before, reason: 'no se perdió ni se movió de lugar ninguna palabra');
+    await settle(t, 1000);
+  });
+
+  desk('(#53) los títulos del índice siguen exactos cuando el texto pasa a la hoja siguiente', (t) async {
+    t.view.physicalSize = const Size(1440, 900);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    late Notebook nb;
+    await t.runAsync(() async {
+      // cuaderno "viejo": un bloque de 80 renglones que se pasa del final de la hoja 1, y en la hoja 2 un texto que
+      // empieza a mitad de hoja (lejos del margen de arriba)
+      nb = Notebook.create('Viejo');
+      nb.sheets.add(nb.newSheet());
+      final d = NotebookDoc(nb);
+      final x = flowLeft(nb.sheets[0].size), w = flowWidth(nb.sheets[0].size);
+      final a = TextBlock('ta', x, 80, w, [for (var i = 1; i <= 80; i++) 'renglón $i'].join('\n'));
+      final b = TextBlock('tb', x, kSheetStep + 720, w, [for (var i = 1; i <= 10; i++) 'B$i'].join('\n'));
+      d.texts['ta'] = a;
+      d.texts['tb'] = b;
+      Heading mark(String id, String title, TextBlock blk, int para, int sheet) {
+        final r = layoutBlock(blk, d.lineAt(blk.y)).paras[para];
+        return Heading(id, title: title, ids: [blk.id], box: r, y: blk.y + r.top - sheet * kSheetStep);
+      }
+
+      nb.sheets[0].heads.add(mark('hA', 'Título A', a, 74, 0));
+      nb.sheets[1].heads.add(mark('hB', 'Título B', b, 2, 1));
+      final s = Storage(root: root);
+      await s.init();
+      await s.saveNotebook(d);
+      await s.saveIndex(NotesIndex(notebooks: [nb]));
+    });
+    await t.pumpWidget(ApuntesApp(root: root));
+    await until(t, () => find.text('Viejo').evaluate().isNotEmpty);
+    await t.tap(find.text('Viejo'));
+    await t.pump(const Duration(milliseconds: 60));
+    await t.tap(find.text('Viejo').first);
+    await until(t, () => find.byType(PageEditor).evaluate().isNotEmpty);
+    await settle(t, 400);
+    final ed = editor(t);
+    await t.runAsync(() => ed.widget.store.loadSheets(ed.doc, [for (final m in ed.doc.sheets) m.id]));
+    await settle(t, 1500);
+    final d = ed.doc;
+    // ya no hay texto debajo del margen de abajo: el reacomodo ocurrió
+    expect(d.sheetCount, greaterThan(2));
+    final outline = buildOutline(d.nb);
+    // el bloque que tiene el texto [txt] y el índice de su párrafo
+    (TextBlock, int) where(String txt) {
+      for (final b in d.texts.values) {
+        final i = b.body.paras.indexWhere((p) => p.text == txt);
+        if (i >= 0) return (b, i);
+      }
+      fail('no está el párrafo $txt');
+    }
+
+    final seen = <String, double>{};
+    for (final (id, txt) in [('hA', 'renglón 75'), ('hB', 'B3')]) {
+      final (blk, para) = where(txt);
+      final k = d.sheetOfY(blk.y);
+      final r = layoutBlock(blk, d.lineAt(blk.y)).paras[para];
+      final want = blk.y + r.top - k * kSheetStep;
+      final hs = [
+        for (var j = 0; j < d.sheets.length; j++)
+          for (final h in d.sheets[j].heads)
+            if (h.id == id) (j, h),
+      ];
+      expect(hs, hasLength(1), reason: '$id está en una sola hoja');
+      expect(hs.single.$1, k, reason: '$id está en la hoja donde ahora está "$txt"');
+      expect(hs.single.$2.ids, contains(blk.id), reason: '$id apunta al bloque que tiene "$txt"');
+      expect(hs.single.$2.y, closeTo(want, .5), reason: '$id: y exacta de "$txt"');
+      final e = outline.singleWhere((e) => e.headingId == id);
+      expect(e.sheetId, d.sheets[k].id, reason: 'el índice da la hoja de $id');
+      expect(e.y, closeTo(want, .5), reason: 'el índice da la y de $id');
+      seen[id] = want;
+    }
+    // tocar "Título B" en el índice lleva a "B3": queda a la vista
+    await t.tap(find.byKey(const Key('indexEntry-hB')));
+    await settle(t, 1200);
+    final (blk, para) = where('B3');
+    final r = layoutBlock(blk, d.lineAt(blk.y)).paras[para];
+    final p = docToScreen(t)(Offset(blk.x, blk.y + r.top));
+    final view = t.getRect(find.byType(PageEditor));
+    expect(view.contains(p), isTrue, reason: 'el renglón de B3 ($p) se ve en el editor ($view)');
+    await settle(t, 1000);
+  });
+
+  desk('(#69) lo dibujado encima de la nota se mueve y se borra con ella', (t) async {
+    await open(t);
+    await insertStickyMenu(t);
+    await clickAt(t, const Offset(380, 420));
+    final ed = editor(t);
+    final it = stickies(t).single;
+    ed.tapTool(Tool.pen);
+    await settle(t, 300);
+    // un trazo con el mouse adentro de la nota
+    final c = it.rect.center;
+    final g0 = await t.startGesture(docToScreen(t)(c + const Offset(-30, 0)), kind: PointerDeviceKind.mouse);
+    for (var i = 1; i <= 6; i++) {
+      await g0.moveTo(docToScreen(t)(c + Offset(-30.0 + 10 * i, 5.0 * i)));
+      await t.pump(const Duration(milliseconds: 16));
+    }
+    await g0.up();
+    await settle(t, 400);
+    expect(ed.doc.strokes, hasLength(1));
+    final s = ed.doc.strokes.values.single;
+    final sx0 = s.bounds.left, x0 = it.x;
+    // la nota se arrastra desde su agarradera 100 px a la derecha: el trazo va con ella
+    final grip = t.getRect(find.byKey(ValueKey('sticky-grip-${it.id}')));
+    final g = await t.startGesture(grip.center, kind: PointerDeviceKind.mouse);
+    for (var i = 1; i <= 10; i++) {
+      await g.moveTo(grip.center + Offset(10.0 * i, 0));
+      await t.pump(const Duration(milliseconds: 16));
+    }
+    await g.up();
+    await settle(t, 400);
+    expect(it.x - x0, closeTo(100 / ed.scale, 1));
+    final moved = ed.doc.strokes.values.single;
+    expect(moved.bounds.left - sx0, closeTo(100 / ed.scale, 1));
+    // elegida y borrada con Supr: se va el trazo también
+    expect(ed.sel.strokes, {moved.id});
+    await t.sendKeyEvent(LogicalKeyboardKey.delete);
+    await settle(t, 300);
+    expect(ed.doc.items, isEmpty);
+    expect(ed.doc.strokes, isEmpty);
+    // deshacer devuelve los dos
+    ed.undo();
+    await settle(t, 300);
+    expect(ed.doc.items, hasLength(1));
+    expect(ed.doc.strokes, hasLength(1));
+    await settle(t, 1000);
+  });
 
   desk('(#69) en modo Texto una imagen elegida con un clic se arrastra con el mouse', (t) async {
     await open(t);

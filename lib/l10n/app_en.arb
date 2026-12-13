@@ -81,6 +81,7 @@
   "updateInstall": "Update",
   "updateDownloading": "Downloading the new version",
   "updateConnecting": "Connecting…",
+  "updateDownloadedOf": "{done} of {total}",
   "updateDownloadFailed": "We couldn't download the update. Try again in a while.",
   "updateStepTitle": "One more step",
   "updatePermissionBody": "Android needs you to allow Vynote to install its own update. It's only needed once. We'll take you to settings: turn on \"Allow from this source\", come back and tap Update again.",

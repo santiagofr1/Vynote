@@ -531,6 +531,12 @@ abstract class L {
   /// **'Conectando…'**
   String get updateConnecting;
 
+  /// Download progress dialog: MB downloaded of the total
+  ///
+  /// In es, this message translates to:
+  /// **'{done} de {total}'**
+  String updateDownloadedOf(String done, String total);
+
   /// Snackbar when the update download fails
   ///
   /// In es, this message translates to:

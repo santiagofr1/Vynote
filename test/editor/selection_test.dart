@@ -17,6 +17,82 @@ void main() {
     return p;
   }
 
+  group('addStickyRiders (#69)', () {
+    // nota en (100,100) de 200x200, con z bajo; lo demás se prueba contra ella
+    NotebookDoc withNote() {
+      final d = NotebookDoc(Notebook.create('t'));
+      d.items['n'] = Item('n', 'sticky', 100, 100, 200, 200)..z = 1;
+      return d;
+    }
+
+    Stroke line(String id, double x0, double x1, int z) => Stroke(id, 'pen', '#000000', 2, [
+      for (var i = 0; i <= 10; i++) ...[x0 + (x1 - x0) * i / 10, 200, .5],
+    ])..z = z;
+
+    Selection pick(NotebookDoc d) => Selection()
+      ..selectOne(d.items['n']!)
+      ..addStickyRiders(d);
+
+    test('un trazo encima y adentro viaja con la nota', () {
+      final d = withNote();
+      d.strokes['s'] = line('s', 120, 280, 5);
+      final sel = pick(d);
+      expect(sel.items, {'n'});
+      expect(sel.strokes, {'s'});
+    });
+
+    test('un trazo encima con la mitad afuera no viaja', () {
+      final d = withNote();
+      d.strokes['s'] = line('s', 200, 400, 5); // 5 de los 11 puntos adentro
+      expect(pick(d).strokes, isEmpty);
+    });
+
+    test('un trazo adentro pero debajo de la nota no viaja', () {
+      final d = withNote();
+      d.strokes['s'] = line('s', 120, 280, 0);
+      expect(pick(d).strokes, isEmpty);
+    });
+
+    test('un texto encima con el centro adentro viaja', () {
+      final d = withNote();
+      d.texts['t'] = TextBlock('t', 120, 150, 100, 'hola')..z = 5;
+      d.texts['lejos'] = TextBlock('lejos', 600, 150, 100, 'chau')..z = 5;
+      final sel = pick(d);
+      expect(sel.texts, {'t'});
+    });
+
+    test('una imagen encima con el centro adentro viaja', () {
+      final d = withNote();
+      d.items['img'] = Item('img', 'image', 150, 150, 80, 80)..z = 5;
+      d.items['abajo'] = Item('abajo', 'image', 150, 150, 80, 80)..z = 0;
+      final sel = pick(d);
+      expect(sel.items, {'n', 'img'});
+    });
+
+    test('cada nota es independiente: otra nota encima no viaja, y lo escrito sobre ella es suyo', () {
+      final d = withNote();
+      d.items['arriba'] = Item('arriba', 'sticky', 150, 150, 100, 100)..z = 3;
+      d.strokes['enLaDeArriba'] = line('enLaDeArriba', 160, 240, 5);
+      d.strokes['enLaDeAbajo'] = Stroke('enLaDeAbajo', 'pen', '#000000', 2, [110, 110, .5, 140, 120, .5])..z = 5;
+      final sel = pick(d);
+      expect(sel.items, {'n'});
+      expect(sel.strokes, {'enLaDeAbajo'});
+      final top = Selection()
+        ..selectOne(d.items['arriba']!)
+        ..addStickyRiders(d);
+      expect(top.items, {'arriba'});
+      expect(top.strokes, {'enLaDeArriba'});
+    });
+
+    test('sin notas elegidas no suma nada', () {
+      final d = withNote();
+      d.strokes['s'] = line('s', 120, 280, 5);
+      final sel = Selection()..selectOne(d.strokes['s']!);
+      sel.addStickyRiders(d);
+      expect(sel.allIds, {'s'});
+    });
+  });
+
   group('selectAll', () {
     NotebookDoc three() {
       final nb = Notebook.create('t');

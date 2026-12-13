@@ -500,6 +500,10 @@ void main() {
       await t.pump(const Duration(milliseconds: 200));
       await save(t, doc, 'nota');
       final it = doc.items.values.single;
+      // en la tablet la nota sale sin elegir (#69): se la elige moviéndola desde su agarradera
+      final grip = t.getCenter(find.byKey(ValueKey('sticky-grip-${it.id}')));
+      await stylus(t, [grip, grip + const Offset(15, 0), grip + const Offset(30, 0)]);
+      await save(t, doc, 'mover la nota');
       final w = it.w;
       await t.drag(find.byKey(const ValueKey('selHandle-br')), const Offset(50, 40));
       await t.pump();

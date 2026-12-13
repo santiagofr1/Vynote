@@ -320,6 +320,18 @@
   "@updateConnecting": {
     "description": "Download progress dialog: shown before the first byte arrives"
   },
+  "updateDownloadedOf": "{done} de {total}",
+  "@updateDownloadedOf": {
+    "description": "Download progress dialog: MB downloaded of the total",
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
   "updateDownloadFailed": "No pudimos bajar la actualización. Probá de nuevo en un rato.",
   "@updateDownloadFailed": {
     "description": "Snackbar when the update download fails"
