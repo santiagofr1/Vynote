@@ -383,37 +383,50 @@ extension TextEditing on PageEditorState {
       final moved = t.copy(d: Offset(0, startY - t.y));
       doc.markDirtyElement(moved);
       texts.put(id, moved);
+      _moveHeads(t, null, null, moved, 0, t.body.paras.length, k);
       nextId = id;
       nextCaret = caret;
     } else {
       final c = cont != null
           ? (cont.copy(d: Offset(0, startY - cont.y))..body = tail.followedBy(cont.body))
           : (TextBlock(newId('t'), t.x, startY, t.w, '', body: tail)..z = doc.nextZ());
-      if (cont != null) {
-        doc.markDirtyElement(cont);
-        // las zonas de los títulos del bloque son relativas a su esquina, que subió, y ahora hay texto antes
-        final shift = textRect(TextBlock('', t.x, 0, cont.w, '', body: tail), doc.lineAt(startY)).height;
-        for (final h in next.heads) {
-          if (!h.ids.contains(cont.id)) continue;
-          final b = h.box;
-          if (b != null) {
-            h.box = b.shift(Offset(0, shift));
-            h.y = c.y + h.box!.top - nextTop;
-          } else {
-            h.y += startY - cont.y + shift;
-          }
-        }
-      }
+      if (cont != null) doc.markDirtyElement(cont);
       doc.markDirtyElement(c);
       texts.put(c.id, c);
       doc.markDirtyElement(t);
-      texts.put(id, cutG == 0 ? null : (t.copy()..body = head)); // sin nada antes del corte, el bloque se va
+      final headBlock = cutG == 0 ? null : (t.copy()..body = head); // sin nada antes del corte, el bloque se va
+      texts.put(id, headBlock);
+      _moveHeads(t, headBlock, cont, c, cut.$1, tail.paras.length, k);
       nextId = c.id;
       if (caret != null && caret >= cutG) nextCaret = caret - cutG;
     }
     final more = _flowText(nextId, nextCaret);
     if (nextCaret != null) return more ?? (nextId, nextCaret);
     return (id, caret ?? -1); // el cursor (si había) quedó en lo que entra de [id]
+  }
+
+  /// Acomoda los títulos del índice después de pasar [next] (lo que no entra de [before]) a la hoja siguiente a [k] (#53).
+  void _moveHeads(TextBlock before, TextBlock? head, TextBlock? cont, TextBlock next, int cutPara, int tailParas, int k) {
+    final from = doc.sheets[k], to = doc.sheets[k + 1];
+    if (from.heads.isEmpty && to.heads.isEmpty) return;
+    remapHeadsAfterOverflow(
+      fromHeads: from.heads,
+      toHeads: to.heads,
+      before: before,
+      head: head,
+      contBefore: cont,
+      next: next,
+      cutPara: cutPara,
+      tailParas: tailParas,
+      line: doc.lineAt(before.y),
+      toLine: doc.lineAt(next.y),
+      fromSheetTop: k * kSheetStep,
+      toSheetTop: (k + 1) * kSheetStep,
+    );
+    final now = DateTime.now().millisecondsSinceEpoch;
+    from.updated = to.updated = now;
+    _outline = null;
+    widget.onHeadingsChanged?.call();
   }
 
   /// Lleva el scroll para que se vea el principio del bloque [id] si quedó fuera de la vista.

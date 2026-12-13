@@ -78,6 +78,9 @@ void _dropIds(List<Heading> heads, Set<String> gone) {
   }
 }
 
+/// Tolerancia al ver qué párrafos cubre una zona guardada: el archivo la redondea a 0,1 y no debe tocar al vecino.
+const _boxTol = .3;
+
 void _remapHeads(
   List<Heading> heads,
   List<TextBlock> live,
@@ -105,7 +108,7 @@ void _remapHeads(
       if (ob != null) {
         for (var i = 0; i < oldParas.length; i++) {
           final r = oldParas[i];
-          if (r.top < ob.bottom - .01 && r.bottom > ob.top + .01) idx.add(i);
+          if (r.top < ob.bottom - _boxTol && r.bottom > ob.top + _boxTol) idx.add(i);
         }
       }
       // sin zona propia: si el bloque no es el único del flujo, el título queda atado a todos sus párrafos
@@ -121,6 +124,116 @@ void _remapHeads(
     if (box != null) {
       h.box = box;
       h.y = merged.y + box.top - sheetTop;
+    }
+  }
+}
+
+/// Índices de los párrafos de [paras] (rects relativos al bloque) que se superponen con [box]; si ninguno (o sin [box]),
+/// todos.
+List<int> _overlapIdx(List<Rect> paras, Rect? box) {
+  final idx = <int>[];
+  if (box != null) {
+    for (var i = 0; i < paras.length; i++) {
+      final r = paras[i];
+      if (r.top < box.bottom - _boxTol && r.bottom > box.top + _boxTol) idx.add(i);
+    }
+  }
+  return idx.isEmpty ? [for (var i = 0; i < paras.length; i++) i] : idx;
+}
+
+Rect? _unionIdx(List<Rect> paras, Iterable<int> idx) {
+  Rect? box;
+  for (final j in idx) {
+    if (j < 0 || j >= paras.length) continue;
+    box = box == null ? paras[j] : box.expandToInclude(paras[j]);
+  }
+  return box;
+}
+
+/// Acomoda los títulos después de pasar a la hoja siguiente lo que no entra de un bloque (#53). Los títulos de
+/// [fromHeads] (hoja k) cuyos párrafos siguen en [head] se quedan, con la zona y la altura de ahora; los que empiezan en
+/// lo que se fue se mudan a [toHeads] (hoja k+1) y apuntan al bloque [next]. Los de [toHeads] que marcaban [contBefore]
+/// (al que se le antepuso lo que se fue, [tailParas] párrafos) corren sus párrafos. Las zonas salen del layout real de
+/// cada bloque, como en [mergeSheetFlow]. Se modifican las listas y los títulos en el lugar. [before] es el bloque antes
+/// del corte; [head] lo que queda en la hoja k (null si no queda nada); [cutPara] el párrafo del corte. [toLine] es el
+/// renglón de la hoja siguiente (por omisión, [line]).
+void remapHeadsAfterOverflow({
+  required List<Heading> fromHeads,
+  required List<Heading> toHeads,
+  required TextBlock before,
+  required TextBlock? head,
+  required TextBlock? contBefore,
+  required TextBlock next,
+  required int cutPara,
+  required int tailParas,
+  required double line,
+  double? toLine,
+  required double fromSheetTop,
+  required double toSheetTop,
+}) {
+  final nextLayout = layoutBlock(next, toLine ?? line).paras;
+  // (c) los que ya estaban en la hoja siguiente: se hace antes de mudar los otros, que ya apuntan a [next]
+  if (contBefore != null) {
+    final contLayout = layoutBlock(contBefore, toLine ?? line).paras;
+    for (final h in toHeads) {
+      if (!h.ids.contains(contBefore.id)) continue;
+      final ob = h.box;
+      if (ob != null) {
+        final b = _unionIdx(nextLayout, [for (final i in _overlapIdx(contLayout, ob)) i + tailParas]);
+        if (b != null) {
+          h.box = b;
+          h.y = next.y + b.top - toSheetTop;
+        }
+      } else {
+        h.y = next.y - toSheetTop;
+      }
+      if (next.id != contBefore.id) {
+        h.ids.remove(contBefore.id);
+        if (!h.ids.contains(next.id)) h.ids.add(next.id);
+      }
+    }
+  }
+  // (a), (b), (d) los de la hoja de donde sale el texto
+  final beforeLayout = layoutBlock(before, line).paras;
+  final headLayout = head == null ? const <Rect>[] : layoutBlock(head, line).paras;
+  final wholeMoved = head == null && contBefore == null && cutPara == 0;
+  for (final h in List.of(fromHeads)) {
+    if (!h.ids.contains(before.id)) continue;
+    final ob = h.box;
+    var stays = false;
+    Rect? box;
+    double? y;
+    if (ob == null) {
+      stays = head != null;
+      if (stays) {
+        y = head.y - fromSheetTop;
+      } else {
+        y = next.y - toSheetTop;
+      }
+    } else {
+      final idx = _overlapIdx(beforeLayout, ob)..sort();
+      final first = idx.first;
+      // el corte a mitad de párrafo deja su primera parte en head
+      final splitMid = head != null && head.body.paras.length > cutPara;
+      stays = head != null && (first < cutPara || (first == cutPara && splitMid));
+      if (stays) {
+        box = _unionIdx(headLayout, idx.where((i) => i < headLayout.length));
+        if (box != null) y = head.y + box.top - fromSheetTop;
+      } else if (wholeMoved) {
+        box = ob;
+        y = next.y + ob.top - toSheetTop;
+      } else {
+        box = _unionIdx(nextLayout, [for (final i in idx) i - cutPara]);
+        if (box != null) y = next.y + box.top - toSheetTop;
+      }
+    }
+    if (box != null) h.box = box;
+    if (y != null) h.y = y;
+    if (!stays) {
+      fromHeads.remove(h);
+      h.ids.remove(before.id);
+      if (!h.ids.contains(next.id)) h.ids.add(next.id);
+      toHeads.add(h);
     }
   }
 }
