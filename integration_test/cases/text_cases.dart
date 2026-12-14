@@ -92,13 +92,11 @@ void textTests() {
   });
 
   testWidgets('texto: el corrector subraya la palabra mal escrita y la corrige desde el menú', (t) async {
-    // en Android el motor es el corrector del sistema: si está apagado o no corrige (el del teclado de Samsung contesta
-    // una lista vacía a todo, en cualquier idioma) no hay qué probar de él; igual se prueba lo de Vynote (subrayado,
-    // burbuja y menú) con un motor que marca "aplicacion"
-    if (Platform.isAndroid &&
-        ((await DefaultSpellCheckService().fetchSpellCheckSuggestions(const Locale('es'), 'una aplicacion'))?.isEmpty ??
-            true)) {
-      debugPrint('AVISO: el corrector del sistema no marca "aplicacion" (apagado o no corrige): se prueba con uno falso');
+    // el motor real es Hunspell en Rust (PC y Android); si en Android faltara la librería, el de respaldo es el del
+    // sistema, que puede no marcar nada (el del teclado de Samsung contesta vacío a todo): ahí igual se prueba lo de
+    // Vynote (subrayado, burbuja y menú) con un motor que marca "aplicacion"
+    if (Platform.isAndroid && ((await spellEngine?.check('una aplicacion', 'es'))?.isEmpty ?? true)) {
+      debugPrint('AVISO: el corrector no marca "aplicacion" (sin la librería nativa?): se prueba con uno falso');
       spellEngineOverride = _AplicacionSpell();
       addTearDown(() => spellEngineOverride = null);
     }

@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:apuntes/features/editor/spell/native_spell_ffi.dart';
 import 'package:apuntes/features/editor/spell/spell_service.dart';
@@ -103,4 +104,40 @@ void main() {
     expect(r.single.start, 4);
     expect(r.single.suggestions.first, 'aplicación');
   });
+
+  test('los diccionarios van como assets de la app y el motor los lee de ahí', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    for (final f in HunspellSpellEngine.files.values) {
+      final d = await assetDictionary(f);
+      expect(d, isNotNull, reason: f);
+      expect(d!.$1.length, File('dictionaries/$f.aff').lengthSync());
+      expect(d.$2.length, File('dictionaries/$f.dic').lengthSync());
+    }
+    expect(await assetDictionary('xx_XX'), isNull);
+    final e = HunspellSpellEngine(); // el de siempre: de los assets
+    addTearDown(e.dispose);
+    expect((await e.check('una aplicacion', 'es'))!.single.suggestions.first, 'aplicación');
+  });
+
+  test('sin el de Dart (Android): si el nativo no puede, da null y se usa el de respaldo', () async {
+    // un diccionario que el nativo no lee (no es UTF-8): sin el de Dart no hay corrector para ese idioma
+    final roto = HunspellSpellEngine(
+      loader: (_) async => (Uint8List.fromList([0xff, 0xfe]), Uint8List.fromList([0xff])),
+      allowDart: false,
+    );
+    addTearDown(roto.dispose);
+    expect(await roto.check('hola', 'es'), isNull);
+    final f = FallbackSpellEngine(roto, _Fijo());
+    expect((await f.check('hola', 'es'))!.single.suggestions, ['respaldo']);
+    // y si el primero contesta, el de respaldo no se usa
+    final bueno = HunspellSpellEngine(dir: 'dictionaries', allowDart: false);
+    addTearDown(bueno.dispose);
+    expect((await FallbackSpellEngine(bueno, _Fijo()).check('una aplicacion', 'es'))!.single.suggestions.first, 'aplicación');
+  });
+}
+
+class _Fijo implements SpellEngine {
+  @override
+  Future<List<SpellIssue>?> check(String text, String lang) async => [const SpellIssue(0, 1, ['respaldo'])];
+
 }

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 import 'dart:ui' show Locale;
@@ -49,12 +50,36 @@ class AndroidSpellEngine implements SpellEngine {
   }
 }
 
-/// Hunspell (en Rust si está la librería nativa; si no, en Dart puro), con los diccionarios que van junto al ejecutable. Todo el trabajo (leer los diccionarios y
-/// chequear) pasa en un isolate de fondo que vive mientras viva el motor, así la interfaz no se traba.
-class HunspellSpellEngine implements SpellEngine {
-  HunspellSpellEngine({String? dir}) : dir = dir ?? '${File(Platform.resolvedExecutable).parent.path}/data/dictionaries';
+/// Lee los dos archivos de un diccionario (`<file>.aff` y `<file>.dic`, tal cual, UTF-8); null si no están.
+typedef DictionaryLoader = Future<(Uint8List, Uint8List)?> Function(String file);
 
-  final String dir;
+/// Los diccionarios que van con la app (assets `dictionaries/`, en la PC y en Android).
+Future<(Uint8List, Uint8List)?> assetDictionary(String file) async {
+  try {
+    final aff = await rootBundle.load('dictionaries/$file.aff'), dic = await rootBundle.load('dictionaries/$file.dic');
+    return (Uint8List.sublistView(aff), Uint8List.sublistView(dic));
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Los diccionarios de una carpeta del disco (los tests).
+DictionaryLoader dictionaryDir(String dir) => (file) async {
+  final aff = File('$dir/$file.aff'), dic = File('$dir/$file.dic');
+  if (!await aff.exists() || !await dic.exists()) return null;
+  return (await aff.readAsBytes(), await dic.readAsBytes());
+};
+
+/// Hunspell con los diccionarios de la app: en Rust (`spellbook`, ver [NativeSpeller]) y, si falta la librería nativa
+/// y [allowDart], en Dart puro (mismas respuestas, ~15 veces más memoria: en Android no se permite). Todo el trabajo
+/// (cargar los diccionarios y chequear) pasa en un isolate de fondo que vive mientras viva el motor, así la interfaz no
+/// se traba; los archivos los lee [loader] en el isolate principal (los assets no se leen desde otro isolate).
+class HunspellSpellEngine implements SpellEngine {
+  HunspellSpellEngine({DictionaryLoader? loader, String? dir, this.allowDart = true})
+    : loader = loader ?? (dir != null ? dictionaryDir(dir) : assetDictionary);
+
+  final DictionaryLoader loader;
+  final bool allowDart;
 
   static const files = {'es': 'es_AR', 'en': 'en_US', 'pt': 'pt_BR'};
 
@@ -63,6 +88,7 @@ class HunspellSpellEngine implements SpellEngine {
   ReceivePort? _from;
   Future<void>? _starting;
   final _pending = <int, Completer<List<SpellIssue>?>>{};
+  final _sent = <String, Future<void>>{}; // diccionarios ya mandados al isolate
   int _nextId = 0;
   bool _disposed = false;
 
@@ -84,16 +110,29 @@ class HunspellSpellEngine implements SpellEngine {
 
   static SpellIssue _issue(List r) => SpellIssue(r[0] as int, r[1] as int, (r[2] as List).cast<String>());
 
+  /// Manda el diccionario [file] al isolate (una vez; null si no está).
+  Future<void> _send(String file) => _sent[file] ??= () async {
+    final d = await loader(file);
+    _to!.send((
+      'load',
+      file,
+      d == null ? null : TransferableTypedData.fromList([d.$1]),
+      d == null ? null : TransferableTypedData.fromList([d.$2]),
+      allowDart,
+    ));
+  }();
+
   @override
   Future<List<SpellIssue>?> check(String text, String lang) async {
     final file = files[lang];
     if (file == null || _disposed) return null;
     try {
       await (_starting ??= _start());
+      await _send(file);
       if (_disposed) return null;
       final id = _nextId++;
       final c = _pending[id] = Completer<List<SpellIssue>?>();
-      _to!.send((id, dir, file, text));
+      _to!.send((id, file, text));
       return await c.future;
     } catch (_) {
       return null;
@@ -111,27 +150,19 @@ class HunspellSpellEngine implements SpellEngine {
     _pending.clear();
   }
 
-  /// El isolate: carga cada diccionario la primera vez que se lo pide y lo guarda.
+  /// El isolate: arma cada diccionario cuando llega y lo guarda; contesta los chequeos.
   static void _workerMain(SendPort main) {
     final port = ReceivePort();
     main.send(port.sendPort);
     final checkers = <String, HunspellTextChecker?>{};
     port.listen((m) {
-      final (int id, String dir, String file, String text) = m as (int, String, String, String);
-      final c = checkers.putIfAbsent(file, () {
-        try {
-          final aff = File('$dir/$file.aff'), dic = File('$dir/$file.dic');
-          if (!aff.existsSync() || !dic.existsSync()) return null;
-          final affText = aff.readAsStringSync(), dicText = dic.readAsStringSync();
-          // el nativo (Rust) ocupa una fracción de la memoria; si no está, el Hunspell de Dart (mismas respuestas)
-          final WordSpeller speller =
-              NativeSpeller.open(affText, dicText) ??
-              Hunspell(HunspellDictionary.parse(affText, dicText));
-          return HunspellTextChecker(speller);
-        } catch (_) {
-          return null;
-        }
-      });
+      if (m is (String, String, TransferableTypedData?, TransferableTypedData?, bool)) {
+        final (_, file, aff, dic, allowDart) = m;
+        checkers[file] = _checker(aff?.materialize().asUint8List(), dic?.materialize().asUint8List(), allowDart);
+        return;
+      }
+      final (int id, String file, String text) = m as (int, String, String);
+      final c = checkers[file];
       if (c == null) {
         main.send((id, null));
         return;
@@ -142,6 +173,30 @@ class HunspellSpellEngine implements SpellEngine {
       main.send((id, out));
     });
   }
+
+  static HunspellTextChecker? _checker(Uint8List? aff, Uint8List? dic, bool allowDart) {
+    if (aff == null || dic == null) return null;
+    try {
+      // el nativo (Rust) ocupa una fracción de la memoria; si no está, el Hunspell de Dart (mismas respuestas)
+      final WordSpeller? speller =
+          NativeSpeller.openBytes(aff, dic) ??
+          (allowDart ? Hunspell(HunspellDictionary.parse(utf8.decode(aff), utf8.decode(dic))) : null);
+      return speller == null ? null : HunspellTextChecker(speller);
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
+/// Usa [primary] y, si no puede chequear (da null: sin librería nativa, sin diccionario de ese idioma), [secondary].
+class FallbackSpellEngine implements SpellEngine {
+  FallbackSpellEngine(this.primary, this.secondary);
+
+  final SpellEngine primary, secondary;
+
+  @override
+  Future<List<SpellIssue>?> check(String text, String lang) async =>
+      await primary.check(text, lang) ?? await secondary.check(text, lang);
 }
 
 /// Reemplaza el motor por uno propio (los tests). Tiene prioridad sobre el de la plataforma.
@@ -154,7 +209,9 @@ bool spellEnginePlatformEnabled = true;
 SpellEngine? spellEngineForPlatform() {
   if (!spellEnginePlatformEnabled || kIsWeb) return null;
   // por el sistema operativo real (no por `defaultTargetPlatform`, que los tests de la tablet simulada ponen en android)
-  if (Platform.isAndroid) return AndroidSpellEngine();
+  // en Android, el mismo Hunspell (en Rust) que en la PC: el corrector del sistema depende del teclado (el de Samsung
+  // no marca nada) y queda solo de respaldo, si falta la librería nativa
+  if (Platform.isAndroid) return FallbackSpellEngine(HunspellSpellEngine(allowDart: false), AndroidSpellEngine());
   if (Platform.isLinux || Platform.isWindows) return HunspellSpellEngine();
   return null;
 }
