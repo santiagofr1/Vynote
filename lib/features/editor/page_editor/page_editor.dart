@@ -10,11 +10,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart' show PdfLink;
 
 import '../../../core/domain/domain.dart';
+import '../../../core/domain/ports.dart';
 import '../../../core/log.dart';
 import '../../../core/theme/colors.dart';
 import '../../../core/theme/metrics.dart';
 import '../../../core/trace.dart';
-import '../../../data/storage.dart';
 import '../../../io/export.dart' show decodeImage;
 import '../../../l10n/l10n.dart';
 import '../../../platform/handwriting.dart';
@@ -94,7 +94,7 @@ const _kScrollTargetLead = 120.0;
 class PageEditor extends StatefulWidget {
   final NotebookDoc doc;
   final ToolState tools;
-  final Storage store;
+  final SheetStore store;
   final bool readOnly; // modo lectura: no se edita y no hay barra de herramientas
   final bool externalToolbar; // escritorio: las herramientas están en la cinta de afuera, el editor no dibuja su barra
   final int initialSheet; // hoja a la que se va al abrir

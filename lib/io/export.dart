@@ -8,7 +8,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../core/domain/domain.dart';
-import '../data/storage.dart';
+import '../core/domain/ports.dart';
 import '../rendering/pdf_pages.dart';
 import '../rendering/sheet_render.dart';
 import '../rendering/text_layout.dart';
@@ -45,7 +45,7 @@ typedef _PdfLink = ({ui.Rect rect, String? url, String? sheetId, String? pdfKey}
 
 /// Los links de la hoja [sheet] de [doc]: los de Vynote y los que traen las páginas de PDF importadas que hay en ella.
 /// Los links a otro cuaderno no se exportan.
-Future<List<_PdfLink>> _sheetLinks(Storage store, NotebookDoc doc, int sheet) async {
+Future<List<_PdfLink>> _sheetLinks(SheetStore store, NotebookDoc doc, int sheet) async {
   final out = <_PdfLink>[];
   final top = sheet * kSheetStep, area = ui.Rect.fromLTWH(0, top, kW, kSheetH), shift = ui.Offset(0, -top);
   for (final it in doc.items.values) {
@@ -91,14 +91,14 @@ typedef _PagePlan = ({String id, SheetMeta meta, PdfRaster raster, List<_PdfLink
 
 /// La preferencia recordada de exportar con el fondo de la hoja (prefs.json, 'exportBg'); por defecto sí.
 // espera los guardados en curso: si se acaba de cambiar el interruptor y se exporta enseguida, vale lo nuevo
-Future<bool> exportBackgroundPref(Storage store) async => (await store.loadPrefsSettled())?['exportBg'] != false;
+Future<bool> exportBackgroundPref(NotebookStore store) async => (await store.loadPrefsSettled())?['exportBg'] != false;
 
 /// Arma el PDF del cuaderno: una página del tamaño de cada hoja, cada una con su fondo y su papel. Las secciones elegidas
 /// ([sections], todas si es null) van una atrás de la otra, en su orden. Los links (de Vynote y de los PDF importados)
 /// siguen andando: a una web, o a otra hoja que esté en el PDF.
 /// [only]: índices de las hojas de la sección abierta a incluir. [onProgress] recibe (hechas, total).
 Future<Uint8List> buildNotebookPdf(
-  Storage store,
+  SheetStore store,
   NotebookDoc nb, {
   void Function(int, int)? onProgress,
   List<int>? only,
@@ -217,7 +217,7 @@ List<ui.Rect> canvasPages(NotebookDoc doc) {
 
 /// El documento completo de la sección [section] de un lienzo (las hojas sin cargar se leen de disco), para partirlo
 /// en páginas. Es del mismo cuaderno pero suelto: no toca el documento abierto.
-Future<NotebookDoc> canvasSectionDoc(Storage store, NotebookDoc doc, Section section) async {
+Future<NotebookDoc> canvasSectionDoc(SheetStore store, NotebookDoc doc, Section section) async {
   final metas = doc.nb.sheetsOf(section.id);
   final active = section.id == doc.nb.activeSection.id;
   final contents = <SheetContent>[];
@@ -234,7 +234,7 @@ Future<NotebookDoc> canvasSectionDoc(Storage store, NotebookDoc doc, Section sec
 /// Cada página (con contenido) de las secciones elegidas de un lienzo, ya dibujada como PNG, de a una.
 /// [onProgress] recibe (hechas, total).
 Stream<({Section section, int n, Uint8List png})> canvasPagePngs(
-  Storage store,
+  SheetStore store,
   NotebookDoc doc, {
   Set<String>? sections,
   void Function(int, int)? onProgress,
@@ -252,7 +252,7 @@ Stream<({Section section, int n, Uint8List png})> canvasPagePngs(
 
 /// Como [canvasPagePngs], con lo que arme [render] de cada página (el PNG o la imagen del PDF).
 Stream<({Section section, int n, T out})> _canvasPageRenders<T>(
-  Storage store,
+  SheetStore store,
   NotebookDoc doc,
   Future<T> Function(NotebookDoc doc, int sheet, {Map<String, ui.Image>? images, ui.Rect? region, bool background})
   render, {
@@ -296,7 +296,7 @@ Stream<({Section section, int n, T out})> _canvasPageRenders<T>(
 /// De dónde dibujar la hoja [k] de [nb]: el propio documento si está cargada; si no, un documento chico con la hoja
 /// de arriba (de memoria o de disco: lo que se le pasa de largo cae en esta) y esta, leída de disco. Devuelve el
 /// documento y el índice de la hoja en él. Lo que esté sin guardar de una hoja cargada se ve igual.
-Future<(NotebookDoc, int)> sheetSource(Storage store, NotebookDoc nb, int k) async {
+Future<(NotebookDoc, int)> sheetSource(SheetStore store, NotebookDoc nb, int k) async {
   if (nb.isLoadedAt(k)) return (nb, k);
   final metas = [if (k > 0) nb.sheets[k - 1], nb.sheets[k]];
   final contents = <SheetContent>[];
@@ -310,7 +310,7 @@ Future<(NotebookDoc, int)> sheetSource(Storage store, NotebookDoc nb, int k) asy
 
 /// Como [sheetSource] pero para una hoja de [exportSheets]: si es de la sección abierta sale del documento; si es de
 /// otra sección, de disco (con la de arriba de SU sección, por si un trazo se pasa).
-Future<(NotebookDoc, int)> exportSource(Storage store, NotebookDoc doc, ExportSheet e) async {
+Future<(NotebookDoc, int)> exportSource(SheetStore store, NotebookDoc doc, ExportSheet e) async {
   if (e.section.id == doc.nb.activeSection.id) return sheetSource(store, doc, e.k);
   final metas = [if (e.k > 0) e.list[e.k - 1], e.list[e.k]];
   final contents = [for (final m in metas) await store.readSheetContent(doc.nb, m)];
@@ -320,7 +320,7 @@ Future<(NotebookDoc, int)> exportSource(Storage store, NotebookDoc doc, ExportSh
 /// Imágenes insertadas en [doc] (solo las de la hoja [sheet] si se da), decodificadas, por nombre de archivo
 /// (las que faltan se saltean). Las páginas de PDF van por [pdfImageKey], dibujadas al ancho de la salida.
 Future<Map<String, ui.Image>> loadImages(
-  Storage store,
+  SheetStore store,
   NotebookDoc doc, {
   int? sheet,
   ui.Rect? region,
@@ -358,7 +358,7 @@ Future<Map<String, ui.Image>> loadImages(
 /// Las imágenes de la hoja [sheet] de [doc] para una miniatura de [pxWidth] px de ancho (como [loadImages] pero a ese
 /// tamaño y no al completo: son muchas tarjetas). Quien la pide libera las imágenes que recibe. Sin imágenes ni PDF en la
 /// hoja devuelve `{}` sin tocar el disco.
-Future<Map<String, ui.Image>> loadThumbImages(Storage store, NotebookDoc doc, int sheet, double pxWidth) async {
+Future<Map<String, ui.Image>> loadThumbImages(SheetStore store, NotebookDoc doc, int sheet, double pxWidth) async {
   final images = <String, ui.Image>{};
   final sheetRect = ui.Rect.fromLTWH(
     0,

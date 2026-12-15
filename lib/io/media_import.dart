@@ -8,7 +8,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../core/domain/domain.dart';
-import '../data/storage.dart';
+import '../core/domain/ports.dart';
 import '../rendering/pdf_pages.dart';
 import 'export.dart';
 
@@ -63,7 +63,7 @@ class Pickers {
 }
 
 /// Imagen (galería o cámara) → elemento listo para insertar, con la proporción de la foto.
-Future<Item?> makeImageItem(Storage store, {required bool camera}) async {
+Future<Item?> makeImageItem(NotebookStore store, {required bool camera}) async {
   final f = await Pickers.image(camera);
   if (f == null) return null;
   final bytes = await f.readAsBytes();
@@ -119,7 +119,7 @@ String mediaExt(String path, String fallback) {
   return RegExp(r'^[a-z0-9]{1,8}$').hasMatch(ext) ? ext : fallback;
 }
 
-Future<Item?> makeAudioFileItem(Storage store, {String name = ''}) async {
+Future<Item?> makeAudioFileItem(NotebookStore store, {String name = ''}) async {
   final f = await Pickers.audio();
   if (f == null) return null;
   final ext = mediaExt(f.path, 'm4a');
@@ -130,7 +130,7 @@ Future<Item?> makeAudioFileItem(Storage store, {String name = ''}) async {
 /// PDF → una hoja nueva por cada página del PDF. El PDF se guarda UNA vez en media/ y cada hoja trae un elemento
 /// `pdf` con su página (se dibuja a demanda, ver pdf_pages.dart): no se rasteriza nada al importar. Cada hoja viene
 /// con su contenido (coordenadas locales) y se titula "archivo · n"; quien llama la pone en el cuaderno.
-Future<List<(SheetMeta, SheetContent)>> importPdf(Storage store, {void Function(int)? onPage}) async {
+Future<List<(SheetMeta, SheetContent)>> importPdf(NotebookStore store, {void Function(int)? onPage}) async {
   final picked = await Pickers.pdf();
   if (picked == null) return [];
   final (bytes, name) = picked;

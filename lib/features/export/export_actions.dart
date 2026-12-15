@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/domain/domain.dart';
-import '../../data/storage.dart';
+import '../../core/domain/ports.dart';
 import '../../io/export.dart';
 import '../../io/vynote_file.dart';
 import '../../l10n/l10n.dart';
@@ -18,7 +18,7 @@ class ExportActions {
   /// cuaderno abierto guarda lo pendiente). [done] y [failed] arman el aviso del resultado.
   static Future<void> vynote(
     BuildContext context,
-    Storage store,
+    NotebookStore store,
     Notebook nb, {
     Future<void> Function()? before,
     required String Function(L l) done,
@@ -37,7 +37,7 @@ class ExportActions {
 
   /// PDF del cuaderno; con varias secciones pregunta cuáles. [doc] da el documento a exportar (el de la pantalla, o uno
   /// con una sola hoja cargada: las demás se leen de disco de a una).
-  static Future<void> pdf(BuildContext context, Storage store, Notebook nb, Future<NotebookDoc> Function() doc) async {
+  static Future<void> pdf(BuildContext context, NotebookStore store, Notebook nb, Future<NotebookDoc> Function() doc) async {
     final secs = await askExportSections(context, nb);
     if (secs == null || !context.mounted) return;
     final d = await doc();
@@ -45,7 +45,7 @@ class ExportActions {
   }
 
   /// Lo mismo que [pdf], en imágenes PNG.
-  static Future<void> png(BuildContext context, Storage store, Notebook nb, Future<NotebookDoc> Function() doc) async {
+  static Future<void> png(BuildContext context, NotebookStore store, Notebook nb, Future<NotebookDoc> Function() doc) async {
     final secs = await askExportSections(context, nb);
     if (secs == null || !context.mounted) return;
     final d = await doc();

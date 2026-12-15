@@ -5,7 +5,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../core/domain/domain.dart';
-import '../data/storage.dart';
+import '../core/domain/ports.dart';
 import 'export.dart';
 import 'vynote_file.dart';
 
@@ -48,7 +48,7 @@ List<({Notebook nb, String path})> folderExportEntries(NotesIndex idx, Folder ro
 /// [onProgress] recibe (hechos, total, nombre del cuaderno que empieza). Si [cancelled] da true devuelve null y no
 /// deja nada. [tmp]: carpeta temporal a usar (por defecto la del sistema).
 Future<File?> buildFolderZip(
-  Storage store,
+  NotebookStore store,
   NotesIndex idx,
   Folder root,
   FolderExportFormat fmt, {

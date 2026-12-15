@@ -19,7 +19,7 @@ Future<bool> Function(Uint8List bytes, String name, {required ExportTexts texts}
 
 /// Guarda la hoja [sheet] como PNG, preguntando dónde. Devuelve false si el usuario canceló.
 Future<bool> saveSheetPng(
-  Storage store,
+  SheetStore store,
   NotebookDoc doc,
   int sheet,
   String name, {
@@ -51,7 +51,7 @@ Future<bool> saveSheetPng(
 /// [sections]: ids de las secciones a incluir (todas si es null). [onProgress] recibe (hechas, total) antes de cada hoja.
 /// Si [cancelled] da true entre hoja y hoja, el flujo termina sin dar las que faltan.
 Stream<({String name, Uint8List png})> notebookPngs(
-  Storage store,
+  SheetStore store,
   NotebookDoc doc, {
   Set<String>? sections,
   void Function(int, int)? onProgress,
@@ -118,7 +118,7 @@ Stream<({String name, Uint8List png})> notebookPngs(
 /// Un PNG por hoja ([notebookPngs]). Con varias hojas arma un ZIP; con una sola devuelve el PNG directo (`zip` falso).
 /// [onProgress] recibe (hechas, total). Si [cancelled] da true entre hoja y hoja, devuelve null.
 Future<({Uint8List bytes, bool zip})?> buildNotebookPngs(
-  Storage store,
+  SheetStore store,
   NotebookDoc doc, {
   void Function(int, int)? onProgress,
   bool Function()? cancelled,

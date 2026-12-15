@@ -5,7 +5,7 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/domain/domain.dart';
-import '../../data/storage.dart';
+import '../../core/domain/ports.dart';
 import '../../io/export.dart';
 import '../../io/export_folder.dart';
 import '../../l10n/l10n.dart';
@@ -14,7 +14,7 @@ import '../../l10n/l10n.dart';
 /// [sections]: ids de las secciones a incluir (todas si es null).
 Future<void> exportPdfFlow(
   BuildContext context,
-  Storage store,
+  NotebookStore store,
   NotebookDoc doc, {
   List<int>? only,
   String? name,
@@ -32,7 +32,7 @@ Future<void> exportPdfFlow(
 /// Genera el PDF mostrando "Hoja n de total". Null si falló (ya se avisó).
 Future<Uint8List?> buildPdfWithProgress(
   BuildContext context,
-  Storage store,
+  NotebookStore store,
   NotebookDoc doc, {
   List<int>? only,
   Set<String>? sections,
@@ -90,7 +90,7 @@ Future<Uint8List?> buildPdfWithProgress(
 
 /// Exporta las hojas como PNG (un .zip, o un .png si hay una sola) con progreso cancelable; después el sistema
 /// pregunta dónde guardar. [sections]: ids de las secciones a incluir (todas si es null).
-Future<void> exportPngFlow(BuildContext context, Storage store, NotebookDoc doc, {Set<String>? sections}) async {
+Future<void> exportPngFlow(BuildContext context, NotebookStore store, NotebookDoc doc, {Set<String>? sections}) async {
   final progress = ValueNotifier<(int, int)>((0, 1));
   final nav = Navigator.of(context);
   final messenger = ScaffoldMessenger.of(context);
@@ -154,7 +154,7 @@ Future<void> exportPngFlow(BuildContext context, Storage store, NotebookDoc doc,
 /// pregunta dónde guardar.
 Future<void> exportFolderFlow(
   BuildContext context,
-  Storage store,
+  NotebookStore store,
   NotesIndex idx,
   Folder f,
   FolderExportFormat fmt,

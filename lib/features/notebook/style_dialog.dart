@@ -4,7 +4,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/domain/domain.dart';
-import '../../data/storage.dart';
+import '../../core/domain/ports.dart';
 import '../../io/templates.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/dialogs/dialogs.dart';
@@ -31,7 +31,7 @@ typedef StyleChoice = ({String bg, String? image, String paper, String size, dou
 Future<StyleChoice?> showStyleDialog(
   BuildContext context,
   NotebookDoc doc, {
-  required Storage store,
+  required NotebookStore store,
   required int sheet,
   bool forNew = false,
 }) async {

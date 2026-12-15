@@ -7,8 +7,8 @@ import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/domain/domain.dart';
+import '../../core/domain/ports.dart';
 import '../../core/theme/metrics.dart';
-import '../../data/storage.dart';
 import '../../io/export.dart';
 import '../../io/media_import.dart';
 import '../../io/templates.dart';
@@ -58,7 +58,7 @@ part 'voice_actions.dart';
 /// Un cuaderno abierto: barra de arriba, panel de hojas y el editor con toda la tira de hojas.
 /// Guarda un rato después de cada cambio (solo las hojas que cambiaron), al salir y cuando la app pasa a segundo plano.
 class NotebookScreen extends StatefulWidget {
-  final Storage store;
+  final NotebookStore store;
   final NotesIndex index;
   final Notebook nb;
   final ToolState tools;
@@ -80,7 +80,7 @@ class NotebookScreen extends StatefulWidget {
 }
 
 class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObserver, LiveNotebookOps {
-  Storage get store => widget.store;
+  NotebookStore get store => widget.store;
   Notebook get nb => widget.nb;
   @override
   final editorKey = GlobalKey<PageEditorState>();
