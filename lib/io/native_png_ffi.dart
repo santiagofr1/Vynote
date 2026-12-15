@@ -3,7 +3,7 @@ import 'dart:typed_data';
 
 import 'package:ffi/ffi.dart';
 
-/// Bindings al PNG nativo, que vive en el crate `native/vynote_crypto` (la librería que va en todas las plataformas):
+/// Bindings al PNG nativo, que vive en el crate `native/vynote_native` (la librería que va en todas las plataformas):
 /// por eso el asset es el de `lib/sync/native_crypto_ffi.dart`.
 @Native<Pointer<Uint8> Function(Pointer<Uint8>, Uint32, Uint32, Pointer<UintPtr>)>(
   symbol: 'vc_png_opaque',

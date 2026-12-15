@@ -23,6 +23,20 @@ class FormatControls extends StatefulWidget with RibbonGrouped {
 class _FormatControlsState extends State<FormatControls> {
   final _style = MenuController(), _color = MenuController(), _hl = MenuController(), _size = MenuController();
 
+  /// Un nodo de foco por menú, solo para pasarlo como `childFocusNode`: con él, el `MenuAnchor` de material_ui no se lleva
+  /// el foco al abrir (sin él se lo saca al texto, la cinta pierde el bloque y el menú se cierra solo).
+  late final _menuFocus = {
+    for (final c in [_style, _color, _hl, _size]) c: FocusNode(debugLabel: 'menú de formato', skipTraversal: true, canRequestFocus: false),
+  };
+
+  @override
+  void dispose() {
+    for (final n in _menuFocus.values) {
+      n.dispose();
+    }
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -160,6 +174,7 @@ class _FormatControlsState extends State<FormatControls> {
   /// Botón con menú debajo. Los hijos del menú van dentro de un `TextFieldTapRegion` para que tocarlos no desenfoque.
   Widget _menu(MenuController c, Widget Function(VoidCallback open) button, List<Widget> children) => MenuAnchor(
     controller: c,
+    childFocusNode: _menuFocus[c],
     consumeOutsideTap: false,
     style: MenuStyle(
       padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(vertical: 6, horizontal: 6)),

@@ -264,7 +264,8 @@ class Storage implements NotebookStore {
   Future<Map?> loadPrefs() async {
     try {
       return jsonDecode(await _prefs.readAsString()) as Map;
-    } catch (_) {
+    } catch (e) {
+      if (_prefs.existsSync()) Log.w('storage', 'prefs.json ilegible, quedan los ajustes de fábrica', e);
       // sin ajustes (o rotos): quedan los de fábrica
       return null;
     }

@@ -6,7 +6,7 @@ import 'package:ffi/ffi.dart';
 
 import 'e2e_crypto.dart' show KdfParams;
 
-/// Bindings al crate de Rust `native/vynote_crypto` (compilado por `hook/build.dart`).
+/// Bindings al crate de Rust `native/vynote_native` (compilado por `hook/build.dart`).
 /// El id del asset es `package:apuntes/sync/native_crypto_ffi.dart`, el mismo que arma el hook.
 @Native<Int32 Function(Pointer<Uint8>, Pointer<Uint8>, Pointer<Uint8>, UintPtr, Pointer<Uint8>, UintPtr, Pointer<Uint8>)>(
   symbol: 'vc_xchacha_seal',

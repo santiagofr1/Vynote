@@ -1,5 +1,7 @@
 import 'dart:convert';
+import 'dart:io';
 
+import '../core/log.dart';
 import '../data/storage.dart';
 import '../data/sync_paths.dart';
 
@@ -76,7 +78,10 @@ class SyncState {
   static Future<SyncState> load(Storage store) async {
     try {
       return SyncState.fromJson(jsonDecode(await store.syncFile(kSyncStateFile).readAsString()) as Map);
-    } catch (_) {
+    } on PathNotFoundException {
+      return SyncState(); // sin estado: se reconstruye solo
+    } catch (e) {
+      Log.w('sync', 'el estado de sincronización está roto, se reconstruye', e);
       // sin estado (o roto): se reconstruye solo
       return SyncState();
     }

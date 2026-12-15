@@ -4,8 +4,9 @@ import 'package:flutter/foundation.dart';
 ///
 /// Sale por la consola (logcat en Android) y sin timers (`debugPrintSynchronously`), así que se puede usar desde
 /// cualquier isolate y en los tests sin dejar nada pendiente. Sirve para lo que NO es normal pero no tumba nada:
-/// un error que se traga y se sigue. Los errores esperados (un archivo que falta, un JSON roto que se rearma solo)
-/// no se registran: llevan un comentario que explica por qué se ignoran.
+/// un error que se traga y se sigue. Un archivo que NO existe es normal y no se registra; uno que existe pero no se
+/// puede leer, está roto (JSON o binario inválido) o no se pudo escribir, renombrar o borrar SÍ se registra, aunque la app
+/// se recupere sola: es lo que hace falta para entender un reporte de "perdí algo".
 abstract final class Log {
   /// Información de seguimiento.
   static void i(String area, String message) => _out('I', area, message);
