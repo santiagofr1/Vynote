@@ -6,17 +6,17 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/theme/app_theme.dart';
 import '../core/theme/colors.dart';
-import '../data/export.dart';
-import '../features/editor/platform/handwriting.dart';
-import '../features/editor/platform/ink_model_tag.dart';
 import '../features/library/library_screen.dart';
+import '../io/export.dart';
 import '../l10n/l10n.dart';
 import '../l10n/language_settings.dart';
+import '../platform/handwriting.dart';
+import '../platform/ink_model_tag.dart';
 import '../sync/sync_backend.dart';
 
-class ApuntesApp extends StatefulWidget {
+class VynoteApp extends StatefulWidget {
   /// [root]: carpeta de datos propia (los tests usan una temporal)
-  const ApuntesApp({super.key, this.root, this.backend, this.syncPoll, this.syncDebounce});
+  const VynoteApp({super.key, this.root, this.backend, this.syncPoll, this.syncDebounce});
   final Directory? root;
 
   /// Sincronización: los tests pasan una falsa (null = Google).
@@ -26,10 +26,10 @@ class ApuntesApp extends StatefulWidget {
   final Duration? syncPoll, syncDebounce;
 
   @override
-  State<ApuntesApp> createState() => _ApuntesAppState();
+  State<VynoteApp> createState() => _VynoteAppState();
 }
 
-class _ApuntesAppState extends State<ApuntesApp> {
+class _VynoteAppState extends State<VynoteApp> {
   /// Idioma de la app y de la escritura a mano. La biblioteca los carga de prefs.json al arrancar y la pantalla de
   /// Ajustes los cambia: al cambiar, la app se redibuja sin reiniciar.
   final LanguageSettings _lang = LanguageSettings();

@@ -1,11 +1,11 @@
 import '../data/storage.dart';
-import '../sync/background_sync.dart';
-import '../sync/google_auth.dart';
-import '../sync/google_config.dart';
-import '../sync/sync_backend.dart';
-import '../sync/sync_controller.dart';
-import '../sync/sync_crypto.dart';
-import '../sync/sync_lock.dart';
+import 'background_sync.dart';
+import 'google_auth.dart';
+import 'google_config.dart';
+import 'sync_backend.dart';
+import 'sync_controller.dart';
+import 'sync_crypto.dart';
+import 'sync_lock.dart';
 
 /// Arma la sincronización para la biblioteca: así la pantalla no conoce Google, WorkManager ni el candado.
 /// [backend] null = Google (los tests pasan uno falso).

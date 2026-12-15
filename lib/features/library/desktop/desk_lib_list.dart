@@ -1,8 +1,8 @@
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/thumbnails.dart';
 import '../../../core/domain/domain.dart';
+import '../../../io/thumbnails.dart';
 import '../../../l10n/l10n.dart';
 import '../../../shared/widgets/auto_scroller.dart';
 import '../../../shared/widgets/sheet_thumb.dart';

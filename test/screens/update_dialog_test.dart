@@ -2,8 +2,8 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:apuntes/core/domain/version.dart';
-import 'package:apuntes/data/updates.dart';
 import 'package:apuntes/l10n/l10n.dart';
+import 'package:apuntes/platform/updates.dart';
 import 'package:apuntes/shared/dialogs/update_dialog.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';

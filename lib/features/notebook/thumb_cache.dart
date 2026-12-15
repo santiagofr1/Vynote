@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import '../../app/thumbnails.dart';
 import '../../core/domain/domain.dart';
+import '../../io/thumbnails.dart';
 
 /// Miniaturas de las hojas SIN cargar: se leen de disco (una sola hoja, sin cargar el cuaderno) y se guardan
 /// las últimas [max] en memoria. La clave incluye `rev` (sube cada vez que se escribe la hoja): si la hoja se

@@ -3,8 +3,8 @@ import 'dart:typed_data';
 
 import 'package:apuntes/app/app.dart';
 import 'package:apuntes/core/domain/domain.dart';
-import 'package:apuntes/data/export.dart';
 import 'package:apuntes/data/storage.dart';
+import 'package:apuntes/io/export.dart';
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as im;
@@ -55,7 +55,7 @@ void main() {
     t.view.physicalSize = const Size(1600, 1000);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
-    await t.pumpWidget(ApuntesApp(root: root));
+    await t.pumpWidget(VynoteApp(root: root));
     for (var i = 0; i < 50 && find.byKey(const Key('nb-Hojas')).evaluate().isEmpty; i++) {
       await settle(t, 100);
     }

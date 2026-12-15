@@ -5,8 +5,8 @@ import 'package:file_picker/file_picker.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../core/domain/domain.dart';
+import '../data/storage.dart';
 import 'export.dart';
-import 'storage.dart';
 import 'vynote_file.dart';
 
 /// Cómo se exporta cada cuaderno de una carpeta.

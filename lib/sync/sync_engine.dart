@@ -8,10 +8,10 @@ import 'package:crypto/crypto.dart';
 import '../core/domain/domain.dart';
 import '../data/sheet_codec.dart';
 import '../data/storage.dart';
+import '../data/sync_merge.dart';
+import '../data/sync_paths.dart';
 import 'live_notebook.dart';
 import 'remote_store.dart';
-import 'sync_merge.dart';
-import 'sync_paths.dart';
 import 'sync_state.dart';
 
 part 'sync_engine/notebook_files.dart';

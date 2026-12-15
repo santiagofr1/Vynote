@@ -4,8 +4,8 @@ import 'dart:typed_data';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../data/export.dart';
-import '../l10n/l10n.dart';
+import '../../io/export.dart';
+import '../../l10n/l10n.dart';
 
 /// Compartir un PDF en Linux, donde el "compartir" del sistema no manda archivos (#60): se guarda en una carpeta
 /// temporal y se ofrece mandarlo por correo, mostrarlo en su carpeta (para arrastrarlo a WhatsApp, Telegram…) o

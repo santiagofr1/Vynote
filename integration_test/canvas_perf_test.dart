@@ -197,7 +197,7 @@ void main() {
       await Future<void>.delayed(const Duration(seconds: 1));
 
       // ---------- abrir por la UI ----------
-      await t.pumpWidget(ApuntesApp(root: root));
+      await t.pumpWidget(VynoteApp(root: root));
       await settle(t, 2000);
       await frames.mark();
       final sw = Stopwatch()..start();

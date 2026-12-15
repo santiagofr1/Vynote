@@ -206,7 +206,7 @@ void main() {
       await s.saveNotebook(NotebookDoc(nb));
       await s.saveIndex(NotesIndex(notebooks: [nb]));
     });
-    await t.pumpWidget(ApuntesApp(root: root));
+    await t.pumpWidget(VynoteApp(root: root));
     await until(t, find.byKey(const Key('nb-Estilo')));
     await t.tap(find.byKey(const Key('nb-Estilo')));
     await until(t, find.byType(PageEditor));

@@ -4,9 +4,9 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/domain/domain.dart';
-import '../../data/export.dart';
+import '../../io/export.dart';
+import '../../io/mind_map_png.dart';
 import '../../l10n/l10n.dart';
-import '../../rendering/mind_map_painter.dart';
 
 enum MindMapFormat { png, freemind }
 

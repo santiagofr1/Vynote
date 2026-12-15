@@ -77,7 +77,7 @@ void main() {
     };
     addTearDown(() => FlutterError.onError = prev);
     await t.runAsync(seed);
-    await t.pumpWidget(ApuntesApp(root: root));
+    await t.pumpWidget(VynoteApp(root: root));
     await until(t, find.byKey(const Key('nb-Prueba')));
     expect(find.byKey(const Key('nb-Prueba')), findsOneWidget);
     await t.tap(find.byKey(const Key('nb-Prueba')));
@@ -178,7 +178,7 @@ void main() {
       };
       addTearDown(() => FlutterError.onError = prev);
       await t.runAsync(seed);
-      await t.pumpWidget(ApuntesApp(root: root));
+      await t.pumpWidget(VynoteApp(root: root));
       await until(t, find.byKey(const Key('nb-Prueba')));
       await t.tap(find.byKey(const Key('nb-Prueba')));
       await until(t, find.byType(PageEditor));
@@ -230,7 +230,7 @@ void main() {
       await s.saveNotebook(NotebookDoc(nb));
       await s.saveIndex(NotesIndex(notebooks: [nb]));
     });
-    await t.pumpWidget(ApuntesApp(root: root));
+    await t.pumpWidget(VynoteApp(root: root));
     await until(t, find.byKey(const Key('nb-Hojas')));
     await t.tap(find.byKey(const Key('nb-Hojas')));
     await until(t, find.byType(PageEditor));

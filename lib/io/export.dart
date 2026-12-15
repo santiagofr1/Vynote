@@ -8,11 +8,11 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../core/domain/domain.dart';
+import '../data/storage.dart';
 import '../rendering/pdf_pages.dart';
 import '../rendering/sheet_render.dart';
 import '../rendering/text_layout.dart';
 import 'export_raster.dart';
-import 'storage.dart';
 
 part 'export/save_files.dart';
 
@@ -476,7 +476,7 @@ class _SheetImage extends pw.Widget {
 }
 
 /// Textos de los archivos que se exportan y de los diálogos de guardado del sistema. La app los cambia al idioma
-/// elegido (ver `ApuntesApp`); por defecto, español.
+/// elegido (ver `VynoteApp`); por defecto, español.
 class ExportTexts {
   const ExportTexts({
     this.notebook = 'Cuaderno',

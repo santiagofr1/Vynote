@@ -4,8 +4,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:record/record.dart';
 
-import '../../../core/domain/ports.dart';
-import '../../../core/log.dart';
+import '../core/domain/ports.dart';
+import '../core/log.dart';
 
 /// Lo que el [VoiceRecorder] necesita de un micrófono. Es una interfaz para que los tests pongan uno falso
 /// (ver [VoiceRecorder.sourceFactory]): el micrófono de verdad no se puede usar en un test.

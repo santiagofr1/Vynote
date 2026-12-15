@@ -2,14 +2,15 @@ import 'dart:io';
 
 import 'package:apuntes/app/app.dart';
 import 'package:apuntes/core/domain/domain.dart';
-import 'package:apuntes/data/export.dart';
 import 'package:apuntes/data/sheet_codec.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/data/updates.dart' show CancelFlag;
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:apuntes/features/editor/tools/history.dart' show kHistoryMaxFarSheets;
 import 'package:apuntes/features/notebook/notebook_screen.dart';
+import 'package:apuntes/io/export.dart';
+import 'package:apuntes/platform/updates.dart' show CancelFlag;
 import 'package:apuntes/rendering/sheet_render.dart';
+import 'package:apuntes/rendering/text_flow.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -83,7 +84,7 @@ void main() {
     };
     addTearDown(() => FlutterError.onError = prev);
     await t.runAsync(seed);
-    await t.pumpWidget(ApuntesApp(root: root));
+    await t.pumpWidget(VynoteApp(root: root));
     await until(t, () => find.byKey(const Key('nb-Largo')).evaluate().isNotEmpty);
     await t.tap(find.byKey(const Key('nb-Largo')));
     await until(t, () => find.byType(PageEditor).evaluate().isNotEmpty);

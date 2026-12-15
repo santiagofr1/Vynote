@@ -75,7 +75,7 @@ void main() {
     };
     addTearDown(() => FlutterError.onError = prev);
     await t.runAsync(seed);
-    await t.pumpWidget(ApuntesApp(root: root));
+    await t.pumpWidget(VynoteApp(root: root));
     await until(t, () => find.byKey(const Key('nb-Suelto')).evaluate().isNotEmpty || find.byKey(const Key('deskLibRow-n2')).evaluate().isNotEmpty);
     await settle(t, 400);
   }

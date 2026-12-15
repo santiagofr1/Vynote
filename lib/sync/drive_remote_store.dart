@@ -8,9 +8,9 @@ import 'package:googleapis_auth/googleapis_auth.dart' show AccessDeniedException
 import 'package:http/http.dart' as http;
 
 import '../core/log.dart';
+import '../data/sync_paths.dart';
 import 'e2e_crypto.dart' show kCryptoFile;
 import 'remote_store.dart';
-import 'sync_paths.dart';
 
 const _folderMime = 'application/vnd.google-apps.folder';
 

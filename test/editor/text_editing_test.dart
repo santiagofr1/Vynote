@@ -5,6 +5,7 @@ import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:apuntes/features/editor/tools/rich_editing/rich_editing.dart';
 import 'package:apuntes/l10n/l10n.dart';
+import 'package:apuntes/rendering/text_flow.dart';
 import 'package:apuntes/rendering/text_layout.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';

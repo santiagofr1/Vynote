@@ -2,18 +2,19 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:apuntes/app/app.dart';
-import 'package:apuntes/app/share_desktop.dart';
 import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/data/vynote_file.dart';
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:apuntes/features/editor/panels/format_bar.dart';
 import 'package:apuntes/features/editor/panels/toolbar.dart';
+import 'package:apuntes/features/export/share_desktop.dart';
 import 'package:apuntes/features/notebook/desktop/desktop_ribbon.dart';
 import 'package:apuntes/features/notebook/desktop/desktop_sections_tabs.dart';
 import 'package:apuntes/features/notebook/desktop/desktop_status_bar.dart';
 import 'package:apuntes/features/notebook/notebook_screen.dart';
 import 'package:apuntes/features/notebook/notebook_top_bar.dart';
+import 'package:apuntes/io/vynote_file.dart';
+import 'package:apuntes/rendering/text_flow.dart';
 import 'package:apuntes/rendering/text_layout.dart';
 import 'package:apuntes/sync/sync_controller.dart';
 import 'package:flutter/foundation.dart';
@@ -87,7 +88,7 @@ void main() {
     };
     addTearDown(() => FlutterError.onError = prev);
     await t.runAsync(() => seed(sections: sections));
-    await t.pumpWidget(ApuntesApp(root: root));
+    await t.pumpWidget(VynoteApp(root: root));
     // la biblioteca de escritorio es una lista: doble clic en la fila abre el cuaderno
     await until(t, () => find.text('Escritorio').evaluate().isNotEmpty);
     await t.tap(find.text('Escritorio'));
@@ -404,7 +405,7 @@ void main() {
       before = flowWords(d);
     });
     expect(before, isNotEmpty);
-    await t.pumpWidget(ApuntesApp(root: root));
+    await t.pumpWidget(VynoteApp(root: root));
     await until(t, () => find.text(imported.name).evaluate().isNotEmpty);
     await t.tap(find.text(imported.name));
     await t.pump(const Duration(milliseconds: 60));
@@ -462,7 +463,7 @@ void main() {
       await s.saveNotebook(d);
       await s.saveIndex(NotesIndex(notebooks: [nb]));
     });
-    await t.pumpWidget(ApuntesApp(root: root));
+    await t.pumpWidget(VynoteApp(root: root));
     await until(t, () => find.text('Viejo').evaluate().isNotEmpty);
     await t.tap(find.text('Viejo'));
     await t.pump(const Duration(milliseconds: 60));

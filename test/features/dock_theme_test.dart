@@ -177,7 +177,7 @@ void main() {
           t.platformDispatcher.platformBrightnessTestValue = b;
           addTearDown(t.view.reset);
           addTearDown(t.platformDispatcher.clearPlatformBrightnessTestValue);
-          await t.pumpWidget(ApuntesApp(root: root));
+          await t.pumpWidget(VynoteApp(root: root));
           for (var i = 0; i < 100 && find.byKey(const Key('new')).evaluate().isEmpty; i++) {
             await settle(t, 100);
           }

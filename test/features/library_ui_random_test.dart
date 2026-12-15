@@ -72,7 +72,7 @@ void main() {
         await s.init();
         await s.saveIndex(NotesIndex(notebooks: [for (var i = 0; i < 5; i++) Notebook('n$i', 'N$i')]));
       });
-      await t.pumpWidget(ApuntesApp(root: root));
+      await t.pumpWidget(VynoteApp(root: root));
       for (var i = 0; i < 100 && find.byKey(const Key('nb-N0')).evaluate().isEmpty; i++) {
         await settle(t, 100);
       }

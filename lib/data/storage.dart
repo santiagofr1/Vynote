@@ -14,9 +14,9 @@ import '../core/domain/domain.dart';
 import '../core/domain/ports.dart';
 import '../core/log.dart';
 import '../core/trace.dart';
-import '../sync/sync_merge.dart';
-import '../sync/sync_paths.dart';
 import 'sheet_codec.dart';
+import 'sync_merge.dart';
+import 'sync_paths.dart';
 
 part 'storage/index.dart';
 part 'storage/isolates.dart';

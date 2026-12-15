@@ -2,8 +2,8 @@ import 'dart:io' show Platform;
 
 import 'package:google_mlkit_digital_ink_recognition/google_mlkit_digital_ink_recognition.dart' as ml;
 
-import '../../../core/domain/domain.dart';
-import '../../../core/log.dart';
+import '../core/domain/domain.dart';
+import '../core/log.dart';
 import 'handwriting.dart';
 import 'ink_model_tag.dart';
 

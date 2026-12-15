@@ -56,7 +56,7 @@ void main() {
     };
     addTearDown(() => FlutterError.onError = prev);
     await t.runAsync(seed);
-    await t.pumpWidget(ApuntesApp(root: root));
+    await t.pumpWidget(VynoteApp(root: root));
     await until(t, () => find.byKey(const Key('nb-Hojas')).evaluate().isNotEmpty);
     await t.tap(find.byKey(const Key('nb-Hojas')));
     await until(t, () => find.byType(PageEditor).evaluate().isNotEmpty);

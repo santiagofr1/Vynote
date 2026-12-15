@@ -1,4 +1,4 @@
-import '../../../core/domain/domain.dart';
+import '../core/domain/domain.dart';
 import 'handwriting_mlkit.dart';
 
 /// Lee a mano alzada (trazos -> texto). Solo hay en Android; en el resto, quien llama pide escribir el nombre.

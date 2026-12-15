@@ -42,7 +42,7 @@ void main() {
       await s.saveNotebook(d);
       await s.saveIndex(NotesIndex(notebooks: [nb]));
     });
-    await t.pumpWidget(ApuntesApp(root: root));
+    await t.pumpWidget(VynoteApp(root: root));
     for (var i = 0; i < 100 && find.byKey(const Key('nb-Secreto')).evaluate().isEmpty; i++) {
       await settle(t, 100);
     }

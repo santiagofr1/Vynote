@@ -2,9 +2,9 @@ import 'dart:io';
 
 import 'package:apuntes/app/app.dart';
 import 'package:apuntes/core/domain/domain.dart';
-import 'package:apuntes/data/export_folder.dart';
 import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/features/library/library_drag.dart';
+import 'package:apuntes/io/export_folder.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -56,7 +56,7 @@ void main() {
     if (keyboard > 0) t.view.viewInsets = FakeViewPadding(bottom: keyboard);
     addTearDown(t.view.reset);
     await t.runAsync(seed);
-    await t.pumpWidget(ApuntesApp(root: root));
+    await t.pumpWidget(VynoteApp(root: root));
     for (var i = 0; i < 100 && find.byKey(const Key('folder-Facultad')).evaluate().isEmpty; i++) {
       await settle(t, 100);
     }

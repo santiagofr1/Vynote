@@ -28,7 +28,7 @@ SyncKind? syncKind(String p) {
     return SyncKind.media;
   }
   if (s.length == 2 && s[0] == 'templates' && s[1].endsWith('.json') && _id(s[1].substring(0, s[1].length - 5))) {
-    return SyncKind.template; // plantilla de hoja propia (ver data/templates.dart)
+    return SyncKind.template; // plantilla de hoja propia (ver io/templates.dart)
   }
   return null;
 }

@@ -3,8 +3,8 @@ import 'dart:io';
 
 import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
+import 'package:apuntes/data/sync_merge.dart';
 import 'package:apuntes/sync/sync_engine.dart';
-import 'package:apuntes/sync/sync_merge.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fake_remote_store.dart';

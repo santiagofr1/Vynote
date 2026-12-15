@@ -1,12 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../core/domain/domain.dart';
-import '../data/export.dart';
-import '../data/storage.dart';
-import '../data/vynote_file.dart';
-import '../features/notebook/sections_menu.dart';
-import '../l10n/l10n.dart';
-import '../shared/dialogs/dialogs.dart';
+import '../../core/domain/domain.dart';
+import '../../data/storage.dart';
+import '../../io/export.dart';
+import '../../io/vynote_file.dart';
+import '../../l10n/l10n.dart';
+import '../../shared/dialogs/dialogs.dart';
+import '../notebook/sections_menu.dart';
 import 'pdf_progress.dart';
 
 /// El flujo de exportar un cuaderno que comparten la biblioteca y el cuaderno abierto: cada uno decide qué documento

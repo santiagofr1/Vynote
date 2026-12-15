@@ -1,5 +1,5 @@
 //! PNG de una hoja exportada: RGB de 8 bits (la hoja es opaca: el alfa se descarta) con compresión rápida.
-//! Reemplaza al codificador de `package:image` (lib/data/export_raster.dart, `opaquePng`).
+//! Reemplaza al codificador de `package:image` (lib/io/export_raster.dart, `opaquePng`).
 
 use std::slice;
 

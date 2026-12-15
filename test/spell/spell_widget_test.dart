@@ -3,13 +3,13 @@ import 'dart:io';
 import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/core/domain/ports.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/data/updates.dart';
 import 'package:apuntes/features/editor/page_editor/items_layer.dart';
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:apuntes/features/editor/spell/spell_service.dart';
 import 'package:apuntes/features/settings/settings_screen.dart';
 import 'package:apuntes/l10n/l10n.dart';
 import 'package:apuntes/l10n/language_settings.dart';
+import 'package:apuntes/platform/updates.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 

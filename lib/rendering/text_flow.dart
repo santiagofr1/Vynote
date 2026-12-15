@@ -1,12 +1,12 @@
 import 'dart:math';
 import 'dart:ui';
 
-import '../../rendering/text_layout.dart';
-import 'elements.dart';
-import 'geometry.dart';
-import 'outline.dart';
-import 'paper_layout.dart';
-import 'rich_text.dart';
+import '../core/domain/elements.dart';
+import '../core/domain/geometry.dart';
+import '../core/domain/outline.dart';
+import '../core/domain/paper_layout.dart';
+import '../core/domain/rich_text.dart';
+import 'text_layout.dart';
 
 /// El texto de una hoja es UN flujo de margen a margen (como en un procesador de texto): empieza en la x del margen
 /// de la hoja y llega hasta el borde derecho menos un respiro. Mismos números que usa el editor al poner un texto.

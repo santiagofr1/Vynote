@@ -2,10 +2,10 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:apuntes/core/domain/domain.dart';
-import 'package:apuntes/data/export.dart';
 import 'package:apuntes/data/storage.dart';
+import 'package:apuntes/data/sync_merge.dart';
 import 'package:apuntes/features/editor/page_editor/viewport.dart';
-import 'package:apuntes/sync/sync_merge.dart';
+import 'package:apuntes/io/export.dart';
 import 'package:archive/archive.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';

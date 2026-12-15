@@ -5,11 +5,11 @@ import 'package:flutter/foundation.dart';
 
 import '../core/log.dart';
 import '../data/storage.dart';
+import '../data/sync_paths.dart';
 import 'e2e_crypto.dart';
 import 'encrypted_remote_store.dart';
 import 'google_auth.dart' show TokenStore, TolerantTokenStore;
 import 'remote_store.dart';
-import 'sync_paths.dart';
 import 'sync_state.dart';
 
 enum CryptoState {

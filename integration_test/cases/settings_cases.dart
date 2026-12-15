@@ -1,8 +1,8 @@
 // Casos de integración: settings. Los registra app_test.dart (un solo arranque de la app para todos).
 
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/features/editor/platform/handwriting.dart';
 import 'package:apuntes/l10n/l10n.dart';
+import 'package:apuntes/platform/handwriting.dart';
 import 'package:flutter_test/flutter_test.dart' hide testWidgets;
 import 'package:material_ui/material_ui.dart';
 

@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import '../data/storage.dart';
-import 'sync_paths.dart';
+import '../data/sync_paths.dart';
 
 /// Cómo estaba un archivo la última vez que quedó igual en los dos lados: su hash (md5 de los bytes) y su tamaño y
 /// fecha locales, para no releerlo entero en cada pasada si no se tocó.

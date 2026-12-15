@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/domain/domain.dart';
 import '../../data/storage.dart';
-import '../../data/templates.dart';
+import '../../io/templates.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/dialogs/dialogs.dart';
 import '../../shared/widgets/backgrounds.dart';

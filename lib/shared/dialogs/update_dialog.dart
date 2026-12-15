@@ -6,8 +6,8 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/domain/version.dart';
-import '../../data/updates.dart';
 import '../../l10n/l10n.dart';
+import '../../platform/updates.dart';
 import 'dialogs.dart';
 
 enum UpdateChoice { later, skip, update }

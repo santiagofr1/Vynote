@@ -8,9 +8,9 @@ import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../core/domain/domain.dart';
+import '../data/storage.dart';
 import '../rendering/pdf_pages.dart';
 import 'export.dart';
-import 'storage.dart';
 
 /// Selectores del sistema. Son variables para que los tests los reemplacen
 /// (los tests no pueden tocar la galería ni la cámara de verdad).

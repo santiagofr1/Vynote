@@ -5,8 +5,8 @@ import 'dart:typed_data';
 import 'package:archive/archive.dart';
 
 import '../core/domain/domain.dart';
-import 'sheet_codec.dart';
-import 'storage.dart';
+import '../data/sheet_codec.dart';
+import '../data/storage.dart';
 
 /// Versión del formato de los archivos `.vynote` que escribe esta app. Se rechazan los de una versión más nueva.
 const kVynoteFormat = 1;

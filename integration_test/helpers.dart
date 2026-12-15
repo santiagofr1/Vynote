@@ -7,9 +7,9 @@ import 'dart:ui' as ui;
 import 'package:apuntes/app/app.dart';
 import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/data/system_clipboard.dart';
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
-import 'package:apuntes/features/editor/platform/handwriting.dart';
+import 'package:apuntes/platform/handwriting.dart';
+import 'package:apuntes/platform/system_clipboard.dart';
 import 'package:apuntes/shared/widgets/backgrounds.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
@@ -70,7 +70,7 @@ void sim(WidgetTester t) {
 
 Future<void> start(WidgetTester t) async {
   sim(t);
-  await t.pumpWidget(ApuntesApp(root: root));
+  await t.pumpWidget(VynoteApp(root: root));
   await settle(t, 1500);
 }
 

@@ -4,7 +4,7 @@ import 'package:archive/archive.dart';
 
 import '../core/domain/domain.dart';
 import '../core/log.dart';
-import 'storage.dart';
+import '../data/storage.dart';
 import 'vynote_file.dart';
 
 /// Resultado de importar un .zip de carpeta: la carpeta de primer nivel creada (si es una sola), cuántos cuadernos

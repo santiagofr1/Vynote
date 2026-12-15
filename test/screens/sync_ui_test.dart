@@ -6,6 +6,7 @@ import 'package:apuntes/data/sheet_codec.dart';
 import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:apuntes/features/notebook/notebook_screen.dart';
+import 'package:apuntes/rendering/text_flow.dart';
 import 'package:apuntes/sync/sync_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -51,7 +52,7 @@ void main() {
     t.view.physicalSize = const Size(1600, 1000);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
-    await t.pumpWidget(ApuntesApp(root: root, backend: b));
+    await t.pumpWidget(VynoteApp(root: root, backend: b));
     for (var i = 0; i < 50 && find.byKey(const Key('nb-Uno')).evaluate().isEmpty; i++) {
       await settle(t, 100);
     }
@@ -98,7 +99,7 @@ void main() {
     t.view.physicalSize = const Size(1600, 1000);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
-    await t.pumpWidget(ApuntesApp(root: root, backend: b));
+    await t.pumpWidget(VynoteApp(root: root, backend: b));
     await until(t, () => find.byKey(const Key('syncIndicator')).evaluate().isNotEmpty);
     expect(find.byKey(const Key('syncIndicator')), findsOneWidget);
     await until(t, () => find.byTooltip('Sincronizado').evaluate().isNotEmpty);
@@ -145,7 +146,7 @@ void main() {
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     await t.pumpWidget(
-      ApuntesApp(
+      VynoteApp(
         root: root,
         backend: b,
         syncPoll: const Duration(milliseconds: 500),

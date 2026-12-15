@@ -4,9 +4,9 @@ import 'dart:typed_data';
 import 'dart:ui';
 
 import 'package:apuntes/core/domain/domain.dart';
-import 'package:apuntes/data/media_import.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/data/templates.dart';
+import 'package:apuntes/io/media_import.dart';
+import 'package:apuntes/io/templates.dart';
 import 'package:apuntes/sync/e2e_crypto.dart';
 import 'package:apuntes/sync/encrypted_remote_store.dart';
 import 'package:apuntes/sync/sync_engine.dart';

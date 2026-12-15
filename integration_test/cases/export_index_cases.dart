@@ -4,10 +4,10 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:apuntes/core/domain/domain.dart';
-import 'package:apuntes/data/export.dart';
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:apuntes/features/editor/panels/selection_menu.dart';
-import 'package:apuntes/features/editor/platform/handwriting.dart';
+import 'package:apuntes/io/export.dart';
+import 'package:apuntes/platform/handwriting.dart';
 import 'package:archive/archive.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart' hide testWidgets;

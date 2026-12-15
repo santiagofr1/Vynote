@@ -3,8 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/domain/domain.dart';
 import '../../l10n/l10n.dart';
+import '../../platform/voice_recorder.dart';
 import '../../shared/widgets/pulsing_dot.dart';
-import '../editor/platform/voice_recorder.dart';
 
 /// Indicador flotante mientras se graba: nombre, tiempo, parar y cancelar; tocar el cuerpo lleva a donde está el audio.
 class RecordingIndicator extends StatelessWidget {

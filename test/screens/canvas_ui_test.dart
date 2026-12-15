@@ -36,7 +36,7 @@ void main() {
       await s.init();
       await s.saveIndex(NotesIndex());
     });
-    await t.pumpWidget(ApuntesApp(root: root));
+    await t.pumpWidget(VynoteApp(root: root));
     await settle(t, 1200);
     await t.tap(find.byKey(const Key('new')));
     await settle(t);

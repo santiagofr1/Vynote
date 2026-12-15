@@ -4,7 +4,7 @@ import 'dart:io';
 
 import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
-import 'package:apuntes/features/editor/platform/voice_recorder.dart';
+import 'package:apuntes/platform/voice_recorder.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart' hide testWidgets;
 import 'package:material_ui/material_ui.dart';

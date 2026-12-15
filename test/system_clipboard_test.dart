@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:apuntes/data/system_clipboard.dart';
+import 'package:apuntes/platform/system_clipboard.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 

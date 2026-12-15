@@ -4,11 +4,11 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../core/domain/domain.dart';
-import '../data/export.dart';
-import '../data/export_folder.dart';
-import '../data/storage.dart';
-import '../l10n/l10n.dart';
+import '../../core/domain/domain.dart';
+import '../../data/storage.dart';
+import '../../io/export.dart';
+import '../../io/export_folder.dart';
+import '../../l10n/l10n.dart';
 
 /// Exporta con un diálogo de progreso; después el sistema pregunta carpeta y nombre.
 /// [sections]: ids de las secciones a incluir (todas si es null).

@@ -5,10 +5,10 @@ import 'dart:ui' as ui;
 
 import '../core/domain/domain.dart';
 import '../core/log.dart';
-import '../sync/sync_paths.dart';
+import '../data/storage.dart';
+import '../data/sync_paths.dart';
 import 'export.dart';
 import 'media_import.dart';
-import 'storage.dart';
 
 /// Plantilla propia de este dispositivo: una imagen de media/ que se usa de fondo de hoja.
 class SheetTemplate {
