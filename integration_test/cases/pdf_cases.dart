@@ -9,6 +9,7 @@ import 'package:apuntes/features/editor/page_editor/pdf_page_image.dart';
 import 'package:apuntes/io/export.dart';
 import 'package:apuntes/io/media_import.dart';
 import 'package:apuntes/rendering/ink_layers.dart';
+import 'package:apuntes/rendering/pdf_pages.dart';
 import 'package:apuntes/rendering/text_flow.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
@@ -17,7 +18,6 @@ import 'package:flutter_test/flutter_test.dart' hide testWidgets;
 import 'package:material_ui/material_ui.dart';
 import 'package:pdf/pdf.dart' show PdfColor;
 import 'package:pdf/widgets.dart' as pw;
-import 'package:printing/printing.dart';
 
 import '../helpers.dart';
 import '../tablet_sim.dart';
@@ -33,7 +33,13 @@ void pdfTests() {
     doc.texts['t1'] = TextBlock('t1', flowLeft('a4'), 44, flowWidth('a4'), 'Hola PDF');
     final bytes = await buildNotebookPdf(s, doc);
     expect(String.fromCharCodes(bytes.take(4)), '%PDF');
-    final pages = await Printing.raster(bytes, dpi: 20).toList();
+    // con pdfrx y no con Printing.raster: en Linux printing apaga pdfium (FPDF_DestroyLibrary) al terminar y deja
+    // roto el pdfium que pdfrx ya tenía prendido; el próximo PDF tiraba abajo la app (segfault)
+    final f = File('${root.path}/a4.pdf');
+    final pages = (await t.runAsync(() async {
+      await f.writeAsBytes(bytes);
+      return pdfPages.pageSizes(f);
+    }))!;
     expect(pages.length, 3);
     expect(pages.first.width / pages.first.height, closeTo(210 / 297, .02), reason: 'tamaño A4');
   });
