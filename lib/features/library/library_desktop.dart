@@ -191,7 +191,7 @@ extension _LibraryDesktop on _LibraryState {
               view: list ? 'list' : 'grid',
               onNewNotebook: () => unawaited(_createNotebook()),
               onNewFolder: () => unawaited(_createFolder()),
-              onImport: () => unawaited(importVynote()),
+              onImport: () => unawaited(importFile()),
               onImportFolder: () => unawaited(importFolder()),
               onQuery: (v) => _set(() => query = v),
               onClearQuery: _deskClearQuery,

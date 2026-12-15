@@ -397,7 +397,7 @@ class LEs extends L {
   String get libraryNewFolder => 'Carpeta nueva';
 
   @override
-  String get libraryImportNotebook => 'Importar cuaderno .vynote';
+  String get libraryImportNotebook => 'Importar archivo';
 
   @override
   String get libraryImportFolder => 'Importar carpeta (.zip)';
@@ -462,6 +462,14 @@ class LEs extends L {
   String libraryImportedAs(String name) {
     return 'Importado como \"$name\"';
   }
+
+  @override
+  String libraryImportUnsupported(String name) {
+    return 'No se puede importar \"$name\": Vynote importa cuadernos (.vynote), PDF e imágenes PNG o JPG.';
+  }
+
+  @override
+  String get libraryImporting => 'Importando…';
 
   @override
   String libraryImportFailed(String error) {

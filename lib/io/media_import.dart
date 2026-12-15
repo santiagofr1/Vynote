@@ -31,11 +31,17 @@ class Pickers {
     return (await File(f!.path!).readAsBytes(), f.name.replaceAll(RegExp(r'\.pdf$', caseSensitive: false), ''));
   };
 
-  /// Un archivo `.vynote` (o un `.opennote` de antes) en bytes para importar; null si se canceló. Sin filtro de extensión.
-  static Future<Uint8List?> Function() vynote = () async {
-    final r = await FilePicker.pickFiles(type: FileType.any);
-    final p = r.isEmpty ? null : r.first.path;
-    return p == null ? null : File(p).readAsBytes();
+  /// Un archivo para importar como cuaderno (bytes y nombre); null si se canceló. En Android el selector no conoce
+  /// `.vynote`: ahí sin filtro (el contenido se valida igual al importar).
+  static Future<(Uint8List, String)?> Function() importFile = () async {
+    final mobile = Platform.isAndroid || Platform.isIOS;
+    final r = await FilePicker.pickFiles(
+      type: mobile ? FileType.any : FileType.custom,
+      allowedExtensions: mobile ? null : ['vynote', 'opennote', 'pdf', 'png', 'jpg', 'jpeg'],
+    );
+    final f = r.isEmpty ? null : r.first;
+    if (f?.path == null) return null;
+    return (await File(f!.path!).readAsBytes(), f.name);
   };
 
   /// El `.zip` de una carpeta exportada en formato Vynote, en bytes para importar; null si se canceló. Sin filtro de extensión.
@@ -134,6 +140,18 @@ Future<List<(SheetMeta, SheetContent)>> importPdf(NotebookStore store, {void Fun
   final picked = await Pickers.pdf();
   if (picked == null) return [];
   final (bytes, name) = picked;
+  return pdfSheets(store, bytes, name, onPage: onPage);
+}
+
+/// Las hojas de un PDF ya leído ([bytes], de nombre [name]): ver [importPdf]. [titled] false las deja sin título.
+/// Lista vacía si el PDF está roto o no tiene páginas (no queda nada guardado).
+Future<List<(SheetMeta, SheetContent)>> pdfSheets(
+  NotebookStore store,
+  Uint8List bytes,
+  String name, {
+  bool titled = true,
+  void Function(int)? onPage,
+}) async {
   final file = await store.addMedia(bytes, 'pdf');
   final sizes = await pdfPages.pageSizes(store.media(file));
   if (sizes.isEmpty) {
@@ -157,7 +175,7 @@ Future<List<(SheetMeta, SheetContent)>> importPdf(NotebookStore store, {void Fun
       w = kSheetH * s.width / s.height;
     }
     final it = Item(newId('i'), 'pdf', (kW - w) / 2, (kSheetH - h) / 2, w, h, file: file, page: i);
-    out.add((SheetMeta(newId('h'), title: '$name · ${i + 1}', bg: 'blank'), SheetContent(items: [it])));
+    out.add((SheetMeta(newId('h'), title: titled ? '$name · ${i + 1}' : '', bg: 'blank'), SheetContent(items: [it])));
     onPage?.call(i + 1);
   }
   return out;

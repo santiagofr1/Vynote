@@ -10,13 +10,14 @@ import '../../core/domain/version.dart';
 import '../../core/log.dart';
 import '../../core/theme/metrics.dart';
 import '../../data/storage.dart';
+import '../../io/import_file.dart';
 import '../../io/import_folder.dart';
 import '../../io/media_import.dart';
 import '../../io/thumbnails.dart';
-import '../../io/vynote_file.dart';
 import '../../l10n/l10n.dart';
 import '../../l10n/language_settings.dart';
 import '../../platform/updates.dart';
+import '../../shared/dialogs/delayed_progress.dart';
 import '../../shared/dialogs/dialogs.dart';
 import '../../shared/dialogs/update_dialog.dart';
 import '../../shared/format.dart';
@@ -349,7 +350,7 @@ class _LibraryState extends State<Library> with WidgetsBindingObserver {
     if (!mounted) return;
     if (v == 'newNotebook') await _createNotebook();
     if (v == 'newFolder') await _createFolder();
-    if (v == 'importNotebook') await importVynote();
+    if (v == 'importNotebook') await importFile();
     if (v == 'importFolder') await importFolder();
   }
 

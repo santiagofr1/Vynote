@@ -402,7 +402,7 @@ class LEn extends L {
   String get libraryNewFolder => 'New folder';
 
   @override
-  String get libraryImportNotebook => 'Import .vynote notebook';
+  String get libraryImportNotebook => 'Import file';
 
   @override
   String get libraryImportFolder => 'Import folder (.zip)';
@@ -467,6 +467,14 @@ class LEn extends L {
   String libraryImportedAs(String name) {
     return 'Imported as \"$name\"';
   }
+
+  @override
+  String libraryImportUnsupported(String name) {
+    return 'Can\'t import \"$name\": Vynote imports notebooks (.vynote), PDFs and PNG or JPG images.';
+  }
+
+  @override
+  String get libraryImporting => 'Importing…';
 
   @override
   String libraryImportFailed(String error) {

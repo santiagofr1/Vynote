@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart' hide testWidgets;
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pdf/widgets.dart' as pw;
 
 import '../helpers.dart';
 import '../tablet_sim.dart';
@@ -57,6 +58,56 @@ void libraryTests() {
         expect(find.byKey(Key('nb-$name')), findsOneWidget);
       }
       expect(nombres[1], isNot(nombres[0]), reason: 'dos creados en el mismo minuto no se llaman igual');
+    },
+  );
+
+  testWidgets(
+    'importar archivo: un PDF y una imagen crean cada uno un cuaderno nuevo; otro archivo avisa y no crea nada',
+    (t) async {
+      final pdfBytes = (await t.runAsync(() async {
+        final d = pw.Document();
+        for (var i = 1; i <= 3; i++) {
+          d.addPage(pw.Page(build: (_) => pw.Text('Pagina $i')));
+        }
+        return Uint8List.fromList(await d.save());
+      }))!;
+      final imgBytes = (await t.runAsync(() async => (await fakeImage(300, 200)).readAsBytes()))!;
+      final saved = Pickers.importFile;
+      addTearDown(() => Pickers.importFile = saved);
+      await start(t);
+
+      Future<void> importar((Uint8List, String) f) async {
+        Pickers.importFile = () async => f;
+        await t.tap(find.byKey(const Key('new')));
+        await settle(t, 600);
+        await t.tap(find.byKey(const Key('importNotebook')));
+        await settle(t, 2000);
+      }
+
+      await importar((pdfBytes, 'Guia.pdf'));
+      expect(find.byKey(const Key('nb-Guia')), findsOneWidget);
+      var s = Storage(root: root);
+      await s.init();
+      var doc = await s.loadNotebook(await savedNotebook('Guia'));
+      expect(doc.sheetCount, 3);
+      expect(doc.items.values.map((i) => [i.type, i.page]).toList(), [
+        ['pdf', 0],
+        ['pdf', 1],
+        ['pdf', 2],
+      ]);
+
+      await importar((imgBytes, 'Foto.png'));
+      expect(find.byKey(const Key('nb-Foto')), findsOneWidget);
+      doc = await s.loadNotebook(await savedNotebook('Foto'));
+      expect(doc.sheetCount, 1);
+      expect(doc.items.values.single.type, 'image');
+
+      final before = (await s.loadIndex()).notebooks.length;
+      await importar((Uint8List.fromList('hola'.codeUnits), 'nota.txt'));
+      expect(find.textContaining('No se puede importar'), findsOneWidget);
+      s = Storage(root: root);
+      await s.init();
+      expect((await s.loadIndex()).notebooks.length, before, reason: 'no se creó nada');
     },
   );
 
