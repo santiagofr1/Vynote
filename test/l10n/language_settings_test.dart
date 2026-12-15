@@ -130,8 +130,8 @@ void main() {
     expect(l.settingsTitle, 'Ajustes');
     expect(l.libraryNotebookCount(1), '1 cuaderno');
     expect(l.libraryNotebookCount(3), '3 cuadernos');
-    expect(l.deleteNotebookBody(1), 'Se borran sus 1 hoja. No se puede deshacer.');
-    expect(l.deleteNotebookBody(4), 'Se borran sus 4 hojas. No se puede deshacer.');
+    expect(l.deleteNotebookBody(1), 'Su hoja va a la papelera, que se vacía sola a los 15 días.');
+    expect(l.deleteNotebookBody(4), 'Sus 4 hojas van a la papelera, que se vacía sola a los 15 días.');
     expect(l.exportFolderProgress(2, 5), 'Cuaderno 2 de 5');
   });
 

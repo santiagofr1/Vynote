@@ -209,6 +209,7 @@ extension _LibraryDesktop on _LibraryState {
                     expanded: deskExpanded,
                     onHome: () => _goTo(null),
                     onFilter: _deskSetFilter,
+                    onTrash: _openTrash,
                     onFolder: _goTo,
                     onToggle: (id) => _set(() => deskExpanded.contains(id) ? deskExpanded.remove(id) : deskExpanded.add(id)),
                     onFolderMenu: _folderOptions,

@@ -462,7 +462,7 @@ abstract class L {
   /// Body of the confirmation dialog to delete a notebook
   ///
   /// In es, this message translates to:
-  /// **'Se borran sus {count, plural, =1{1 hoja} other{{count} hojas}}. No se puede deshacer.'**
+  /// **'{count, plural, =1{Su hoja va} other{Sus {count} hojas van}} a la papelera, que se vacía sola a los 15 días.'**
   String deleteNotebookBody(int count);
 
   /// Hint of the PIN field
@@ -1026,7 +1026,7 @@ abstract class L {
   /// Body of the confirmation to delete a folder and its contents
   ///
   /// In es, this message translates to:
-  /// **'Se borran la carpeta \"{name}\", sus subcarpetas y {count, plural, =1{1 cuaderno} other{{count} cuadernos}} con todas sus hojas. No se puede deshacer.'**
+  /// **'La carpeta \"{name}\" y sus subcarpetas se borran; {count, plural, =1{1 cuaderno va} other{{count} cuadernos van}} a la papelera.'**
   String libraryDeleteAllBody(String name, int count);
 
   /// Body of the dialog that asks what to do with a folder content when deleting it
@@ -4220,6 +4220,78 @@ abstract class L {
   /// In es, this message translates to:
   /// **'Sin sugerencias'**
   String get spellNoSuggestions;
+
+  /// Title of the trash screen and its menu entries
+  ///
+  /// In es, this message translates to:
+  /// **'Papelera'**
+  String get trashTitle;
+
+  /// Trash screen: message when there is nothing in the trash
+  ///
+  /// In es, this message translates to:
+  /// **'La papelera está vacía'**
+  String get trashEmpty;
+
+  /// Trash screen: hint above the list
+  ///
+  /// In es, this message translates to:
+  /// **'Los cuadernos se borran del todo a los 15 días.'**
+  String get trashHint;
+
+  /// Trash screen: days left before a notebook is deleted for good
+  ///
+  /// In es, this message translates to:
+  /// **'{count, plural, =1{Queda 1 día} other{Quedan {count} días}}'**
+  String trashDaysLeft(int count);
+
+  /// Trash screen: number of pages of a trashed notebook
+  ///
+  /// In es, this message translates to:
+  /// **'{count, plural, =1{1 hoja} other{{count} hojas}}'**
+  String trashSheets(int count);
+
+  /// Trash screen: restore button tooltip
+  ///
+  /// In es, this message translates to:
+  /// **'Restaurar'**
+  String get trashRestore;
+
+  /// Trash screen: confirmation after restoring a notebook
+  ///
+  /// In es, this message translates to:
+  /// **'Cuaderno restaurado'**
+  String get trashRestored;
+
+  /// Trash screen: delete forever button and dialog title
+  ///
+  /// In es, this message translates to:
+  /// **'Borrar del todo'**
+  String get trashDeleteForever;
+
+  /// Trash screen: body of the delete forever confirmation
+  ///
+  /// In es, this message translates to:
+  /// **'\"{name}\" se borra del todo. No se puede deshacer.'**
+  String trashDeleteForeverBody(String name);
+
+  /// Trash screen: app bar button to empty the trash
+  ///
+  /// In es, this message translates to:
+  /// **'Vaciar'**
+  String get trashEmptyAction;
+
+  /// Trash screen: title of the empty trash confirmation
+  ///
+  /// In es, this message translates to:
+  /// **'Vaciar la papelera'**
+  String get trashEmptyTitle;
+
+  /// Trash screen: body of the empty trash confirmation
+  ///
+  /// In es, this message translates to:
+  /// **'{count, plural, =1{Se borra del todo 1 cuaderno} other{Se borran del todo {count} cuadernos}}. No se puede deshacer.'**
+  String trashEmptyBody(int count);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

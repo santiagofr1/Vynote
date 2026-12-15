@@ -155,7 +155,7 @@ extension _LibraryActions on _LibraryState {
 
   Future<void> _delete(Notebook nb) async {
     if (!await confirmDeleteNotebook(context, nb)) return;
-    await store.deleteNotebook(index!, nb);
+    await store.trashNotebook(index!, nb);
     _set(() => thumbs.remove(nb.id));
   }
 
@@ -270,7 +270,7 @@ extension _LibraryActions on _LibraryState {
     });
     await store.saveIndex(idx);
     for (final nb in gone) {
-      await store.removeNotebookFiles(nb.id);
+      await store.moveNotebookToTrash(nb);
     }
   }
 

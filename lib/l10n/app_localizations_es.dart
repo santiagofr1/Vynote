@@ -198,8 +198,8 @@ class LEs extends L {
 
   @override
   String deleteNotebookBody(int count) {
-    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count hojas', one: '1 hoja');
-    return 'Se borran sus $_temp0. No se puede deshacer.';
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: 'Sus $count hojas van', one: 'Su hoja va');
+    return '$_temp0 a la papelera, que se vacía sola a los 15 días.';
   }
 
   @override
@@ -542,8 +542,13 @@ class LEs extends L {
 
   @override
   String libraryDeleteAllBody(String name, int count) {
-    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count cuadernos', one: '1 cuaderno');
-    return 'Se borran la carpeta \"$name\", sus subcarpetas y $_temp0 con todas sus hojas. No se puede deshacer.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cuadernos van',
+      one: '1 cuaderno va',
+    );
+    return 'La carpeta \"$name\" y sus subcarpetas se borran; $_temp0 a la papelera.';
   }
 
   @override
@@ -2275,4 +2280,56 @@ class LEs extends L {
 
   @override
   String get spellNoSuggestions => 'Sin sugerencias';
+
+  @override
+  String get trashTitle => 'Papelera';
+
+  @override
+  String get trashEmpty => 'La papelera está vacía';
+
+  @override
+  String get trashHint => 'Los cuadernos se borran del todo a los 15 días.';
+
+  @override
+  String trashDaysLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: 'Quedan $count días', one: 'Queda 1 día');
+    return '$_temp0';
+  }
+
+  @override
+  String trashSheets(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count hojas', one: '1 hoja');
+    return '$_temp0';
+  }
+
+  @override
+  String get trashRestore => 'Restaurar';
+
+  @override
+  String get trashRestored => 'Cuaderno restaurado';
+
+  @override
+  String get trashDeleteForever => 'Borrar del todo';
+
+  @override
+  String trashDeleteForeverBody(String name) {
+    return '\"$name\" se borra del todo. No se puede deshacer.';
+  }
+
+  @override
+  String get trashEmptyAction => 'Vaciar';
+
+  @override
+  String get trashEmptyTitle => 'Vaciar la papelera';
+
+  @override
+  String trashEmptyBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Se borran del todo $count cuadernos',
+      one: 'Se borra del todo 1 cuaderno',
+    );
+    return '$_temp0. No se puede deshacer.';
+  }
 }
