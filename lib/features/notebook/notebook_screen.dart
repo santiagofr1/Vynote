@@ -17,6 +17,7 @@ import '../../l10n/l10n.dart';
 import '../../platform/desktop_window.dart';
 import '../../platform/link_open.dart';
 import '../../platform/voice_recorder.dart';
+import '../../shared/dialogs/delayed_progress.dart';
 import '../../shared/dialogs/dialogs.dart';
 import '../../shared/dialogs/shortcuts_dialog.dart';
 import '../../shared/widgets/mind_map_export.dart';

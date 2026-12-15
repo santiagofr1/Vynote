@@ -15,7 +15,7 @@ const _opts = StorageOptions(isolates: false);
 /// Exportar (mantener apretado un cuaderno) e importar ("+") archivos `.vynote` desde la biblioteca.
 void main() {
   late Directory root;
-  final savedPickers = Pickers.vynote, savedSave = saveVynote;
+  final savedPickers = Pickers.importFile, savedSave = saveVynote;
 
   setUp(() async {
     root = await Directory.systemTemp.createTemp('apuntes_vynote_ui');
@@ -29,7 +29,7 @@ void main() {
     await s.saveIndex(NotesIndex(notebooks: [nb]));
   });
   tearDown(() async {
-    Pickers.vynote = savedPickers;
+    Pickers.importFile = savedPickers;
     saveVynote = savedSave;
     await Storage.settleWrites(); // escrituras en segundo plano de saveIndex
     await root.delete(recursive: true);
@@ -75,7 +75,7 @@ void main() {
     expect(saved, isNotNull);
     expect(savedName, 'Hojas');
 
-    Pickers.vynote = () async => saved;
+    Pickers.importFile = () async => (saved!, 'Hojas.vynote');
     await t.tap(find.byKey(const Key('new')));
     await settle(t, 600);
     await t.tap(find.byKey(const Key('importNotebook')));
@@ -95,7 +95,8 @@ void main() {
 
   testWidgets('un archivo roto se rechaza con un aviso y no agrega nada', (t) async {
     await openLibrary(t);
-    Pickers.vynote = () async => Uint8List.fromList([1, 2, 3]);
+    // un zip que no se puede leer: es un .vynote roto, no un formato no soportado
+    Pickers.importFile = () async => (Uint8List.fromList([0x50, 0x4B, 0x03, 0x04, 1, 2, 3]), 'roto.vynote');
     await t.tap(find.byKey(const Key('new')));
     await settle(t, 600);
     await t.tap(find.byKey(const Key('importNotebook')));

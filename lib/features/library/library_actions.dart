@@ -2,17 +2,27 @@ part of 'library_screen.dart';
 
 /// Acciones de la biblioteca: crear, importar, renombrar, duplicar, mover y borrar cuadernos y carpetas.
 extension _LibraryActions on _LibraryState {
-  /// Elige un `.vynote` y lo agrega como cuaderno nuevo (en la carpeta actual). También lo usan los tests.
-  Future<void> importVynote() async {
+  /// Elige un archivo (`.vynote`, PDF, PNG o JPG) y lo agrega como cuaderno nuevo (en la carpeta actual). También lo
+  /// usan los tests.
+  Future<void> importFile() async {
+    String name = '';
     try {
-      final bytes = await Pickers.vynote();
-      if (bytes == null || !mounted) return;
-      final nb = await importNotebookBytes(
-        store,
-        bytes,
-        taken: {for (final n in index!.notebooks) n.name},
-        folder: current,
-      );
+      final l = context.l10n;
+      final nb = await withDelayedProgress(context, l.libraryImporting, (progress) async {
+        final picked = await Pickers.importFile();
+        if (picked == null) return null;
+        final (bytes, fileName) = picked;
+        name = fileName;
+        return importFileAsNotebook(
+          store,
+          bytes,
+          fileName,
+          taken: {for (final n in index!.notebooks) n.name},
+          folder: current,
+          onPage: (n) => progress.value = n,
+        );
+      });
+      if (nb == null || !mounted) return;
       index!.notebooks.add(nb);
       await store.saveIndex(index!);
       final t = await store.loadSheetDoc(nb, 0);
@@ -21,6 +31,8 @@ extension _LibraryActions on _LibraryState {
         if (t != null) thumbs[nb.id] = t;
       });
       snack(context, context.l10n.libraryImportedAs(nb.name));
+    } on UnsupportedImportException {
+      if (mounted) snack(context, context.l10n.libraryImportUnsupported(name));
     } catch (e) {
       if (mounted) snack(context, context.l10n.libraryImportFailed(errText(context.l10n, e)));
     }

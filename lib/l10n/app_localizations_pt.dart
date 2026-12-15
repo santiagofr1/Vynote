@@ -401,7 +401,7 @@ class LPt extends L {
   String get libraryNewFolder => 'Nova pasta';
 
   @override
-  String get libraryImportNotebook => 'Importar caderno .vynote';
+  String get libraryImportNotebook => 'Importar arquivo';
 
   @override
   String get libraryImportFolder => 'Importar pasta (.zip)';
@@ -466,6 +466,14 @@ class LPt extends L {
   String libraryImportedAs(String name) {
     return 'Importado como \"$name\"';
   }
+
+  @override
+  String libraryImportUnsupported(String name) {
+    return 'Não é possível importar \"$name\": o Vynote importa cadernos (.vynote), PDFs e imagens PNG ou JPG.';
+  }
+
+  @override
+  String get libraryImporting => 'Importando…';
 
   @override
   String libraryImportFailed(String error) {

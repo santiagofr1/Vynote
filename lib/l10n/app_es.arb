@@ -560,9 +560,9 @@
   "@libraryNewFolder": {
     "description": "Library new menu and dialog title: create a folder"
   },
-  "libraryImportNotebook": "Importar cuaderno .vynote",
+  "libraryImportNotebook": "Importar archivo",
   "@libraryImportNotebook": {
-    "description": "Library new menu: import a .vynote notebook file"
+    "description": "Library new menu: import a file (.vynote, PDF, PNG or JPG) as a new notebook"
   },
   "libraryImportFolder": "Importar carpeta (.zip)",
   "@libraryImportFolder": {
@@ -655,6 +655,19 @@
         "type": "String"
       }
     }
+  },
+  "libraryImportUnsupported": "No se puede importar \"{name}\": Vynote importa cuadernos (.vynote), PDF e imágenes PNG o JPG.",
+  "@libraryImportUnsupported": {
+    "description": "Snackbar when the picked file is not a .vynote, PDF, PNG or JPG",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryImporting": "Importando…",
+  "@libraryImporting": {
+    "description": "Title of the progress dialog while importing a file as a notebook"
   },
   "libraryImportFailed": "No se pudo importar: {error}",
   "@libraryImportFailed": {
@@ -3075,7 +3088,7 @@
   },
   "deskLibImport": "Importar",
   "@deskLibImport": {
-    "description": "Desktop library: import a .vynote notebook"
+    "description": "Desktop library: import a file as a new notebook"
   },
   "deskLibImportFolder": "Importar carpeta",
   "@deskLibImportFolder": {

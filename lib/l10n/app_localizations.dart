@@ -795,10 +795,10 @@ abstract class L {
   /// **'Carpeta nueva'**
   String get libraryNewFolder;
 
-  /// Library new menu: import a .vynote notebook file
+  /// Library new menu: import a file (.vynote, PDF, PNG or JPG) as a new notebook
   ///
   /// In es, this message translates to:
-  /// **'Importar cuaderno .vynote'**
+  /// **'Importar archivo'**
   String get libraryImportNotebook;
 
   /// Library new menu: import a folder from a zip
@@ -908,6 +908,18 @@ abstract class L {
   /// In es, this message translates to:
   /// **'Importado como \"{name}\"'**
   String libraryImportedAs(String name);
+
+  /// Snackbar when the picked file is not a .vynote, PDF, PNG or JPG
+  ///
+  /// In es, this message translates to:
+  /// **'No se puede importar \"{name}\": Vynote importa cuadernos (.vynote), PDF e imágenes PNG o JPG.'**
+  String libraryImportUnsupported(String name);
+
+  /// Title of the progress dialog while importing a file as a notebook
+  ///
+  /// In es, this message translates to:
+  /// **'Importando…'**
+  String get libraryImporting;
 
   /// Snackbar when an import failed
   ///
@@ -4011,7 +4023,7 @@ abstract class L {
   /// **'Carpeta nueva'**
   String get deskLibNewFolder;
 
-  /// Desktop library: import a .vynote notebook
+  /// Desktop library: import a file as a new notebook
   ///
   /// In es, this message translates to:
   /// **'Importar'**
