@@ -5,9 +5,9 @@ import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Atajos de teclado de la hoja (fuera de los textos) y el diálogo de atajos.
 void main() {

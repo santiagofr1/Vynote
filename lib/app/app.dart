@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:dynamic_color/dynamic_color.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../core/theme/app_theme.dart';
 import '../core/theme/colors.dart';
@@ -55,7 +55,7 @@ class _ApuntesAppState extends State<ApuntesApp> {
           darkTheme: appTheme(
             ColorScheme.fromSeed(seedColor: dark?.primary ?? light?.primary ?? kAccent, brightness: Brightness.dark),
           ),
-          localizationsDelegates: L.localizationsDelegates,
+          localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: L.supportedLocales,
           // null = el del sistema
           locale: _lang.locale,

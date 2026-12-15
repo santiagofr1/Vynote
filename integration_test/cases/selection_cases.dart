@@ -9,8 +9,8 @@ import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:apuntes/features/editor/panels/selection_menu.dart';
 import 'package:apuntes/features/editor/tools/selection.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart' hide testWidgets;
+import 'package:material_ui/material_ui.dart';
 
 import '../helpers.dart';
 import '../tablet_sim.dart';

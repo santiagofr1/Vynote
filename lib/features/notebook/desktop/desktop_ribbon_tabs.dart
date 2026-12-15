@@ -1,13 +1,13 @@
-import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/domain/domain.dart';
 import '../../../l10n/l10n.dart';
+import '../../../shared/widgets/ribbon_groups.dart';
 import '../../editor/page_editor/page_editor.dart';
 import '../../editor/panels/format_controls.dart';
 import 'desk_actions.dart';
 import 'desk_button.dart';
-import '../../../shared/widgets/ribbon_groups.dart';
 import 'desk_color_strip.dart';
 
 /// Las pestañas de la cinta, en orden (el nombre en inglés va en las keys: `ribbon-tab-<name>`).

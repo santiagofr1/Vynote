@@ -12,9 +12,9 @@ import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:apuntes/features/editor/platform/handwriting.dart';
 import 'package:apuntes/shared/widgets/backgrounds.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart' hide testWidgets;
+import 'package:material_ui/material_ui.dart';
 
 import 'tablet_sim.dart';
 

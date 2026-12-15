@@ -4,9 +4,9 @@ import 'package:apuntes/app/app.dart';
 import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Marcadores de hojas (issue #35): botón de arriba, lista en el panel y salto a la hoja.
 void main() {

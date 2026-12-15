@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Tema común: esquinas redondeadas parejas (10 / 14 / 18 / 26) en todo lo que flota.
 ThemeData appTheme(ColorScheme cs) {

@@ -6,9 +6,9 @@ import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:apuntes/features/editor/tools/rich_editing/rich_editing.dart';
 import 'package:apuntes/l10n/l10n.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   late Directory root;
@@ -26,7 +26,7 @@ void main() {
     doc.texts['a'] = TextBlock('a', flowLeft(doc.sizeAt(300)), doc.snapTextY(300), flowWidth(doc.sizeAt(300)), 'uno\ndos\ntres');
     await t.pumpWidget(
       MaterialApp(
-        localizationsDelegates: L.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: L.supportedLocales,
         locale: const Locale('es'),
         home: Scaffold(

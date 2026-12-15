@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/domain/domain.dart';
 import '../../../l10n/l10n.dart';
@@ -33,8 +33,8 @@ Future<bool> showToolbarCustomizeDialog(BuildContext context, ToolState ts) asyn
                   child: ReorderableListView(
                     shrinkWrap: true,
                     buildDefaultDragHandles: false,
-                    onReorder: (oldIndex, newIndex) => setS(() {
-                      if (newIndex > oldIndex) newIndex--;
+                    // onReorderItem ya corrige newIndex por el elemento que se saca de oldIndex
+                    onReorderItem: (oldIndex, newIndex) => setS(() {
                       order.insert(newIndex, order.removeAt(oldIndex));
                     }),
                     children: [

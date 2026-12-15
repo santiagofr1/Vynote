@@ -3,10 +3,10 @@ import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart' show PdfLink;
 
 import '../../../core/domain/domain.dart';
@@ -56,8 +56,8 @@ import 'viewport.dart';
 import 'wheel_zoom.dart';
 import 'zoom_indicator.dart';
 
-part 'exact_shapes.dart';
 part 'desktop_api.dart';
+part 'exact_shapes.dart';
 part 'eyedropper_actions.dart';
 part 'finger_gestures.dart';
 part 'handle_drag.dart';

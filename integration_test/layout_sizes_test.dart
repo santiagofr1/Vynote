@@ -12,9 +12,9 @@ import 'dart:io';
 import 'package:apuntes/app/app.dart';
 import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart' hide testWidgets;
 import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../test/helpers/fake_backend.dart';
 import '../test/helpers/fake_remote_store.dart';

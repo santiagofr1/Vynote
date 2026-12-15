@@ -5,8 +5,8 @@ import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/features/editor/panels/pen_panel/pen_panel.dart';
 import 'package:apuntes/features/editor/tools/eyedropper.dart';
 import 'package:apuntes/l10n/l10n.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   late ToolState ts;
@@ -26,7 +26,7 @@ void main() {
     addTearDown(() => t.binding.setSurfaceSize(null));
     await t.pumpWidget(
       MaterialApp(
-        localizationsDelegates: L.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: L.supportedLocales,
         locale: const Locale('es'),
         builder: (context, child) => MediaQuery(
@@ -472,7 +472,7 @@ void main() {
           addTearDown(() => t.binding.setSurfaceSize(null));
           await t.pumpWidget(
             MaterialApp(
-              localizationsDelegates: L.localizationsDelegates,
+              localizationsDelegates: appLocalizationsDelegates,
               supportedLocales: L.supportedLocales,
               locale: const Locale('es'),
               builder: (context, child) => MediaQuery(

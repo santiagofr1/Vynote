@@ -3,8 +3,8 @@ import 'dart:io';
 import 'package:apuntes/app/app.dart';
 import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Cuaderno bloqueado con PIN (acciones de la biblioteca). El bloqueo solo se pide al ABRIR (`LibraryScreen._open`):
 /// cualquier otra acción que saque el contenido por otro camino lo esquiva. Acá: duplicar.
