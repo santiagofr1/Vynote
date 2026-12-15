@@ -265,7 +265,7 @@ class Storage implements NotebookStore {
     try {
       return jsonDecode(await _prefs.readAsString()) as Map;
     } catch (e) {
-      if (await _prefs.exists()) Log.w('storage', 'prefs.json ilegible, quedan los ajustes de fábrica', e);
+      if (_prefs.existsSync()) Log.w('storage', 'prefs.json ilegible, quedan los ajustes de fábrica', e);
       // sin ajustes (o rotos): quedan los de fábrica
       return null;
     }

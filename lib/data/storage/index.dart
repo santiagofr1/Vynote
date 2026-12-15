@@ -211,7 +211,7 @@ extension StorageIndex on Storage {
           final m = jsonDecode(await File('${d.path}/notebook.json').readAsString());
           if (m is Map && m['sheets'] is List) j = m;
         } catch (e) {
-          if (await File('${d.path}/notebook.json').exists()) {
+          if (File('${d.path}/notebook.json').existsSync()) {
             Log.w('storage', '$id/notebook.json ilegible, se rearma con las hojas que haya', e);
           }
           // notebook.json ilegible: se rearma con las hojas que haya en disco
