@@ -6,6 +6,7 @@ import 'dart:ui' show Offset;
 import 'package:crypto/crypto.dart';
 
 import '../core/domain/domain.dart';
+import '../core/log.dart';
 import '../data/sheet_codec.dart';
 import '../data/storage.dart';
 import '../data/sync_merge.dart';
@@ -224,7 +225,8 @@ class SyncEngine {
       _rep.indexChanged = true;
     } on RemoteException {
       rethrow;
-    } catch (_) {
+    } catch (e) {
+      Log.w('sync', 'no se pudo revisar el cuaderno de ejemplo, no se descarta nada', e);
       // cualquier cosa rara: no se descarta nada
     }
   }

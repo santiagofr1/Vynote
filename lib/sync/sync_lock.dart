@@ -106,7 +106,8 @@ class SyncMarks {
     try {
       final at = DateTime.fromMillisecondsSinceEpoch(int.parse(await _fg.readAsString()));
       return _now().difference(at) < maxAge;
-    } catch (_) {
+    } catch (e) {
+      if (_fg.existsSync()) Log.w('lock', 'la marca de primer plano está ilegible', e);
       // sin marca (o ilegible): la app no está en primer plano
       return false;
     }
@@ -127,7 +128,8 @@ class SyncMarks {
   Future<Set<String>> readBusy() async {
     try {
       return {for (final e in jsonDecode(await _busy.readAsString()) as List) e as String};
-    } catch (_) {
+    } catch (e) {
+      if (_busy.existsSync()) Log.w('lock', 'la marca de hojas ocupadas está ilegible', e);
       // sin archivo (o ilegible): no hay hojas ocupadas
       return const {};
     }
@@ -153,8 +155,10 @@ class SyncMarks {
   static Future<void> _del(File f) async {
     try {
       await f.delete();
-    } catch (_) {
+    } on PathNotFoundException {
       // si no estaba, no hay nada que borrar
+    } catch (e) {
+      Log.w('lock', 'no se pudo borrar ${f.path}', e);
     }
   }
 }
