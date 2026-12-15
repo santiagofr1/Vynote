@@ -34,18 +34,6 @@ void main() {
       expect(d.sheetCount, 3);
     });
 
-    test('lastSheetEmpty y removeLastSheetIfEmpty', () {
-      final d = NotebookDoc(Notebook.create('t'))..addSheet();
-      expect(d.lastSheetEmpty, isTrue);
-      d.texts['t'] = TextBlock('t', 90, kSheetStep + 44, 800, 'hola');
-      expect(d.lastSheetEmpty, isFalse);
-      expect(d.removeLastSheetIfEmpty(), isFalse);
-      d.texts.clear();
-      expect(d.removeLastSheetIfEmpty(), isTrue);
-      expect(d.sheetCount, 1);
-      expect(d.removeLastSheetIfEmpty(), isFalse, reason: 'nunca queda sin hojas');
-    });
-
     test('el cuaderno siempre tiene al menos una hoja', () {
       expect(NotebookDoc(Notebook('n', 'x')).sheetCount, 1);
     });

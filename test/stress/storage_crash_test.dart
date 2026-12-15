@@ -277,7 +277,7 @@ void main() {
           final pend = <Future<void>>[];
           for (var i = 0; i < 40; i++) {
             final k = r.nextInt(d.sheetCount);
-            switch (r.nextInt(5)) {
+            switch (r.nextInt(4)) {
               case 0:
                 final s = randomStroke(r, 'n$i', yBase: k * kSheetStep, n: 2 + r.nextInt(30));
                 d.strokes[s.id] = s;
@@ -293,8 +293,6 @@ void main() {
                 d.markDirtyAt(j * kSheetStep + 44);
               case 3:
                 d.addSheet();
-              case 4:
-                if (d.sheetCount > 1 && d.lastSheetEmpty) d.removeLastSheetIfEmpty();
             }
             pend.add(store.saveNotebook(d));
             if (r.nextBool()) await Future<void>.delayed(Duration(microseconds: r.nextInt(300)));
