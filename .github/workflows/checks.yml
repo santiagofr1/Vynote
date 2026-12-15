@@ -1,0 +1,19 @@
+# Revisa que los imports de lib/ respeten las capas de la arquitectura (tool/check_layers.sh, sin Flutter ni compilar nada).
+# Las reglas están en docs/ARCHITECTURE.md y también las corre ./test_pc.sh.
+name: Checks
+
+on:
+  push:
+    branches: [dev, main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  layers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Capas (imports que no van contra la arquitectura)
+        run: tool/check_layers.sh
