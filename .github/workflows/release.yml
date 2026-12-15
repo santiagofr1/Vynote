@@ -78,7 +78,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: |
-            native/vynote_crypto
+            native/vynote_native
             native/vynote_spell
 
       - name: Install dependencies
@@ -121,7 +121,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: |
-            native/vynote_crypto
+            native/vynote_native
             native/vynote_spell
 
       - name: Install dependencies
@@ -223,7 +223,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: |
-            native/vynote_crypto
+            native/vynote_native
             native/vynote_spell
 
       - name: Install dependencies
@@ -311,7 +311,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: |
-            native/vynote_crypto
+            native/vynote_native
             native/vynote_spell
 
       - name: Install dependencies
@@ -377,7 +377,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: |
-            native/vynote_crypto
+            native/vynote_native
             native/vynote_spell
 
       - name: Install dependencies

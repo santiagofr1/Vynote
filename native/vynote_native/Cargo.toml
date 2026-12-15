@@ -1,5 +1,5 @@
 [package]
-name = "vynote_crypto"
+name = "vynote_native"
 version = "0.1.0"
 edition = "2021"
 publish = false
