@@ -81,7 +81,7 @@ What lives where:
 - `third_party`: vendored code (Hunspell bindings), not checked.
 - `flavor.dart`: build-flavor flags (for example the F-Droid variant).
 
-`tool/check_layers.sh` enforces these rules. It runs in `./test_pc.sh` and in CI (`.github/workflows/checks.yml`).
+`tool/check_layers.sh` enforces these rules. It runs in `tool/test_pc.sh` and in CI (`.github/workflows/checks.yml`).
 If a rule has to change, change it in both places: the table above and the script.
 
 ## 3. Domain model

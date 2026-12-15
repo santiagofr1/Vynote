@@ -5,7 +5,7 @@
 #   tool/emulador.sh            -> crea la tablet virtual si no existe, la arranca y espera a que esté lista
 #   tool/emulador.sh parar      -> la apaga
 #   GPU=host tool/emulador.sh   -> dibuja con la placa de video (mucho más rápido si hay una; por defecto, por software)
-#   DEV=emulator-5554 ./run_tests.sh   -> el test completo en el emulador (ver lo que imprime al terminar)
+#   DEV=emulator-5554 tool/run_tests.sh   -> el test completo en el emulador (ver lo que imprime al terminar)
 # Para la presión del lápiz real y la latencia sigue haciendo falta la tablet.
 set -e
 export JAVA_HOME=~/Android/jdk21 ANDROID_HOME=~/Android/Sdk ANDROID_AVD_HOME=~/.android/avd

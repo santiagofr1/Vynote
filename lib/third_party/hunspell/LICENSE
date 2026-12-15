@@ -21,8 +21,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 --------------------------------------------------------------------------------
-The bundled en_US Hunspell dictionary (dictionaries/en_US.aff and
-dictionaries/en_US.dic) is NOT covered by the MIT license above. It is derived
+The bundled en_US Hunspell dictionary (assets/dictionaries/en_US.aff and
+assets/dictionaries/en_US.dic) is NOT covered by the MIT license above. It is derived
 from SCOWL (Copyright 2000-2018 Kevin Atkinson and others) and distributed
 under its own permissive terms, reproduced in full in
-dictionaries/LICENSE-en_US.txt.
+assets/dictionaries/LICENSE-en_US.txt.

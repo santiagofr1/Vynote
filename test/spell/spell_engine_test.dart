@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   late HunspellSpellEngine engine;
-  setUpAll(() => engine = HunspellSpellEngine(dir: 'dictionaries'));
+  setUpAll(() => engine = HunspellSpellEngine(dir: 'assets/dictionaries'));
   tearDownAll(() => engine.dispose());
 
   test('español: "aplicacion" sin tilde se marca y se sugiere "aplicación"', () async {

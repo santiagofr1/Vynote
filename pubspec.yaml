@@ -96,7 +96,7 @@ flutter:
 
   # Diccionarios de Hunspell del corrector (PC y Android): .aff/.dic y sus licencias
   assets:
-    - dictionaries/
+    - assets/dictionaries/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

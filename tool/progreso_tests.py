@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Lee la salida de `flutter test -r expanded` por la entrada estándar y muestra el avance en una sola línea.
 
-Uso (lo llama run_tests.sh):
+Uso (lo llama tool/run_tests.sh):
     flutter test ... -r expanded | python3 -I tool/progreso_tests.py LOG TOTAL
 
 Todo lo que llega se guarda tal cual en LOG. En la terminal se ve una barra con cuántos casos van (de TOTAL), cuántos

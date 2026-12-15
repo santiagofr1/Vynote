@@ -42,7 +42,7 @@ Builds:
       - rustup default 1.93.1
       - export VYNOTE_UNSIGNED=1
       - $$flutter$$/bin/flutter build apk --release --split-per-abi --target-platform=android-arm
-        --build-number=$$VERCODE$$ -P force-version-code-ignoring-abi=true --dart-define-from-file=google_oauth.json
+        --build-number=$$VERCODE$$ -P force-version-code-ignoring-abi=true --dart-define-from-file=assets/config/google_oauth.json
     ndk: r28c
 
   - versionName: 1.5.0
@@ -72,7 +72,7 @@ Builds:
       - rustup default 1.93.1
       - export VYNOTE_UNSIGNED=1
       - $$flutter$$/bin/flutter build apk --release --split-per-abi --target-platform=android-arm64
-        --build-number=$$VERCODE$$ -P force-version-code-ignoring-abi=true --dart-define-from-file=google_oauth.json
+        --build-number=$$VERCODE$$ -P force-version-code-ignoring-abi=true --dart-define-from-file=assets/config/google_oauth.json
     ndk: r28c
 
   - versionName: 1.5.0
@@ -102,7 +102,7 @@ Builds:
       - rustup default 1.93.1
       - export VYNOTE_UNSIGNED=1
       - $$flutter$$/bin/flutter build apk --release --split-per-abi --target-platform=android-x64
-        --build-number=$$VERCODE$$ -P force-version-code-ignoring-abi=true --dart-define-from-file=google_oauth.json
+        --build-number=$$VERCODE$$ -P force-version-code-ignoring-abi=true --dart-define-from-file=assets/config/google_oauth.json
     ndk: r28c
 
 AutoUpdateMode: Version

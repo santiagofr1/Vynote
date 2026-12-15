@@ -1,7 +1,7 @@
 #!/bin/bash
 # Genera las capturas del README (docs/img/*.png) en la tablet, sin tocar la app real.
 # Corre integration_test/screenshots_test.dart con el build debug (io.github.santiagofr1.vynote.test, "Vynote Test"),
-# con datos de ejemplo en una carpeta temporal. Mismas verificaciones de seguridad que run_tests.sh.
+# con datos de ejemplo en una carpeta temporal. Mismas verificaciones de seguridad que tool/run_tests.sh.
 #   BACKUP=1 tool/screenshots.sh   -> además baja un backup de los cuadernos reales a ~/apuntes_app_backup/
 set -e
 export PATH=~/flutter/bin:$PATH JAVA_HOME=~/Android/jdk21 ANDROID_HOME=~/Android/Sdk

@@ -1,17 +1,17 @@
 #!/bin/bash
 # Corre en la PC todo lo que se puede probar sin la tablet: el análisis del código y los tests de test/.
 # Al final deja un reporte con lo que falló (y nada de lo que pasó) en test_pc.log.
-#   ./test_pc.sh                 -> capas (tool/check_layers.sh) + análisis + todos los tests de test/
-#   ./test_pc.sh test/editor     -> solo esa carpeta o archivo (lo que se pase va a `flutter test`)
-#   NOMBRE='texto' ./test_pc.sh  -> solo los casos cuyo nombre contiene ese texto
-#   SIN_ANALISIS=1 ./test_pc.sh  -> se saltea `flutter analyze`
-#   INTEGRACION=1 ./test_pc.sh   -> además corre integration_test/app_test.dart (que registra los casos de integration_test/cases/) y layout_sizes_test.dart en la app de
+#   tool/test_pc.sh                 -> capas (tool/check_layers.sh) + análisis + todos los tests de test/
+#   tool/test_pc.sh test/editor     -> solo esa carpeta o archivo (lo que se pase va a `flutter test`)
+#   NOMBRE='texto' tool/test_pc.sh  -> solo los casos cuyo nombre contiene ese texto
+#   SIN_ANALISIS=1 tool/test_pc.sh  -> se saltea `flutter analyze`
+#   INTEGRACION=1 tool/test_pc.sh   -> además corre integration_test/app_test.dart (que registra los casos de integration_test/cases/) y layout_sizes_test.dart en la app de
 #                                   Linux, simulando la pantalla de la tablet (tardan ~20-25 min); respeta NOMBRE=.
 #                                   Lo que necesita lápiz real, ML Kit o la sync en segundo plano sigue pidiendo la tablet.
 # Sale con código 0 si está todo verde y 1 si algo falló.
-source "$(dirname "$0")/tool/sin_ventana.sh"  # la app de Linux de INTEGRACION=1 corre en una pantalla virtual
+source "$(dirname "$0")/sin_ventana.sh"  # la app de Linux de INTEGRACION=1 corre en una pantalla virtual
 export PATH=~/flutter/bin:$PATH
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 REPORTE=test_pc.log
 JSON=$(mktemp --suffix=.json)
 trap 'rm -f "$JSON"' EXIT

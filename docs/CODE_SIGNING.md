@@ -18,7 +18,7 @@ signed with this project's certificate.
 
 ## How releases are built and signed
 
-- Every release is built by the public [Release workflow](.github/workflows/release.yml) on GitHub-hosted runners,
+- Every release is built by the public [Release workflow](../.github/workflows/release.yml) on GitHub-hosted runners,
   from the `main` branch of this repository. Nothing built on a personal machine is ever signed.
 - The workflow uploads the unsigned files as GitHub Actions artifacts and submits them to SignPath, which verifies
   that they come from that workflow run before signing them.
@@ -39,7 +39,7 @@ All team members use multi-factor authentication on GitHub and on SignPath.
 ## Privacy policy
 
 This program will not transfer any information to other networked systems unless specifically requested by the user
-or the person installing or operating it. The details are in the [privacy policy](PRIVACY.md):
+or the person installing or operating it. The details are in the [privacy policy](../PRIVACY.md):
 
 - Google Drive sync is off until the user turns it on. Then the notebooks go directly from the device to the user's
   own Google Drive, under [Google's privacy policy](https://policies.google.com/privacy).
