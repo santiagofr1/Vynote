@@ -9,8 +9,8 @@ import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:apuntes/l10n/l10n.dart';
 import 'package:apuntes/rendering/ink_layers.dart';
 import 'package:apuntes/rendering/sheet_image_cache.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Etapa 4: prefetch de imágenes en la dirección del scroll, franjas, vectorial recortado en lo que falta y desalojo LRU.
 void main() {
@@ -78,7 +78,7 @@ void main() {
       tools.zoom = 1;
       await t.pumpWidget(
         MaterialApp(
-          localizationsDelegates: L.localizationsDelegates,
+          localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: L.supportedLocales,
           locale: const Locale('es'),
 

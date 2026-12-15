@@ -2,8 +2,8 @@ import 'dart:async';
 import 'dart:math';
 import 'dart:ui' show Vertices, VertexMode;
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/domain/domain.dart';
 import '../../../../core/theme/colors.dart';
@@ -13,9 +13,9 @@ import '../../../../rendering/stroke_painter.dart';
 import '../../tools/eyedropper.dart';
 import '../color_chooser.dart';
 
+part 'laser_options.dart';
 part 'paint_options.dart';
 part 'panel_parts.dart';
-part 'laser_options.dart';
 part 'pen_options.dart';
 part 'shape_options.dart';
 

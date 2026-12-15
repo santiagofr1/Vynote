@@ -1,7 +1,7 @@
 import 'package:apuntes/l10n/l10n.dart';
 import 'package:apuntes/shared/widgets/auto_scroller.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   test('speedFor: los mismos números valen para el eje horizontal (con el ancho)', () {
@@ -16,7 +16,7 @@ void main() {
     final c = ScrollController(), key = GlobalKey();
     await t.pumpWidget(
       MaterialApp(
-        localizationsDelegates: L.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: L.supportedLocales,
         locale: const Locale('es'),
 

@@ -5,8 +5,8 @@ import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:apuntes/l10n/l10n.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Manijas de la selección (escalar con las esquinas, rotar con la de arriba), con el editor de verdad:
 /// se previsualiza en vivo, es UN paso de deshacer y deshacer vuelve todo exacto.
@@ -28,7 +28,7 @@ void main() {
     final tools = ToolState()..tool = Tool.select;
     await t.pumpWidget(
       MaterialApp(
-        localizationsDelegates: L.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: L.supportedLocales,
         locale: const Locale('es'),
 

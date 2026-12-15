@@ -5,8 +5,8 @@ import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:apuntes/l10n/l10n.dart';
 import 'package:apuntes/rendering/ink_layers.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Capas por hoja: solo se arman las hojas que se ven (más un margen) y cada hoja repinta por su cuenta.
 void main() {
@@ -38,7 +38,7 @@ void main() {
     addTearDown(t.view.reset);
     await t.pumpWidget(
       MaterialApp(
-        localizationsDelegates: L.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: L.supportedLocales,
         locale: const Locale('es'),
 

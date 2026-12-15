@@ -6,8 +6,8 @@ import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:apuntes/features/notebook/style_dialog.dart';
 import 'package:apuntes/l10n/l10n.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   late Directory root;
@@ -48,7 +48,7 @@ void main() {
       await t.runAsync(store.init);
       await t.pumpWidget(
         MaterialApp(
-          localizationsDelegates: L.localizationsDelegates,
+          localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: L.supportedLocales,
           locale: const Locale('es'),
 

@@ -10,8 +10,8 @@ import 'package:apuntes/features/editor/spell/spell_service.dart';
 import 'package:apuntes/features/settings/settings_screen.dart';
 import 'package:apuntes/l10n/l10n.dart';
 import 'package:apuntes/l10n/language_settings.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../helpers/l10n_app.dart';
 
@@ -46,7 +46,7 @@ void main() {
     addTearDown(t.view.reset);
     await t.pumpWidget(
       MaterialApp(
-        localizationsDelegates: L.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: L.supportedLocales,
         locale: const Locale('es'),
         home: Scaffold(

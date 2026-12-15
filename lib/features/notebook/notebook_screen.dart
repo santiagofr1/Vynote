@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -46,8 +46,8 @@ import 'sections_menu.dart';
 import 'style_dialog.dart';
 import 'thumb_cache.dart';
 
-part 'export_actions.dart';
 part 'desktop_layout.dart';
+part 'export_actions.dart';
 part 'insert_actions.dart';
 part 'menu_actions.dart';
 part 'navigation_actions.dart';

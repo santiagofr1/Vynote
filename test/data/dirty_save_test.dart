@@ -12,8 +12,8 @@ import 'package:apuntes/features/editor/tools/text_blocks.dart';
 import 'package:apuntes/l10n/l10n.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Red de seguridad del guardado incremental: después de cada operación, lo que quedó en disco tiene que
 /// ser IGUAL a codificar el documento entero en memoria. Si alguna operación cambia una hoja y no la marca
@@ -380,7 +380,7 @@ void main() {
       final tools = ToolState()..tool = Tool.pen;
       await t.pumpWidget(
         MaterialApp(
-          localizationsDelegates: L.localizationsDelegates,
+          localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: L.supportedLocales,
           locale: const Locale('es'),
 

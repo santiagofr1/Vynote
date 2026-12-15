@@ -7,8 +7,8 @@ import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:apuntes/features/editor/platform/voice_recorder.dart';
 import 'package:apuntes/features/notebook/notebook_screen.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../helpers/fake_audio_source.dart';
 

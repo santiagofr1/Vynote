@@ -5,8 +5,8 @@ import 'package:apuntes/app/app.dart';
 import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
 import 'package:flutter/foundation.dart' show mapEquals;
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// La biblioteca con la UI de verdad: una caminata al azar de acciones del usuario (entrar y salir de carpetas, crear,
 /// renombrar, mover cuadernos y carpetas, borrar sacando o con todo, buscar) contra un modelo de mapas. Después de CADA

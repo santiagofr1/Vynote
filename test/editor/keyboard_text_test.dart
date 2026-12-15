@@ -6,9 +6,9 @@ import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:apuntes/features/editor/tools/rich_editing/rich_editing.dart';
 import 'package:apuntes/l10n/l10n.dart';
 import 'package:apuntes/rendering/text_layout.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   late Directory root;
@@ -22,7 +22,7 @@ void main() {
     final d = doc ?? NotebookDoc(Notebook.create('T'));
     await t.pumpWidget(
       MaterialApp(
-        localizationsDelegates: L.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: L.supportedLocales,
         locale: const Locale('es'),
 

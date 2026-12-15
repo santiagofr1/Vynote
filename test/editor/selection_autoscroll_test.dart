@@ -6,8 +6,8 @@ import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:apuntes/features/editor/page_editor/viewport.dart';
 import 'package:apuntes/l10n/l10n.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Issue #28: al llevar lo seleccionado hasta el borde del visor, el cuaderno se desplaza solo y lo seleccionado viaja con
 /// él. Solo al mover (no al escalar con las manijas); al soltar, para.
@@ -39,7 +39,7 @@ void main() {
       ..zoomLocked = locked;
     await t.pumpWidget(
       MaterialApp(
-        localizationsDelegates: L.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: L.supportedLocales,
         locale: const Locale('es'),
 

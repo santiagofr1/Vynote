@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Fila de menú: ícono + texto (rojo si borra algo).
 class MenuRow extends StatelessWidget {

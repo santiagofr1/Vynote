@@ -3,9 +3,9 @@ import 'dart:io';
 import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/features/library/sync_indicator.dart';
 import 'package:apuntes/sync/sync_controller.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../helpers/fake_backend.dart';
 import '../helpers/fake_remote_store.dart';

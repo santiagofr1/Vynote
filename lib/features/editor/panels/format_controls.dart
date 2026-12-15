@@ -1,12 +1,12 @@
-import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/domain/domain.dart';
 import '../../../core/theme/metrics.dart';
 import '../../../l10n/l10n.dart';
+import '../../../shared/widgets/ribbon_groups.dart';
 import '../tools/rich_editing/rich_editing.dart';
 import '../tools/text_blocks.dart';
-import '../../../shared/widgets/ribbon_groups.dart';
 import 'format_bar.dart' show kFormatHighlights, kFormatTextColors;
 
 /// Controles de formato de texto en UNA fila, para la cinta de escritorio (el equivalente de la `FormatBar` táctil).

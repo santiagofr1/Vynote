@@ -7,8 +7,8 @@ import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:apuntes/features/editor/panels/context_menu.dart';
 import 'package:apuntes/l10n/l10n.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Elegir y mover imágenes, audios y notas con el DEDO, en cualquier herramienta (issue #11a): un toque elige, arrastrar
 /// lo ya elegido lo mueve (no scrollea), arrastrar en otro lado sigue scrolleando y las manijas responden al dedo.
@@ -41,7 +41,7 @@ void main() {
       ..zoomLocked = locked;
     await t.pumpWidget(
       MaterialApp(
-        localizationsDelegates: L.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: L.supportedLocales,
         locale: const Locale('es'),
 

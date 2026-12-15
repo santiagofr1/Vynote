@@ -7,9 +7,9 @@ import 'package:apuntes/data/media_import.dart';
 import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/data/templates.dart';
 import 'package:apuntes/shared/widgets/backgrounds.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart' hide testWidgets;
 import 'package:image/image.dart' as img;
+import 'package:material_ui/material_ui.dart';
 
 import '../helpers.dart';
 import '../tablet_sim.dart';

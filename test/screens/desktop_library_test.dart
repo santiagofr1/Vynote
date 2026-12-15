@@ -8,9 +8,9 @@ import 'package:apuntes/features/library/notebook_card.dart';
 import 'package:apuntes/features/notebook/notebook_screen.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// La biblioteca con la interfaz de escritorio (plataforma linux): lista, árbol, vista previa y portadas.
 /// Con la plataforma de siempre (android) tiene que verse la biblioteca táctil.

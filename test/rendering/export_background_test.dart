@@ -7,8 +7,8 @@ import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/features/notebook/menus.dart';
 import 'package:apuntes/l10n/l10n.dart';
 import 'package:apuntes/rendering/sheet_render.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Exportar con o sin fondo de hoja (issue #39).
 void main() {
@@ -86,7 +86,7 @@ void main() {
     late BuildContext ctx;
     await t.pumpWidget(
       MaterialApp(
-        localizationsDelegates: L.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: L.supportedLocales,
         locale: const Locale('es'),
         home: Builder(

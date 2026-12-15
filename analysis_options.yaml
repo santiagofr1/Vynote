@@ -8,6 +8,7 @@ analyzer:
     - linux/**
     - windows/**
     - lib/third_party/**
+    - lib/l10n/app_localizations.dart  # generado: trae los delegados del Material viejo; la app usa appLocalizationsDelegates
     - tool/fdroid/**  # el stub de F-Droid solo compila copiado a lib/features/editor/platform/
 
 formatter:

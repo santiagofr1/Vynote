@@ -6,9 +6,9 @@ import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:apuntes/features/editor/tools/eyedropper.dart';
 import 'package:apuntes/l10n/l10n.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Modo cuentagotas del editor: el panel se cierra, se avisa qué hacer, la lupa sigue al dedo, soltar toma el color de
 /// lo que se ve y el panel vuelve a abrirse.
@@ -29,7 +29,7 @@ void main() {
     var prefs = 0;
     await t.pumpWidget(
       MaterialApp(
-        localizationsDelegates: L.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: L.supportedLocales,
         locale: const Locale('es'),
         home: Scaffold(

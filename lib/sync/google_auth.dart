@@ -32,7 +32,7 @@ class SecureTokenStore implements TokenStore {
   const SecureTokenStore();
   // resetOnError: false (#70): por defecto el plugin borra TODO el almacén ante cualquier error al descifrar
   // (Keystore caído tras una actualización, backup restaurado sin claves) y se perdían la cuenta y la clave E2E.
-  static final _s = FlutterSecureStorage(aOptions: AndroidOptions(resetOnError: false));
+  static const _s = FlutterSecureStorage(aOptions: AndroidOptions(resetOnError: false));
   // Sin llavero en Linux (ver SecretService) no se toca el plugin: leer da null, borrar no hace nada y guardar
   // avisa con un error que la pantalla muestra.
   @override

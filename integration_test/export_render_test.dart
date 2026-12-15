@@ -21,10 +21,10 @@ import 'package:apuntes/data/export_raster.dart';
 import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/rendering/sheet_render.dart';
 import 'package:archive/archive.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as im;
 import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../test/helpers/export_check.dart';
 

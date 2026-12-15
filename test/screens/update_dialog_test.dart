@@ -5,8 +5,8 @@ import 'package:apuntes/core/domain/version.dart';
 import 'package:apuntes/data/updates.dart';
 import 'package:apuntes/l10n/l10n.dart';
 import 'package:apuntes/shared/dialogs/update_dialog.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   final info = UpdateInfo(
@@ -58,7 +58,7 @@ void main() {
     addTearDown(t.view.reset);
     await t.pumpWidget(
       MaterialApp(
-        localizationsDelegates: L.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: L.supportedLocales,
         locale: const Locale('es'),
 

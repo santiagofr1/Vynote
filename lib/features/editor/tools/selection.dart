@@ -388,11 +388,11 @@ class Selection {
       }
       if (owner == null || !chosen.contains(owner.id)) continue;
       switch (e) {
-        case Stroke s:
+        case final Stroke s:
           strokes.add(s.id);
-        case TextBlock t:
+        case final TextBlock t:
           texts.add(t.id);
-        case Item it:
+        case final Item it:
           items.add(it.id);
       }
     }

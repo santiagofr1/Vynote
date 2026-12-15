@@ -11,8 +11,8 @@ import 'package:apuntes/features/editor/tools/history.dart' show kHistoryMaxFarS
 import 'package:apuntes/features/notebook/notebook_screen.dart';
 import 'package:apuntes/rendering/sheet_render.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Carga perezosa con la UI de verdad: un cuaderno de 30 hojas del que solo se leen las cercanas.
 void main() {

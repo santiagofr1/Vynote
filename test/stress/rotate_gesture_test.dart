@@ -6,8 +6,8 @@ import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:apuntes/features/editor/tools/ink.dart';
 import 'package:apuntes/l10n/l10n.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Rotar la pantalla (o cambiar el tamaño de la ventana / abrir un panel) EN MEDIO de un gesto: entre el pointer down y el up.
 /// Invariantes: ninguna excepción, el trazo queda entero y finito (o no se crea, pero nunca a medias), el scroll y la escala
@@ -31,7 +31,7 @@ void main() {
     final changes = <int>[];
     await t.pumpWidget(
       MaterialApp(
-        localizationsDelegates: L.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: L.supportedLocales,
         locale: const Locale('es'),
         home: Scaffold(

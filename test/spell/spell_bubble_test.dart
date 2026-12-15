@@ -1,9 +1,9 @@
 import 'package:apuntes/features/editor/spell/spell_bubble.dart';
 import 'package:apuntes/features/editor/spell/spell_menu.dart';
 import 'package:apuntes/features/editor/spell/spell_service.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../helpers/l10n_app.dart';
 
@@ -77,7 +77,7 @@ void main() {
     await caret(t, 8);
     final bubble = t.getRect(find.byKey(const Key('spellBubble')));
     final field = t.getRect(find.byType(TextField));
-    expect(bubble.bottom, lessThan(field.center.dy), reason: "arriba de la palabra");
+    expect(bubble.bottom, lessThan(field.center.dy), reason: 'arriba de la palabra');
     expect(bubble.left, greaterThanOrEqualTo(8));
   });
 
