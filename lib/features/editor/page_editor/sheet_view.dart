@@ -8,20 +8,20 @@ extension SheetView on PageEditorState {
       color: cs.surfaceContainerLow,
       child: LayoutBuilder(
         builder: (context, box) {
-          layout = SheetLayout(box.maxWidth, ts.zoom, units: doc.width);
-          _viewH = box.maxHeight;
-          _viewW = box.maxWidth;
+          vp.layout = SheetLayout(box.maxWidth, ts.zoom, units: doc.width);
+          vp.viewH = box.maxHeight;
+          vp.viewW = box.maxWidth;
           _applyZoomScroll();
           _keepPlaceOnResize();
-          _dpr = View.of(context).devicePixelRatio;
+          vp.dpr = View.of(context).devicePixelRatio;
           _syncMeshFeather();
           trace('ON canvas range+sync', () {
-            _range = _calcRange();
-            _colRange = _calcColRange();
+            vp.range = vp.calcRange();
+            vp.colRange = vp.calcColRange();
             _kickWarm();
             _requestSync();
           });
-          final sheetSize = Size(layout.sheetWidth, doc.h * scale);
+          final sheetSize = Size(vp.layout.sheetWidth, doc.h * scale);
           // durante el pellizco no scrollea: si no, el zoom tironea
           final physics = touch.pinching
               ? const NeverScrollableScrollPhysics()
@@ -49,7 +49,7 @@ extension SheetView on PageEditorState {
                         scrollbars: false,
                       ),
                       child: SingleChildScrollView(
-                        controller: scroll,
+                        controller: vp.scroll,
                         physics: physics,
                         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.manual,
                         child: ScrollConfiguration(
@@ -58,24 +58,24 @@ extension SheetView on PageEditorState {
                             scrollbars: true,
                           ),
                           child: SingleChildScrollView(
-                            controller: hscroll,
+                            controller: vp.hscroll,
                             scrollDirection: Axis.horizontal,
                             physics: physics,
                             child: SizedBox(
-                              width: layout.contentWidth,
+                              width: vp.layout.contentWidth,
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   const SizedBox(height: kTopPad),
                                   Padding(
-                                    padding: EdgeInsets.only(left: layout.sheetLeft),
+                                    padding: EdgeInsets.only(left: vp.layout.sheetLeft),
                                     child: SizedBox.fromSize(key: _sheetKey, size: sheetSize, child: _sheet()),
                                   ),
                                   if (doc.nb.canvas)
                                     const SizedBox(height: 70) // el lienzo crece solo: no hay que agregar hojas
                                   else
                                     SizedBox(
-                                      width: layout.contentWidth,
+                                      width: vp.layout.contentWidth,
                                       child: Padding(
                                         padding: const EdgeInsets.fromLTRB(16, 22, 16, 70),
                                         child: Text(
@@ -105,7 +105,7 @@ extension SheetView on PageEditorState {
                 right: 0,
                 width: 200,
                 child: FastScroller(
-                  controller: scroll,
+                  controller: vp.scroll,
                   label: doc.nb.canvas
                       ? null
                       : () => context.l10n.editorScrollerLabel(visibleSheet + 1, doc.sheetCount),

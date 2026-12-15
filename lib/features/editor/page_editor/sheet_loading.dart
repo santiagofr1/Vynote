@@ -5,7 +5,7 @@ extension SheetLoading on PageEditorState {
   /// Pide cargar las hojas del rango armado más [kLoadMargin] de cada lado (en el próximo cuadro).
   void _requestSync() {
     if (_syncPending || !mounted) return;
-    if (_syncedRange == _range && _syncedCount == doc.sheetCount && !doc.hasMisplaced) return;
+    if (_syncedRange == vp.range && _syncedCount == doc.sheetCount && !doc.hasMisplaced) return;
     _syncPending = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _syncPending = false;
@@ -16,15 +16,15 @@ extension SheetLoading on PageEditorState {
   void _syncLoaded() => trace('ON syncLoaded', _syncLoadedImpl);
 
   void _syncLoadedImpl() {
-    _syncedRange = _range;
+    _syncedRange = vp.range;
     _syncedCount = doc.sheetCount;
     final n = doc.sheetCount;
-    final from = max(0, _range.first - kLoadMargin), to = min(n - 1, _range.last + kLoadMargin);
+    final from = max(0, vp.range.first - kLoadMargin), to = min(n - 1, vp.range.last + kLoadMargin);
     // las del rango se piden de a una (la visible no espera a las del margen); las del margen, juntas
     final inRange = <String>[], margin = <String>[...doc.misplacedSheets];
     for (var k = from; k <= to; k++) {
       if (doc.isLoadedAt(k)) continue;
-      (k >= _range.first && k <= _range.last ? inRange : margin).add(doc.sheets[k].id);
+      (k >= vp.range.first && k <= vp.range.last ? inRange : margin).add(doc.sheets[k].id);
     }
     for (final batch in [
       for (final id in inRange) [id],
@@ -60,7 +60,7 @@ extension SheetLoading on PageEditorState {
   /// Hojas cargadas lejos del rango armado (más de [kKeepMargin] hojas).
   List<String> _farLoaded() => [
     for (var k = 0; k < doc.sheetCount; k++)
-      if (doc.isLoadedAt(k) && (k < _range.first - kKeepMargin || k > _range.last + kKeepMargin)) doc.sheets[k].id,
+      if (doc.isLoadedAt(k) && (k < vp.range.first - kKeepMargin || k > vp.range.last + kKeepMargin)) doc.sheets[k].id,
   ];
 
   /// Un rato después de scrollear (y de que se guarde), suelta las hojas lejanas. Se reintenta unas veces si no se pudo.
@@ -85,7 +85,7 @@ extension SheetLoading on PageEditorState {
   /// Poda del historial (ver [History.trim]): las hojas lejanas fijadas solo por el historial no pasan de
   /// [kHistoryMaxFarSheets]. No se muestra nada al usuario.
   void _trimHistory(List<String> far) {
-    final v = _visibleSheets();
+    final v = vp.visibleSheets();
     final visible = {for (var k = v.first; k <= v.last; k++) doc.sheets[k].id};
     final exempt = _pinnedSheets(withHistory: false);
     if (history.trim(doc, far: far.toSet(), exempt: exempt, visible: visible) && mounted) _set(() {});

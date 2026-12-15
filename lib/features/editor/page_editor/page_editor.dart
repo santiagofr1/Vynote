@@ -49,6 +49,7 @@ import '../tools/selection.dart';
 import '../tools/selection_handles.dart';
 import '../tools/slop_drag.dart';
 import '../tools/text_blocks.dart';
+import 'editor_viewport.dart';
 import 'fast_scroller.dart';
 import 'items_layer.dart';
 import 'live_layer.dart';
@@ -165,16 +166,21 @@ class PageEditorState extends State<PageEditor> with TickerProviderStateMixin {
   NotebookDoc get doc => widget.doc;
   ToolState get ts => widget.tools;
 
-  final scroll = ScrollController(), hscroll = ScrollController();
+  /// Dónde está el visor y qué hojas y columnas se ven.
+  late final vp = EditorViewport(doc: () => doc, initialSheet: () => widget.initialSheet);
+
+  // compatibilidad con lo que usan los tests, la pantalla y el escritorio desde afuera
+  ScrollController get scroll => vp.scroll;
+  ScrollController get hscroll => vp.hscroll;
+  SheetLayout get layout => vp.layout;
+  set layout(SheetLayout v) => vp.layout = v;
+  double get scale => vp.scale;
+  int get mostVisibleSheet => vp.mostVisibleSheet;
   final _versions = <String, ValueNotifier<int>>{}; // por hoja (id): repinta solo la tinta de esa hoja
   final liveTick = ValueNotifier(0); // repinta la capa en vivo
   // imágenes de la tinta quieta (ver [SheetImageCache]); a lo sumo [maxImages] a la vez, soltadas al descargar la hoja
   final _imgs = SheetImageCache();
-  double _dpr = 1, _viewW = 800; // para el tamaño en píxeles de esas imágenes
-  double _lastOff = 0; // para la dirección del scroll (prefetch de imágenes)
-  int _scrollDir = 0, _prefKey = -1;
-  double _lastHOff = 0; // ídem en horizontal (solo lienzo: el prefetch va por columnas)
-  int _hDir = 0;
+  int _prefKey = -1;
   Timer? _stillTimer;
   double _pressScrollY = 0; // scroll vertical al apoyar el dedo (para el menú de la hoja)
   // elementos de cada hoja (por id) ya ordenados y agrupados en tandas; se rehacen solo cuando esa hoja cambia
@@ -222,8 +228,6 @@ class PageEditorState extends State<PageEditor> with TickerProviderStateMixin {
 
   /// Punteros apoyados sobre la barrita o las manijas de la selección: no cuentan como un toque sobre la hoja.
   final _selUiPointers = <int>{};
-  SheetLayout layout = SheetLayout.initial;
-  double get scale => layout.scale;
 
   // trazo o goma en curso: un solo puntero de lápiz/mouse a la vez
   int? pointer;
@@ -265,15 +269,10 @@ class PageEditorState extends State<PageEditor> with TickerProviderStateMixin {
   ({EyeTarget target, ui.Image image, PixelBuffer pixels})? _eye; // modo cuentagotas (null: apagado)
 
   // scroll solo al llevar lo seleccionado hasta el borde del visor (solo al mover, no con las manijas)
-  late final _edgeY = AutoScroller(scroll, _viewportKey, onScrolled: _edgeScrolled);
-  late final _edgeX = AutoScroller(hscroll, _viewportKey, axis: Axis.horizontal, onScrolled: _edgeScrolled);
+  late final _edgeY = AutoScroller(vp.scroll, _viewportKey, onScrolled: _edgeScrolled);
+  late final _edgeX = AutoScroller(vp.hscroll, _viewportKey, axis: Axis.horizontal, onScrolled: _edgeScrolled);
   Offset? _edgeGlobal; // última posición global del puntero mientras se mueve la selección
 
-  // hojas armadas: las que se ven más un margen (ver [_calcRange]); las demás no tienen widgets
-  ({int first, int last}) _range = (first: 0, last: 0);
-  // lienzo: columnas de tinta armadas (las que se ven más una de margen a cada lado, ver [_calcColRange])
-  ({int first, int last}) _colRange = (first: 0, last: 0);
-  double _viewH = 800; // alto del visor
   final _stickyFocus = <String>{}; // notas con el teclado abierto: se quedan armadas aunque se scrolleen lejos
   String? _stickyToFocus; // nota que tiene que tomar el teclado al armarse (#63)
   final _flowPending = <String>{}; // textos a reacomodar entre hojas después de este cuadro (#53)
@@ -297,8 +296,8 @@ class PageEditorState extends State<PageEditor> with TickerProviderStateMixin {
     _convertAll();
     doc.addRenderListener(_onSheetTouched);
     doc.addLoadListener(_onSheetLoaded);
-    scroll.addListener(_onScroll);
-    hscroll.addListener(_onHScroll);
+    vp.scroll.addListener(_onScroll);
+    vp.hscroll.addListener(_onHScroll);
     _imgs.still = true; // abierto y sin mover: lo que falte de las visibles se genera ya
     _imgs.busy = () =>
         pointer != null ||
@@ -358,8 +357,7 @@ class PageEditorState extends State<PageEditor> with TickerProviderStateMixin {
     if (pending) widget.onChanged(); // lo último que se escribió también se guarda
     texts.dispose();
     _edgeStop();
-    scroll.dispose();
-    hscroll.dispose();
+    vp.dispose();
     pull.dispose();
     _laserTicker.dispose();
     doc.removeRenderListener(_onSheetTouched);
@@ -434,7 +432,7 @@ class PageEditorState extends State<PageEditor> with TickerProviderStateMixin {
   /// imágenes de la caché se regeneran solas porque el cambio de escala cambia su tamaño (no hace falta invalidarlas).
   void _syncMeshFeather() {
     if (touch.pinching) return;
-    final f = featherForPxPerUnit(scale * _dpr);
+    final f = featherForPxPerUnit(scale * vp.dpr);
     if (f == meshFeather) return;
     meshFeather = f;
   }
@@ -459,14 +457,6 @@ class PageEditorState extends State<PageEditor> with TickerProviderStateMixin {
     for (final s in ss) {
       _touchRect(s.bounds);
     }
-  }
-
-  /// Lienzo: columnas de tinta que se arman: las que se ven (según el scroll horizontal, el ancho del visor y la escala
-  /// de ahora) más una de margen a cada lado. Las demás no tienen widgets (ni se pintan en cada cuadro del pellizco).
-  ({int first, int last}) _calcColRange() {
-    if (!doc.nb.canvas) return (first: 0, last: 0);
-    final v = _visibleCols();
-    return (first: max(0, v.c0 - kCanvasColMargin), last: min(v.n - 1, v.c1 + kCanvasColMargin));
   }
 
   Timer? _warmTimer;

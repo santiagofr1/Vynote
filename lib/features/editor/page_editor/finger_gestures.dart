@@ -9,8 +9,8 @@ extension FingerGestures on PageEditorState {
     _changed();
     // lleva a la hoja nueva
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      scroll.animateTo(
-        min(scroll.position.maxScrollExtent, (oldH + kGap) * scale),
+      vp.scroll.animateTo(
+        min(vp.scroll.position.maxScrollExtent, (oldH + kGap) * scale),
         duration: const Duration(milliseconds: 420),
         curve: Curves.easeOutQuart,
       );
@@ -18,7 +18,7 @@ extension FingerGestures on PageEditorState {
   }
 
   // ---------------- dedos: zoom y menú de la hoja ----------------
-  Offset get _scrollOffset => Offset(hscroll.hasClients ? hscroll.offset : 0, scroll.hasClients ? scroll.offset : 0);
+  Offset get _scrollOffset => Offset(vp.hscroll.hasClients ? vp.hscroll.offset : 0, vp.scroll.hasClients ? vp.scroll.offset : 0);
 
   void _flashZoom() {
     _zoomPillTimer?.cancel();
@@ -36,15 +36,15 @@ extension FingerGestures on PageEditorState {
     final f =
         focal ??
         Offset(
-          hscroll.hasClients ? hscroll.position.viewportDimension / 2 : 0,
-          scroll.hasClients ? scroll.position.viewportDimension / 2 : 0,
+          vp.hscroll.hasClients ? vp.hscroll.position.viewportDimension / 2 : 0,
+          vp.scroll.hasClients ? vp.scroll.position.viewportDimension / 2 : 0,
         );
-    final anchor = layout.toPage(f, _scrollOffset);
+    final anchor = vp.layout.toPage(f, _scrollOffset);
     _set(() => ts.zoom = z);
     _flashZoom();
     // el scroll se corrige en el layout de este mismo cuadro (ver _applyZoomScroll); si no, se pinta un cuadro con el
     // zoom nuevo y el scroll viejo y la hoja tiembla
-    _zoomScrollTo = SheetLayout(_viewW, z, units: doc.width).scrollFor(anchor, f);
+    _zoomScrollTo = SheetLayout(vp.viewW, z, units: doc.width).scrollFor(anchor, f);
   }
 
   /// Ctrl + ruedita del mouse = zoom (la ruedita sola scrollea; ver [NoCtrlWheelPhysics]).
@@ -69,7 +69,7 @@ extension FingerGestures on PageEditorState {
   /// texto (#57). Sin mantener: eso es para el dedo en la tablet. Una vez por giro (mientras se acomoda el scroll no
   /// se agregan más).
   void _wheelPastEnd(double dy) {
-    if (dy <= 0 || !scroll.hasClients || scroll.position.extentAfter > 1) return;
+    if (dy <= 0 || !vp.scroll.hasClients || vp.scroll.position.extentAfter > 1) return;
     final now = DateTime.now();
     if (_wheelAddedAt != null && now.difference(_wheelAddedAt!) < const Duration(milliseconds: 700)) return;
     _wheelAddedAt = now;
@@ -100,8 +100,8 @@ extension FingerGestures on PageEditorState {
     if (to == null) return;
     _zoomScrollTo = null;
     _zoomApplied = true;
-    if (hscroll.hasClients && hscroll.position.hasPixels) hscroll.position.correctPixels(max(0.0, to.dx));
-    if (scroll.hasClients && scroll.position.hasPixels) scroll.position.correctPixels(max(0.0, to.dy));
+    if (vp.hscroll.hasClients && vp.hscroll.position.hasPixels) vp.hscroll.position.correctPixels(max(0.0, to.dx));
+    if (vp.scroll.hasClients && vp.scroll.position.hasPixels) vp.scroll.position.correctPixels(max(0.0, to.dy));
     _clampScrollSoon();
   }
 
@@ -109,11 +109,11 @@ extension FingerGestures on PageEditorState {
   void _clampScrollSoon() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      if (hscroll.hasClients && hscroll.offset > hscroll.position.maxScrollExtent) {
-        hscroll.jumpTo(hscroll.position.maxScrollExtent);
+      if (vp.hscroll.hasClients && vp.hscroll.offset > vp.hscroll.position.maxScrollExtent) {
+        vp.hscroll.jumpTo(vp.hscroll.position.maxScrollExtent);
       }
-      if (scroll.hasClients && scroll.offset > scroll.position.maxScrollExtent) {
-        scroll.jumpTo(scroll.position.maxScrollExtent);
+      if (vp.scroll.hasClients && vp.scroll.offset > vp.scroll.position.maxScrollExtent) {
+        vp.scroll.jumpTo(vp.scroll.position.maxScrollExtent);
       }
     });
   }
@@ -122,30 +122,30 @@ extension FingerGestures on PageEditorState {
   /// lugar del cuaderno; con un scroll animado en curso, le recalcula el destino con la escala nueva.
   void _keepPlaceOnResize() {
     final oldScale = _lastLayoutScale, oldLayout = _lastLayout;
-    _lastLayoutScale = layout.scale;
-    _lastLayout = layout;
+    _lastLayoutScale = vp.layout.scale;
+    _lastLayout = vp.layout;
     final byZoom = _zoomApplied;
     _zoomApplied = false;
-    if (oldScale == null || oldLayout == null || byZoom || (layout.scale - oldScale).abs() < 1e-6) return;
-    final newScale = layout.scale;
+    if (oldScale == null || oldLayout == null || byZoom || (vp.layout.scale - oldScale).abs() < 1e-6) return;
+    final newScale = vp.layout.scale;
     final target = _scrollTarget;
-    if (scroll.hasClients && scroll.position.hasPixels) {
+    if (vp.scroll.hasClients && vp.scroll.position.hasPixels) {
       if (target == null) {
-        final docTop = (scroll.offset - kTopPad) / oldScale;
-        scroll.position.correctPixels(max(0.0, docTop * newScale + kTopPad));
+        final docTop = (vp.scroll.offset - kTopPad) / oldScale;
+        vp.scroll.position.correctPixels(max(0.0, docTop * newScale + kTopPad));
       } else if (!_retargetQueued) {
         _retargetQueued = true;
         WidgetsBinding.instance.addPostFrameCallback((_) {
           _retargetQueued = false;
           final t = _scrollTarget;
-          if (!mounted || t == null || !scroll.hasClients) return;
+          if (!mounted || t == null || !vp.scroll.hasClients) return;
           _animateToTarget(t, const Duration(milliseconds: 200));
         });
       }
     }
-    if (hscroll.hasClients && hscroll.position.hasPixels) {
-      final docLeft = (hscroll.offset - oldLayout.sheetLeft) / oldScale;
-      hscroll.position.correctPixels(max(0.0, docLeft * newScale + layout.sheetLeft));
+    if (vp.hscroll.hasClients && vp.hscroll.position.hasPixels) {
+      final docLeft = (vp.hscroll.offset - oldLayout.sheetLeft) / oldScale;
+      vp.hscroll.position.correctPixels(max(0.0, docLeft * newScale + vp.layout.sheetLeft));
     }
     _clampScrollSoon();
     // correctPixels no avisa: lo que depende del scroll (hoja visible, rango armado) se pone al día después
@@ -159,9 +159,9 @@ extension FingerGestures on PageEditorState {
   Future<void> _animateToTarget(({double docY, double px}) t, Duration d) {
     _scrollTarget = t;
     final turn = ++_scrollTargetTurn;
-    final pos = (t.docY * scale + kTopPad + t.px).clamp(0.0, scroll.position.maxScrollExtent);
+    final pos = (t.docY * scale + kTopPad + t.px).clamp(0.0, vp.scroll.position.maxScrollExtent);
     // al relanzar con el mismo destino, la animación vieja termina igual (cortada): solo la última lo borra
-    return scroll.animateTo(pos, duration: d, curve: Curves.easeOutQuart).whenComplete(() {
+    return vp.scroll.animateTo(pos, duration: d, curve: Curves.easeOutQuart).whenComplete(() {
       if (turn == _scrollTargetTurn) _scrollTarget = null;
     });
   }
@@ -177,7 +177,7 @@ extension FingerGestures on PageEditorState {
         : null;
     if (touch.length == 1 && pointer == null) {
       stillPress.start(e.position);
-      _pressScrollY = scroll.hasClients ? scroll.offset : 0;
+      _pressScrollY = vp.scroll.hasClients ? vp.scroll.offset : 0;
       _tapCand = widget.readOnly || onSelUi ? null : (pointer: e.pointer, global: e.position, scrollY: _pressScrollY);
     } else {
       stillPress.cancel(); // segundo dedo: es zoom, no menú
@@ -195,8 +195,8 @@ extension FingerGestures on PageEditorState {
       touch.startPan();
       pull.cancel();
       _panMid0 = mid;
-      _panY0 = scroll.hasClients ? scroll.offset : 0;
-      _panX0 = hscroll.hasClients ? hscroll.offset : 0;
+      _panY0 = vp.scroll.hasClients ? vp.scroll.offset : 0;
+      _panX0 = vp.hscroll.hasClients ? vp.hscroll.offset : 0;
       _panVel = VelocityTracker.withKind(PointerDeviceKind.touch)..addPosition(e.timeStamp, mid);
     }
   }
@@ -215,13 +215,13 @@ extension FingerGestures on PageEditorState {
       final mid = touch.midpoint;
       if (mid == null) return;
       final d = mid - _panMid0;
-      if (scroll.hasClients) {
-        final want = _panY0 - d.dy, end = scroll.position.maxScrollExtent;
-        if (end > 0) scroll.jumpTo(want.clamp(0.0, end));
+      if (vp.scroll.hasClients) {
+        final want = _panY0 - d.dy, end = vp.scroll.position.maxScrollExtent;
+        if (end > 0) vp.scroll.jumpTo(want.clamp(0.0, end));
         pull.pulledPastEnd(want - end); // tirar más allá del final: hoja nueva (como con un dedo sin el zoom fijado)
       }
-      if (hscroll.hasClients && hscroll.position.maxScrollExtent > 0) {
-        hscroll.jumpTo((_panX0 - d.dx).clamp(0.0, hscroll.position.maxScrollExtent));
+      if (vp.hscroll.hasClients && vp.hscroll.position.maxScrollExtent > 0) {
+        vp.hscroll.jumpTo((_panX0 - d.dx).clamp(0.0, vp.hscroll.position.maxScrollExtent));
       }
       _panVel?.addPosition(e.timeStamp, mid);
       return;
@@ -247,7 +247,7 @@ extension FingerGestures on PageEditorState {
         e is PointerUpEvent &&
         wasAlone &&
         e.timeStamp - lcand.t < PageEditorState.kLinkTapMax &&
-        (!scroll.hasClients || (scroll.offset - _pressScrollY).abs() < 1)) {
+        (!vp.scroll.hasClients || (vp.scroll.offset - _pressScrollY).abs() < 1)) {
       opened = _linkTapGlobal(lcand.global, fallback: cand == null ? null : () => _fingerTap(cand.global));
     }
     if (!opened &&
@@ -255,7 +255,7 @@ extension FingerGestures on PageEditorState {
         cand.pointer == e.pointer &&
         e is PointerUpEvent &&
         wasAlone &&
-        (!scroll.hasClients || (scroll.offset - cand.scrollY).abs() < 1)) {
+        (!vp.scroll.hasClients || (vp.scroll.offset - cand.scrollY).abs() < 1)) {
       _fingerTap(cand.global);
     }
     if (touch.pinching && touch.length < 2) {
@@ -268,8 +268,8 @@ extension FingerGestures on PageEditorState {
     } else if (touch.panning && touch.midpoint != null) {
       // se levantó uno de los dedos y quedan otros dos: el arrastre sigue desde acá, sin salto
       _panMid0 = touch.midpoint!;
-      _panY0 = scroll.hasClients ? scroll.offset : 0;
-      _panX0 = hscroll.hasClients ? hscroll.offset : 0;
+      _panY0 = vp.scroll.hasClients ? vp.scroll.offset : 0;
+      _panX0 = vp.hscroll.hasClients ? vp.hscroll.offset : 0;
     }
     if (touch.count == 0) pull.cancel(); // soltó antes de completar: vuelve
   }
@@ -285,8 +285,8 @@ extension FingerGestures on PageEditorState {
       if (pos is ScrollPositionWithSingleContext) pos.goBallistic(-vel);
     }
 
-    go(scroll, v.dy);
-    go(hscroll, v.dx);
+    go(vp.scroll, v.dy);
+    go(vp.hscroll, v.dx);
   }
 
   void _toggleZoomLock() {
@@ -303,7 +303,7 @@ extension FingerGestures on PageEditorState {
     if (!mounted || touch.pinching || touch.length != 1 || pointer != null) return;
     // Ojo: `isScrollingNotifier` no sirve acá: con un solo scroll posible (zoom 1, sin scroll horizontal) el dedo
     // gana la arena apenas toca y el scroll figura "en curso" aunque no se mueva. Se mira si la hoja se movió.
-    if (scroll.hasClients && (scroll.offset - _pressScrollY).abs() > 1) return;
+    if (vp.scroll.hasClients && (vp.scroll.offset - _pressScrollY).abs() > 1) return;
     // sobre un texto en modo texto, mantener apretado es de la selección del texto (y de arrastrarla entre párrafos)
     if (ts.tool == Tool.text && texts.textAt(g)) return;
     final box = _sheetKey.currentContext?.findRenderObject() as RenderBox?;

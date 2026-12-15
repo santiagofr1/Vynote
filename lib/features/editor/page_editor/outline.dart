@@ -171,7 +171,7 @@ extension OutlineActions on PageEditorState {
     _setTool(Tool.select);
     _set(() => sel.replace(texts: [if (t != null) id], items: [if (it != null) id]));
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (scroll.hasClients) {
+      if (vp.scroll.hasClients) {
         _animateToTarget((docY: y, px: -_kScrollTargetLead), kScrollToAnim);
       }
     });
