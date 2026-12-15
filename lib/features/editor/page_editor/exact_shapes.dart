@@ -136,7 +136,7 @@ extension ExactShapes on PageEditorState {
     if (sh == null || d == null || w == null) return;
     final moved = sh.a != d.a0 || sh.b != d.b0;
     if (!moved || !_loadedAt(w.bounds.top) || !_loadedAt(w.bounds.bottom)) {
-      if (moved) _requestSync(); // caería en una hoja sin cargar: queda como estaba
+      if (moved) loader.request(); // caería en una hoja sin cargar: queda como estaba
       sh.a = d.a0;
       sh.b = d.b0;
       _touchStrokes([d.before]);

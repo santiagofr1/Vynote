@@ -103,7 +103,7 @@ extension TextEditing on PageEditorState {
 
   void _createTextAt(Offset p) {
     if (!_loadedAt(p.dy)) {
-      _requestSync();
+      loader.request();
       return;
     }
     final x = p.dx.clamp(4.0, doc.width - 40);
@@ -139,7 +139,7 @@ extension TextEditing on PageEditorState {
   void _flowTap(Offset p, double y) {
     final k = doc.sheetOfY(y);
     if (!doc.isLoadedAt(k)) {
-      _requestSync();
+      loader.request();
       return;
     }
     final size = doc.sheets[k].size;
@@ -231,7 +231,7 @@ extension TextEditing on PageEditorState {
   void _newTextAtVisible() {
     final k = visibleSheet, sheetTop = k * kSheetStep, line = doc.lineAt(sheetTop + 1);
     if (!doc.isLoadedAt(k)) {
-      _requestSync(); // la hoja que se ve todavía se está leyendo
+      loader.request(); // la hoja que se ve todavía se está leyendo
       return;
     }
     final vh = vp.scroll.hasClients ? vp.scroll.position.viewportDimension / scale : 600 / scale;
@@ -361,7 +361,7 @@ extension TextEditing on PageEditorState {
     }
     final next = doc.sheets[k + 1], nextTop = (k + 1) * kSheetStep;
     if (!doc.isLoadedAt(k + 1)) {
-      _whenLoaded([next.id], () => _flowSoon(id)); // hay que ver qué tiene esa hoja antes
+      loader.whenLoaded([next.id], () => _flowSoon(id)); // hay que ver qué tiene esa hoja antes
       return null;
     }
     final startY = doc.snapTextY(nextTop + topMarginUnits(next.size) - 0.01, floor: true);

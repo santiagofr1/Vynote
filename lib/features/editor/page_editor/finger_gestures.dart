@@ -328,7 +328,7 @@ extension FingerGestures on PageEditorState {
       if (_loadedAt(p.dy)) {
         _placeAt(p); // modo "poner nota" (#68)
       } else {
-        _requestSync();
+        loader.request();
       }
       return;
     }
@@ -409,8 +409,8 @@ extension FingerGestures on PageEditorState {
   /// Mientras carga ninguna hoja se suelta; después las protege la propia selección. Devuelve false si se canceló
   /// o falló una lectura (la selección queda como estaba; lo cargado se suelta solo más tarde).
   Future<bool> selectAllNotebook({CancelFlag? cancel, ValueNotifier<double>? progress}) async {
-    if (_selectingAll) return false;
-    _selectingAll = true;
+    if (loader.selectingAll) return false;
+    loader.selectingAll = true;
     try {
       final missing = [
         for (final m in doc.sheets)
@@ -434,8 +434,8 @@ extension FingerGestures on PageEditorState {
       Log.w('editor', 'no se pudo cargar el cuaderno para seleccionar todo', e);
       return false;
     } finally {
-      _selectingAll = false;
-      if (mounted) _scheduleUnload();
+      loader.selectingAll = false;
+      if (mounted) loader.scheduleUnload();
     }
   }
 }

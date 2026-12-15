@@ -53,10 +53,13 @@ import 'editor_viewport.dart';
 import 'fast_scroller.dart';
 import 'items_layer.dart';
 import 'live_layer.dart';
+import 'sheet_loader.dart';
 import 'touch_gestures.dart';
 import 'viewport.dart';
 import 'wheel_zoom.dart';
 import 'zoom_indicator.dart';
+
+export 'sheet_loader.dart' show kKeepMargin, kLoadMargin;
 
 part 'desktop_api.dart';
 part 'exact_shapes.dart';
@@ -75,13 +78,6 @@ part 'sheet_loading.dart';
 part 'sheet_view.dart';
 part 'text_editing.dart';
 part 'viewport_ranges.dart';
-
-/// Hojas que se cargan de disco más allá del rango armado (de cada lado).
-const kLoadMargin = 2;
-
-/// Las hojas más lejos que esto del rango armado (de cada lado) se descargan (si se puede). Mayor que [kLoadMargin]:
-/// así una hoja no se carga y se descarga en loop al scrollear de un lado a otro.
-const kKeepMargin = 6;
 
 /// Cuántos px de contexto quedan por encima de un destino al scrollear hacia él (un título, un elemento, una hoja).
 const _kScrollTargetLead = 120.0;
@@ -278,13 +274,16 @@ class PageEditorState extends State<PageEditor> with TickerProviderStateMixin {
   final _flowPending = <String>{}; // textos a reacomodar entre hojas después de este cuadro (#53)
   DateTime? _wheelAddedAt; // última hoja agregada con la rueda (#57)
 
-  // carga perezosa de hojas (ver [_syncLoaded] y [_unloadFar])
-  final _loading = <String>{}; // hojas que se están leyendo de disco
-  ({int first, int last})? _syncedRange; // rango para el que ya se pidieron las hojas
-  int _syncedCount = -1;
-  bool _syncPending = false;
-  Timer? _unloadTimer, _retryTimer;
-  bool _selectingAll = false; // "Seleccionar todo el cuaderno" cargando hojas: ninguna se suelta mientras tanto
+  /// Carga perezosa de hojas (pide las del rango armado y suelta las lejanas).
+  late final loader = SheetLoader(
+    store: () => widget.store,
+    doc: () => doc,
+    range: () => vp.range,
+    pinned: _pinnedSheets,
+    trimHistory: _trimHistory,
+    onHealed: _changed,
+    active: () => mounted,
+  );
 
   /// Ids de los elementos seleccionados (lo usan los tests).
   Set<String> get selI => sel.items;
@@ -328,8 +327,7 @@ class PageEditorState extends State<PageEditor> with TickerProviderStateMixin {
       _sheetRuns.clear();
       _sheetTiles.clear();
       _stickyFocus.clear();
-      _loading.clear();
-      _syncedRange = null;
+      loader.reset();
       texts.attach(doc);
       _convertAll();
       history.clear();
@@ -362,8 +360,7 @@ class PageEditorState extends State<PageEditor> with TickerProviderStateMixin {
     _laserTicker.dispose();
     doc.removeRenderListener(_onSheetTouched);
     doc.removeLoadListener(_onSheetLoaded);
-    _unloadTimer?.cancel();
-    _retryTimer?.cancel();
+    loader.dispose();
     for (final v in _versions.values) {
       v.dispose();
     }
@@ -408,7 +405,7 @@ class PageEditorState extends State<PageEditor> with TickerProviderStateMixin {
       _sheetRuns.remove(id);
       _sheetTiles.remove(id);
       _bump(id);
-      if (!doc.isLoaded(id)) _requestSync(); // algo cayó en una hoja sin cargar: hay que cargarla
+      if (!doc.isLoaded(id)) loader.request(); // algo cayó en una hoja sin cargar: hay que cargarla
     }
   }
 

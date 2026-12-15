@@ -19,7 +19,7 @@ extension SheetView on PageEditorState {
             vp.range = vp.calcRange();
             vp.colRange = vp.calcColRange();
             _kickWarm();
-            _requestSync();
+            loader.request();
           });
           final sheetSize = Size(vp.layout.sheetWidth, doc.h * scale);
           // durante el pellizco no scrollea: si no, el zoom tironea

@@ -218,7 +218,7 @@ extension ViewportRanges on PageEditorState {
     _scheduleVisibleSheet();
     _updatePrefetch();
     if (vp.calcRange() == vp.range) return;
-    _scheduleUnload();
+    loader.scheduleUnload();
     void rebuild() {
       if (!mounted || vp.calcRange() == vp.range) return;
       trace('ON rebuild-por-rango', () {

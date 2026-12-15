@@ -13,7 +13,7 @@ extension SelectionActions on PageEditorState {
     // las hojas del historial están fijadas en memoria; si por algún motivo falta alguna, se carga antes
     final ids = peek.sheetIds(doc);
     if (!ids.every(doc.isLoaded)) {
-      _whenLoaded(ids, () => _undoRedo(undo: undo));
+      loader.whenLoaded(ids, () => _undoRedo(undo: undo));
       return;
     }
     final a = undo ? history.undo() : history.redo();

@@ -81,9 +81,9 @@ extension ScreenApi on PageEditorState {
     _touchAll();
     liveTick.value++;
     _updateVisibleSheet();
-    _syncedRange = null;
-    _requestSync();
-    _scheduleUnload();
+    loader.invalidate();
+    loader.request();
+    loader.scheduleUnload();
   }
 
   /// Hoja agregada al final (tirar o menú): se puede deshacer.
@@ -100,7 +100,7 @@ extension ScreenApi on PageEditorState {
   void _insertAt(Item it, Offset c, {VoidCallback? onInserted}) {
     final y = max(0.0, c.dy - it.h / 2);
     if (!_loadedAt(y)) {
-      _whenLoaded([doc.sheets[doc.sheetOfY(y)].id], () => _insertAt(it, c, onInserted: onInserted));
+      loader.whenLoaded([doc.sheets[doc.sheetOfY(y)].id], () => _insertAt(it, c, onInserted: onInserted));
       return;
     }
     it.x = (c.dx - it.w / 2).clamp(10.0, max(10.0, doc.width - it.w - 10));

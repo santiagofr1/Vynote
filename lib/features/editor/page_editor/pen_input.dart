@@ -13,7 +13,7 @@ extension PenInput on PageEditorState {
       if (primary) {
         final p = _toPage(e.localPosition);
         if (!_loadedAt(p.dy)) {
-          _requestSync();
+          loader.request();
           return;
         }
         _placedPointer = e.pointer;
@@ -29,7 +29,7 @@ extension PenInput on PageEditorState {
     if (action == null) return;
     final p = _toPage(e.localPosition);
     if (!_loadedAt(p.dy)) {
-      _requestSync(); // la hoja todavía no se leyó de disco: no se escribe encima hasta que cargue
+      loader.request(); // la hoja todavía no se leyó de disco: no se escribe encima hasta que cargue
       return;
     }
     pointer = e.pointer;
