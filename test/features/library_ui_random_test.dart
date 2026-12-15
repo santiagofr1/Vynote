@@ -8,6 +8,9 @@ import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// Sin isolates: Isolate.run no anda dentro del reloj falso de los tests de widgets.
+const _opts = StorageOptions(isolates: false);
+
 /// La biblioteca con la UI de verdad: una caminata al azar de acciones del usuario (entrar y salir de carpetas, crear,
 /// renombrar, mover cuadernos y carpetas, borrar sacando o con todo, buscar) contra un modelo de mapas. Después de CADA
 /// acción lo que se ve en pantalla es exactamente el contenido de la carpeta actual según el modelo (o los resultados de
@@ -16,11 +19,9 @@ void main() {
   late Directory root;
 
   setUp(() async {
-    Storage.useIsolates = false;
     root = await Directory.systemTemp.createTemp('apuntes_lib_azar');
   });
   tearDown(() async {
-    Storage.useIsolates = true;
     await Storage.settleWrites(); // escrituras en segundo plano de saveIndex
     if (await root.exists()) await root.delete(recursive: true);
   });
@@ -68,11 +69,11 @@ void main() {
       String? actual;
 
       await t.runAsync(() async {
-        final s = Storage(root: root);
+        final s = Storage(root: root, options: _opts);
         await s.init();
         await s.saveIndex(NotesIndex(notebooks: [for (var i = 0; i < 5; i++) Notebook('n$i', 'N$i')]));
       });
-      await t.pumpWidget(VynoteApp(root: root));
+      await t.pumpWidget(VynoteApp(root: root, storageOptions: _opts));
       for (var i = 0; i < 100 && find.byKey(const Key('nb-N0')).evaluate().isEmpty; i++) {
         await settle(t, 100);
       }
@@ -247,7 +248,7 @@ void main() {
       for (var i = 0; i < 20; i++) {
         await settle(t, 300);
         final idx = (await t.runAsync(() async {
-          final s = Storage(root: root);
+          final s = Storage(root: root, options: _opts);
           await s.init();
           return s.loadIndex();
         }))!;

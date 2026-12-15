@@ -15,6 +15,9 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// Sin isolates: Isolate.run no anda dentro del reloj falso de los tests de widgets.
+const _opts = StorageOptions(isolates: false);
+
 /// Red de seguridad del guardado incremental: después de cada operación, lo que quedó en disco tiene que
 /// ser IGUAL a codificar el documento entero en memoria. Si alguna operación cambia una hoja y no la marca
 /// sucia, la hoja vieja queda en el disco y estos tests fallan (pérdida de datos silenciosa).
@@ -22,12 +25,10 @@ void main() {
   late Directory root;
   late Storage store;
 
-  setUpAll(() => Storage.useIsolates = false);
-  tearDownAll(() => Storage.useIsolates = true);
 
   setUp(() async {
     root = Directory.systemTemp.createTempSync('apuntes_dirty');
-    store = Storage(root: root);
+    store = Storage(root: root, options: _opts);
     await store.init();
   });
   tearDown(() => root.deleteSync(recursive: true));

@@ -6,18 +6,33 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/theme/app_theme.dart';
 import '../core/theme/colors.dart';
+import '../data/storage.dart';
 import '../features/library/library_screen.dart';
-import '../io/export.dart';
 import '../l10n/l10n.dart';
 import '../l10n/language_settings.dart';
 import '../platform/handwriting.dart';
+import '../platform/handwriting_mlkit.dart' show platformHandwriting;
 import '../platform/ink_model_tag.dart';
 import '../sync/sync_backend.dart';
 
 class VynoteApp extends StatefulWidget {
   /// [root]: carpeta de datos propia (los tests usan una temporal)
-  const VynoteApp({super.key, this.root, this.backend, this.syncPoll, this.syncDebounce});
+  const VynoteApp({
+    super.key,
+    this.root,
+    this.backend,
+    this.syncPoll,
+    this.syncDebounce,
+    this.handwriting = platformHandwriting,
+    this.storageOptions = const StorageOptions(),
+  });
   final Directory? root;
+
+  /// Crea el reconocedor de letra a mano (null donde no hay). Los tests pasan uno falso.
+  final HandwritingRecognizer? Function() handwriting;
+
+  /// Opciones del almacenamiento (los tests de widgets apagan los isolates).
+  final StorageOptions storageOptions;
 
   /// Sincronización: los tests pasan una falsa (null = Google).
   final SyncBackend? backend;
@@ -34,14 +49,31 @@ class _VynoteAppState extends State<VynoteApp> {
   /// Ajustes los cambia: al cambiar, la app se redibuja sin reiniciar.
   final LanguageSettings _lang = LanguageSettings();
 
+  /// El reconocedor de letra a mano de esta app (se crea una vez).
+  late final HandwritingRecognizer? _hw = widget.handwriting();
+
+  @override
+  void initState() {
+    super.initState();
+    // baja el modelo de la letra en silencio, después del primer cuadro y sin competir con la carga inicial
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _modelTimer = Timer(const Duration(seconds: 3), () => unawaited(_hw?.ensureModel()));
+    });
+  }
+
+  Timer? _modelTimer;
+
   @override
   void dispose() {
+    _modelTimer?.cancel();
     _lang.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => LanguageScope(
+  Widget build(BuildContext context) => HandwritingScope(
+    recognizer: _hw,
+    child: LanguageScope(
     settings: _lang,
     child: ListenableBuilder(
       listenable: _lang,
@@ -67,15 +99,17 @@ class _VynoteAppState extends State<VynoteApp> {
             backend: widget.backend,
             syncPoll: widget.syncPoll,
             syncDebounce: widget.syncDebounce,
+            storageOptions: widget.storageOptions,
           ),
         ),
       ),
+    ),
     ),
   );
 }
 
 /// Lleva al resto de la app lo que depende del idioma elegido y no se dibuja en pantalla: el modelo de la escritura a
-/// mano (con `handwriting`) y los textos de los archivos que se exportan.
+/// mano (con `handwriting`).
 class _LanguageSync extends StatefulWidget {
   const _LanguageSync({required this.settings, required this.child});
   final LanguageSettings settings;
@@ -92,8 +126,7 @@ class _LanguageSyncState extends State<_LanguageSync> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    exportTexts = exportTextsOf(l);
-    final hw = handwriting;
+    final hw = HandwritingScope.of(context);
     if (hw != null) {
       final device = WidgetsBinding.instance.platformDispatcher.locale;
       final tag = inkModelTag(widget.settings.effectiveInk(l.localeName), device);

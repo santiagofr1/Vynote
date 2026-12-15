@@ -134,7 +134,7 @@ void main() {
       final d = canvasDoc(sheets: 3, w: 3500);
       d.texts['a'] = TextBlock('a', 2500, 100, 400, 'Hola');
       d.texts['b'] = TextBlock('b', 100, 3000, 400, 'Chau');
-      final pngs = await t.runAsync(() => buildNotebookPngs(store, d));
+      final pngs = await t.runAsync(() => buildNotebookPngs(store, d, texts: const ExportTexts()));
       expect(pngs!.zip, isTrue);
       final names = ZipDecoder().decodeBytes(pngs.bytes).map((f) => f.name).toList();
       expect(names, ['Mapa - página 01.png', 'Mapa - página 02.png']);

@@ -57,7 +57,7 @@ Future<Uint8List> exportNotebookBytes(Storage store, Notebook nb) async {
     if (!await f.exists()) continue; // hoja nueva que nunca se escribió: queda vacía al importar
     final bytes = await f.readAsBytes();
     zip.add(ArchiveFile.bytes('sheets/${m.id}.sheet', bytes));
-    media.addAll(await _compute(() => _mediaOf(bytes)));
+    media.addAll(await _compute(store.options.isolates, () => _mediaOf(bytes)));
   }
   for (final m in nb.allSheets) {
     if (m.image != null) media.add(m.image!);
@@ -183,7 +183,7 @@ Future<Notebook> importNotebookBytes(
     }
     if (data == null) throw VynoteException('La hoja ${m.id} está rota.', kind: VynoteError.brokenSheet, arg: m.id);
     final b = Uint8List.fromList(data);
-    final ok = await _compute(() {
+    final ok = await _compute(store.options.isolates, () {
       try {
         decodeSheet(b);
         return true;
@@ -252,4 +252,4 @@ String _uniqueName(String base, Set<String> taken) {
   return name;
 }
 
-Future<R> _compute<R>(R Function() f) => Storage.useIsolates ? Isolate.run(f) : Future.sync(f);
+Future<R> _compute<R>(bool isolates, R Function() f) => isolates ? Isolate.run(f) : Future.sync(f);

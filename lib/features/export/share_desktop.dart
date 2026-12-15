@@ -75,7 +75,7 @@ Future<void> showDesktopShareDialog(BuildContext context, Uint8List bytes, Strin
     case 'folder':
       if (!await DesktopShare.showInFolder(file)) failed();
     case 'save':
-      if (await savePdf(bytes, name)) messenger.showSnackBar(SnackBar(content: Text(l.exportPdfSaved(name)), width: 340));
+      if (await savePdf(bytes, name, texts: exportTextsOf(l))) messenger.showSnackBar(SnackBar(content: Text(l.exportPdfSaved(name)), width: 340));
   }
 }
 

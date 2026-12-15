@@ -31,7 +31,7 @@ void main() {
   testWidgets('varias hojas: un ZIP con un PNG por hoja y nombres con ceros', (t) async {
     final doc = sample(3, 'Mi: cuaderno');
     final progress = <int>[];
-    final r = await t.runAsync(() => buildNotebookPngs(store, doc, onProgress: (a, b) => progress.add(a)));
+    final r = await t.runAsync(() => buildNotebookPngs(store, doc, onProgress: (a, b) => progress.add(a), texts: const ExportTexts()));
     expect(r!.zip, isTrue);
     expect(progress, [0, 1, 2, 3]);
     final files = ZipDecoder().decodeBytes(r.bytes).where((f) => f.isFile).toList();
@@ -45,20 +45,20 @@ void main() {
 
   testWidgets('más de 99 hojas: el relleno de ceros crece', (t) async {
     final doc = sample(100, 'Largo');
-    final r = await t.runAsync(() => buildNotebookPngs(store, doc));
+    final r = await t.runAsync(() => buildNotebookPngs(store, doc, texts: const ExportTexts()));
     final names = ZipDecoder().decodeBytes(r!.bytes).map((f) => f.name).toList();
     expect(names.length, 100);
     expect([names.first, names.last], ['Largo - hoja 001.png', 'Largo - hoja 100.png']);
   });
 
   testWidgets('una sola hoja: devuelve el PNG directo, sin ZIP', (t) async {
-    final r = await t.runAsync(() => buildNotebookPngs(store, sample(1, 'Una')));
+    final r = await t.runAsync(() => buildNotebookPngs(store, sample(1, 'Una'), texts: const ExportTexts()));
     expect(r!.zip, isFalse);
     expect(isPng(r.bytes), isTrue);
   });
 
   testWidgets('cancelar corta la exportación y no devuelve nada', (t) async {
-    final r = await t.runAsync(() => buildNotebookPngs(store, sample(3, 'Cancela'), cancelled: () => true));
+    final r = await t.runAsync(() => buildNotebookPngs(store, sample(3, 'Cancela'), cancelled: () => true, texts: const ExportTexts()));
     expect(r, isNull);
   });
 }

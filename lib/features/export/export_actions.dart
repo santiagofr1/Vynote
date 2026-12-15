@@ -24,10 +24,11 @@ class ExportActions {
     required String Function(L l) done,
     required String Function(L l, String error) failed,
   }) async {
+    final texts = exportTextsOf(context.l10n);
     try {
       await before?.call();
       final bytes = await exportNotebookBytes(store, nb);
-      final ok = await saveVynote(bytes, nb.name);
+      final ok = await saveVynote(bytes, nb.name, texts: texts);
       if (ok && context.mounted) snack(context, done(context.l10n));
     } catch (e) {
       if (context.mounted) snack(context, failed(context.l10n, errText(context.l10n, e)));

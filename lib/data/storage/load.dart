@@ -129,8 +129,8 @@ extension StorageLoad on Storage {
       ..start('ON loadSheets decodificar (isolate)', arguments: {'hojas': want.length});
     final List<(SheetContent, String)?> decoded;
     try {
-      decoded = await _decodeDigestInIsolate(raw, [
-        for (final id in want) Storage.meshesOnLoad && (meshFirst?.contains(id) ?? true),
+      decoded = await _decodeDigestInIsolate(options, raw, [
+        for (final id in want) options.meshesOnLoad && (meshFirst?.contains(id) ?? true),
       ]);
     } finally {
       tDec.finish();
@@ -153,7 +153,7 @@ extension StorageLoad on Storage {
           state.digests[id] = decoded[i]!.$2;
         }
         done.add(id);
-        if (c != null && Storage.meshesOnLoad && meshFirst != null && !meshFirst.contains(id)) later.addAll(c.strokes);
+        if (c != null && options.meshesOnLoad && meshFirst != null && !meshFirst.contains(id)) later.addAll(c.strokes);
       }
     }
     if (later.isNotEmpty) {
@@ -180,7 +180,7 @@ extension StorageLoad on Storage {
         if (s.mesh == null) s,
     ];
     if (todo.isEmpty) return;
-    final par = Storage.useIsolates ? min(Storage.loadParallelism, (todo.length / 8).ceil()) : 1;
+    final par = options.isolates ? min(options.loadParallelism, (todo.length / 8).ceil()) : 1;
     final gens = [for (final s in todo) s.meshGen];
     final feather = meshFeather;
     // solo valores (no los Stroke, que arrastran a la UI): [k, c, w, o, copia de los puntos]
@@ -190,7 +190,7 @@ extension StorageLoad on Storage {
     ];
     try {
       final parts = await Future.wait([
-        for (final g in groups) _meshSpecs([for (final i in g) specs[i]], feather),
+        for (final g in groups) _meshSpecs(options, [for (final i in g) specs[i]], feather),
       ]);
       for (var gi = 0; gi < groups.length; gi++) {
         for (var j = 0; j < groups[gi].length; j++) {
@@ -232,7 +232,7 @@ extension StorageLoad on Storage {
     final tDig = developer.TimelineTask()..start('ON unloadSheets huella (isolate)', arguments: {'hojas': cand.length});
     final List<String> digests;
     try {
-      digests = await _digestInIsolate([for (final id in cand) contents[id]!]);
+      digests = await _digestInIsolate(options, [for (final id in cand) contents[id]!]);
     } finally {
       tDig.finish();
     }
@@ -269,7 +269,7 @@ extension StorageLoad on Storage {
   Future<SheetContent> readSheetContent(Notebook nb, SheetMeta m) async {
     final f = sheetFile(nb.id, m.id);
     if (!await f.exists()) return SheetContent();
-    return (await _decodeInIsolate([await f.readAsBytes()])).single ?? SheetContent();
+    return (await _decodeInIsolate(options, [await f.readAsBytes()])).single ?? SheetContent();
   }
 
   /// Los textos y notas de la hoja [m] leyéndola de disco (en otro isolate), sin dejarla en memoria. Para buscar
@@ -278,7 +278,7 @@ extension StorageLoad on Storage {
     final f = sheetFile(nb.id, m.id);
     if (!await f.exists()) return [];
     final bytes = await f.readAsBytes();
-    return _compute(() => _textsOf(bytes));
+    return _compute(options.isolates, () => _textsOf(bytes));
   }
 
   /// Una sola hoja (miniatura de la biblioteca), sin tocar el resto del cuaderno.
@@ -287,7 +287,7 @@ extension StorageLoad on Storage {
     final meta = nb.sheets[index];
     try {
       final bytes = await sheetFile(nb.id, meta.id).readAsBytes();
-      return NotebookDoc.single(meta, (await _decodeInIsolate([bytes])).single ?? SheetContent());
+      return NotebookDoc.single(meta, (await _decodeInIsolate(options, [bytes])).single ?? SheetContent());
     } catch (e, st) {
       Log.w('storage', 'no se pudo leer la hoja ${meta.id}: se muestra vacía', e, st);
       return NotebookDoc.single(meta, SheetContent());

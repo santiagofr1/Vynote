@@ -9,10 +9,11 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fake_remote_store.dart';
 
+/// Sin isolates: Isolate.run no anda dentro del reloj falso de los tests de widgets.
+const _opts = StorageOptions(isolates: false);
+
 /// Los títulos del índice (`SheetMeta.heads`, dentro de `notebook.json`) viajan bien entre dos dispositivos.
 void main() {
-  setUpAll(() => Storage.useIsolates = false);
-  tearDownAll(() => Storage.useIsolates = true);
 
   final dirs = <Directory>[];
   tearDown(() {
@@ -25,7 +26,7 @@ void main() {
   Future<Storage> device() async {
     final d = await Directory.systemTemp.createTemp('apuntes_indice');
     dirs.add(d);
-    final s = Storage(root: d);
+    final s = Storage(root: d, options: _opts);
     await s.init();
     return s;
   }

@@ -169,7 +169,10 @@ extension ExactShapes on PageEditorState {
         }
         final k = doc.sheetOfY(a.dy), top = k * kSheetStep * scale, width = kW * scale;
         final box = shapeBox(kind, a, b);
-        final text = shapeMeasure(kind, a, b, unitsPerMm(doc.sizeAt(a.dy)), l: context.l10n);
+        final text = shapeMeasure(kind, a, b, unitsPerMm(doc.sizeAt(a.dy)),
+          locale: context.l10n.localeName,
+          triangleText: context.l10n.shapeMeasureTriangle,
+        );
         const bw = 300.0, bh = 28.0;
         final left = (box.center.dx * scale - bw / 2).clamp(0.0, max(0.0, width - bw)).toDouble();
         final above = box.top * scale - 8 - bh >= top;

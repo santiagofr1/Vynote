@@ -31,16 +31,18 @@ Future<void> exportMindMapFlow(BuildContext context, Notebook nb) async {
   );
   if (fmt == null || !context.mounted) return;
   try {
+    final texts = exportTextsOf(l);
     final safe = safeFileName(nb.name).trim();
-    final base = '${safe.isEmpty ? exportTexts.notebook : safe} - mapa';
+    final base = '${safe.isEmpty ? texts.notebook : safe} - mapa';
     final bool ok;
     if (fmt == MindMapFormat.png) {
-      ok = await saveMindMap(await png, '$base.png', 'image/png');
+      ok = await saveMindMap(await png, '$base.png', 'image/png', texts: texts);
     } else {
       ok = await saveMindMap(
         Uint8List.fromList(utf8.encode(mindMapToFreeMind(root))),
         '$base.mm',
         'application/x-freemind',
+        texts: texts,
       );
     }
     if (ok) messenger.showSnackBar(SnackBar(content: Text(l.mindMapSaved), width: 340));

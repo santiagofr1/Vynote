@@ -9,6 +9,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/stress.dart';
 
+/// Sin isolates: Isolate.run no anda dentro del reloj falso de los tests de widgets.
+const _opts = StorageOptions(isolates: false);
+
 /// La app muere (o el disco se llena) a mitad de guardar; los archivos quedan truncados, con restos `.tmp`, de una
 /// versión que no conocemos; dos guardados se cruzan; se guarda mientras se borra.
 /// Invariante central: NUNCA se pierden hojas que estaban bien en disco por culpa de un archivo vecino roto.
@@ -16,11 +19,9 @@ void main() {
   late Directory root;
   late Storage store;
 
-  setUpAll(() => Storage.useIsolates = false);
-  tearDownAll(() => Storage.useIsolates = true);
   setUp(() async {
     root = await Directory.systemTemp.createTemp('apuntes_crash');
-    store = Storage(root: root);
+    store = Storage(root: root, options: _opts);
     await store.init();
   });
   tearDown(() async {
@@ -31,7 +32,7 @@ void main() {
   /// Un Storage nuevo sobre la misma carpeta: lo que ve la app al reiniciar.
   Future<Storage> restart() async {
     await Storage.settleWrites();
-    final s = Storage(root: root);
+    final s = Storage(root: root, options: _opts);
     await s.init();
     return s;
   }

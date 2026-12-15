@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
+import 'package:apuntes/io/export.dart';
 import 'package:apuntes/io/export_folder.dart';
 import 'package:apuntes/io/import_folder.dart';
 import 'package:archive/archive.dart';
@@ -10,6 +11,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as im;
 
 import '../helpers/export_check.dart';
+
+/// Sin isolates: Isolate.run no anda dentro del reloj falso de los tests de widgets.
+const _opts = StorageOptions(isolates: false);
 
 /// Exportar una carpeta (PDF, PNG y .vynote) con subcarpetas, nombres repetidos o raros, cuadernos vacíos y un lienzo
 /// infinito: cada archivo tiene SUS hojas en orden, y la carpeta en .vynote se importa de nuevo igual.
@@ -19,8 +23,6 @@ void main() {
   late NotesIndex idx;
   late Folder top;
 
-  setUpAll(() => Storage.useIsolates = false);
-  tearDownAll(() => Storage.useIsolates = true);
 
   void rt(String name, Future<void> Function() body, {bool skip = false}) =>
       testWidgets(name, (t) async => t.runAsync(body), skip: skip);
@@ -29,7 +31,7 @@ void main() {
   Future<void> build() async {
     root = await Directory.systemTemp.createTemp('apuntes_fm');
     tmp = await Directory.systemTemp.createTemp('apuntes_fm_tmp');
-    store = Storage(root: root);
+    store = Storage(root: root, options: _opts);
     await store.init();
     top = Folder('f1', 'Facu/ltad');
     final sub = Folder('f2', 'Análisis', parent: 'f1'), sub2 = Folder('f3', 'analisis', parent: 'f1');
@@ -71,7 +73,7 @@ void main() {
   }
 
   Future<List<ArchiveFile>> zipOf(FolderExportFormat f) async {
-    final file = (await buildFolderZip(store, idx, top, f, tmp: tmp))!;
+    final file = (await buildFolderZip(store, idx, top, f, tmp: tmp, texts: const ExportTexts()))!;
     return ZipDecoder().decodeBytes(await file.readAsBytes()).where((e) => e.isFile).toList();
   }
 
@@ -169,10 +171,10 @@ void main() {
 
   rt('.vynote: la carpeta se importa de nuevo con los mismos cuadernos y hojas', () async {
     await build();
-    final file = (await buildFolderZip(store, idx, top, FolderExportFormat.vynote, tmp: tmp))!;
+    final file = (await buildFolderZip(store, idx, top, FolderExportFormat.vynote, tmp: tmp, texts: const ExportTexts()))!;
     final bytes = await file.readAsBytes();
     final root2 = await Directory.systemTemp.createTemp('apuntes_fm2');
-    final store2 = Storage(root: root2);
+    final store2 = Storage(root: root2, options: _opts);
     await store2.init();
     final idx2 = NotesIndex();
     final r = await importFolderZip(store2, idx2, bytes);

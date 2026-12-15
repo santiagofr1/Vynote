@@ -10,6 +10,9 @@ import 'package:apuntes/io/vynote_file.dart';
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+/// Sin isolates: Isolate.run no anda dentro del reloj falso de los tests de widgets.
+const _opts = StorageOptions(isolates: false);
+
 /// Secciones dentro de un cuaderno: modelo, notebook.json, REGLA DE ORO (nunca borrar ni pisar las hojas de otra sección),
 /// duplicar, `.vynote`, exportar y fusión de la sync.
 void main() {
@@ -18,7 +21,7 @@ void main() {
 
   setUp(() async {
     root = await Directory.systemTemp.createTemp('apuntes_sections');
-    store = Storage(root: root);
+    store = Storage(root: root, options: _opts);
     await store.init();
   });
   tearDown(() async {
@@ -213,7 +216,7 @@ void main() {
       final idx = NotesIndex(notebooks: [nb]);
       await store.saveIndex(idx);
 
-      final store2 = Storage(root: root);
+      final store2 = Storage(root: root, options: _opts);
       await store2.init();
       final idx2 = await store2.loadIndex();
       final nb2 = idx2.notebooks.single;
@@ -330,18 +333,16 @@ void main() {
     });
 
     test('PNG: elegir secciones; con varias, el nombre lleva la sección', () async {
-      Storage.useIsolates = false;
-      addTearDown(() => Storage.useIsolates = true);
       final (nb, _) = await make();
       final b = await addWithStroke(nb, 'Práctica', 'b0', back: kGeneralSection);
       final d = await store.openNotebook(nb, radius: 0);
 
-      final all = await buildNotebookPngs(store, d);
+      final all = await buildNotebookPngs(store, d, texts: const ExportTexts());
       expect(all!.zip, isTrue);
       final names = ZipDecoder().decodeBytes(all.bytes).map((f) => f.name).toList();
       expect(names, ['Física - General - hoja 01.png', 'Física - Práctica - hoja 01.png']);
 
-      final onlyB = await buildNotebookPngs(store, d, sections: {b.id});
+      final onlyB = await buildNotebookPngs(store, d, sections: {b.id}, texts: const ExportTexts());
       expect(onlyB!.zip, isFalse, reason: 'una sola hoja: el PNG directo');
       expect(exportSheets(nb, sections: {b.id}).single.section.id, b.id);
       expect(exportSheets(nb, sections: {kGeneralSection, b.id}).length, 2);

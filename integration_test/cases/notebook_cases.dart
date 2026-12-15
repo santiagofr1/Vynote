@@ -299,7 +299,7 @@ void notebookTests() {
     await settle(t, 600);
     Uint8List? saved;
     final savedSave = saveVynote, savedPick = Pickers.vynote;
-    saveVynote = (bytes, name) async {
+    saveVynote = (bytes, name, {required texts}) async {
       saved = bytes;
       return true;
     };

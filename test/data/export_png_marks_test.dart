@@ -11,17 +11,18 @@ import 'package:image/image.dart' as im;
 
 import '../helpers/export_check.dart';
 
+/// Sin isolates: Isolate.run no anda dentro del reloj falso de los tests de widgets.
+const _opts = StorageOptions(isolates: false);
+
 /// Exportar "Imágenes (PNG)": el PNG k tiene que ser la hoja k (comprobado en píxeles con una marca única por hoja), con
 /// los nombres y el orden esperados, en cualquier estado de carga del documento.
 void main() {
   late Directory root;
   late Storage store;
 
-  setUpAll(() => Storage.useIsolates = false);
-  tearDownAll(() => Storage.useIsolates = true);
   setUp(() async {
     root = await Directory.systemTemp.createTemp('apuntes_png_marks');
-    store = Storage(root: root);
+    store = Storage(root: root, options: _opts);
     await store.init();
   });
   tearDown(() => root.delete(recursive: true));
@@ -54,7 +55,7 @@ void main() {
         if (r.nextBool()) doc.detachSheet(doc.sheets[k].id);
       }
       for (final bg in [true, false]) {
-        final res = (await buildNotebookPngs(store, doc, background: bg))!;
+        final res = (await buildNotebookPngs(store, doc, background: bg, texts: const ExportTexts()))!;
         expect(res.zip, isTrue);
         final files = zipFiles(res.bytes);
         expect([for (final f in files) f.name], [for (var k = 1; k <= 9; k++) 'Marcas - hoja 0$k.png']);
@@ -69,7 +70,7 @@ void main() {
 
   rt('una sola hoja: el PNG directo es esa hoja', () async {
     final doc = await saved(1);
-    final res = (await buildNotebookPngs(store, doc))!;
+    final res = (await buildNotebookPngs(store, doc, texts: const ExportTexts()))!;
     expect(res.zip, isFalse);
     expect(Marks.has(im.decodePng(res.bytes)!, 0), isTrue);
   });
@@ -92,7 +93,7 @@ void main() {
     }
     nb.activate(a.id);
     final doc = await store.openNotebook(nb, radius: 0);
-    final res = (await buildNotebookPngs(store, doc))!;
+    final res = (await buildNotebookPngs(store, doc, texts: const ExportTexts()))!;
     final files = zipFiles(res.bytes);
     expect(
       [for (final f in files) f.name],
@@ -109,7 +110,7 @@ void main() {
       expect(Marks.found(png(files[i]), marks), [marks[i]], reason: 'PNG ${i + 1}');
     }
     // solo algunas secciones
-    final some = zipFiles((await buildNotebookPngs(store, doc, sections: {c.id, a.id}))!.bytes);
+    final some = zipFiles((await buildNotebookPngs(store, doc, sections: {c.id, a.id}, texts: const ExportTexts()))!.bytes);
     expect(some.length, 4);
     expect([for (final f in some) Marks.found(png(f), marks).single], [0, 1, 20, 21]);
   });
@@ -117,11 +118,11 @@ void main() {
   rt('cancelar a mitad no devuelve nada, y el progreso cuenta hoja por hoja', () async {
     final doc = await saved(6);
     var seen = 0;
-    final res = await buildNotebookPngs(store, doc, onProgress: (a, b) => seen = a, cancelled: () => seen >= 3);
+    final res = await buildNotebookPngs(store, doc, onProgress: (a, b) => seen = a, cancelled: () => seen >= 3, texts: const ExportTexts());
     expect(res, isNull);
     expect(seen, 3);
     final progress = <int>[];
-    await buildNotebookPngs(store, doc, onProgress: (a, b) => progress.add(a));
+    await buildNotebookPngs(store, doc, onProgress: (a, b) => progress.add(a), texts: const ExportTexts());
     expect(progress, [0, 1, 2, 3, 4, 5, 6]);
   });
 }

@@ -7,7 +7,6 @@ import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:apuntes/features/editor/panels/selection_menu.dart';
 import 'package:apuntes/io/export.dart';
-import 'package:apuntes/platform/handwriting.dart';
 import 'package:archive/archive.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart' hide testWidgets;
@@ -43,7 +42,7 @@ void exportIndexTests() {
     Uint8List? zipBytes;
     bool? wasZip;
     final savedImages = saveImages;
-    saveImages = (bytes, name, zip) async {
+    saveImages = (bytes, name, zip, {required texts}) async {
       zipBytes = bytes;
       wasZip = zip;
       return true;
@@ -90,10 +89,7 @@ void exportIndexTests() {
   testWidgets(
     'índice: la herramienta Título marca tinta (letra reconocida) y texto, el panel numera por niveles y lleva a la hoja (issue #13)',
     (t) async {
-      final saved = handwriting;
-      handwriting = FakeHandwriting('Introducción');
-      addTearDown(() => handwriting = saved);
-      await start(t);
+      await start(t, handwriting: () => FakeHandwriting('Introducción'));
       await createNotebook(t, 'Indice');
       final ed = editor(t);
       // Todo se acomoda en lo que se ve (como en 'selección: escalar con la esquina...'); se recalcula en cada paso
@@ -187,10 +183,7 @@ void exportIndexTests() {
   );
 
   testWidgets('índice: Título sobre trazos elegidos con Seleccionar reconoce lo escrito sin cambiar de herramienta', (t) async {
-    final saved = handwriting;
-    handwriting = FakeHandwriting('Capítulo uno');
-    addTearDown(() => handwriting = saved);
-    await start(t);
+    await start(t, handwriting: () => FakeHandwriting('Capítulo uno'));
     await createNotebook(t, 'TituloTrazos');
     final ed = editor(t);
     final p = docToScreen(t);
@@ -234,7 +227,7 @@ void exportIndexTests() {
     final savedMap = saveMindMap;
     addTearDown(() => saveMindMap = savedMap);
     final files = <String, Uint8List>{};
-    saveMindMap = (bytes, name, mime) async {
+    saveMindMap = (bytes, name, mime, {required texts}) async {
       files[name] = bytes;
       return true;
     };
@@ -303,7 +296,7 @@ void exportIndexTests() {
         await settle(t);
       }
       Uint8List? out;
-      saveImages = (bytes, name, zip) async {
+      saveImages = (bytes, name, zip, {required texts}) async {
         out = bytes;
         return true;
       };

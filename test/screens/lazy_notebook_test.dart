@@ -15,17 +15,18 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// Sin isolates: Isolate.run no anda dentro del reloj falso de los tests de widgets.
+const _opts = StorageOptions(isolates: false);
+
 /// Carga perezosa con la UI de verdad: un cuaderno de 30 hojas del que solo se leen las cercanas.
 void main() {
   late Directory root;
   const sheets = 30;
 
   setUp(() async {
-    Storage.useIsolates = false;
     root = await Directory.systemTemp.createTemp('apuntes_lazy_ui');
   });
   tearDown(() async {
-    Storage.useIsolates = true;
     await Storage.settleWrites(); // escrituras en segundo plano de saveIndex
     if (await root.exists()) await root.delete(recursive: true);
   });
@@ -66,7 +67,7 @@ void main() {
       .5,
     ]);
     await Future(() async {
-      final s = Storage(root: root);
+      final s = Storage(root: root, options: _opts);
       await s.init();
       await s.saveNotebook(d);
       await s.saveIndex(NotesIndex(notebooks: [nb]));
@@ -84,7 +85,7 @@ void main() {
     };
     addTearDown(() => FlutterError.onError = prev);
     await t.runAsync(seed);
-    await t.pumpWidget(VynoteApp(root: root));
+    await t.pumpWidget(VynoteApp(root: root, storageOptions: _opts));
     await until(t, () => find.byKey(const Key('nb-Largo')).evaluate().isNotEmpty);
     await t.tap(find.byKey(const Key('nb-Largo')));
     await until(t, () => find.byType(PageEditor).evaluate().isNotEmpty);
@@ -94,7 +95,7 @@ void main() {
 
   /// Lo que hay en disco, leído con otra Storage y todo cargado.
   Future<NotebookDoc> fromDisk(WidgetTester t) async => (await t.runAsync(() async {
-    final s = Storage(root: root);
+    final s = Storage(root: root, options: _opts);
     await s.init();
     final nb = (await s.loadIndex()).notebooks.single;
     return s.loadNotebook(nb);
@@ -275,7 +276,7 @@ void main() {
     // una hoja cargada con un cambio sin guardar: se exporta lo de memoria
     ed.doc.texts['t0']!.text = 'hoja 0 editada';
     doc.markDirtyElement(doc.texts['t0']!);
-    final store = Storage(root: root);
+    final store = Storage(root: root, options: _opts);
     await t.runAsync(store.init);
     final progress = <int>[];
     final bytes = await t.runAsync(() => buildNotebookPdf(store, doc, onProgress: (a, b) => progress.add(a)));

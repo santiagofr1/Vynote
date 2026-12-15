@@ -6,11 +6,11 @@ String safeFileName(String name) => name.replaceAll(RegExp(r'[\\/:*?"<>|]'), '-'
 /// Abre el selector del sistema para elegir carpeta y nombre, y guarda el PDF.
 /// Devuelve false si el usuario canceló. Es una variable para que los tests la reemplacen (no pueden manejar el diálogo
 /// del sistema).
-Future<bool> Function(Uint8List bytes, String name) savePdf = (bytes, name) async {
+Future<bool> Function(Uint8List bytes, String name, {required ExportTexts texts}) savePdf = (bytes, name, {required texts}) async {
   final safe = safeFileName(name).trim();
   final uri = await FilePicker.saveFile(
-    dialogTitle: exportTexts.savePdf,
-    fileName: '${safe.isEmpty ? exportTexts.notebook : safe}.pdf',
+    dialogTitle: texts.savePdf,
+    fileName: '${safe.isEmpty ? texts.notebook : safe}.pdf',
     bytes: bytes,
     mimeType: 'application/pdf',
   );
@@ -18,7 +18,14 @@ Future<bool> Function(Uint8List bytes, String name) savePdf = (bytes, name) asyn
 };
 
 /// Guarda la hoja [sheet] como PNG, preguntando dónde. Devuelve false si el usuario canceló.
-Future<bool> saveSheetPng(Storage store, NotebookDoc doc, int sheet, String name, {bool background = true}) async {
+Future<bool> saveSheetPng(
+  Storage store,
+  NotebookDoc doc,
+  int sheet,
+  String name, {
+  bool background = true,
+  required ExportTexts texts,
+}) async {
   final (src, i) = await sheetSource(store, doc, sheet);
   final images = await loadImages(store, src, sheet: i, background: background);
   final Uint8List png;
@@ -30,7 +37,7 @@ Future<bool> saveSheetPng(Storage store, NotebookDoc doc, int sheet, String name
     }
   }
   final uri = await FilePicker.saveFile(
-    dialogTitle: exportTexts.saveImage,
+    dialogTitle: texts.saveImage,
     fileName: safeFileName('$name.png'),
     bytes: png,
     mimeType: 'image/png',
@@ -50,9 +57,10 @@ Stream<({String name, Uint8List png})> notebookPngs(
   void Function(int, int)? onProgress,
   bool Function()? cancelled,
   bool background = true,
+  required ExportTexts texts,
 }) async* {
   final safe = safeFileName(doc.nb.name).trim();
-  final name = safe.isEmpty ? exportTexts.notebook : safe;
+  final name = safe.isEmpty ? texts.notebook : safe;
   if (doc.nb.canvas) {
     // lienzo infinito: una imagen por página con contenido
     final multi = doc.nb.sections.length > 1, used = <String>{};
@@ -66,7 +74,7 @@ Stream<({String name, Uint8List png})> notebookPngs(
     )) {
       final sec = safeFileName(p.section.name).trim();
       final base =
-          '$name - ${multi ? '${sec.isEmpty ? exportTexts.section : sec} - ' : ''}${exportTexts.page} ${'${p.n + 1}'.padLeft(2, '0')}';
+          '$name - ${multi ? '${sec.isEmpty ? texts.section : sec} - ' : ''}${texts.page} ${'${p.n + 1}'.padLeft(2, '0')}';
       var file = base;
       for (var c = 2; !used.add(file); c++) {
         file = '$base ($c)';
@@ -97,7 +105,7 @@ Stream<({String name, Uint8List png})> notebookPngs(
     }
     final sec = safeFileName(e.section.name).trim();
     final base =
-        '$name - ${multi ? '${sec.isEmpty ? exportTexts.section : sec} - ' : ''}${exportTexts.sheet} ${'${k + 1}'.padLeft(width, '0')}';
+        '$name - ${multi ? '${sec.isEmpty ? texts.section : sec} - ' : ''}${texts.sheet} ${'${k + 1}'.padLeft(width, '0')}';
     var file = base;
     for (var c = 2; !used.add(file); c++) {
       file = '$base ($c)'; // dos secciones con el mismo nombre: no se pisan
@@ -116,6 +124,7 @@ Future<({Uint8List bytes, bool zip})?> buildNotebookPngs(
   bool Function()? cancelled,
   Set<String>? sections,
   bool background = true,
+  required ExportTexts texts,
 }) async {
   final n = doc.nb.canvas ? -1 : exportSheets(doc.nb, sections: sections).length;
   final zip = Archive();
@@ -127,6 +136,7 @@ Future<({Uint8List bytes, bool zip})?> buildNotebookPngs(
     onProgress: onProgress,
     cancelled: cancelled,
     background: background,
+    texts: texts,
   )) {
     single = p.png;
     zip.add(ArchiveFile.bytes(p.name, p.png));
@@ -139,11 +149,12 @@ Future<({Uint8List bytes, bool zip})?> buildNotebookPngs(
 
 /// Guarda lo de [buildNotebookPngs] (un `.zip`, o un `.png` si [zip] es falso), preguntando dónde.
 /// Es una variable para que los tests la reemplacen. Falso si el usuario canceló.
-Future<bool> Function(Uint8List bytes, String name, bool zip) saveImages = (bytes, name, zip) async {
+Future<bool> Function(Uint8List bytes, String name, bool zip, {required ExportTexts texts}) saveImages =
+    (bytes, name, zip, {required texts}) async {
   final safe = safeFileName(name).trim();
   final uri = await FilePicker.saveFile(
-    dialogTitle: exportTexts.saveImages,
-    fileName: '${safe.isEmpty ? exportTexts.notebook : safe}.${zip ? 'zip' : 'png'}',
+    dialogTitle: texts.saveImages,
+    fileName: '${safe.isEmpty ? texts.notebook : safe}.${zip ? 'zip' : 'png'}',
     bytes: bytes,
     mimeType: zip ? 'application/zip' : 'image/png',
   );
@@ -152,11 +163,12 @@ Future<bool> Function(Uint8List bytes, String name, bool zip) saveImages = (byte
 
 /// Abre el selector del sistema para elegir carpeta y nombre, y guarda el `.vynote`. Falso si el usuario canceló.
 /// Es una variable para que los tests la reemplacen (no pueden manejar el diálogo del sistema).
-Future<bool> Function(Uint8List bytes, String name) saveVynote = (bytes, name) async {
+Future<bool> Function(Uint8List bytes, String name, {required ExportTexts texts}) saveVynote =
+    (bytes, name, {required texts}) async {
   final safe = safeFileName(name).trim();
   final uri = await FilePicker.saveFile(
-    dialogTitle: exportTexts.saveNotebook,
-    fileName: '${safe.isEmpty ? exportTexts.notebook : safe}.vynote',
+    dialogTitle: texts.saveNotebook,
+    fileName: '${safe.isEmpty ? texts.notebook : safe}.vynote',
     bytes: bytes,
     mimeType: 'application/octet-stream',
   );
@@ -165,10 +177,10 @@ Future<bool> Function(Uint8List bytes, String name) saveVynote = (bytes, name) a
 
 /// Abre el selector del sistema para guardar el mapa conceptual del índice: [fileName] ya lleva la extensión (`.png` o
 /// `.mm`). Falso si el usuario canceló. Es una variable para que los tests la reemplacen.
-Future<bool> Function(Uint8List bytes, String fileName, String mimeType) saveMindMap =
-    (bytes, fileName, mimeType) async {
+Future<bool> Function(Uint8List bytes, String fileName, String mimeType, {required ExportTexts texts}) saveMindMap =
+    (bytes, fileName, mimeType, {required texts}) async {
       final uri = await FilePicker.saveFile(
-        dialogTitle: exportTexts.saveMindMap,
+        dialogTitle: texts.saveMindMap,
         fileName: fileName,
         bytes: bytes,
         mimeType: mimeType,

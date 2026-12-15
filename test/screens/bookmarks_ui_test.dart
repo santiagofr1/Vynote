@@ -8,16 +8,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// Sin isolates: Isolate.run no anda dentro del reloj falso de los tests de widgets.
+const _opts = StorageOptions(isolates: false);
+
 /// Marcadores de hojas (issue #35): botón de arriba, lista en el panel y salto a la hoja.
 void main() {
   late Directory root;
 
   setUp(() async {
-    Storage.useIsolates = false;
     root = await Directory.systemTemp.createTemp('apuntes_bookmarks_ui');
   });
   tearDown(() async {
-    Storage.useIsolates = true;
     await Storage.settleWrites(); // escrituras en segundo plano de saveIndex
     if (await root.exists()) await root.delete(recursive: true);
   });
@@ -52,7 +53,7 @@ void main() {
         .5,
       ]);
     }
-    final s = Storage(root: root);
+    final s = Storage(root: root, options: _opts);
     await s.init();
     await s.saveNotebook(d);
     await s.saveIndex(NotesIndex(notebooks: [nb]));
@@ -68,7 +69,7 @@ void main() {
     };
     addTearDown(() => FlutterError.onError = prev);
     await t.runAsync(() => seed(n));
-    await t.pumpWidget(VynoteApp(root: root));
+    await t.pumpWidget(VynoteApp(root: root, storageOptions: _opts));
     await until(t, () => find.byKey(const Key('nb-Hojas')).evaluate().isNotEmpty);
     await t.tap(find.byKey(const Key('nb-Hojas')));
     await until(t, () => find.byType(PageEditor).evaluate().isNotEmpty);

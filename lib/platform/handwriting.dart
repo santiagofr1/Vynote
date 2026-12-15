@@ -1,5 +1,6 @@
+import 'package:flutter/widgets.dart';
+
 import '../core/domain/domain.dart';
-import 'handwriting_mlkit.dart';
 
 /// Lee a mano alzada (trazos -> texto). Solo hay en Android; en el resto, quien llama pide escribir el nombre.
 abstract class HandwritingRecognizer {
@@ -42,5 +43,15 @@ class SingleFlight<T> {
   }
 }
 
-/// El reconocedor que se usa (null donde no hay). Los tests lo reemplazan.
-HandwritingRecognizer? handwriting = platformHandwriting();
+/// Pone el reconocedor de letra a mano (null donde no hay) a la vista de toda la app.
+class HandwritingScope extends InheritedWidget {
+  const HandwritingScope({super.key, required this.recognizer, required super.child});
+  final HandwritingRecognizer? recognizer;
+
+  /// El reconocedor vigente; null si la plataforma no tiene.
+  static HandwritingRecognizer? of(BuildContext c) =>
+      c.dependOnInheritedWidgetOfExactType<HandwritingScope>()?.recognizer;
+
+  @override
+  bool updateShouldNotify(HandwritingScope old) => !identical(recognizer, old.recognizer);
+}

@@ -27,7 +27,8 @@ int rasterStableReads = 2;
 /// Lecturas máximas de una misma imagen antes de volver a dibujarla, y dibujados máximos antes de rendirse.
 const _maxReads = 6, _maxRenders = 3;
 
-/// Espera entre lecturas distintas (le da tiempo a la GPU de terminar).
+/// Espera entre lecturas distintas (le da tiempo a la GPU de terminar). Punto de prueba: los tests la acortan.
+@visibleForTesting
 Duration rasterRetryPause = const Duration(milliseconds: 20);
 
 /// Veces que hizo falta repetir una lectura o un dibujado (para diagnóstico y tests).

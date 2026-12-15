@@ -10,6 +10,9 @@ import 'package:apuntes/io/vynote_file.dart';
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+/// Sin isolates: Isolate.run no anda dentro del reloj falso de los tests de widgets.
+const _opts = StorageOptions(isolates: false);
+
 /// Deshacer / rehacer las operaciones de hojas (agregar, duplicar, mover, borrar) sobre el modelo y el disco,
 /// y exportar / importar un cuaderno entero como `.vynote`.
 void main() {
@@ -18,13 +21,11 @@ void main() {
   void noOp(String id, TextBlock? t) {}
 
   setUp(() async {
-    Storage.useIsolates = false;
     root = await Directory.systemTemp.createTemp('apuntes_sheetops');
-    store = Storage(root: root);
+    store = Storage(root: root, options: _opts);
     await store.init();
   });
   tearDown(() async {
-    Storage.useIsolates = true;
     await Storage.settleWrites(); // escrituras en segundo plano de saveIndex
     await root.delete(recursive: true);
   });
@@ -69,7 +70,7 @@ void main() {
 
   /// Guarda y lee con otra Storage (todo cargado): lo que hay en disco.
   Future<NotebookDoc> fromDisk(NotebookDoc d) async {
-    final s2 = Storage(root: root);
+    final s2 = Storage(root: root, options: _opts);
     await s2.init();
     return s2.loadNotebook(Notebook(d.nb.id, d.nb.name)..sheets.addAll(d.sheets.map((m) => m.copy())));
   }
@@ -290,7 +291,7 @@ void main() {
       // en otro almacenamiento (sin la media): se copia
       final root2 = await Directory.systemTemp.createTemp('apuntes_import');
       addTearDown(() => root2.delete(recursive: true));
-      final store2 = Storage(root: root2);
+      final store2 = Storage(root: root2, options: _opts);
       await store2.init();
       final nb2 = await importNotebookBytes(store2, bytes, taken: {}, folder: null);
       expect(nb2.id, isNot(d.nb.id));

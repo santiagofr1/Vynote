@@ -10,6 +10,7 @@ import '../../../../core/theme/colors.dart';
 import '../../../../core/theme/metrics.dart';
 import '../../../../l10n/l10n.dart';
 import '../../../../rendering/stroke_painter.dart';
+import '../../../../shared/tool_labels.dart';
 import '../../tools/eyedropper.dart';
 import '../color_chooser.dart';
 

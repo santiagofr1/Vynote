@@ -10,6 +10,9 @@ import 'package:apuntes/rendering/sheet_render.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// Sin isolates: Isolate.run no anda dentro del reloj falso de los tests de widgets.
+const _opts = StorageOptions(isolates: false);
+
 /// Exportar con o sin fondo de hoja (issue #39).
 void main() {
   NotebookDoc sample(String bg, {String? image}) {
@@ -76,11 +79,9 @@ void main() {
   });
 
   testWidgets('la hoja Exportar muestra el switch y cambiarlo persiste', (t) async {
-    Storage.useIsolates = false;
-    addTearDown(() => Storage.useIsolates = true);
     final root = (await t.runAsync(() => Directory.systemTemp.createTemp('apuntes_exportbg')))!;
     addTearDown(() => root.deleteSync(recursive: true));
-    final store = Storage(root: root);
+    final store = Storage(root: root, options: _opts);
     await t.runAsync(store.init);
     final ts = ToolState();
     late BuildContext ctx;

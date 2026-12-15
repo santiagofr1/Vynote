@@ -25,7 +25,7 @@ Future<void> exportPdfFlow(
   if (bytes == null || !context.mounted) return;
   final messenger = ScaffoldMessenger.of(context);
   final l = context.l10n;
-  final ok = await savePdf(bytes, name ?? nb.name);
+  final ok = await savePdf(bytes, name ?? nb.name, texts: exportTextsOf(l));
   if (ok) messenger.showSnackBar(SnackBar(content: Text(l.exportPdfSaved(name ?? nb.name)), width: 340));
 }
 
@@ -137,6 +137,7 @@ Future<void> exportPngFlow(BuildContext context, Storage store, NotebookDoc doc,
       background: bg,
       onProgress: (a, b) => progress.value = (a, b),
       cancelled: () => cancel,
+      texts: exportTextsOf(l),
     );
   } catch (e) {
     nav.pop();
@@ -145,7 +146,7 @@ Future<void> exportPngFlow(BuildContext context, Storage store, NotebookDoc doc,
   }
   nav.pop();
   if (r == null || !context.mounted) return;
-  final ok = await saveImages(r.bytes, doc.nb.name, r.zip);
+  final ok = await saveImages(r.bytes, doc.nb.name, r.zip, texts: exportTextsOf(l));
   if (ok) messenger.showSnackBar(SnackBar(content: Text(r.zip ? l.exportImagesSaved : l.exportImageSaved), width: 340));
 }
 
@@ -215,10 +216,11 @@ Future<void> exportFolderFlow(
       fmt,
       onProgress: (a, b, n) => progress.value = (a, b, n),
       cancelled: () => cancel,
+      texts: exportTextsOf(l),
     );
     nav.pop();
     if (file == null || !context.mounted) return;
-    if (await saveFolderZip(file, f.name)) {
+    if (await saveFolderZip(file, f.name, texts: exportTextsOf(l))) {
       messenger.showSnackBar(SnackBar(content: Text(l.exportFolderDone), width: 340));
     }
   } catch (e) {

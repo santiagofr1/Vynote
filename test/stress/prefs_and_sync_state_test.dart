@@ -10,16 +10,17 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fake_remote_store.dart';
 
+/// Sin isolates: Isolate.run no anda dentro del reloj falso de los tests de widgets.
+const _opts = StorageOptions(isolates: false);
+
 /// prefs.json y sync_state.json dañados, y preferencias guardadas en ráfaga o con valores que no se pueden escribir.
 void main() {
   late Directory root;
   late Storage store;
 
-  setUpAll(() => Storage.useIsolates = false);
-  tearDownAll(() => Storage.useIsolates = true);
   setUp(() async {
     root = await Directory.systemTemp.createTemp('apuntes_prefs_stress');
-    store = Storage(root: root);
+    store = Storage(root: root, options: _opts);
     await store.init();
   });
   tearDown(() async {
@@ -115,7 +116,7 @@ void main() {
       test('estado $nombre: la sync no borra ni pierde nada, de ningún lado', () async {
         final d2 = await Directory.systemTemp.createTemp('apuntes_sync_state_b');
         addTearDown(() => d2.delete(recursive: true));
-        final b = Storage(root: d2);
+        final b = Storage(root: d2, options: _opts);
         await b.init();
         final remote = FakeRemoteStore();
 

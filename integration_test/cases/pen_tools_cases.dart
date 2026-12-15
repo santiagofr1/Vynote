@@ -4,6 +4,7 @@ import 'dart:math';
 
 import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
+import 'package:apuntes/shared/tool_labels.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart' hide testWidgets;
 import 'package:material_ui/material_ui.dart';

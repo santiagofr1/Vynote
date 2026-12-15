@@ -503,6 +503,3 @@ class ExportTexts {
       saveFolder,
       saveMindMap;
 }
-
-/// Los textos vigentes (ver [ExportTexts]).
-ExportTexts exportTexts = const ExportTexts();

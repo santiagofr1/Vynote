@@ -77,7 +77,7 @@ void libraryTests() {
     Uint8List? zipBytes;
     String? zipName;
     final savedZip = saveFolderZip;
-    saveFolderZip = (zip, name) async {
+    saveFolderZip = (zip, name, {required texts}) async {
       zipBytes = await zip.readAsBytes();
       zipName = name;
       return true;
@@ -125,7 +125,7 @@ void libraryTests() {
 
     Uint8List? zipBytes;
     final savedZip = saveFolderZip, savedPick = Pickers.folderZip;
-    saveFolderZip = (zip, name) async {
+    saveFolderZip = (zip, name, {required texts}) async {
       zipBytes = await zip.readAsBytes();
       return true;
     };

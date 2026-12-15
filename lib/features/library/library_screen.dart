@@ -18,6 +18,7 @@ import '../../l10n/language_settings.dart';
 import '../../platform/updates.dart';
 import '../../shared/dialogs/dialogs.dart';
 import '../../shared/dialogs/update_dialog.dart';
+import '../../shared/format.dart';
 import '../../shared/widgets/auto_scroller.dart';
 import '../../sync/sync_backend.dart';
 import '../../sync/sync_controller.dart';
@@ -49,8 +50,18 @@ part 'library_updates.dart';
 /// Biblioteca: las carpetas y los cuadernos de la carpeta actual (con su miniatura),
 /// o los resultados de la búsqueda en todas las carpetas.
 class Library extends StatefulWidget {
-  const Library({super.key, this.root, this.backend, this.syncPoll, this.syncDebounce});
+  const Library({
+    super.key,
+    this.root,
+    this.backend,
+    this.syncPoll,
+    this.syncDebounce,
+    this.storageOptions = const StorageOptions(),
+  });
   final Directory? root;
+
+  /// Opciones del almacenamiento (los tests de widgets apagan los isolates).
+  final StorageOptions storageOptions;
 
   /// Cómo se conecta la sincronización (los tests pasan uno falso; null = Google).
   final SyncBackend? backend;
@@ -62,7 +73,7 @@ class Library extends StatefulWidget {
 }
 
 class _LibraryState extends State<Library> with WidgetsBindingObserver {
-  late final store = Storage(root: widget.root);
+  late final store = Storage(root: widget.root, options: widget.storageOptions);
   final tools = ToolState();
   NotesIndex? index;
   UpdatePrefs updPrefs = UpdatePrefs();

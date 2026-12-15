@@ -26,6 +26,7 @@ extension NotebookExportActions on NotebookScreenState {
           k,
           l.notebookSheetFileName(nb.name, k + 1),
           background: await exportBackgroundPref(store),
+          texts: exportTextsOf(l),
         );
         if (ok && mounted) snack(context, context.l10n.notebookImageSaved);
       case 'vynote':

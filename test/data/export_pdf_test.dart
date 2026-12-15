@@ -12,6 +12,9 @@ import 'package:image/image.dart' as im;
 
 import '../helpers/export_check.dart';
 
+/// Sin isolates: Isolate.run no anda dentro del reloj falso de los tests de widgets.
+const _opts = StorageOptions(isolates: false);
+
 /// El PDF del cuaderno: la página i tiene que ser la hoja i (ni otra, ni repetida, ni vacía), en cualquier estado del
 /// documento (hojas sin cargar en huecos, sucias sin guardar, movidas, duplicadas, de varias secciones...).
 /// Cada hoja lleva una marca única ([Marks]); del PDF se sacan las imágenes de cada página con `pdfimages`.
@@ -19,11 +22,9 @@ void main() {
   late Directory root;
   late Storage store;
 
-  setUpAll(() => Storage.useIsolates = false);
-  tearDownAll(() => Storage.useIsolates = true);
   setUp(() async {
     root = await Directory.systemTemp.createTemp('apuntes_export_pdf');
-    store = Storage(root: root);
+    store = Storage(root: root, options: _opts);
     await store.init();
   });
   tearDown(() => root.delete(recursive: true));

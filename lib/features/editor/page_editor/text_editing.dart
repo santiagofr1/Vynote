@@ -474,6 +474,6 @@ extension TextEditing on PageEditorState {
     _set(() => ts.tool = t);
     if (t != Tool.text) FocusScope.of(context).unfocus();
     // por si al abrir la app no había internet: reintenta la bajada del modelo de la letra, en silencio
-    if (t == Tool.title) unawaited(handwriting?.ensureModel());
+    if (t == Tool.title) unawaited(HandwritingScope.of(context)?.ensureModel());
   }
 }

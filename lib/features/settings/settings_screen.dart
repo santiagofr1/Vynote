@@ -146,7 +146,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onTap: _pickAppLanguage,
           ),
           // sin reconocedor (F-Droid, PC) no hay letra a mano que leer
-          if (handwriting != null) ...[
+          if (HandwritingScope.of(context) != null) ...[
             ListTile(
               key: const Key('settingsInkLanguage'),
               leading: const Icon(Symbols.draw, weight: 300),

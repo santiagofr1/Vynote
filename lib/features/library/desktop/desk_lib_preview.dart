@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/domain/domain.dart';
 import '../../../io/thumbnails.dart';
 import '../../../l10n/l10n.dart';
+import '../../../shared/format.dart';
 import '../../../shared/widgets/sheet_thumb.dart';
 
 /// Panel derecho de la biblioteca de escritorio (300 px, solo en la vista Lista): vista previa de lo seleccionado, sus

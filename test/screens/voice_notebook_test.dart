@@ -12,17 +12,18 @@ import 'package:material_ui/material_ui.dart';
 
 import '../helpers/fake_audio_source.dart';
 
+/// Sin isolates: Isolate.run no anda dentro del reloj falso de los tests de widgets.
+const _opts = StorageOptions(isolates: false);
+
 /// Grabación de voz con el cuaderno abierto (issue #10), con un micrófono falso: la etiqueta "Grabando" en la hoja, se sigue
 /// escribiendo mientras graba, solo una a la vez, parar guarda, deshacer / borrar tira lo grabado, y cerrar guarda lo grabado.
 void main() {
   late Directory root;
 
   setUp(() async {
-    Storage.useIsolates = false;
     root = await Directory.systemTemp.createTemp('apuntes_voice_ui');
   });
   tearDown(() async {
-    Storage.useIsolates = true;
     VoiceRecorder.sourceFactory = RecordAudioSource.new;
     await Storage.settleWrites(); // escrituras en segundo plano de saveIndex
     if (await root.exists()) await root.delete(recursive: true);
@@ -45,7 +46,7 @@ void main() {
     final nb = Notebook.create('Clase');
     final d = NotebookDoc(nb);
     await Future(() async {
-      final s = Storage(root: root);
+      final s = Storage(root: root, options: _opts);
       await s.init();
       await s.saveNotebook(d);
       await s.saveIndex(NotesIndex(notebooks: [nb]));
@@ -63,7 +64,7 @@ void main() {
     };
     addTearDown(() => FlutterError.onError = prev);
     await t.runAsync(seed);
-    await t.pumpWidget(VynoteApp(root: root));
+    await t.pumpWidget(VynoteApp(root: root, storageOptions: _opts));
     await until(t, find.byKey(const Key('nb-Clase')));
     await t.tap(find.byKey(const Key('nb-Clase')));
     await until(t, find.byType(PageEditor));
@@ -144,7 +145,7 @@ void main() {
       expect(it.dur, greaterThan(400));
       expect(it.x, x0 + 50);
       final saved = await t.runAsync(() async {
-        final st = Storage(root: root);
+        final st = Storage(root: root, options: _opts);
         await st.init();
         final nb = (await st.loadIndex()).notebooks.single;
         return (await st.loadNotebook(nb)).items.values.single;
@@ -200,7 +201,7 @@ void main() {
     expect(find.byType(PageEditor), findsNothing, reason: 'volvió a la biblioteca');
     expect(media(), [it.file]);
     final saved = await t.runAsync(() async {
-      final st = Storage(root: root);
+      final st = Storage(root: root, options: _opts);
       await st.init();
       final nb = (await st.loadIndex()).notebooks.single;
       return (await st.loadNotebook(nb)).items.values.single;

@@ -2,7 +2,6 @@
 
 import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/l10n/l10n.dart';
-import 'package:apuntes/platform/handwriting.dart';
 import 'package:flutter_test/flutter_test.dart' hide testWidgets;
 import 'package:material_ui/material_ui.dart';
 
@@ -58,10 +57,7 @@ void settingsTests() {
   });
 
   testWidgets('ajustes: sin reconocedor de letra (F-Droid, PC) no aparece el idioma de la escritura', (t) async {
-    final saved = handwriting;
-    handwriting = null;
-    addTearDown(() => handwriting = saved);
-    await start(t);
+    await start(t, handwriting: () => null);
     await openSettings(t);
     expect(find.byKey(const Key('settingsAppLanguage')), findsOneWidget);
     expect(find.byKey(const Key('settingsInkLanguage')), findsNothing);
@@ -69,11 +65,8 @@ void settingsTests() {
   });
 
   testWidgets('ajustes: idioma de la escritura sigue al de la app y se puede elegir aparte', (t) async {
-    final saved = handwriting;
     final fake = FakeHandwriting('Introducción');
-    handwriting = fake;
-    addTearDown(() => handwriting = saved);
-    await start(t); // el sistema está en es_AR
+    await start(t, handwriting: () => fake); // el sistema está en es_AR
     expect(fake.tag, 'es-AR', reason: 'sigue a la app (español) y la región del dispositivo tiene modelo propio');
     await openSettings(t);
     // la app en inglés: la escritura la sigue (el dispositivo no está en inglés: modelo genérico) y se cambia de modelo

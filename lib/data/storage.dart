@@ -33,22 +33,29 @@ part 'storage/sync_files.dart';
 ///   `<dir>/media/`                                  imágenes y audios (compartidos)
 /// Al guardar solo se escriben las hojas que cambiaron.
 ///
+/// Cómo trabaja una [Storage]: los tests de widgets y el benchmark de apertura cambian estos valores.
+class StorageOptions {
+  const StorageOptions({this.isolates = true, this.loadParallelism = 4, this.meshesOnLoad = true});
+
+  /// Codificar y decodificar hojas en otro isolate. Solo los tests de widgets lo apagan
+  /// (Isolate.run no anda dentro del reloj falso de testWidgets).
+  final bool isolates;
+
+  /// Cuántos isolates decodifican hojas a la vez en [Storage.loadSheets] (1 = uno solo, como antes).
+  final int loadParallelism;
+
+  /// Si se arman las mallas de los trazos al decodificar (si no, se arman al primer dibujo).
+  final bool meshesOnLoad;
+}
+
 /// Carga perezosa: [openNotebook] lee solo las hojas cercanas a la que se ve; [loadSheets] / [unloadSheets] cargan y
 /// sueltan hojas mientras se scrollea. REGLA DE ORO: una hoja sin cargar NUNCA se escribe (su archivo en disco es la
 /// verdad), y una hoja solo se suelta si lo que hay en memoria es lo mismo que hay en disco (misma huella de contenido).
 class Storage implements MediaFiles, PrefsSink {
   /// [root]: carpeta propia (los tests usan una temporal para no tocar tus cuadernos)
-  Storage({this.root});
+  Storage({this.root, this.options = const StorageOptions()});
   final Directory? root;
-
-  /// Codificar y decodificar hojas en otro isolate. Solo los tests de widgets lo apagan
-  /// (Isolate.run no anda dentro del reloj falso de testWidgets).
-  static bool useIsolates = true;
-
-  /// Cuántos isolates decodifican hojas a la vez en [loadSheets] (1 = uno solo, como antes). Y si arman las mallas de
-  /// los trazos al decodificar (si no, se arman al primer dibujo). Los toca el benchmark de apertura (`test/data/open_bench_test.dart`).
-  static int loadParallelism = 4;
-  static bool meshesOnLoad = true;
+  final StorageOptions options;
   late final Directory dir;
 
   // lo último que hay en disco de cada cuaderno, para guardar solo lo que cambió

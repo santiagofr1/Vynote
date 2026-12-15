@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
+import 'package:apuntes/io/export.dart';
 import 'package:apuntes/io/export_folder.dart';
 import 'package:apuntes/io/import_folder.dart';
 import 'package:apuntes/io/vynote_file.dart';
@@ -18,7 +19,7 @@ void main() {
   late Uint8List zip;
 
   Future<Uint8List> zipOf() async {
-    final f = await buildFolderZip(a, idxA, idxA.folders.first, FolderExportFormat.vynote, tmp: tmp);
+    final f = await buildFolderZip(a, idxA, idxA.folders.first, FolderExportFormat.vynote, tmp: tmp, texts: const ExportTexts());
     return await f!.readAsBytes();
   }
 

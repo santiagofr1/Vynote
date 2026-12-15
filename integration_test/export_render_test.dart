@@ -95,7 +95,7 @@ void main() {
     }
 
     // el ZIP de PNG de verdad
-    final r = (await buildNotebookPngs(store, doc))!;
+    final r = (await buildNotebookPngs(store, doc, texts: const ExportTexts()))!;
     final files = ZipDecoder().decodeBytes(r.bytes).where((f) => f.isFile).toList();
     expect(files.length, _n);
     var badZip = 0;

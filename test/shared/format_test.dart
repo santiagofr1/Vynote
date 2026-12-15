@@ -1,5 +1,6 @@
 import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/l10n/app_localizations_es.dart';
+import 'package:apuntes/shared/format.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
