@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 
-import 'package:apuntes/sync/sync_merge.dart';
+import 'package:apuntes/data/sync_merge.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/stress.dart';

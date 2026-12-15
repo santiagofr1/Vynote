@@ -39,7 +39,7 @@ void main() {
 
       final backend = FakeBackend(FakeRemoteStore(), account: 'ana@example.com');
       await backend.signIn();
-      await t.pumpWidget(ApuntesApp(root: root, backend: backend));
+      await t.pumpWidget(VynoteApp(root: root, backend: backend));
       await settle(t, 3000);
       if (find.byKey(Key('nb-$nbPhysics')).evaluate().isNotEmpty) {
         await t.tap(find.byKey(Key('nb-$nbPhysics')));

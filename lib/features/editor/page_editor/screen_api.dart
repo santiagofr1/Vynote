@@ -4,17 +4,17 @@ extension ScreenApi on PageEditorState {
   // ---------------- lo que usa la pantalla del cuaderno ----------------
   /// Centro de lo que se está viendo, en coordenadas de la página.
   Offset get viewCenter {
-    final vw = hscroll.hasClients ? hscroll.position.viewportDimension : kW * scale;
-    final vh = scroll.hasClients ? scroll.position.viewportDimension : 600.0;
-    final c = layout.toPage(Offset(vw / 2, vh / 2), _scrollOffset);
+    final vw = vp.hscroll.hasClients ? vp.hscroll.position.viewportDimension : kW * scale;
+    final vh = vp.scroll.hasClients ? vp.scroll.position.viewportDimension : 600.0;
+    final c = vp.layout.toPage(Offset(vw / 2, vh / 2), _scrollOffset);
     return Offset(c.dx.clamp(0, doc.width), c.dy.clamp(0, doc.h));
   }
 
   /// Lo que se está viendo, en coordenadas de la página.
   Rect get _viewRect {
-    final vw = hscroll.hasClients ? hscroll.position.viewportDimension : kW * scale;
-    final vh = scroll.hasClients ? scroll.position.viewportDimension : 600.0;
-    return Rect.fromPoints(layout.toPage(Offset.zero, _scrollOffset), layout.toPage(Offset(vw, vh), _scrollOffset));
+    final vw = vp.hscroll.hasClients ? vp.hscroll.position.viewportDimension : kW * scale;
+    final vh = vp.scroll.hasClients ? vp.scroll.position.viewportDimension : 600.0;
+    return Rect.fromPoints(vp.layout.toPage(Offset.zero, _scrollOffset), vp.layout.toPage(Offset(vw, vh), _scrollOffset));
   }
 
   /// Hoja que se está viendo (0, 1, 2...).
@@ -42,15 +42,15 @@ extension ScreenApi on PageEditorState {
   /// Lleva la vista al principio de la hoja [k].
   void scrollToSheet(int k, {bool animate = true}) {
     if (!mounted) return;
-    if (!scroll.hasClients || !scroll.position.hasContentDimensions) {
+    if (!vp.scroll.hasClients || !vp.scroll.position.hasContentDimensions) {
       WidgetsBinding.instance.addPostFrameCallback((_) => scrollToSheet(k, animate: animate));
       return;
     }
-    final y = (k.clamp(0, doc.sheetCount - 1) * kSheetStep * scale).clamp(0.0, scroll.position.maxScrollExtent);
+    final y = (k.clamp(0, doc.sheetCount - 1) * kSheetStep * scale).clamp(0.0, vp.scroll.position.maxScrollExtent);
     if (animate) {
       _animateToTarget((docY: k.clamp(0, doc.sheetCount - 1) * kSheetStep, px: -kTopPad), kScrollToAnim);
     } else {
-      scroll.jumpTo(y);
+      vp.scroll.jumpTo(y);
     }
   }
 
@@ -81,9 +81,9 @@ extension ScreenApi on PageEditorState {
     _touchAll();
     liveTick.value++;
     _updateVisibleSheet();
-    _syncedRange = null;
-    _requestSync();
-    _scheduleUnload();
+    loader.invalidate();
+    loader.request();
+    loader.scheduleUnload();
   }
 
   /// Hoja agregada al final (tirar o menú): se puede deshacer.
@@ -100,7 +100,7 @@ extension ScreenApi on PageEditorState {
   void _insertAt(Item it, Offset c, {VoidCallback? onInserted}) {
     final y = max(0.0, c.dy - it.h / 2);
     if (!_loadedAt(y)) {
-      _whenLoaded([doc.sheets[doc.sheetOfY(y)].id], () => _insertAt(it, c, onInserted: onInserted));
+      loader.whenLoaded([doc.sheets[doc.sheetOfY(y)].id], () => _insertAt(it, c, onInserted: onInserted));
       return;
     }
     it.x = (c.dx - it.w / 2).clamp(10.0, max(10.0, doc.width - it.w - 10));
@@ -231,14 +231,14 @@ extension ScreenApi on PageEditorState {
   /// Lleva la vista al elemento [id] sin elegirlo ni cambiar de herramienta (el indicador de grabación).
   void scrollToItem(String id) {
     final it = doc.items[id];
-    if (it == null || !scroll.hasClients) return;
+    if (it == null || !vp.scroll.hasClients) return;
     _animateToTarget((docY: it.y, px: -_kScrollTargetLead), kScrollToAnim);
   }
 
   /// Lleva la vista a la altura [yLocal] (local a la hoja) de la hoja [k], dejándola a ~120 px de arriba (el índice).
   void scrollToSheetY(int k, double yLocal) {
     if (!mounted) return;
-    if (!scroll.hasClients || !scroll.position.hasContentDimensions) {
+    if (!vp.scroll.hasClients || !vp.scroll.position.hasContentDimensions) {
       WidgetsBinding.instance.addPostFrameCallback((_) => scrollToSheetY(k, yLocal));
       return;
     }

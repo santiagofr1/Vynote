@@ -2,8 +2,8 @@ import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/thumbnails.dart';
 import '../../core/domain/domain.dart';
+import '../../io/thumbnails.dart';
 import '../../rendering/sheet_render.dart';
 
 /// Cómo se cargan las imágenes de una miniatura (reemplazable en los tests para no abrir PDFs de verdad).

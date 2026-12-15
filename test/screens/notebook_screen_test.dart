@@ -8,6 +8,9 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// Sin isolates: Isolate.run no anda dentro del reloj falso de los tests de widgets.
+const _opts = StorageOptions(isolates: false);
+
 Matcher containsRect(Rect inner) => isA<Rect>().having(
   (r) => r.inflate(1).contains(inner.topLeft) && r.inflate(1).contains(inner.bottomRight),
   'contiene',
@@ -20,11 +23,9 @@ void main() {
   late Directory root;
 
   setUp(() async {
-    Storage.useIsolates = false;
     root = await Directory.systemTemp.createTemp('apuntes_widget');
   });
   tearDown(() async {
-    Storage.useIsolates = true;
     await Storage.settleWrites(); // escrituras en segundo plano de saveIndex
     if (await root.exists()) await root.delete(recursive: true);
   });
@@ -53,7 +54,7 @@ void main() {
       d.texts['t$k'] = TextBlock('t$k', 90, k * kSheetStep + 44, 800, 'hoja $k');
     }
     await Future(() async {
-      final s = Storage(root: root);
+      final s = Storage(root: root, options: _opts);
       await s.init();
       await s.saveNotebook(d);
       await s.saveIndex(NotesIndex(notebooks: [nb]));
@@ -77,7 +78,7 @@ void main() {
     };
     addTearDown(() => FlutterError.onError = prev);
     await t.runAsync(seed);
-    await t.pumpWidget(ApuntesApp(root: root));
+    await t.pumpWidget(VynoteApp(root: root, storageOptions: _opts));
     await until(t, find.byKey(const Key('nb-Prueba')));
     expect(find.byKey(const Key('nb-Prueba')), findsOneWidget);
     await t.tap(find.byKey(const Key('nb-Prueba')));
@@ -143,7 +144,7 @@ void main() {
     // todo se guarda al volver: notebook.json y un .sheet por hoja
     await t.tap(find.byKey(const Key('back')));
     await until(t, find.text('Cuadernos'));
-    final s = Storage(root: root);
+    final s = Storage(root: root, options: _opts);
     await t.runAsync(s.init);
     // el guardado va por pasos de disco que avanzan con el reloj: se bombea hasta que termine
     var sheets = 0;
@@ -178,7 +179,7 @@ void main() {
       };
       addTearDown(() => FlutterError.onError = prev);
       await t.runAsync(seed);
-      await t.pumpWidget(ApuntesApp(root: root));
+      await t.pumpWidget(VynoteApp(root: root, storageOptions: _opts));
       await until(t, find.byKey(const Key('nb-Prueba')));
       await t.tap(find.byKey(const Key('nb-Prueba')));
       await until(t, find.byType(PageEditor));
@@ -224,13 +225,13 @@ void main() {
     };
     addTearDown(() => FlutterError.onError = prev);
     await t.runAsync(() async {
-      final s = Storage(root: root);
+      final s = Storage(root: root, options: _opts);
       await s.init();
       final nb = Notebook.create('Hojas');
       await s.saveNotebook(NotebookDoc(nb));
       await s.saveIndex(NotesIndex(notebooks: [nb]));
     });
-    await t.pumpWidget(ApuntesApp(root: root));
+    await t.pumpWidget(VynoteApp(root: root, storageOptions: _opts));
     await until(t, find.byKey(const Key('nb-Hojas')));
     await t.tap(find.byKey(const Key('nb-Hojas')));
     await until(t, find.byType(PageEditor));

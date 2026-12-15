@@ -1,8 +1,8 @@
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:apuntes/data/export_raster.dart';
-import 'package:apuntes/data/native_png_ffi.dart';
+import 'package:apuntes/io/export_raster.dart';
+import 'package:apuntes/io/native_png_ffi.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as im;
 

@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/rendering/stroke_painter.dart';
+import 'package:apuntes/shared/tool_labels.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Las puntas de efecto (issue #26): punteado, discontinuo, tiza, rotulador biselado, neón y doble línea.

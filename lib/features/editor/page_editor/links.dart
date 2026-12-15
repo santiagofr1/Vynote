@@ -174,7 +174,7 @@ extension Links on PageEditorState {
       for (final it in items) doc.sheetOfY(it.y + d.dy),
     };
     if (target.any((k) => !doc.isLoadedAt(k))) {
-      _whenLoaded([for (final k in target) doc.sheets[k].id], () => _insert(strokes, textBlocks, d, items));
+      loader.whenLoaded([for (final k in target) doc.sheets[k].id], () => _insert(strokes, textBlocks, d, items));
       return;
     }
     final newStrokes = [for (final s in strokes) s.moved(d, id: newId('s'))];

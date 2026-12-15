@@ -67,7 +67,7 @@ extension HandleDrag on PageEditorState {
       sel.applyToBlocks(doc);
       sel.drag = null;
       _touchStrokes(olds);
-      _requestSync();
+      loader.request();
       _set(() {});
       liveTick.value++;
       return;

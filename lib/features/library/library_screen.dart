@@ -5,25 +5,26 @@ import 'package:flutter/services.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/export_actions.dart';
-import '../../app/pdf_progress.dart';
-import '../../app/sync_setup.dart';
-import '../../app/thumbnails.dart';
 import '../../core/domain/domain.dart';
 import '../../core/domain/version.dart';
 import '../../core/theme/metrics.dart';
-import '../../data/import_folder.dart';
-import '../../data/media_import.dart';
 import '../../data/storage.dart';
-import '../../data/updates.dart';
-import '../../data/vynote_file.dart';
+import '../../io/import_folder.dart';
+import '../../io/media_import.dart';
+import '../../io/thumbnails.dart';
+import '../../io/vynote_file.dart';
 import '../../l10n/l10n.dart';
 import '../../l10n/language_settings.dart';
+import '../../platform/updates.dart';
 import '../../shared/dialogs/dialogs.dart';
 import '../../shared/dialogs/update_dialog.dart';
+import '../../shared/format.dart';
 import '../../shared/widgets/auto_scroller.dart';
 import '../../sync/sync_backend.dart';
 import '../../sync/sync_controller.dart';
+import '../../sync/sync_setup.dart';
+import '../export/export_actions.dart';
+import '../export/pdf_progress.dart';
 import '../notebook/menus.dart';
 import '../notebook/notebook_screen.dart';
 import '../settings/settings_screen.dart';
@@ -49,8 +50,18 @@ part 'library_updates.dart';
 /// Biblioteca: las carpetas y los cuadernos de la carpeta actual (con su miniatura),
 /// o los resultados de la búsqueda en todas las carpetas.
 class Library extends StatefulWidget {
-  const Library({super.key, this.root, this.backend, this.syncPoll, this.syncDebounce});
+  const Library({
+    super.key,
+    this.root,
+    this.backend,
+    this.syncPoll,
+    this.syncDebounce,
+    this.storageOptions = const StorageOptions(),
+  });
   final Directory? root;
+
+  /// Opciones del almacenamiento (los tests de widgets apagan los isolates).
+  final StorageOptions storageOptions;
 
   /// Cómo se conecta la sincronización (los tests pasan uno falso; null = Google).
   final SyncBackend? backend;
@@ -62,7 +73,7 @@ class Library extends StatefulWidget {
 }
 
 class _LibraryState extends State<Library> with WidgetsBindingObserver {
-  late final store = Storage(root: widget.root);
+  late final store = Storage(root: widget.root, options: widget.storageOptions);
   final tools = ToolState();
   NotesIndex? index;
   UpdatePrefs updPrefs = UpdatePrefs();

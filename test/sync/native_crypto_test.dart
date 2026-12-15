@@ -33,8 +33,8 @@ void main() {
   setUpAll(() {
     if (!NativeCrypto.available) {
       fail(
-        'La librería nativa (native/vynote_crypto) no está disponible: el build hook no la compiló o no la '
-        'empaquetó. Hace falta rustup con el toolchain de native/vynote_crypto/rust-toolchain.toml.',
+        'La librería nativa (native/vynote_native) no está disponible: el build hook no la compiló o no la '
+        'empaquetó. Hace falta rustup con el toolchain de native/vynote_native/rust-toolchain.toml.',
       );
     }
   });

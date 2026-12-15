@@ -103,7 +103,7 @@ void main() {
         await settle(500);
       }
 
-      await t.pumpWidget(ApuntesApp(root: root));
+      await t.pumpWidget(VynoteApp(root: root));
       await settle(3000);
       await check('biblioteca');
 
@@ -159,7 +159,7 @@ void main() {
 
       // la hoja de sincronización con Google Drive (remoto y cuenta de mentira; nunca el Google real)
       await t.pumpWidget(
-        ApuntesApp(
+        VynoteApp(
           key: UniqueKey(),
           root: root,
           backend: FakeBackend(FakeRemoteStore(), account: 'ana@example.com'),
@@ -195,7 +195,7 @@ void main() {
       final s = Storage(root: root);
       await s.init();
       await seedLibrary(s);
-      await t.pumpWidget(ApuntesApp(root: root));
+      await t.pumpWidget(VynoteApp(root: root));
       await t.pump(const Duration(seconds: 3));
       await t.tap(find.byKey(Key('nb-$nbPhysics')));
       await t.pump(const Duration(seconds: 3));

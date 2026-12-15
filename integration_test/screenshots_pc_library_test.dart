@@ -39,7 +39,7 @@ void main() {
 
       final backend = FakeBackend(FakeRemoteStore(), account: 'ana@example.com');
       await backend.signIn();
-      await t.pumpWidget(ApuntesApp(root: root, backend: backend));
+      await t.pumpWidget(VynoteApp(root: root, backend: backend));
       await settle(t, 3000);
       // PCSHOT_VISTA=grid: la vista de portadas en vez de la lista
       if (Platform.environment['PCSHOT_VISTA'] == 'grid') {

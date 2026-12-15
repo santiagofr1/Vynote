@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/sheet_codec.dart';
+import 'package:apuntes/shared/tool_labels.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Stroke wave(String k, {double w = 34, int n = 60, PaintParams? pp}) {

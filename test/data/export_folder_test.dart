@@ -1,15 +1,16 @@
 import 'dart:io';
 
 import 'package:apuntes/core/domain/domain.dart';
-import 'package:apuntes/data/export_folder.dart';
 import 'package:apuntes/data/storage.dart';
+import 'package:apuntes/io/export.dart';
+import 'package:apuntes/io/export_folder.dart';
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Exportar una carpeta entera en un .zip: rutas de los cuadernos y armado del archivo.
 void main() {
   List<String> paths(NotesIndex idx, String folder) => [
-    for (final e in folderExportEntries(idx, idx.folders.firstWhere((f) => f.id == folder))) e.path,
+    for (final e in folderExportEntries(idx, idx.folders.firstWhere((f) => f.id == folder), texts: const ExportTexts())) e.path,
   ];
 
   group('folderExportEntries', () {
@@ -121,6 +122,7 @@ void main() {
           fac,
           fmt,
           tmp: tmp,
+          texts: const ExportTexts(),
           onProgress: progress == null ? null : (a, b, n) => progress.add((a, b, n)),
         ),
       );
@@ -157,7 +159,7 @@ void main() {
 
     testWidgets('cancelar devuelve null y no deja el archivo', (t) async {
       final f = await t.runAsync(
-        () => buildFolderZip(store, idx, fac, FolderExportFormat.vynote, tmp: tmp, cancelled: () => true),
+        () => buildFolderZip(store, idx, fac, FolderExportFormat.vynote, tmp: tmp, cancelled: () => true, texts: const ExportTexts()),
       );
       expect(f, isNull);
       final left = await t.runAsync(() => Directory('${tmp.path}/vynote-export').list().toList());

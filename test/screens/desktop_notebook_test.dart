@@ -2,18 +2,19 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:apuntes/app/app.dart';
-import 'package:apuntes/app/share_desktop.dart';
 import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/data/vynote_file.dart';
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:apuntes/features/editor/panels/format_bar.dart';
 import 'package:apuntes/features/editor/panels/toolbar.dart';
+import 'package:apuntes/features/export/share_desktop.dart';
 import 'package:apuntes/features/notebook/desktop/desktop_ribbon.dart';
 import 'package:apuntes/features/notebook/desktop/desktop_sections_tabs.dart';
 import 'package:apuntes/features/notebook/desktop/desktop_status_bar.dart';
 import 'package:apuntes/features/notebook/notebook_screen.dart';
 import 'package:apuntes/features/notebook/notebook_top_bar.dart';
+import 'package:apuntes/io/vynote_file.dart';
+import 'package:apuntes/rendering/text_flow.dart';
 import 'package:apuntes/rendering/text_layout.dart';
 import 'package:apuntes/sync/sync_controller.dart';
 import 'package:flutter/foundation.dart';
@@ -26,6 +27,9 @@ import 'package:material_ui/material_ui.dart';
 import '../helpers/fake_backend.dart';
 import '../helpers/fake_remote_store.dart';
 import '../helpers/l10n_app.dart';
+
+/// Sin isolates: Isolate.run no anda dentro del reloj falso de los tests de widgets.
+const _opts = StorageOptions(isolates: false);
 
 /// Un controlador de sincronización con el estado que se le pida (sin conectar nada).
 class _FakeSync extends SyncController {
@@ -45,11 +49,9 @@ void main() {
   late Directory root;
 
   setUp(() async {
-    Storage.useIsolates = false;
     root = await Directory.systemTemp.createTemp('apuntes_desktop_ui');
   });
   tearDown(() async {
-    Storage.useIsolates = true;
     await Storage.settleWrites();
     if (await root.exists()) await root.delete(recursive: true);
   });
@@ -71,7 +73,7 @@ void main() {
     final nb = Notebook.create('Escritorio');
     if (sections) nb.addSection('Práctica');
     final d = NotebookDoc(nb);
-    final s = Storage(root: root);
+    final s = Storage(root: root, options: _opts);
     await s.init();
     await s.saveNotebook(d);
     await s.saveIndex(NotesIndex(notebooks: [nb]));
@@ -87,7 +89,7 @@ void main() {
     };
     addTearDown(() => FlutterError.onError = prev);
     await t.runAsync(() => seed(sections: sections));
-    await t.pumpWidget(ApuntesApp(root: root));
+    await t.pumpWidget(VynoteApp(root: root, storageOptions: _opts));
     // la biblioteca de escritorio es una lista: doble clic en la fila abre el cuaderno
     await until(t, () => find.text('Escritorio').evaluate().isNotEmpty);
     await t.tap(find.text('Escritorio'));
@@ -394,7 +396,7 @@ void main() {
     late Notebook imported;
     var before = '';
     await t.runAsync(() async {
-      final store = Storage(root: root);
+      final store = Storage(root: root, options: _opts);
       await store.init();
       imported = await importNotebookBytes(store, bytes, taken: {});
       await store.saveIndex(NotesIndex(notebooks: [imported]));
@@ -404,7 +406,7 @@ void main() {
       before = flowWords(d);
     });
     expect(before, isNotEmpty);
-    await t.pumpWidget(ApuntesApp(root: root));
+    await t.pumpWidget(VynoteApp(root: root, storageOptions: _opts));
     await until(t, () => find.text(imported.name).evaluate().isNotEmpty);
     await t.tap(find.text(imported.name));
     await t.pump(const Duration(milliseconds: 60));
@@ -457,12 +459,12 @@ void main() {
 
       nb.sheets[0].heads.add(mark('hA', 'Título A', a, 74, 0));
       nb.sheets[1].heads.add(mark('hB', 'Título B', b, 2, 1));
-      final s = Storage(root: root);
+      final s = Storage(root: root, options: _opts);
       await s.init();
       await s.saveNotebook(d);
       await s.saveIndex(NotesIndex(notebooks: [nb]));
     });
-    await t.pumpWidget(ApuntesApp(root: root));
+    await t.pumpWidget(VynoteApp(root: root, storageOptions: _opts));
     await until(t, () => find.text('Viejo').evaluate().isNotEmpty);
     await t.tap(find.text('Viejo'));
     await t.pump(const Duration(milliseconds: 60));
@@ -1027,7 +1029,7 @@ void main() {
     t.view.physicalSize = const Size(1000, 300);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
-    final sync = _FakeSync(Storage(root: root), SyncStatus.synced);
+    final sync = _FakeSync(Storage(root: root, options: _opts), SyncStatus.synced);
     addTearDown(sync.dispose);
     await t.pumpWidget(
       l10nApp(

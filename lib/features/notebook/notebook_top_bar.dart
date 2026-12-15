@@ -3,8 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/domain/domain.dart';
 import '../../l10n/l10n.dart';
+import '../../shared/widgets/sync_indicator.dart';
 import '../../sync/sync_controller.dart';
-import '../library/sync_indicator.dart';
 
 /// Barra de arriba del cuaderno: volver, título o búsqueda, y los botones (insertar, índice, hojas, marcador, ⋮).
 class NotebookTopBar extends StatelessWidget {

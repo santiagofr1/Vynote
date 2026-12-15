@@ -2,90 +2,10 @@ part of 'page_editor.dart';
 
 extension SheetLoading on PageEditorState {
   // ---------------- carga perezosa de hojas ----------------
-  /// Pide cargar las hojas del rango armado más [kLoadMargin] de cada lado (en el próximo cuadro).
-  void _requestSync() {
-    if (_syncPending || !mounted) return;
-    if (_syncedRange == _range && _syncedCount == doc.sheetCount && !doc.hasMisplaced) return;
-    _syncPending = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _syncPending = false;
-      if (mounted) _syncLoaded();
-    });
-  }
-
-  void _syncLoaded() => trace('ON syncLoaded', _syncLoadedImpl);
-
-  void _syncLoadedImpl() {
-    _syncedRange = _range;
-    _syncedCount = doc.sheetCount;
-    final n = doc.sheetCount;
-    final from = max(0, _range.first - kLoadMargin), to = min(n - 1, _range.last + kLoadMargin);
-    // las del rango se piden de a una (la visible no espera a las del margen); las del margen, juntas
-    final inRange = <String>[], margin = <String>[...doc.misplacedSheets];
-    for (var k = from; k <= to; k++) {
-      if (doc.isLoadedAt(k)) continue;
-      (k >= _range.first && k <= _range.last ? inRange : margin).add(doc.sheets[k].id);
-    }
-    for (final batch in [
-      for (final id in inRange) [id],
-      margin,
-    ]) {
-      final ids = [
-        for (final id in batch)
-          if (!_loading.contains(id) && !doc.isLoaded(id)) id,
-      ];
-      if (ids.isEmpty) continue;
-      _loading.addAll(ids);
-      widget.store
-          .loadSheets(doc, ids)
-          .then(
-            (_) {},
-            onError: (Object e) {
-              Log.w('editor', 'no se pudieron cargar las hojas $ids', e);
-              _retryTimer ??= Timer(const Duration(seconds: 2), () {
-                _retryTimer = null;
-                _syncedRange = null;
-                _requestSync();
-              });
-            },
-          )
-          .whenComplete(() {
-            _loading.removeAll(ids);
-            if (mounted) _scheduleUnload();
-          });
-    }
-    _scheduleUnload();
-  }
-
-  /// Hojas cargadas lejos del rango armado (más de [kKeepMargin] hojas).
-  List<String> _farLoaded() => [
-    for (var k = 0; k < doc.sheetCount; k++)
-      if (doc.isLoadedAt(k) && (k < _range.first - kKeepMargin || k > _range.last + kKeepMargin)) doc.sheets[k].id,
-  ];
-
-  /// Un rato después de scrollear (y de que se guarde), suelta las hojas lejanas. Se reintenta unas veces si no se pudo.
-  void _scheduleUnload({int tries = 0}) {
-    _unloadTimer?.cancel();
-    if (!mounted || tries > 20 || _farLoaded().isEmpty) return;
-    _unloadTimer = Timer(Duration(milliseconds: tries == 0 ? 1200 : 2500), () => _unloadFar(tries));
-  }
-
-  Future<void> _unloadFar(int tries) async {
-    if (!mounted) return;
-    if (_selectingAll) return _scheduleUnload(tries: tries + 1);
-    final far = trace('ON farLoaded', _farLoaded);
-    if (far.isEmpty) return;
-    _trimHistory(far);
-    final r = await widget.store.unloadSheets(doc, far, canUnload: (id) => mounted && !_pinnedSheets().contains(id));
-    if (!mounted) return;
-    if (r.healed.isNotEmpty) _changed(); // lo que no coincidía con el disco: que se guarde
-    if (r.unloaded.length < far.length) _scheduleUnload(tries: tries + 1); // algo no se pudo (sucia, guardando...)
-  }
-
   /// Poda del historial (ver [History.trim]): las hojas lejanas fijadas solo por el historial no pasan de
   /// [kHistoryMaxFarSheets]. No se muestra nada al usuario.
   void _trimHistory(List<String> far) {
-    final v = _visibleSheets();
+    final v = vp.visibleSheets();
     final visible = {for (var k = v.first; k <= v.last; k++) doc.sheets[k].id};
     final exempt = _pinnedSheets(withHistory: false);
     if (history.trim(doc, far: far.toSet(), exempt: exempt, visible: visible) && mounted) _set(() {});
@@ -111,7 +31,7 @@ extension SheetLoading on PageEditorState {
       sel.moving ||
       texts.focused != null ||
       _stickyFocus.isNotEmpty ||
-      _selectingAll;
+      loader.selectingAll;
 
   /// Vacía deshacer / rehacer (las acciones guardan índices de hoja: si las hojas cambiaron de lugar ya no valen).
   void clearHistory() {
@@ -128,9 +48,9 @@ extension SheetLoading on PageEditorState {
     _touchAll();
     liveTick.value++;
     _updateVisibleSheet();
-    _syncedRange = null;
-    _requestSync();
-    _scheduleUnload();
+    loader.invalidate();
+    loader.request();
+    loader.scheduleUnload();
   }
 
   /// Hojas que NO se pueden descargar: con selección (o arrastre), texto o nota con foco, trazo o borrador en curso,
@@ -154,23 +74,8 @@ extension SheetLoading on PageEditorState {
       if (it.type == 'audio') byId(it.id);
     }
     if (withHistory) out.addAll(history.sheetIds(doc));
-    if (_selectingAll) out.addAll(doc.loadedSheets);
+    if (loader.selectingAll) out.addAll(doc.loadedSheets);
     return out;
-  }
-
-  /// Corre [then] cuando las hojas [ids] estén cargadas (las pide si hace falta).
-  void _whenLoaded(Iterable<String> ids, VoidCallback then) {
-    final need = [
-      for (final id in ids.toSet())
-        if (!doc.isLoaded(id)) id,
-    ];
-    if (need.isEmpty) {
-      then();
-      return;
-    }
-    widget.store.loadSheets(doc, need).then((_) {
-      if (mounted && need.every(doc.isLoaded)) then();
-    }, onError: (Object e) => Log.w('editor', 'no se pudieron cargar $need', e));
   }
 
   bool _loadedAt(double y) => doc.isLoadedAt(doc.sheetOfY(y));

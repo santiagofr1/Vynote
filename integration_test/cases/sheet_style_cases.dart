@@ -3,9 +3,10 @@
 import 'dart:io';
 
 import 'package:apuntes/core/domain/domain.dart';
-import 'package:apuntes/data/media_import.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/data/templates.dart';
+import 'package:apuntes/io/media_import.dart';
+import 'package:apuntes/io/templates.dart';
+import 'package:apuntes/shared/tool_labels.dart';
 import 'package:apuntes/shared/widgets/backgrounds.dart';
 import 'package:flutter_test/flutter_test.dart' hide testWidgets;
 import 'package:image/image.dart' as img;

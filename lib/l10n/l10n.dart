@@ -1,9 +1,9 @@
 import 'package:flutter/widgets.dart';
 import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 
-import '../data/export.dart';
-import '../data/vynote_file.dart';
-import '../features/editor/platform/voice_recorder.dart';
+import '../io/export.dart';
+import '../io/vynote_file.dart';
+import '../platform/voice_recorder.dart';
 import '../sync/remote_store.dart';
 import '../sync/sync_crypto.dart';
 import 'app_localizations.dart';

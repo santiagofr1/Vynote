@@ -8,17 +8,18 @@ import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// Sin isolates: Isolate.run no anda dentro del reloj falso de los tests de widgets.
+const _opts = StorageOptions(isolates: false);
+
 /// Secciones con la UI de verdad: el botón del panel, la lista, crear / cambiar / renombrar / subir / bajar / borrar,
 /// y que escribir en una no toque la otra.
 void main() {
   late Directory root;
 
   setUp(() async {
-    Storage.useIsolates = false;
     root = await Directory.systemTemp.createTemp('apuntes_sections_ui');
   });
   tearDown(() async {
-    Storage.useIsolates = true;
     await Storage.settleWrites(); // escrituras en segundo plano de saveIndex
     if (await root.exists()) await root.delete(recursive: true);
   });
@@ -40,7 +41,7 @@ void main() {
     final nb = Notebook.create('Hojas');
     final d = NotebookDoc(nb);
     d.strokes['g0'] = Stroke('g0', 'pen', '#22211e', 2.6, [100, 300, .5, 200, 340, .5]);
-    final s = Storage(root: root);
+    final s = Storage(root: root, options: _opts);
     await s.init();
     await s.saveNotebook(d);
     await s.saveIndex(NotesIndex(notebooks: [nb]));
@@ -56,7 +57,7 @@ void main() {
     };
     addTearDown(() => FlutterError.onError = prev);
     await t.runAsync(seed);
-    await t.pumpWidget(ApuntesApp(root: root));
+    await t.pumpWidget(VynoteApp(root: root, storageOptions: _opts));
     await until(t, () => find.byKey(const Key('nb-Hojas')).evaluate().isNotEmpty);
     await t.tap(find.byKey(const Key('nb-Hojas')));
     await until(t, () => find.byType(PageEditor).evaluate().isNotEmpty);

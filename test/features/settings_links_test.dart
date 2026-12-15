@@ -3,8 +3,9 @@ import 'dart:math';
 import 'dart:ui';
 
 import 'package:apuntes/core/domain/domain.dart';
-import 'package:apuntes/data/media_import.dart';
-import 'package:apuntes/data/updates.dart';
+import 'package:apuntes/io/media_import.dart';
+import 'package:apuntes/platform/updates.dart';
+import 'package:apuntes/shared/tool_labels.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/stress.dart';

@@ -1,10 +1,11 @@
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/thumbnails.dart';
 import '../../core/domain/domain.dart';
 import '../../core/theme/metrics.dart';
+import '../../io/thumbnails.dart';
 import '../../l10n/l10n.dart';
+import '../../shared/format.dart';
 import '../../shared/widgets/sheet_thumb.dart';
 
 /// Tarjeta de un cuaderno en la biblioteca: miniatura de la primera hoja, nombre y fecha.

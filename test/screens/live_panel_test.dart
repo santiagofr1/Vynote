@@ -49,7 +49,7 @@ void main() {
     final nb = Notebook.create('Hojas');
     await s.saveNotebook(NotebookDoc(nb));
     await s.saveIndex(NotesIndex(notebooks: [nb]));
-    await t.pumpWidget(ApuntesApp(root: root));
+    await t.pumpWidget(VynoteApp(root: root));
     await settle(t, 1500);
     await t.tap(find.byKey(const Key('nb-Hojas')));
     await settle(t, 1500);

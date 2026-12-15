@@ -2,24 +2,25 @@ import 'dart:io';
 
 import 'package:apuntes/app/app.dart';
 import 'package:apuntes/core/domain/domain.dart';
-import 'package:apuntes/data/export_folder.dart';
 import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/features/library/library_drag.dart';
+import 'package:apuntes/io/export_folder.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
+/// Sin isolates: Isolate.run no anda dentro del reloj falso de los tests de widgets.
+const _opts = StorageOptions(isolates: false);
 
 /// La biblioteca con carpetas: navegar, crear, mover, borrar y buscar (Storage real en una carpeta temporal).
 void main() {
   late Directory root;
 
   setUp(() async {
-    Storage.useIsolates = false;
     root = await Directory.systemTemp.createTemp('apuntes_library');
   });
   tearDown(() async {
-    Storage.useIsolates = true;
     await Storage.settleWrites(); // escrituras en segundo plano de saveIndex
     if (await root.exists()) await root.delete(recursive: true);
   });
@@ -44,7 +45,7 @@ void main() {
       folders: [fac, ana],
     );
     await Future(() async {
-      final s = Storage(root: root);
+      final s = Storage(root: root, options: _opts);
       await s.init();
       await s.saveIndex(idx);
     });
@@ -56,7 +57,7 @@ void main() {
     if (keyboard > 0) t.view.viewInsets = FakeViewPadding(bottom: keyboard);
     addTearDown(t.view.reset);
     await t.runAsync(seed);
-    await t.pumpWidget(ApuntesApp(root: root));
+    await t.pumpWidget(VynoteApp(root: root, storageOptions: _opts));
     for (var i = 0; i < 100 && find.byKey(const Key('folder-Facultad')).evaluate().isEmpty; i++) {
       await settle(t, 100);
     }
@@ -72,7 +73,7 @@ void main() {
         do {
           await Future<void>.delayed(const Duration(milliseconds: 300));
           waited += 300;
-          final s = Storage(root: root);
+          final s = Storage(root: root, options: _opts);
           await s.init();
           idx = await s.loadIndex();
         } while (until != null && !until(idx) && waited < 20000); // en CI guardar el índice puede tardar más de 5 s
@@ -110,7 +111,7 @@ void main() {
       );
       String? name;
       var size = 0;
-      saveFolderZip = (zip, n) async {
+      saveFolderZip = (zip, n, {required texts}) async {
         name = n;
         size = await zip.length();
         return true;

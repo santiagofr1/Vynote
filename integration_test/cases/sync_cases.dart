@@ -8,6 +8,7 @@ import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/sheet_codec.dart';
 import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
+import 'package:apuntes/rendering/text_flow.dart';
 import 'package:apuntes/sync/remote_store.dart';
 import 'package:apuntes/sync/sync_engine.dart';
 import 'package:flutter_test/flutter_test.dart' hide testWidgets;
@@ -25,7 +26,7 @@ void syncTests() {
   ) async {
     final remote = FakeRemoteStore();
     sim(t);
-    await t.pumpWidget(ApuntesApp(root: root, backend: FakeBackend(remote)));
+    await t.pumpWidget(VynoteApp(root: root, backend: FakeBackend(remote)));
     await settle(t, 1500);
     await createNotebook(t, 'Para nube');
     await t.tap(find.byKey(const Key('back')));
@@ -63,7 +64,7 @@ void syncTests() {
   ) async {
     final remote = FakeRemoteStore();
     sim(t);
-    await t.pumpWidget(ApuntesApp(root: root, backend: FakeBackend(remote)));
+    await t.pumpWidget(VynoteApp(root: root, backend: FakeBackend(remote)));
     await settle(t, 1500);
     expect(find.byKey(const Key('syncIndicator')), findsOneWidget, reason: 'sin conectar también se ve');
     await t.tap(find.byKey(const Key('libraryMenu')));
@@ -109,7 +110,7 @@ void syncTests() {
   testWidgets('sincronización: borrar un cuaderno sincronizado lo borra de la nube (remoto falso)', (t) async {
     final remote = FakeRemoteStore();
     sim(t);
-    await t.pumpWidget(ApuntesApp(root: root, backend: FakeBackend(remote)));
+    await t.pumpWidget(VynoteApp(root: root, backend: FakeBackend(remote)));
     await settle(t, 1500);
     await createNotebook(t, 'Para borrar');
     await t.tap(find.byKey(const Key('back')));
@@ -162,7 +163,7 @@ void syncTests() {
     'sincronización en segundo plano: el interruptor aparece (solo en Android), viene encendido y se guarda',
     (t) async {
       sim(t);
-      await t.pumpWidget(ApuntesApp(root: root, backend: FakeBackend(FakeRemoteStore())));
+      await t.pumpWidget(VynoteApp(root: root, backend: FakeBackend(FakeRemoteStore())));
       await settle(t, 1500);
       await t.tap(find.byKey(const Key('libraryMenu')));
       await settle(t);
@@ -199,7 +200,7 @@ void syncTests() {
       await backend.signIn(); // ya conectado: la app retoma la sesión al abrir
       sim(t);
       await t.pumpWidget(
-        ApuntesApp(
+        VynoteApp(
           root: root,
           backend: backend,
           syncPoll: const Duration(seconds: 4),
@@ -273,7 +274,7 @@ void syncTests() {
   testWidgets('sincronización: sección Cifrado y el diálogo de frase valida que coincidan', (t) async {
     final remote = FakeRemoteStore();
     sim(t);
-    await t.pumpWidget(ApuntesApp(root: root, backend: FakeBackend(remote)));
+    await t.pumpWidget(VynoteApp(root: root, backend: FakeBackend(remote)));
     await settle(t, 1500);
     await t.tap(find.byKey(const Key('libraryMenu')));
     await settle(t);
@@ -329,7 +330,7 @@ void syncTests() {
 
       sim(t);
       await t.pumpWidget(
-        ApuntesApp(
+        VynoteApp(
           root: root,
           backend: b,
           syncPoll: const Duration(milliseconds: 500),
@@ -366,7 +367,7 @@ void syncTests() {
   ) async {
     final backend = FakeBackend(FakeRemoteStore());
     sim(t);
-    await t.pumpWidget(ApuntesApp(root: root, backend: backend));
+    await t.pumpWidget(VynoteApp(root: root, backend: backend));
     await settle(t, 1500);
     await t.tap(find.byKey(const Key('libraryMenu')));
     await settle(t);

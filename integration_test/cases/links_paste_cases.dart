@@ -1,9 +1,9 @@
 // Casos de integración: links_paste. Los registra app_test.dart (un solo arranque de la app para todos).
 
 import 'package:apuntes/core/domain/domain.dart';
-import 'package:apuntes/data/system_clipboard.dart';
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
-import 'package:apuntes/features/editor/platform/link_open.dart';
+import 'package:apuntes/platform/link_open.dart';
+import 'package:apuntes/platform/system_clipboard.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart' hide testWidgets;
 import 'package:image/image.dart' as pimg;

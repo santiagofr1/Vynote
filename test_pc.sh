@@ -1,7 +1,7 @@
 #!/bin/bash
 # Corre en la PC todo lo que se puede probar sin la tablet: el análisis del código y los tests de test/.
 # Al final deja un reporte con lo que falló (y nada de lo que pasó) en test_pc.log.
-#   ./test_pc.sh                 -> análisis + todos los tests de test/
+#   ./test_pc.sh                 -> capas (tool/check_layers.sh) + análisis + todos los tests de test/
 #   ./test_pc.sh test/editor     -> solo esa carpeta o archivo (lo que se pase va a `flutter test`)
 #   NOMBRE='texto' ./test_pc.sh  -> solo los casos cuyo nombre contiene ese texto
 #   SIN_ANALISIS=1 ./test_pc.sh  -> se saltea `flutter analyze`
@@ -19,6 +19,11 @@ trap 'rm -f "$JSON"' EXIT
 fallo=0
 
 echo "== Vynote: tests en la PC ($(date '+%Y-%m-%d %H:%M')) ==" | tee -a "$REPORTE"
+
+# ---- capas: imports que van contra la arquitectura (docs/ARCHITECTURE.md); no depende de SIN_ANALISIS ----
+echo "-- capas" | tee -a "$REPORTE"
+tool/check_layers.sh 2>&1 | tee -a "$REPORTE"
+[ "${PIPESTATUS[0]}" != 0 ] && fallo=1
 
 # ---- análisis: errores y avisos (los `info` de deprecated_member_use, p. ej. el import de flutter/material.dart, son de siempre y no cuentan) ----
 if [ "${SIN_ANALISIS:-0}" != 1 ]; then

@@ -10,7 +10,7 @@ import '../../../core/domain/domain.dart';
 import '../../../core/theme/metrics.dart';
 import '../../../l10n/l10n.dart';
 import '../../../l10n/language_settings.dart';
-import '../platform/voice_recorder.dart';
+import '../../../platform/voice_recorder.dart';
 import '../spell/spell_bubble.dart';
 import '../spell/spell_menu.dart';
 import '../spell/spell_service.dart';

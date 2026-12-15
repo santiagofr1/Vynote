@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/features/library/sync_indicator.dart';
+import 'package:apuntes/shared/widgets/sync_indicator.dart';
 import 'package:apuntes/sync/sync_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_symbols_icons/symbols.dart';

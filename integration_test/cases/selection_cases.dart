@@ -4,10 +4,10 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:apuntes/core/domain/domain.dart';
-import 'package:apuntes/data/media_import.dart';
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:apuntes/features/editor/panels/selection_menu.dart';
 import 'package:apuntes/features/editor/tools/selection.dart';
+import 'package:apuntes/io/media_import.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart' hide testWidgets;
 import 'package:material_ui/material_ui.dart';

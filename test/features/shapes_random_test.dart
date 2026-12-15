@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:apuntes/core/domain/domain.dart';
+import 'package:apuntes/shared/tool_labels.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/stress.dart';

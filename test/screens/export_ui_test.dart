@@ -3,14 +3,17 @@ import 'dart:typed_data';
 
 import 'package:apuntes/app/app.dart';
 import 'package:apuntes/core/domain/domain.dart';
-import 'package:apuntes/data/export.dart';
 import 'package:apuntes/data/storage.dart';
+import 'package:apuntes/io/export.dart';
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as im;
 import 'package:material_ui/material_ui.dart';
 
 import '../helpers/export_check.dart';
+
+/// Sin isolates: Isolate.run no anda dentro del reloj falso de los tests de widgets.
+const _opts = StorageOptions(isolates: false);
 
 /// Exportar desde la biblioteca (mantener apretado un cuaderno > Exportar) con el guardado del sistema reemplazado:
 /// lo que se guarda es lo del cuaderno (cada página su hoja) y la preferencia "Incluir el fondo" se respeta y se recuerda.
@@ -19,7 +22,6 @@ void main() {
   final savedPdf = savePdf, savedImages = saveImages, savedVynote = saveVynote;
 
   setUp(() async {
-    Storage.useIsolates = false;
     root = await Directory.systemTemp.createTemp('apuntes_export_ui');
     final nb = Notebook.create('Hojas')..bg = 'grid';
     nb.sheets.clear();
@@ -30,13 +32,12 @@ void main() {
     for (var k = 0; k < 3; k++) {
       Marks.add(d, k, k);
     }
-    final s = Storage(root: root);
+    final s = Storage(root: root, options: _opts);
     await s.init();
     await s.saveNotebook(d);
     await s.saveIndex(NotesIndex(notebooks: [nb]));
   });
   tearDown(() async {
-    Storage.useIsolates = true;
     savePdf = savedPdf;
     saveImages = savedImages;
     saveVynote = savedVynote;
@@ -55,7 +56,7 @@ void main() {
     t.view.physicalSize = const Size(1600, 1000);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
-    await t.pumpWidget(ApuntesApp(root: root));
+    await t.pumpWidget(VynoteApp(root: root, storageOptions: _opts));
     for (var i = 0; i < 50 && find.byKey(const Key('nb-Hojas')).evaluate().isEmpty; i++) {
       await settle(t, 100);
     }
@@ -97,7 +98,7 @@ void main() {
   testWidgets('PDF: con el fondo prendido y apagado; la elección se recuerda para la próxima', (t) async {
     await openLibrary(t);
     final saved = <(Uint8List, String)>[];
-    savePdf = (b, n) async {
+    savePdf = (b, n, {required texts}) async {
       saved.add((b, n));
       return true;
     };
@@ -113,7 +114,7 @@ void main() {
     final bare = nonPaper(pages[0]);
     // la elección quedó guardada: la próxima vez, sin tocar el interruptor, sigue sin fondo
     final prefs = await t.runAsync(() async {
-      final s = Storage(root: root);
+      final s = Storage(root: root, options: _opts);
       await s.init();
       return s.loadPrefsSettled();
     });
@@ -137,7 +138,7 @@ void main() {
     await openLibrary(t);
     Uint8List? zip;
     bool? isZip;
-    saveImages = (b, n, z) async {
+    saveImages = (b, n, z, {required texts}) async {
       zip = b;
       isZip = z;
       return true;
@@ -155,7 +156,7 @@ void main() {
   testWidgets('.vynote: lo guardado se importa de nuevo con las mismas hojas', (t) async {
     await openLibrary(t);
     Uint8List? vyn;
-    saveVynote = (b, n) async {
+    saveVynote = (b, n, {required texts}) async {
       vyn = b;
       return true;
     };

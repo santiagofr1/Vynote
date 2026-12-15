@@ -1,9 +1,9 @@
 // Casos de integración: library. Los registra app_test.dart (un solo arranque de la app para todos).
 
-import 'package:apuntes/data/export_folder.dart';
-import 'package:apuntes/data/media_import.dart';
 import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
+import 'package:apuntes/io/export_folder.dart';
+import 'package:apuntes/io/media_import.dart';
 import 'package:archive/archive.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart' hide testWidgets;
@@ -77,7 +77,7 @@ void libraryTests() {
     Uint8List? zipBytes;
     String? zipName;
     final savedZip = saveFolderZip;
-    saveFolderZip = (zip, name) async {
+    saveFolderZip = (zip, name, {required texts}) async {
       zipBytes = await zip.readAsBytes();
       zipName = name;
       return true;
@@ -125,7 +125,7 @@ void libraryTests() {
 
     Uint8List? zipBytes;
     final savedZip = saveFolderZip, savedPick = Pickers.folderZip;
-    saveFolderZip = (zip, name) async {
+    saveFolderZip = (zip, name, {required texts}) async {
       zipBytes = await zip.readAsBytes();
       return true;
     };

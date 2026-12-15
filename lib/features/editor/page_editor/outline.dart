@@ -21,8 +21,8 @@ extension OutlineActions on PageEditorState {
       final first = (List.of(texts)..sort((a, b) => a.y.compareTo(b.y))).first;
       initial = first.text.split('\n').map((l) => l.trim()).firstWhere((l) => l.isNotEmpty, orElse: () => '');
       if (initial.length > 120) initial = initial.substring(0, 120);
-    } else if (strokes.isNotEmpty && handwriting != null) {
-      final hw = handwriting!;
+    } else if (strokes.isNotEmpty && HandwritingScope.of(context) != null) {
+      final hw = HandwritingScope.of(context)!;
       downloading = !await hw.isModelReady();
       if (!mounted) return;
       recognizing = hw.recognize(strokes);
@@ -171,7 +171,7 @@ extension OutlineActions on PageEditorState {
     _setTool(Tool.select);
     _set(() => sel.replace(texts: [if (t != null) id], items: [if (it != null) id]));
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (scroll.hasClients) {
+      if (vp.scroll.hasClients) {
         _animateToTarget((docY: y, px: -_kScrollTargetLead), kScrollToAnim);
       }
     });

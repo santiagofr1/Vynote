@@ -4,9 +4,9 @@ import 'dart:typed_data';
 import 'dart:ui';
 
 import 'package:apuntes/core/domain/domain.dart';
-import 'package:apuntes/data/media_import.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/data/templates.dart';
+import 'package:apuntes/io/media_import.dart';
+import 'package:apuntes/io/templates.dart';
 import 'package:apuntes/sync/e2e_crypto.dart';
 import 'package:apuntes/sync/encrypted_remote_store.dart';
 import 'package:apuntes/sync/sync_engine.dart';
@@ -14,12 +14,13 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fake_remote_store.dart';
 
+/// Sin isolates: Isolate.run no anda dentro del reloj falso de los tests de widgets.
+const _opts = StorageOptions(isolates: false);
+
 /// Las funciones nuevas (plantillas propias, fondos, títulos con zona sobre un PDF, marcadores, links, formas exactas,
 /// lienzo infinito, páginas de PDF) viajan idénticas de un dispositivo a otro: con la nube a secas y con cifrado.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUpAll(() => Storage.useIsolates = false);
-  tearDownAll(() => Storage.useIsolates = true);
 
   final dirs = <Directory>[];
   final realBgPicker = Pickers.bgImage;
@@ -42,7 +43,7 @@ void main() {
   Future<Storage> device() async {
     final d = await Directory.systemTemp.createTemp('apuntes_nuevas');
     dirs.add(d);
-    final s = Storage(root: d);
+    final s = Storage(root: d, options: _opts);
     await s.init();
     return s;
   }

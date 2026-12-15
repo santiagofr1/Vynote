@@ -93,7 +93,7 @@ extension StorageSave on Storage {
         for (final m in sheets)
           if (ids.contains(m.id) && contents.containsKey(m.id)) m,
       ];
-      final encoded = await _encodeInIsolate([for (final m in order) contents[m.id]!]);
+      final encoded = await _encodeInIsolate(options, [for (final m in order) contents[m.id]!]);
       final state = _disk.putIfAbsent(nb.id, () => _DiskState({}, '', {}));
       final now = DateTime.now().millisecondsSinceEpoch;
       var wrote = false; // se escribió algún archivo (para avisar a la sincronización)

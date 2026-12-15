@@ -103,7 +103,7 @@ extension TextEditing on PageEditorState {
 
   void _createTextAt(Offset p) {
     if (!_loadedAt(p.dy)) {
-      _requestSync();
+      loader.request();
       return;
     }
     final x = p.dx.clamp(4.0, doc.width - 40);
@@ -139,7 +139,7 @@ extension TextEditing on PageEditorState {
   void _flowTap(Offset p, double y) {
     final k = doc.sheetOfY(y);
     if (!doc.isLoadedAt(k)) {
-      _requestSync();
+      loader.request();
       return;
     }
     final size = doc.sheets[k].size;
@@ -231,11 +231,11 @@ extension TextEditing on PageEditorState {
   void _newTextAtVisible() {
     final k = visibleSheet, sheetTop = k * kSheetStep, line = doc.lineAt(sheetTop + 1);
     if (!doc.isLoadedAt(k)) {
-      _requestSync(); // la hoja que se ve todavía se está leyendo
+      loader.request(); // la hoja que se ve todavía se está leyendo
       return;
     }
-    final vh = scroll.hasClients ? scroll.position.viewportDimension / scale : 600 / scale;
-    final top = scroll.hasClients ? max(0.0, (scroll.offset - kTopPad) / scale) : sheetTop;
+    final vh = vp.scroll.hasClients ? vp.scroll.position.viewportDimension / scale : 600 / scale;
+    final top = vp.scroll.hasClients ? max(0.0, (vp.scroll.offset - kTopPad) / scale) : sheetTop;
     final region = Rect.fromLTRB(
       0,
       max(top, sheetTop),
@@ -247,11 +247,11 @@ extension TextEditing on PageEditorState {
       final flow = _flowBlockOf(k, sheetTop + kSheetH);
       if (flow != null && texts.editor(flow.id) != null) {
         texts.focusEnd(flow.id);
-        if (scroll.hasClients) {
-          final end = textRect(flow, doc.lineAt(flow.y)).bottom * scale + kTopPad, vh = scroll.position.viewportDimension;
-          if (end > scroll.offset + vh || end < scroll.offset) {
-            scroll.animateTo(
-              (end - vh * .6).clamp(0.0, scroll.position.maxScrollExtent),
+        if (vp.scroll.hasClients) {
+          final end = textRect(flow, doc.lineAt(flow.y)).bottom * scale + kTopPad, vh = vp.scroll.position.viewportDimension;
+          if (end > vp.scroll.offset + vh || end < vp.scroll.offset) {
+            vp.scroll.animateTo(
+              (end - vh * .6).clamp(0.0, vp.scroll.position.maxScrollExtent),
               duration: const Duration(milliseconds: 300),
               curve: Curves.easeOutQuart,
             );
@@ -285,12 +285,12 @@ extension TextEditing on PageEditorState {
       y = doc.snapTextY((k + 1) * kSheetStep + 1, floor: false); // no entra: a la hoja siguiente
     }
     _placeText(flowLeft(doc.sheets[k].size), y);
-    if (scroll.hasClients && y + line > region.bottom) {
-      final to = (y * scale + kTopPad - scroll.position.viewportDimension * .4).clamp(
+    if (vp.scroll.hasClients && y + line > region.bottom) {
+      final to = (y * scale + kTopPad - vp.scroll.position.viewportDimension * .4).clamp(
         0.0,
-        scroll.position.maxScrollExtent,
+        vp.scroll.position.maxScrollExtent,
       );
-      scroll.animateTo(to, duration: const Duration(milliseconds: 300), curve: Curves.easeOutQuart);
+      vp.scroll.animateTo(to, duration: const Duration(milliseconds: 300), curve: Curves.easeOutQuart);
     }
   }
 
@@ -361,7 +361,7 @@ extension TextEditing on PageEditorState {
     }
     final next = doc.sheets[k + 1], nextTop = (k + 1) * kSheetStep;
     if (!doc.isLoadedAt(k + 1)) {
-      _whenLoaded([next.id], () => _flowSoon(id)); // hay que ver qué tiene esa hoja antes
+      loader.whenLoaded([next.id], () => _flowSoon(id)); // hay que ver qué tiene esa hoja antes
       return null;
     }
     final startY = doc.snapTextY(nextTop + topMarginUnits(next.size) - 0.01, floor: true);
@@ -432,11 +432,11 @@ extension TextEditing on PageEditorState {
   /// Lleva el scroll para que se vea el principio del bloque [id] si quedó fuera de la vista.
   void _scrollToText(String id) {
     final t = doc.texts[id];
-    if (t == null || !scroll.hasClients) return;
-    final top = t.y * scale + kTopPad, vh = scroll.position.viewportDimension;
-    if (top >= scroll.offset && top + doc.lineAt(t.y) * scale <= scroll.offset + vh) return;
-    final to = (top - vh * .2).clamp(0.0, scroll.position.maxScrollExtent);
-    scroll.animateTo(to, duration: const Duration(milliseconds: 300), curve: Curves.easeOutQuart);
+    if (t == null || !vp.scroll.hasClients) return;
+    final top = t.y * scale + kTopPad, vh = vp.scroll.position.viewportDimension;
+    if (top >= vp.scroll.offset && top + doc.lineAt(t.y) * scale <= vp.scroll.offset + vh) return;
+    final to = (top - vh * .2).clamp(0.0, vp.scroll.position.maxScrollExtent);
+    vp.scroll.animateTo(to, duration: const Duration(milliseconds: 300), curve: Curves.easeOutQuart);
   }
 
   /// Con Seleccionar, una banda sobre el texto de una hoja elige el tramo que cubre: del carácter de su esquina de arriba a
@@ -474,6 +474,6 @@ extension TextEditing on PageEditorState {
     _set(() => ts.tool = t);
     if (t != Tool.text) FocusScope.of(context).unfocus();
     // por si al abrir la app no había internet: reintenta la bajada del modelo de la letra, en silencio
-    if (t == Tool.title) unawaited(handwriting?.ensureModel());
+    if (t == Tool.title) unawaited(HandwritingScope.of(context)?.ensureModel());
   }
 }

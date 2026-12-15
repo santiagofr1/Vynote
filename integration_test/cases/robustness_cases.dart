@@ -5,10 +5,11 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:apuntes/core/domain/domain.dart';
-import 'package:apuntes/data/media_import.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/data/vynote_file.dart';
-import 'package:apuntes/features/editor/platform/handwriting_mlkit.dart';
+import 'package:apuntes/io/media_import.dart';
+import 'package:apuntes/io/vynote_file.dart';
+import 'package:apuntes/platform/handwriting_mlkit.dart';
+import 'package:apuntes/rendering/text_flow.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart' hide testWidgets;

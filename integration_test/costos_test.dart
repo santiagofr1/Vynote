@@ -30,8 +30,8 @@ import 'dart:isolate';
 import 'dart:math';
 
 import 'package:apuntes/core/domain/domain.dart';
-import 'package:apuntes/data/export_raster.dart';
 import 'package:apuntes/data/sheet_codec.dart';
+import 'package:apuntes/io/export_raster.dart';
 import 'package:apuntes/sync/e2e_crypto.dart';
 import 'package:apuntes/sync/native_crypto_ffi.dart';
 import 'package:flutter/foundation.dart';

@@ -5,9 +5,12 @@ import 'dart:typed_data';
 
 import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/data/vynote_file.dart';
+import 'package:apuntes/io/vynote_file.dart';
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+/// Sin isolates: Isolate.run no anda dentro del reloj falso de los tests de widgets.
+const _opts = StorageOptions(isolates: false);
 
 /// Exportar un cuaderno a `.vynote` e importarlo tiene que devolver EXACTAMENTE lo mismo (hojas, orden, secciones, fondos,
 /// archivos de hojas, media), con cuadernos generados al azar (semillas fijas, reproducibles).
@@ -15,11 +18,9 @@ void main() {
   late Directory root;
   late Storage store;
 
-  setUpAll(() => Storage.useIsolates = false);
-  tearDownAll(() => Storage.useIsolates = true);
   setUp(() async {
     root = await Directory.systemTemp.createTemp('apuntes_vyn');
-    store = Storage(root: root);
+    store = Storage(root: root, options: _opts);
     await store.init();
   });
   tearDown(() => root.delete(recursive: true));
