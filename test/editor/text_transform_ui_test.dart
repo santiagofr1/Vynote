@@ -6,8 +6,8 @@ import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:apuntes/l10n/l10n.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// El texto con teclado como entidad (issue #12), con el editor de verdad: elegir, escalar, rotar, deshacer y enderezar.
 void main() {
@@ -24,7 +24,7 @@ void main() {
     final tools = ToolState()..tool = Tool.select;
     await t.pumpWidget(
       MaterialApp(
-        localizationsDelegates: L.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: L.supportedLocales,
         locale: const Locale('es'),
 
@@ -68,7 +68,7 @@ void main() {
 
   NotebookDoc armado() {
     final doc = NotebookDoc(Notebook.create('T'));
-    doc.texts['t'] = TextBlock('t', 200, doc.snapTextY(400), 400, 'hola mundo');
+    doc.texts['t'] = TextBlock('t', 200, doc.snapTextY(400), 400, 'hola mundo', scale: 1.01); // un poco escalado: el texto de flujo de una hoja no se elige entero con la banda
     return doc;
   }
 
@@ -89,7 +89,6 @@ void main() {
         findsOneWidget,
         reason: 'con solo textos también se puede rotar',
       );
-      expect(find.text('Enderezar'), findsNothing);
 
       final y0 = doc.texts['t']!.y;
       final tl = t.getCenter(find.byKey(const ValueKey('selHandle-tl'))),
@@ -114,7 +113,7 @@ void main() {
       expect(doc.texts['t']!.scale, closeTo(1.6, .1), reason: 'deshacer el giro deja la escala');
       await t.tap(find.byTooltip('Deshacer'));
       await t.pump();
-      expect(doc.texts['t']!.scale, 1);
+      expect(doc.texts['t']!.scale, closeTo(1.01, 1e-9));
       expect(doc.texts['t']!.y, closeTo(y0, 1e-6));
       await t.tap(find.byTooltip('Rehacer'));
       await t.tap(find.byTooltip('Rehacer'));

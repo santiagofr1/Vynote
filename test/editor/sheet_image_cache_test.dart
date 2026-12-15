@@ -9,8 +9,8 @@ import 'package:apuntes/l10n/l10n.dart';
 import 'package:apuntes/rendering/ink_layers.dart';
 import 'package:apuntes/rendering/sheet_image_cache.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Caché de imágenes de la tinta: una hoja quieta se dibuja con una imagen y vuelve a vectorial al cambiar.
 void main() {
@@ -47,7 +47,7 @@ void main() {
     addTearDown(t.view.reset);
     tools.zoom = 1;
     Widget app() => MaterialApp(
-      localizationsDelegates: L.localizationsDelegates,
+      localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: L.supportedLocales,
       locale: const Locale('es'),
 
@@ -118,7 +118,7 @@ void main() {
     tools.zoom = 1.3;
     await t.pumpWidget(
       MaterialApp(
-        localizationsDelegates: L.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: L.supportedLocales,
         locale: const Locale('es'),
 
@@ -149,7 +149,7 @@ void main() {
     tools.zoom = 4;
     await t.pumpWidget(
       MaterialApp(
-        localizationsDelegates: L.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: L.supportedLocales,
         locale: const Locale('es'),
 

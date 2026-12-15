@@ -198,8 +198,13 @@ class LEn extends L {
 
   @override
   String deleteNotebookBody(int count) {
-    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count pages', one: '1 page');
-    return 'Its $_temp0 will be deleted. This can\'t be undone.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Its $count pages go',
+      one: 'Its page goes',
+    );
+    return '$_temp0 to the trash, which empties itself after 15 days.';
   }
 
   @override
@@ -239,6 +244,11 @@ class LEn extends L {
 
   @override
   String get updateConnecting => 'Connecting…';
+
+  @override
+  String updateDownloadedOf(String done, String total) {
+    return '$done of $total';
+  }
 
   @override
   String get updateDownloadFailed => 'We couldn\'t download the update. Try again in a while.';
@@ -392,7 +402,7 @@ class LEn extends L {
   String get libraryNewFolder => 'New folder';
 
   @override
-  String get libraryImportNotebook => 'Import .vynote notebook';
+  String get libraryImportNotebook => 'Import file';
 
   @override
   String get libraryImportFolder => 'Import folder (.zip)';
@@ -459,6 +469,14 @@ class LEn extends L {
   }
 
   @override
+  String libraryImportUnsupported(String name) {
+    return 'Can\'t import \"$name\": Vynote imports notebooks (.vynote), PDFs and PNG or JPG images.';
+  }
+
+  @override
+  String get libraryImporting => 'Importing…';
+
+  @override
   String libraryImportFailed(String error) {
     return 'Couldn\'t import: $error';
   }
@@ -493,9 +511,6 @@ class LEn extends L {
   String libraryExportFailed(String error) {
     return 'Couldn\'t export: $error';
   }
-
-  @override
-  String get libraryFolderHint => 'E.g.: University';
 
   @override
   String get libraryRenameNotebook => 'Rename notebook';
@@ -540,8 +555,13 @@ class LEn extends L {
 
   @override
   String libraryDeleteAllBody(String name, int count) {
-    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count notebooks', one: '1 notebook');
-    return 'The folder \"$name\", its subfolders and $_temp0 with all their pages will be deleted. This can\'t be undone.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notebooks go',
+      one: '1 notebook goes',
+    );
+    return 'The folder \"$name\" and its subfolders are deleted; $_temp0 to the trash.';
   }
 
   @override
@@ -593,6 +613,15 @@ class LEn extends L {
 
   @override
   String get syncIndicatorError => 'Sync error';
+
+  @override
+  String get syncIndicatorSignedOut => 'Not connected to Google. Tap to connect.';
+
+  @override
+  String get syncIndicatorExpired => 'Reconnect';
+
+  @override
+  String get syncIndicatorErrorShort => 'Sync error';
 
   @override
   String dateToday(String time) {
@@ -723,6 +752,19 @@ class LEn extends L {
 
   @override
   String get syncDisconnect => 'Disconnect';
+
+  @override
+  String get syncDisconnectAll => 'Remove access on all devices';
+
+  @override
+  String get syncDisconnectAllTitle => 'Remove Vynote\'s access to your Google account?';
+
+  @override
+  String get syncDisconnectAllBody =>
+      'This and all your other devices will be disconnected. You\'ll have to connect again on each one. Notebooks and the Drive folder are not deleted.';
+
+  @override
+  String get syncDisconnectAllConfirm => 'Remove access';
 
   @override
   String get cryptoStatusUnknown => 'Not known yet: it will show at the next sync.';
@@ -858,7 +900,7 @@ class LEn extends L {
   String get menuInsertSticky => 'Sticky note';
 
   @override
-  String get stickyPlaceHint => 'Click or tap where the note goes (Esc cancels)';
+  String get stickyPlaceHint => 'Click or tap where the note goes';
 
   @override
   String get menuInsertSheet => 'New page';
@@ -883,6 +925,25 @@ class LEn extends L {
 
   @override
   String get menuMorePaperColor => 'Paper color';
+
+  @override
+  String get toolbarCustomizeTitle => 'Toolbar';
+
+  @override
+  String get toolbarCustomizeHint =>
+      'Drag to reorder. Turn off what you don\'t use to make the bar smaller: tools, colors or undo.';
+
+  @override
+  String get toolbarBlockColors => 'Colors';
+
+  @override
+  String get toolbarBlockHistory => 'Undo and redo';
+
+  @override
+  String get toolbarBlockHistoryHint => 'With the zoom lock';
+
+  @override
+  String get toolbarCustomizeReset => 'Reset';
 
   @override
   String get menuMoreShortcuts => 'Keyboard shortcuts';
@@ -1503,6 +1564,27 @@ class LEn extends L {
   String get selOrder => 'Order';
 
   @override
+  String get selStickyColor => 'Color';
+
+  @override
+  String get stickyColorYellow => 'Yellow';
+
+  @override
+  String get stickyColorPink => 'Pink';
+
+  @override
+  String get stickyColorBlue => 'Blue';
+
+  @override
+  String get stickyColorGreen => 'Green';
+
+  @override
+  String get stickyColorOrange => 'Orange';
+
+  @override
+  String get stickyColorPurple => 'Purple';
+
+  @override
   String get selFront => 'Bring to front';
 
   @override
@@ -1983,6 +2065,9 @@ class LEn extends L {
   String get deskSyncOffline => 'Offline';
 
   @override
+  String get deskSyncSignedOut => 'Not connected';
+
+  @override
   String get deskSyncError => 'Sync error';
 
   @override
@@ -2193,4 +2278,69 @@ class LEn extends L {
 
   @override
   String get shareFailed => 'Couldn\'t open the app. Try Save as…';
+
+  @override
+  String get settingsSpellCheck => 'Spell checker';
+
+  @override
+  String get settingsSpellCheckHelp =>
+      'Underlines misspelled words in text boxes in red and suggests corrections (right-click or long-press the word). Uses the writing language.';
+
+  @override
+  String get spellIgnore => 'Ignore';
+
+  @override
+  String get spellNoSuggestions => 'No suggestions';
+
+  @override
+  String get trashTitle => 'Trash';
+
+  @override
+  String get trashEmpty => 'The trash is empty';
+
+  @override
+  String get trashHint => 'Notebooks are deleted for good after 15 days.';
+
+  @override
+  String trashDaysLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count days left', one: '1 day left');
+    return '$_temp0';
+  }
+
+  @override
+  String trashSheets(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count pages', one: '1 page');
+    return '$_temp0';
+  }
+
+  @override
+  String get trashRestore => 'Restore';
+
+  @override
+  String get trashRestored => 'Notebook restored';
+
+  @override
+  String get trashDeleteForever => 'Delete forever';
+
+  @override
+  String trashDeleteForeverBody(String name) {
+    return '\"$name\" will be deleted forever. This can\'t be undone.';
+  }
+
+  @override
+  String get trashEmptyAction => 'Empty';
+
+  @override
+  String get trashEmptyTitle => 'Empty the trash';
+
+  @override
+  String trashEmptyBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notebooks will be deleted forever',
+      one: '1 notebook will be deleted forever',
+    );
+    return '$_temp0. This can\'t be undone.';
+  }
 }

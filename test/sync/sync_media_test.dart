@@ -3,24 +3,25 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:apuntes/core/domain/domain.dart';
-import 'package:apuntes/data/media_import.dart';
 import 'package:apuntes/data/storage.dart';
+import 'package:apuntes/data/sync_paths.dart';
+import 'package:apuntes/io/media_import.dart';
 import 'package:apuntes/sync/drive_remote_store.dart';
 import 'package:apuntes/sync/sync_engine.dart';
-import 'package:apuntes/sync/sync_paths.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 import '../helpers/fake_remote_store.dart';
 
+/// Sin isolates: Isolate.run no anda dentro del reloj falso de los tests de widgets.
+const _opts = StorageOptions(isolates: false);
+
 /// Imágenes y audios (`media/`) en la sincronización: de dónde salen los nombres, qué se sube y cómo (issue #11b).
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final realAudioPicker = Pickers.audio, realLength = Pickers.audioLength;
   setUp(() => Pickers.audioLength = (_) async => 1500);
-  setUpAll(() => Storage.useIsolates = false);
-  tearDownAll(() => Storage.useIsolates = true);
 
   final dirs = <Directory>[];
   tearDown(() {
@@ -35,7 +36,7 @@ void main() {
   Future<Storage> device() async {
     final d = await Directory.systemTemp.createTemp('apuntes_media');
     dirs.add(d);
-    final s = Storage(root: d);
+    final s = Storage(root: d, options: _opts);
     await s.init();
     return s;
   }

@@ -7,9 +7,9 @@ import 'dart:io';
 import 'package:apuntes/app/app.dart';
 import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../test/helpers/fake_backend.dart';
 import '../test/helpers/fake_remote_store.dart';
@@ -39,7 +39,7 @@ void main() {
 
       final backend = FakeBackend(FakeRemoteStore(), account: 'ana@example.com');
       await backend.signIn();
-      await t.pumpWidget(ApuntesApp(root: root, backend: backend));
+      await t.pumpWidget(VynoteApp(root: root, backend: backend));
       await settle(t, 3000);
       if (find.byKey(Key('nb-$nbPhysics')).evaluate().isNotEmpty) {
         await t.tap(find.byKey(Key('nb-$nbPhysics')));

@@ -1,11 +1,11 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/domain/domain.dart';
+import '../../core/domain/ports.dart';
 import '../../core/log.dart';
-import '../../data/storage.dart';
 import '../../sync/live_notebook.dart';
 import '../editor/page_editor/page_editor.dart';
 import 'notebook_screen.dart';
@@ -125,7 +125,7 @@ bool _same(List<String> a, List<String> b) {
 /// archivo en `write`, que quien llama espera. [saveBusy]: hay un guardado pendiente en el cuaderno (el temporizador del
 /// editor). Ver [applyRemoteNotebook] y `Storage.adoptNotebookJsonLive`.
 ({LiveApply result, Future<void>? write}) applyNotebookJsonNow(
-  Storage store,
+  NotebookStore store,
   NotebookDoc doc,
   String text,
   String expectDiskMd5, {

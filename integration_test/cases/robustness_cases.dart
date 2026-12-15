@@ -5,14 +5,15 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:apuntes/core/domain/domain.dart';
-import 'package:apuntes/data/media_import.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/data/vynote_file.dart';
-import 'package:apuntes/features/editor/platform/handwriting_mlkit.dart';
-import 'package:flutter/material.dart';
+import 'package:apuntes/io/media_import.dart';
+import 'package:apuntes/io/vynote_file.dart';
+import 'package:apuntes/platform/handwriting_mlkit.dart';
+import 'package:apuntes/rendering/text_flow.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart' hide testWidgets;
+import 'package:material_ui/material_ui.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../helpers.dart';
@@ -59,7 +60,7 @@ void robustnessTests() {
     await store.init();
     final nb = Notebook.create('Original');
     final doc = NotebookDoc(nb);
-    doc.texts['t'] = TextBlock('t', 90, 44, 800, 'hola');
+    doc.texts['t'] = TextBlock('t', flowLeft('a4'), 44, flowWidth('a4'), 'hola');
     await store.saveNotebook(doc);
     await store.saveIndex(NotesIndex(notebooks: [nb]));
     final bytes = await exportNotebookBytes(store, nb);

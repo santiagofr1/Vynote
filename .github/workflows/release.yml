@@ -69,6 +69,18 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libx11-dev libxi-dev
 
+      - name: Rust (cifrado y corrector nativos, native/)
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.93.1
+          targets: x86_64-unknown-linux-gnu
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            native/vynote_native
+            native/vynote_spell
+
       - name: Install dependencies
         run: flutter pub get
 
@@ -99,6 +111,18 @@ jobs:
           channel: stable
           flutter-version: 3.50.1  # la misma que en la PC: 3.50.2 rompe los textos en español y portugués de los tests
           cache: true
+
+      - name: Rust (cifrado y corrector nativos, native/)
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.93.1
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            native/vynote_native
+            native/vynote_spell
 
       - name: Install dependencies
         run: flutter pub get
@@ -190,6 +214,18 @@ jobs:
       - name: Preparar la variante sin Google
         run: tool/fdroid_prepare.sh
 
+      - name: Rust (cifrado y corrector nativos, native/)
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.93.1
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            native/vynote_native
+            native/vynote_spell
+
       - name: Install dependencies
         run: flutter pub get
 
@@ -226,7 +262,7 @@ jobs:
           flutter build apk --release \
             --build-name="$VERSION_NAME" \
             --build-number="$VERSION_CODE" \
-            --dart-define-from-file=google_oauth.json
+            --dart-define-from-file=assets/config/google_oauth.json
           rm -f android/key.properties android/app/release.jks
           mv build/app/outputs/flutter-apk/app-release.apk "Vynote-v${VERSION_NAME}-foss.apk"
 
@@ -265,6 +301,18 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libx11-dev libxi-dev libsecret-1-dev \
             libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev python3-pil
+
+      - name: Rust (cifrado y corrector nativos, native/)
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.93.1
+          targets: x86_64-unknown-linux-gnu
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            native/vynote_native
+            native/vynote_spell
 
       - name: Install dependencies
         run: flutter pub get
@@ -320,6 +368,18 @@ jobs:
           flutter-version: 3.50.1  # la misma que en la PC: 3.50.2 rompe los textos en español y portugués de los tests
           cache: true
 
+      - name: Rust (cifrado y corrector nativos, native/)
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.93.1
+          targets: x86_64-pc-windows-msvc
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            native/vynote_native
+            native/vynote_spell
+
       - name: Install dependencies
         run: flutter pub get
 
@@ -350,7 +410,7 @@ jobs:
             $DART_DEFINES
           rm -f google_config.json
 
-      # Firma con SignPath Foundation (CODE_SIGNING.md). Solo si existe el secreto SIGNPATH_API_TOKEN: sin él el
+      # Firma con SignPath Foundation (docs/CODE_SIGNING.md). Solo si existe el secreto SIGNPATH_API_TOKEN: sin él el
       # instalador sale sin firmar, como antes. Son dos pedidos (Vynote.exe y después el instalador, porque Inno lo
       # empaqueta) y cada uno espera a que se apruebe a mano en SignPath. Si la firma falla o nadie la aprueba en una
       # hora, falla este job y la release sale sin el .exe.
@@ -510,7 +570,7 @@ jobs:
             echo ""
             echo "**Windows:** Vynote-v${VERSION_NAME}-windows-setup.exe"
             echo ""
-            echo "[Code signing policy](https://github.com/santiagofr1/Vynote/blob/main/CODE_SIGNING.md)"
+            echo "[Code signing policy](https://github.com/santiagofr1/Vynote/blob/main/docs/CODE_SIGNING.md)"
             echo ""
             echo "**Linux (Debian/Ubuntu):** vynote_${VERSION_NAME}_amd64.deb"
             echo ""
@@ -576,3 +636,34 @@ jobs:
         run: |
           [ -n "$TOKEN" ] || { echo "sin APT_DISPATCH_TOKEN, lo levanta el cron"; exit 0; }
           GH_TOKEN="$TOKEN" gh api repos/santiagofr1/apt/dispatches -f event_type=publish
+
+  # Manda la versión nueva a winget (microsoft/winget-pkgs) con un PR desde el fork santiagofr1/winget-pkgs. Necesita el
+  # secreto WINGET_TOKEN (token clásico con permiso public_repo); sin él se saltea. komac solo actualiza paquetes que
+  # ya existen en winget, así que hasta que acepten el primer PR (santiagofr1.Vynote 1.8.0) este paso falla sin frenar
+  # nada. Se guardan 2 versiones en winget, las mismas que deja la poda de releases (KEEP: 2), para que ningún
+  # manifiesto apunte a un .exe borrado.
+  winget:
+    needs: [version, windows, publish]
+    if: always() && needs.publish.result == 'success' && needs.windows.result == 'success'
+    runs-on: windows-latest
+    continue-on-error: true
+    steps:
+      - name: ¿Hay token?
+        id: token
+        shell: bash
+        env:
+          TOKEN: ${{ secrets.WINGET_TOKEN }}
+        run: |
+          if [ -n "$TOKEN" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; else echo "::notice::Sin WINGET_TOKEN: no se manda a winget."; fi
+
+      - name: PR a winget
+        if: steps.token.outputs.ok == 'true'
+        uses: vedantmgoyal9/winget-releaser@v2
+        with:
+          identifier: santiagofr1.Vynote
+          version: ${{ needs.version.outputs.name }}
+          release-tag: v${{ needs.version.outputs.name }}
+          installers-regex: '-windows-setup\.exe$'
+          max-versions-to-keep: 2
+          token: ${{ secrets.WINGET_TOKEN }}
+          fork-user: santiagofr1

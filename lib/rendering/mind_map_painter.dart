@@ -1,11 +1,9 @@
 import 'dart:math' as math;
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/painting.dart';
 
 import '../core/domain/mind_map.dart';
-import '../data/export_raster.dart';
 
 /// Colores de las ramas (suaves pero con contraste contra el texto blanco), en orden; la rama n usa el n % largo.
 const kMindMapPalette = <Color>[
@@ -21,7 +19,8 @@ const kMindMapPalette = <Color>[
 const _rootColor = Color(0xFF2F3E7E);
 const _ink = Color(0xFF232B33);
 const _maxTextWidth = 260.0;
-const _margin = 48.0;
+/// Margen en px lógicos alrededor del mapa (lo usa también el PNG de io/mind_map_png.dart).
+const mindMapMargin = 48.0;
 
 Color mindMapBranchColor(int branch) => kMindMapPalette[branch < 0 ? 0 : branch % kMindMapPalette.length];
 
@@ -159,25 +158,7 @@ void paintMindMap(ui.Canvas c, MindMap map, {String? fontFamily}) {
 /// Tamaño en píxeles del PNG de un mapa de [bounds] y la escala usada: [pixelRatio] (2-3), reducida si algún lado pasaría
 /// de [maxSide].
 ({int w, int h, double ratio}) mindMapRaster(ui.Rect bounds, double pixelRatio, {int maxSide = 8000}) {
-  final w = bounds.width + 2 * _margin, h = bounds.height + 2 * _margin;
+  final w = bounds.width + 2 * mindMapMargin, h = bounds.height + 2 * mindMapMargin;
   final ratio = math.min(pixelRatio, maxSide / math.max(w, h));
   return (w: math.max(1, (w * ratio).round()), h: math.max(1, (h * ratio).round()), ratio: ratio);
-}
-
-/// El mapa de [root] como PNG: fondo blanco, margen alrededor y nitidez según [pixelRatio] (con tope de [maxSide] px).
-Future<Uint8List> renderMindMapPng(
-  MindNode root, {
-  double pixelRatio = 3,
-  String? fontFamily,
-  int maxSide = 8000,
-}) async {
-  final map = layoutMindMapForPaint(root, fontFamily: fontFamily);
-  final r = mindMapRaster(map.bounds, pixelRatio, maxSide: maxSide);
-  final rec = ui.PictureRecorder();
-  final c = ui.Canvas(rec);
-  c.scale(r.ratio);
-  c.drawRect(ui.Rect.fromLTWH(0, 0, r.w / r.ratio + 1, r.h / r.ratio + 1), Paint()..color = const Color(0xFFFFFFFF));
-  c.translate(_margin - map.bounds.left, _margin - map.bounds.top);
-  paintMindMap(c, map, fontFamily: fontFamily);
-  return opaquePng(await rasterizeStable(rec.endRecording(), r.w, r.h), r.w, r.h);
 }

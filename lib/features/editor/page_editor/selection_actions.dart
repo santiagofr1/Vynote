@@ -13,7 +13,7 @@ extension SelectionActions on PageEditorState {
     // las hojas del historial están fijadas en memoria; si por algún motivo falta alguna, se carga antes
     final ids = peek.sheetIds(doc);
     if (!ids.every(doc.isLoaded)) {
-      _whenLoaded(ids, () => _undoRedo(undo: undo));
+      loader.whenLoaded(ids, () => _undoRedo(undo: undo));
       return;
     }
     final a = undo ? history.undo() : history.redo();
@@ -34,6 +34,7 @@ extension SelectionActions on PageEditorState {
 
   // ---------------- selección ----------------
   void _clearSel() {
+    texts.clearRanges(); // los tramos de texto elegidos con Seleccionar también se sueltan
     if (sel.isEmpty && sel.bandA == null) return;
     _edgeStop();
     sel.clear();
@@ -49,12 +50,13 @@ extension SelectionActions on PageEditorState {
     if (stack.isEmpty && keepIfEmpty) return; // toque en un hueco del recuadro de la selección: no pasa nada
     var pick = stack.isEmpty ? null : stack.first;
     // en PC, clic dentro de la nota que ya estaba elegida: a escribir en ella (#63)
-    if (desktopUi && pick is Item && pick.type == 'sticky' && current.length == 1 && current.first == pick.id) {
+    if (desktopUi && pick is Item && pick.type == 'sticky' && _soleSelected(current) == pick.id) {
       return _editSticky(pick);
     }
     final at = _tapAt;
-    if (stack.length > 1 && current.length == 1 && at != null && (p - at).distance * scale <= 12) {
-      final i = stack.indexWhere((e) => e.id == current.first);
+    final sole = _soleSelected(current);
+    if (stack.length > 1 && sole != null && at != null && (p - at).distance * scale <= 12) {
+      final i = stack.indexWhere((e) => e.id == sole);
       if (i >= 0) pick = stack[(i + 1) % stack.length];
     }
     _tapAt = pick == null ? null : p;
@@ -62,6 +64,7 @@ extension SelectionActions on PageEditorState {
       sel.clear();
     } else {
       sel.selectOne(pick);
+      _addStickyRiders();
     }
     _set(() {});
     liveTick.value++;

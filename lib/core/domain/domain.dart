@@ -19,5 +19,6 @@ export 'shape_recognizer.dart';
 export 'stroke.dart';
 export 'stroke_mesh.dart';
 export 'tools.dart';
+export 'trash.dart';
 export 'values.dart';
 export 'z_order.dart';

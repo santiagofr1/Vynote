@@ -198,8 +198,13 @@ class LPt extends L {
 
   @override
   String deleteNotebookBody(int count) {
-    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count páginas', one: '1 página');
-    return 'Suas $_temp0 serão excluídas. Isso não pode ser desfeito.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Suas $count páginas vão',
+      one: 'Sua página vai',
+    );
+    return '$_temp0 para a lixeira, que se esvazia sozinha após 15 dias.';
   }
 
   @override
@@ -239,6 +244,11 @@ class LPt extends L {
 
   @override
   String get updateConnecting => 'Conectando…';
+
+  @override
+  String updateDownloadedOf(String done, String total) {
+    return '$done de $total';
+  }
 
   @override
   String get updateDownloadFailed => 'Não foi possível baixar a atualização. Tente de novo daqui a pouco.';
@@ -391,7 +401,7 @@ class LPt extends L {
   String get libraryNewFolder => 'Nova pasta';
 
   @override
-  String get libraryImportNotebook => 'Importar caderno .vynote';
+  String get libraryImportNotebook => 'Importar arquivo';
 
   @override
   String get libraryImportFolder => 'Importar pasta (.zip)';
@@ -458,6 +468,14 @@ class LPt extends L {
   }
 
   @override
+  String libraryImportUnsupported(String name) {
+    return 'Não é possível importar \"$name\": o Vynote importa cadernos (.vynote), PDFs e imagens PNG ou JPG.';
+  }
+
+  @override
+  String get libraryImporting => 'Importando…';
+
+  @override
   String libraryImportFailed(String error) {
     return 'Não foi possível importar: $error';
   }
@@ -492,9 +510,6 @@ class LPt extends L {
   String libraryExportFailed(String error) {
     return 'Não foi possível exportar: $error';
   }
-
-  @override
-  String get libraryFolderHint => 'Ex.: Faculdade';
 
   @override
   String get libraryRenameNotebook => 'Renomear caderno';
@@ -539,8 +554,13 @@ class LPt extends L {
 
   @override
   String libraryDeleteAllBody(String name, int count) {
-    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count cadernos', one: '1 caderno');
-    return 'Serão excluídos a pasta \"$name\", suas subpastas e $_temp0 com todas as páginas. Isso não pode ser desfeito.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cadernos vão',
+      one: '1 caderno vai',
+    );
+    return 'A pasta \"$name\" e suas subpastas são excluídas; $_temp0 para a lixeira.';
   }
 
   @override
@@ -592,6 +612,15 @@ class LPt extends L {
 
   @override
   String get syncIndicatorError => 'Erro de sincronização';
+
+  @override
+  String get syncIndicatorSignedOut => 'Não conectado ao Google. Toque para conectar.';
+
+  @override
+  String get syncIndicatorExpired => 'Conecte de novo';
+
+  @override
+  String get syncIndicatorErrorShort => 'Erro ao sincronizar';
 
   @override
   String dateToday(String time) {
@@ -724,6 +753,19 @@ class LPt extends L {
 
   @override
   String get syncDisconnect => 'Desconectar';
+
+  @override
+  String get syncDisconnectAll => 'Remover acesso em todos os dispositivos';
+
+  @override
+  String get syncDisconnectAllTitle => 'Remover o acesso do Vynote à sua conta do Google?';
+
+  @override
+  String get syncDisconnectAllBody =>
+      'Este e todos os seus outros dispositivos serão desconectados. Você vai precisar conectar de novo em cada um. Os cadernos e a pasta do Drive não são apagados.';
+
+  @override
+  String get syncDisconnectAllConfirm => 'Remover acesso';
 
   @override
   String get cryptoStatusUnknown => 'Ainda não se sabe: aparece na próxima sincronização.';
@@ -859,7 +901,7 @@ class LPt extends L {
   String get menuInsertSticky => 'Nota adesiva';
 
   @override
-  String get stickyPlaceHint => 'Clique ou toque onde a nota vai ficar (Esc cancela)';
+  String get stickyPlaceHint => 'Clique ou toque onde a nota vai ficar';
 
   @override
   String get menuInsertSheet => 'Nova página';
@@ -884,6 +926,25 @@ class LPt extends L {
 
   @override
   String get menuMorePaperColor => 'Cor do papel';
+
+  @override
+  String get toolbarCustomizeTitle => 'Barra de ferramentas';
+
+  @override
+  String get toolbarCustomizeHint =>
+      'Arraste para mudar a ordem. Desligue o que não usa para diminuir a barra: ferramentas, cores ou desfazer.';
+
+  @override
+  String get toolbarBlockColors => 'Cores';
+
+  @override
+  String get toolbarBlockHistory => 'Desfazer e refazer';
+
+  @override
+  String get toolbarBlockHistoryHint => 'Com o cadeado do zoom';
+
+  @override
+  String get toolbarCustomizeReset => 'Restaurar';
 
   @override
   String get menuMoreShortcuts => 'Atalhos de teclado';
@@ -1504,6 +1565,27 @@ class LPt extends L {
   String get selOrder => 'Ordem';
 
   @override
+  String get selStickyColor => 'Cor';
+
+  @override
+  String get stickyColorYellow => 'Amarelo';
+
+  @override
+  String get stickyColorPink => 'Rosa';
+
+  @override
+  String get stickyColorBlue => 'Azul';
+
+  @override
+  String get stickyColorGreen => 'Verde';
+
+  @override
+  String get stickyColorOrange => 'Laranja';
+
+  @override
+  String get stickyColorPurple => 'Lilás';
+
+  @override
   String get selFront => 'Trazer para frente';
 
   @override
@@ -1984,6 +2066,9 @@ class LPt extends L {
   String get deskSyncOffline => 'Sem conexão';
 
   @override
+  String get deskSyncSignedOut => 'Não conectado';
+
+  @override
   String get deskSyncError => 'Erro de sincronização';
 
   @override
@@ -2195,4 +2280,69 @@ class LPt extends L {
 
   @override
   String get shareFailed => 'Não foi possível abrir o app. Tente Salvar como…';
+
+  @override
+  String get settingsSpellCheck => 'Corretor ortográfico';
+
+  @override
+  String get settingsSpellCheckHelp =>
+      'Sublinha em vermelho as palavras escritas errado nas caixas de texto e sugere correções (clique direito ou mantenha a palavra pressionada). Usa o idioma da escrita.';
+
+  @override
+  String get spellIgnore => 'Ignorar';
+
+  @override
+  String get spellNoSuggestions => 'Sem sugestões';
+
+  @override
+  String get trashTitle => 'Lixeira';
+
+  @override
+  String get trashEmpty => 'A lixeira está vazia';
+
+  @override
+  String get trashHint => 'Os cadernos são excluídos de vez após 15 dias.';
+
+  @override
+  String trashDaysLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: 'Restam $count dias', one: 'Resta 1 dia');
+    return '$_temp0';
+  }
+
+  @override
+  String trashSheets(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count páginas', one: '1 página');
+    return '$_temp0';
+  }
+
+  @override
+  String get trashRestore => 'Restaurar';
+
+  @override
+  String get trashRestored => 'Caderno restaurado';
+
+  @override
+  String get trashDeleteForever => 'Excluir de vez';
+
+  @override
+  String trashDeleteForeverBody(String name) {
+    return '\"$name\" será excluído de vez. Isso não pode ser desfeito.';
+  }
+
+  @override
+  String get trashEmptyAction => 'Esvaziar';
+
+  @override
+  String get trashEmptyTitle => 'Esvaziar a lixeira';
+
+  @override
+  String trashEmptyBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cadernos serão excluídos de vez',
+      one: '1 caderno será excluído de vez',
+    );
+    return '$_temp0. Isso não pode ser desfeito.';
+  }
 }

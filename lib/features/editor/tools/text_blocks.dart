@@ -1,13 +1,17 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/domain/domain.dart';
 import '../../../core/theme/colors.dart';
 import '../../../core/theme/metrics.dart';
+import '../../../l10n/language_settings.dart';
 import '../../../rendering/text_layout.dart';
+import '../spell/spell_bubble.dart';
+import '../spell/spell_menu.dart';
+import '../spell/spell_service.dart';
 import 'rich_editing/rich_editing.dart';
 
 /// Campos de edición (uno por párrafo, con su foco) de los bloques de texto de una página.
@@ -69,6 +73,42 @@ class TextFields {
       if (e.hasFocus) return e;
     }
     return null;
+  }
+
+  /// El bloque al que se le aplican formato y herramientas: el que tiene el foco o, si no, el que tiene un rango
+  /// seleccionado (con la herramienta Seleccionar o con Shift / Ctrl+A) aunque no tenga el foco.
+  BlockEditor? get target {
+    final f = focused;
+    if (f != null) return f;
+    for (final e in _eds.values) {
+      if (e.across != null) return e;
+    }
+    return null;
+  }
+
+  /// Selecciona el rango [a, b] del texto [id] sin pedir el foco (herramienta Seleccionar); suelta el de los demás.
+  void selectRange(String id, int a, int b) {
+    final ed = _eds[id];
+    if (ed == null) return;
+    for (final o in _eds.values) {
+      if (o != ed && o.across != null) {
+        o.selectAcross(0, 0);
+      }
+    }
+    ed.selectAcross(a, b);
+    _notify();
+  }
+
+  /// Suelta todos los rangos seleccionados sin foco.
+  void clearRanges() {
+    var any = false;
+    for (final e in _eds.values) {
+      if (e.across != null && !e.hasFocus) {
+        e.selectAcross(0, 0);
+        any = true;
+      }
+    }
+    if (any) _notify();
   }
 
   void _notify() => tick.value++;
@@ -158,6 +198,7 @@ class TextBlockView extends StatelessWidget {
   final double scale;
   final double line; // alto del renglón (unidades de la hoja donde está)
   final bool textMode, selected;
+  final bool free; // texto suelto del lienzo: se mueve con la agarradera (en las hojas el texto es un flujo)
   final ValueChanged<Offset> onHandleDrag; // delta en píxeles de pantalla
   final VoidCallback onHandleDragEnd;
   const TextBlockView({
@@ -168,6 +209,7 @@ class TextBlockView extends StatelessWidget {
     required this.line,
     required this.textMode,
     required this.selected,
+    required this.free,
     required this.onHandleDrag,
     required this.onHandleDragEnd,
   });
@@ -175,9 +217,14 @@ class TextBlockView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = block;
+    final lang = LanguageScope.maybeOf(context, listen: true);
     editor
       ..line = line
-      ..scale = scale;
+      ..scale = scale
+      // corrector: el idioma de la escritura (o el de la app), el ajuste y la lista personal
+      ..spellLang = lang?.effectiveInk(Localizations.localeOf(context).languageCode) ?? Localizations.localeOf(context).languageCode
+      ..spellOn = lang?.spellCheck ?? true
+      ..spellIgnore = lang?.spellIgnore ?? const {};
     final focused = editor.hasFocus && textMode;
     final view = Positioned(
       left: t.x * scale,
@@ -190,14 +237,8 @@ class TextBlockView extends StatelessWidget {
             clipBehavior: Clip.none,
             children: [
               Container(
-                // en PC el texto va de corrido sobre la hoja, como en un procesador de texto: sin recuadro al escribir (#59)
-                decoration: focused && !desktopUi
-                    ? BoxDecoration(
-                        color: const Color(0x082F5BD3),
-                        border: Border.all(color: const Color(0x552F5BD3)),
-                        borderRadius: BorderRadius.circular(3),
-                      )
-                    : selected
+                // el texto va de corrido sobre la hoja, como en un procesador de texto: sin recuadro al escribir (#59)
+                decoration: selected
                     ? BoxDecoration(color: const Color(0x1A2F5BD3), borderRadius: BorderRadius.circular(3))
                     // nunca null: con null el Container saca su DecoratedBox y, al tomar el foco, los campos se arman
                     // de nuevo: el campo nuevo queda con el foco pero sin conexión con el teclado (no se puede escribir)
@@ -215,7 +256,7 @@ class TextBlockView extends StatelessWidget {
                   ),
                 ),
               ),
-              if (textMode && (focused || !desktopUi)) // en PC, solo en el bloque que se está escribiendo (#59)
+              if (free && textMode && (focused || !desktopUi)) // solo en el lienzo; en PC, en el bloque que se está escribiendo (#59)
                 Positioned(
                   left: -30,
                   top: 0,
@@ -275,22 +316,39 @@ class TextBlockView extends StatelessWidget {
     );
     final cached = _rows[f];
     if (cached != null && cached.$1 == key) return cached.$2;
-    final w = _buildRow(i, f, pl);
+    // con `Builder`: la fila se guarda en caché y no debe retener el contexto de un armado viejo
+    final w = Builder(key: ValueKey(f.ctl), builder: (context) => _buildRow(context, i, f, pl));
     _rows[f] = (key, w);
     return w;
   }
 
   static final _rows = Expando<(Object, Widget)>('filas de párrafo');
 
-  /// Sin ningún borde: el tema general les pone a los campos uno redondeado al tener el foco, y en PC marcaba el
+  /// Sin ningún borde: el tema general les pone a los campos uno redondeado al tener el foco, que marcaba el
   /// renglón donde se escribe (#59).
   static final _deskField = const InputDecoration.collapsed(
     hintText: '',
     border: InputBorder.none,
   ).copyWith(focusedBorder: InputBorder.none, enabledBorder: InputBorder.none);
 
-  Widget _buildRow(int i, ParaField f, ParaLayout pl) {
+  Widget _buildRow(BuildContext context, int i, ParaField f, ParaLayout pl) {
     final h = line * scale;
+    // pasa por `RichController.value` como si lo hubiera escrito la persona (con deshacer y formato)
+    void replace(SpellIssue issue, String word) {
+      final c = f.ctl;
+      c.value = c.value.copyWith(
+        text: c.text.replaceRange(1 + issue.start, 1 + issue.end, word),
+        selection: TextSelection.collapsed(offset: 1 + issue.start + word.length),
+        composing: TextRange.empty,
+      );
+    }
+
+    void ignore(String word) {
+      editor.spellIgnore = {...editor.spellIgnore, word.toLowerCase()};
+      LanguageScope.maybeOf(context)?.addSpellIgnore(word);
+      f.spell?.schedule(f.ctl.content);
+    }
+
     Widget marker = const SizedBox.shrink();
     if (pl.marker != null) {
       marker = Text(pl.marker!, style: pl.base, strutStyle: pl.strut);
@@ -307,7 +365,6 @@ class TextBlockView extends StatelessWidget {
       );
     }
     return Row(
-      key: ValueKey(f.ctl),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SizedBox(width: pl.indent),
@@ -316,16 +373,28 @@ class TextBlockView extends StatelessWidget {
           child: Focus(
             canRequestFocus: false,
             onKeyEvent: (_, e) => editor.handleKey(f.ctl.index, e) ? KeyEventResult.handled : KeyEventResult.ignored,
-            child: TextField(
-              key: Key('para-${block.id}-$i'),
+            child: SpellBubble(
               controller: f.ctl,
-              focusNode: f.focus,
-              maxLines: null,
-              textAlign: pl.align,
-              style: pl.base,
-              strutStyle: pl.strut,
-              decoration: desktopUi ? _deskField : const InputDecoration.collapsed(hintText: ''),
-              cursorColor: kAccent,
+              focus: f.focus,
+              issues: () => f.ctl.spell,
+              lead: 1,
+              issuesChanged: f.spell,
+              onReplace: replace,
+              onIgnore: ignore,
+              child: TextField(
+                key: Key('para-${block.id}-$i'),
+                controller: f.ctl,
+                focusNode: f.focus,
+                maxLines: null,
+                textAlign: pl.align,
+                style: pl.base,
+                strutStyle: pl.strut,
+                decoration: _deskField,
+                cursorColor: kAccent,
+                // no se usa `spellCheckConfiguration`: pisaría el `buildTextSpan` del controlador y se perdería el formato
+                contextMenuBuilder: (ctx, state) =>
+                    spellContextMenu(ctx, state, issues: f.ctl.spell, lead: 1, onReplace: replace, onIgnore: ignore),
+              ),
             ),
           ),
         ),

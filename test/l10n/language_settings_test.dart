@@ -3,8 +3,8 @@ import 'dart:io';
 
 import 'package:apuntes/l10n/l10n.dart';
 import 'package:apuntes/l10n/language_settings.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../helpers/l10n_app.dart';
 
@@ -53,7 +53,7 @@ void main() {
       expect(s.effectiveInk('en'), 'pt');
       s.appLanguage = 'klingon'; // inválido: vuelve al sistema
       expect(s.appLanguage, 'system');
-      expect(s.toJson(), {'appLanguage': 'system', 'inkLanguage': 'pt'});
+      expect(s.toJson(), {'appLanguage': 'system', 'inkLanguage': 'pt', 'spellCheck': true, 'spellIgnore': <String>[]});
     });
 
     test('load lee las preferencias (y tolera basura)', () {
@@ -65,6 +65,27 @@ void main() {
       expect((s.appLanguage, s.inkLanguage), ('system', 'app'));
       s.load(null);
       expect((s.appLanguage, s.inkLanguage), ('system', 'app'));
+    });
+  });
+
+  group('corrector ortográfico', () {
+    test('prendido de fábrica, se lee y se guarda; la lista personal avisa y se persiste', () {
+      final s = LanguageSettings();
+      expect(s.spellCheck, isTrue);
+      s.load({'spellCheck': false, 'spellIgnore': ['Vynote', 5, 'zzz']});
+      expect(s.spellCheck, isFalse);
+      expect(s.spellIgnore, {'vynote', 'zzz'});
+      final saved = <Map<String, dynamic>>[];
+      s.persist = (m) async => saved.add(m);
+      var n = 0;
+      s.addListener(() => n++);
+      s.addSpellIgnore('Hola');
+      s.addSpellIgnore('hola'); // repetida: no avisa
+      expect(n, 1);
+      expect(saved.single['spellIgnore'], ['hola', 'vynote', 'zzz']);
+      s.load(null);
+      expect(s.spellCheck, isTrue);
+      expect(s.spellIgnore, isEmpty);
     });
   });
 
@@ -109,8 +130,8 @@ void main() {
     expect(l.settingsTitle, 'Ajustes');
     expect(l.libraryNotebookCount(1), '1 cuaderno');
     expect(l.libraryNotebookCount(3), '3 cuadernos');
-    expect(l.deleteNotebookBody(1), 'Se borran sus 1 hoja. No se puede deshacer.');
-    expect(l.deleteNotebookBody(4), 'Se borran sus 4 hojas. No se puede deshacer.');
+    expect(l.deleteNotebookBody(1), 'Su hoja va a la papelera, que se vacía sola a los 15 días.');
+    expect(l.deleteNotebookBody(4), 'Sus 4 hojas van a la papelera, que se vacía sola a los 15 días.');
     expect(l.exportFolderProgress(2, 5), 'Cuaderno 2 de 5');
   });
 

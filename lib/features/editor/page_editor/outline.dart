@@ -21,8 +21,8 @@ extension OutlineActions on PageEditorState {
       final first = (List.of(texts)..sort((a, b) => a.y.compareTo(b.y))).first;
       initial = first.text.split('\n').map((l) => l.trim()).firstWhere((l) => l.isNotEmpty, orElse: () => '');
       if (initial.length > 120) initial = initial.substring(0, 120);
-    } else if (strokes.isNotEmpty && handwriting != null) {
-      final hw = handwriting!;
+    } else if (strokes.isNotEmpty && HandwritingScope.of(context) != null) {
+      final hw = HandwritingScope.of(context)!;
       downloading = !await hw.isModelReady();
       if (!mounted) return;
       recognizing = hw.recognize(strokes);
@@ -34,6 +34,32 @@ extension OutlineActions on PageEditorState {
       recognizing: recognizing,
       downloading: downloading,
     );
+  }
+
+  /// Marca como título el tramo [s, e] (posiciones del texto) del bloque [ed]: los párrafos que toca quedan atados al título y
+  /// el nombre sugerido es el texto elegido. Al cerrar el diálogo (con o sin título) vuelve a quedar elegido el tramo.
+  Future<void> _markTextRange(BlockEditor ed, int s, int e) async {
+    final t = ed.block, body = ed.body;
+    final pa = body.locate(s).para;
+    var pb = body.locate(e).para;
+    if (pb > pa && body.locate(e).offset == 0) pb--; // si el tramo termina justo al empezar un párrafo, ese no cuenta
+    final rects = layoutBlock(t, doc.lineAt(t.y)).paras;
+    Rect? box;
+    for (var i = pa; i <= pb && i < rects.length; i++) {
+      box = box == null ? rects[i] : box.expandToInclude(rects[i]);
+    }
+    if (box == null) return;
+    var initial = body.plainText.substring(s, e).replaceAll(RegExp(r'\s*\n\s*'), ' ').trim();
+    if (initial.length > 120) initial = initial.substring(0, 120);
+    final hadFocus = ed.hasFocus;
+    await _addHeading(t.y + box.top, [t.id], initial: initial, box: box);
+    final cur = texts.editor(t.id);
+    if (cur == null || !mounted || !doc.texts.containsKey(t.id)) return;
+    if (hadFocus) {
+      cur.restoreSelection(s, e);
+    } else {
+      texts.selectRange(t.id, s, e);
+    }
   }
 
   /// Marca como título los párrafos de un texto escrito que toca [band] (un toque o un recuadro sobre un renglón): el
@@ -145,7 +171,7 @@ extension OutlineActions on PageEditorState {
     _setTool(Tool.select);
     _set(() => sel.replace(texts: [if (t != null) id], items: [if (it != null) id]));
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (scroll.hasClients) {
+      if (vp.scroll.hasClients) {
         _animateToTarget((docY: y, px: -_kScrollTargetLead), kScrollToAnim);
       }
     });

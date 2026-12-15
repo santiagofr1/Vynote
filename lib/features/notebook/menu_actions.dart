@@ -11,6 +11,14 @@ extension MenuActions on NotebookScreenState {
   }
 
   // ================= menú ⋮ =================
+  /// Engranaje de la barra de herramientas: abre el diálogo para ordenar y esconder herramientas (global, en las preferencias).
+  Future<void> customizeToolbar() async {
+    if (await showToolbarCustomizeDialog(context, widget.tools) && mounted) {
+      _set(() {});
+      _prefsChanged();
+    }
+  }
+
   /// También lo usan los tests.
   Future<void> runMore(String v) async {
     switch (v) {
@@ -66,7 +74,7 @@ extension MenuActions on NotebookScreenState {
         if (!await confirmDeleteNotebook(context, nb)) return;
         _deleted = true;
         _discardPending();
-        await store.deleteNotebook(widget.index, nb);
+        await store.trashNotebook(widget.index, nb);
         if (mounted) Navigator.of(context).pop('deleted');
     }
   }

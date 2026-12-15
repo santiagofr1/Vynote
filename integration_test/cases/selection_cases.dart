@@ -4,13 +4,13 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:apuntes/core/domain/domain.dart';
-import 'package:apuntes/data/media_import.dart';
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:apuntes/features/editor/panels/selection_menu.dart';
 import 'package:apuntes/features/editor/tools/selection.dart';
+import 'package:apuntes/io/media_import.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart' hide testWidgets;
+import 'package:material_ui/material_ui.dart';
 
 import '../helpers.dart';
 import '../tablet_sim.dart';
@@ -146,7 +146,7 @@ void selectionTests() {
     expect(find.byType(SelectionMenu), findsNothing);
   });
 
-  testWidgets('selección: el resaltador sobre un texto queda seleccionado con él (sin filtros) y se mueven juntos', (
+  testWidgets('selección: el resaltador sobre un texto de la hoja se elige con la banda y el texto queda elegido como tramo', (
     t,
   ) async {
     await start(t);
@@ -176,13 +176,14 @@ void selectionTests() {
     // recuadro de captura (derecha a izquierda) sobre todo
     await stylusDrag(t, p(Offset(tb.x + 400, y + 60)), p(Offset(tb.x - 20, tbY - 20)));
     expect(ed.sel.strokes, {hl.id});
-    expect(ed.sel.texts, {tb.id});
+    expect(ed.sel.texts, isEmpty, reason: 'el texto de una hoja es un flujo: la banda elige un tramo, no el bloque');
+    expect(ed.texts.editor(tb.id)!.across, isNotNull, reason: 'el tramo de texto queda elegido');
     expect(find.text('Solo resaltador'), findsNothing, reason: 'ya no hay filtros: lo de adentro queda seleccionado');
     expect(find.text('Sin resaltador'), findsNothing);
 
-    // se mueven juntos
+    // se mueve el resaltador; el texto de la hoja se queda donde está
     await stylusDrag(t, p(Offset(tb.x + 100, y)), p(Offset(tb.x + 100, y + 80)));
-    expect(ed.doc.texts[tb.id]!.y, greaterThan(tbY + 30), reason: 'el texto se movió con el resaltador');
+    expect(ed.doc.texts[tb.id]!.y, tbY, reason: 'el texto de la hoja no se mueve');
     expect(ed.doc.strokes[hl.id]!.bounds.top, greaterThan(hlBefore.top + 40));
   });
 
@@ -434,6 +435,91 @@ void selectionTests() {
     expect(it.y - y0, closeTo(60 / ed.scale, 1.5));
     expect(ed.doc.strokes, isEmpty, reason: 'no dibujó nada');
     expect(ed.sel.items, {it.id});
+  });
+
+  testWidgets('nota adhesiva: lo escrito encima se mueve y se borra con ella (#69)', (t) async {
+    await start(t);
+    await createNotebook(t, 'Notas');
+    final ed = editor(t);
+    await t.tap(find.byKey(const Key('insert')));
+    await settle(t);
+    await t.tap(find.text('Nota adhesiva'));
+    await settle(t, 600);
+    final p = docToScreen(t);
+    final put = await t.startGesture(p(const Offset(400, 450)), kind: PointerDeviceKind.stylus);
+    await put.up();
+    await settle(t, 600);
+    final it = ed.doc.items.values.single;
+    // un trazo del lápiz adentro de la nota
+    await stylusLine(t, p(it.rect.center + const Offset(-40, 0)), p(it.rect.center + const Offset(40, 20)));
+    expect(ed.doc.strokes, hasLength(1));
+    final s0 = ed.doc.strokes.values.single.bounds.left, x0 = it.x;
+    // se arrastra la nota desde su agarradera: el trazo va con ella
+    final grip = t.getRect(find.byKey(ValueKey('sticky-grip-${it.id}')));
+    await stylusDrag(t, grip.center, grip.center + const Offset(100, 0));
+    expect(it.x - x0, closeTo(100 / ed.scale, 1.5));
+    expect(ed.doc.strokes.values.single.bounds.left - s0, closeTo(100 / ed.scale, 1.5));
+    // se borra la nota elegida: el trazo también
+    expect(ed.sel.strokes, hasLength(1));
+    expect(ed.deleteSelected(), isTrue);
+    await settle(t, 300);
+    expect(ed.doc.items, isEmpty);
+    expect(ed.doc.strokes, isEmpty);
+  });
+
+  testWidgets('nota adhesiva: el aviso tiene Cancelar para el táctil y se va al ponerla (#77)', (t) async {
+    await start(t);
+    await createNotebook(t, 'Notas');
+    final ed = editor(t);
+    Future<void> abrir() async {
+      await t.tap(find.byKey(const Key('insert')));
+      await settle(t);
+      await t.tap(find.text('Nota adhesiva'));
+      await settle(t, 600);
+    }
+
+    await abrir();
+    expect(ed.placing, isTrue);
+    await t.tap(find.widgetWithText(SnackBarAction, 'Cancelar'));
+    await settle(t, 600);
+    expect(ed.placing, isFalse);
+    expect(ed.doc.items, isEmpty);
+    expect(find.byType(SnackBar), findsNothing);
+    // al ponerla con un toque, el aviso también se va
+    await abrir();
+    expect(ed.placing, isTrue);
+    expect(find.byType(SnackBar), findsOneWidget);
+    final put = await t.startGesture(docToScreen(t)(const Offset(400, 450)), kind: PointerDeviceKind.stylus);
+    await put.up();
+    await settle(t, 600);
+    expect(ed.doc.items.values.single.type, 'sticky');
+    expect(find.byType(SnackBar), findsNothing);
+  });
+
+  testWidgets('nota adhesiva: se le cambia el color desde la barrita y se deshace (#78)', (t) async {
+    await start(t);
+    await createNotebook(t, 'Notas');
+    final ed = editor(t);
+    await t.tap(find.byKey(const Key('insert')));
+    await settle(t);
+    await t.tap(find.text('Nota adhesiva'));
+    await settle(t, 600);
+    final put = await t.startGesture(docToScreen(t)(const Offset(400, 450)), kind: PointerDeviceKind.stylus);
+    await put.up();
+    await settle(t, 600);
+    final id = ed.doc.items.values.single.id;
+    // la agarradera la deja seleccionada (como en el caso de arriba)
+    final grip = t.getRect(find.byKey(ValueKey('sticky-grip-$id')));
+    await stylusDrag(t, grip.center, grip.center + const Offset(10, 10));
+    expect(ed.sel.items, {id});
+    await t.tap(find.byKey(const Key('selStickyColor')));
+    await settle(t);
+    await t.tap(find.byKey(const Key('stickyColor-#bae6fd')));
+    await settle(t);
+    expect(ed.doc.items[id]!.color, '#bae6fd');
+    ed.undo();
+    await settle(t);
+    expect(ed.doc.items[id]!.color, '#fde68a');
   });
 
   testWidgets('con el dedo se selecciona y mueve una imagen / audio (issue #11a)', (t) async {

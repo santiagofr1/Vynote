@@ -5,14 +5,17 @@ import 'dart:ui' show Offset, Rect;
 
 import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/data/templates.dart';
+import 'package:apuntes/data/sync_paths.dart';
+import 'package:apuntes/io/templates.dart';
 import 'package:apuntes/rendering/paper.dart';
 import 'package:apuntes/rendering/sheet_render.dart';
 import 'package:apuntes/sync/sync_engine.dart';
-import 'package:apuntes/sync/sync_paths.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers/fake_remote_store.dart';
+
+/// Sin isolates: Isolate.run no anda dentro del reloj falso de los tests de widgets.
+const _opts = StorageOptions(isolates: false);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -277,13 +280,12 @@ void main() {
     Future<Storage> device() async {
       final d = await Directory.systemTemp.createTemp('apuntes_tpl');
       dirs.add(d);
-      final s = Storage(root: d);
+      final s = Storage(root: d, options: _opts);
       await s.init();
       return s;
     }
 
     test('una plantilla creada en un dispositivo aparece en el otro y el borrado también', () async {
-      Storage.useIsolates = false;
       final a = await device(), b = await device(), r = FakeRemoteStore();
       expect(await readTemplates(a), isEmpty);
       final file = await a.addMedia([1, 2, 3], 'png');

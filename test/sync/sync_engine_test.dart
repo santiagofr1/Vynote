@@ -11,10 +11,11 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fake_remote_store.dart';
 
+/// Sin isolates: Isolate.run no anda dentro del reloj falso de los tests de widgets.
+const _opts = StorageOptions(isolates: false);
+
 /// Dos "dispositivos" (dos Storage en carpetas temporales) contra el mismo remoto en memoria.
 void main() {
-  setUpAll(() => Storage.useIsolates = false);
-  tearDownAll(() => Storage.useIsolates = true);
 
   final dirs = <Directory>[];
   tearDown(() {
@@ -27,7 +28,7 @@ void main() {
   Future<Storage> device() async {
     final d = await Directory.systemTemp.createTemp('apuntes_sync');
     dirs.add(d);
-    final s = Storage(root: d);
+    final s = Storage(root: d, options: _opts);
     await s.init();
     return s;
   }
@@ -409,6 +410,34 @@ void main() {
       expect(await texts(b, keep.id, 0), ['Se queda 0']);
     },
   );
+
+  test('papelera: A manda un cuaderno a la papelera y desaparece de B; al restaurarlo vuelve a B con sus hojas', () async {
+    final a = await device(), b = await device(), r = FakeRemoteStore();
+    final keep = await create(a, 'Se queda', n: 1);
+    final gone = await create(a, 'Reciclable', n: 2);
+    await sync(a, r);
+    await sync(b, r);
+    expect(b.nbDir(gone.id).existsSync(), isTrue);
+    // A lo manda a la papelera y sincroniza: para la sync simplemente desaparece
+    final idxA = await a.loadIndex();
+    await a.trashNotebook(idxA, idxA.notebooks.firstWhere((n) => n.id == gone.id));
+    final repA = await sync(a, r);
+    expect(repA.deletedRemote, greaterThan(0));
+    expect(r.paths.where((p) => p.contains(gone.id)), isEmpty);
+    // B sincroniza: ya no lo tiene ni en el índice ni en disco
+    await sync(b, r);
+    expect((await b.loadIndex()).notebooks.map((n) => n.id), [keep.id]);
+    expect(b.nbDir(gone.id).existsSync(), isFalse);
+    // A lo restaura y sincroniza: se vuelve a subir
+    final idxA2 = await a.loadIndex();
+    expect(await a.restoreFromTrash(idxA2, gone.id), isNotNull);
+    await sync(a, r);
+    expect(r.paths.where((p) => p.contains(gone.id)), isNotEmpty);
+    await sync(b, r);
+    expect((await b.loadIndex()).notebooks.map((n) => n.id).toSet(), {keep.id, gone.id});
+    expect(await texts(b, gone.id, 0), ['Reciclable 0']);
+    expect(await texts(b, gone.id, 1), ['Reciclable 1']);
+  });
 
   test('borrar con el estado de la nube desfasado (index.json cambió y el delta no lo informó): conflicto una vez y la segunda pasada lo resuelve', () async {
     final a = await device(), b = await device(), r = FakeRemoteStore();

@@ -2,14 +2,18 @@ import 'dart:io';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/domain/domain.dart';
 import '../../../core/theme/metrics.dart';
 import '../../../l10n/l10n.dart';
-import '../platform/voice_recorder.dart';
+import '../../../l10n/language_settings.dart';
+import '../../../platform/voice_recorder.dart';
+import '../spell/spell_bubble.dart';
+import '../spell/spell_menu.dart';
+import '../spell/spell_service.dart';
 import 'pdf_page_image.dart';
 
 const _stickyInk = Color(0xFF2B2A27);
@@ -175,13 +179,41 @@ class StickyField extends StatefulWidget {
 }
 
 class _StickyFieldState extends State<StickyField> {
-  late final c = TextEditingController(text: widget.text);
+  late final c = SpellTextController(text: widget.text);
   final focus = FocusNode();
+
+  // corrector: idioma, ajuste y lista personal se leen del contexto cada vez que se chequea
+  BuildContext? _ctx;
+  late final spell = SpellChecker(
+    engine: spellEngine,
+    lang: _lang,
+    enabled: () => LanguageScope.maybeOf(_ctx ?? context)?.spellCheck ?? true,
+    ignore: () => LanguageScope.maybeOf(_ctx ?? context)?.spellIgnore ?? const {},
+  );
+  String _last = '';
+
+  String _lang() {
+    final code = Localizations.localeOf(_ctx ?? context).languageCode;
+    return LanguageScope.maybeOf(_ctx ?? context)?.effectiveInk(code) ?? code;
+  }
+
+  void _onText() {
+    if (c.text == _last) return;
+    _last = c.text;
+    spell.schedule(c.text);
+  }
 
   @override
   void initState() {
     super.initState();
     if (widget.autofocus) _focusSoon();
+    _last = c.text;
+    c.addListener(_onText);
+    spell.addListener(() => c.spell = spell.issues);
+    // la primera pasada, ya con el contexto armado
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) spell.schedule(c.text);
+    });
   }
 
   @override
@@ -199,13 +231,34 @@ class _StickyFieldState extends State<StickyField> {
 
   @override
   void dispose() {
+    spell.dispose();
     c.dispose();
     focus.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => Focus(
+  Widget build(BuildContext context) {
+    _ctx = context;
+    return _field(context);
+  }
+
+  void _replace(SpellIssue issue, String word) {
+    // un cambio por código no llama a `onChanged`: se avisa a mano para que la nota se guarde
+    c.value = c.value.copyWith(
+      text: c.text.replaceRange(issue.start, issue.end, word),
+      selection: TextSelection.collapsed(offset: issue.start + word.length),
+      composing: TextRange.empty,
+    );
+    widget.onChanged(c.text);
+  }
+
+  void _ignore(BuildContext context, String word) {
+    LanguageScope.maybeOf(context)?.addSpellIgnore(word);
+    spell.schedule(c.text);
+  }
+
+  Widget _field(BuildContext context) => Focus(
     canRequestFocus: false,
     onFocusChange: widget.onFocus,
     onKeyEvent: (_, e) {
@@ -215,18 +268,32 @@ class _StickyFieldState extends State<StickyField> {
       widget.onEscape!();
       return KeyEventResult.handled;
     },
-    child: TextField(
+    child: SpellBubble(
       controller: c,
-      focusNode: focus,
-      maxLines: null,
-      expands: true,
-      style: TextStyle(fontSize: widget.fontSize, height: 1.35, color: _stickyInk),
-      decoration: InputDecoration.collapsed(
-        hintText: context.l10n.stickyHint,
-        hintStyle: const TextStyle(color: Color(0x662B2A27)),
+      focus: focus,
+      issues: () => c.spell,
+      lead: 0,
+      issuesChanged: spell,
+      onReplace: _replace,
+      onIgnore: (w) => _ignore(context, w),
+      child: TextField(
+        controller: c,
+        focusNode: focus,
+        maxLines: null,
+        expands: true,
+        style: TextStyle(fontSize: widget.fontSize, height: 1.35, color: _stickyInk),
+        // el tema general pone borde violeta al enfocar y `collapsed` no lo anula: se saca a mano (#76)
+        decoration: InputDecoration.collapsed(
+          hintText: context.l10n.stickyHint,
+          hintStyle: const TextStyle(color: Color(0x662B2A27)),
+          border: InputBorder.none,
+        ).copyWith(focusedBorder: InputBorder.none, enabledBorder: InputBorder.none, filled: false),
+        cursorColor: _stickyInk,
+        onChanged: widget.onChanged,
+        // no se usa `spellCheckConfiguration`: el subrayado lo arma [SpellTextController]
+        contextMenuBuilder: (ctx, state) =>
+            spellContextMenu(ctx, state, issues: c.spell, lead: 0, onReplace: _replace, onIgnore: (w) => _ignore(ctx, w)),
       ),
-      cursorColor: _stickyInk,
-      onChanged: widget.onChanged,
     ),
   );
 }

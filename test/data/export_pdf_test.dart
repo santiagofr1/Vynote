@@ -4,13 +4,16 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:apuntes/core/domain/domain.dart';
-import 'package:apuntes/data/export.dart';
-import 'package:apuntes/data/export_raster.dart';
 import 'package:apuntes/data/storage.dart';
+import 'package:apuntes/io/export.dart';
+import 'package:apuntes/io/export_raster.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as im;
 
 import '../helpers/export_check.dart';
+
+/// Sin isolates: Isolate.run no anda dentro del reloj falso de los tests de widgets.
+const _opts = StorageOptions(isolates: false);
 
 /// El PDF del cuaderno: la página i tiene que ser la hoja i (ni otra, ni repetida, ni vacía), en cualquier estado del
 /// documento (hojas sin cargar en huecos, sucias sin guardar, movidas, duplicadas, de varias secciones...).
@@ -19,11 +22,9 @@ void main() {
   late Directory root;
   late Storage store;
 
-  setUpAll(() => Storage.useIsolates = false);
-  tearDownAll(() => Storage.useIsolates = true);
   setUp(() async {
     root = await Directory.systemTemp.createTemp('apuntes_export_pdf');
-    store = Storage(root: root);
+    store = Storage(root: root, options: _opts);
     await store.init();
   });
   tearDown(() => root.delete(recursive: true));
@@ -445,4 +446,21 @@ void main() {
       await expectLater(buildNotebookPdf(store, doc), throwsA(isA<StateError>()));
     });
   });
+
+  group('imagen de la página', () {
+    // el PDF lleva los píxeles RGB comprimidos tal cual (sin pasar por PNG): tienen que ser exactamente los del PNG
+    // de la misma hoja, que es lo que el paquete pdf metía antes al decodificar el PNG
+    rt('la imagen del PDF tiene los mismos píxeles que el PNG de la hoja', (t) async {
+      final doc = await saved(2, bg: 'grid', paper: '#fff8e1');
+      for (var k = 0; k < 2; k++) {
+        final png = im.decodePng(await renderSheetPng(doc, k))!;
+        final raster = await renderSheetPdfRaster(doc, k);
+        expect((raster.w, raster.h), (png.width, png.height));
+        final rgb = Uint8List.fromList(zlib.decode(raster.deflated));
+        expect(rgb.length, png.width * png.height * 3);
+        expect(rgb, png.convert(numChannels: 3).getBytes(order: im.ChannelOrder.rgb), reason: 'hoja $k');
+      }
+    });
+  });
+
 }

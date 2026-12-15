@@ -3,19 +3,20 @@ import 'dart:io';
 import 'package:apuntes/app/app.dart';
 import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Sin isolates: Isolate.run no anda dentro del reloj falso de los tests de widgets.
+const _opts = StorageOptions(isolates: false);
 
 /// Crear un cuaderno de lienzo infinito desde la biblioteca: no tiene botón de hojas; el de hojas sí.
 void main() {
   late Directory root;
 
   setUp(() async {
-    Storage.useIsolates = false;
     root = await Directory.systemTemp.createTemp('apuntes_canvas_ui');
   });
   tearDown(() async {
-    Storage.useIsolates = true;
     await Storage.settleWrites(); // escrituras en segundo plano de saveIndex
     if (await root.exists()) await root.delete(recursive: true);
   });
@@ -32,11 +33,11 @@ void main() {
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     await t.runAsync(() async {
-      final s = Storage(root: root);
+      final s = Storage(root: root, options: _opts);
       await s.init();
       await s.saveIndex(NotesIndex());
     });
-    await t.pumpWidget(ApuntesApp(root: root));
+    await t.pumpWidget(VynoteApp(root: root, storageOptions: _opts));
     await settle(t, 1200);
     await t.tap(find.byKey(const Key('new')));
     await settle(t);

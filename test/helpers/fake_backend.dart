@@ -11,6 +11,10 @@ class FakeBackend implements SyncBackend {
   final bool configured;
   bool _signedIn = false;
   int signIns = 0;
+  int signOuts = 0;
+
+  /// El `revoke` del último [signOut] (null si todavía no hubo).
+  bool? lastRevoke;
 
   @override
   String get missingConfig => 'GOOGLE_DESKTOP_CLIENT_ID';
@@ -29,5 +33,9 @@ class FakeBackend implements SyncBackend {
   }
 
   @override
-  Future<void> signOut() async => _signedIn = false;
+  Future<void> signOut({bool revoke = false}) async {
+    signOuts++;
+    lastRevoke = revoke;
+    _signedIn = false;
+  }
 }

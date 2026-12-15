@@ -14,9 +14,9 @@ import '../core/domain/domain.dart';
 import '../core/domain/ports.dart';
 import '../core/log.dart';
 import '../core/trace.dart';
-import '../sync/sync_merge.dart';
-import '../sync/sync_paths.dart';
 import 'sheet_codec.dart';
+import 'sync_merge.dart';
+import 'sync_paths.dart';
 
 part 'storage/index.dart';
 part 'storage/isolates.dart';
@@ -24,32 +24,46 @@ part 'storage/load.dart';
 part 'storage/save.dart';
 part 'storage/save_state.dart';
 part 'storage/sync_files.dart';
+part 'storage/trash.dart';
 
 /// Guarda todo en archivos (formato 3):
 ///   `<dir>/index.json`                              cuadernos (sin sus hojas)
 ///   `<dir>/prefs.json`                              herramientas elegidas
 ///   `<dir>/notebooks/<id>/notebook.json`            orden y datos de las hojas
 ///   `<dir>/notebooks/<id>/sheets/<hoja>.sheet`      contenido de cada hoja (binario, ver [encodeSheet])
+///   `<dir>/trash/<id>/`                             cuaderno en la papelera: `notebook/` con sus archivos y `trash.json`
+///                                                   (no se sincroniza)
 ///   `<dir>/media/`                                  imágenes y audios (compartidos)
 /// Al guardar solo se escriben las hojas que cambiaron.
 ///
-/// Carga perezosa: [openNotebook] lee solo las hojas cercanas a la que se ve; [loadSheets] / [unloadSheets] cargan y
-/// sueltan hojas mientras se scrollea. REGLA DE ORO: una hoja sin cargar NUNCA se escribe (su archivo en disco es la
-/// verdad), y una hoja solo se suelta si lo que hay en memoria es lo mismo que hay en disco (misma huella de contenido).
-class Storage implements MediaFiles, PrefsSink {
-  /// [root]: carpeta propia (los tests usan una temporal para no tocar tus cuadernos)
-  Storage({this.root});
-  final Directory? root;
+/// Cómo trabaja una [Storage]: los tests de widgets y el benchmark de apertura cambian estos valores.
+class StorageOptions {
+  const StorageOptions({this.isolates = true, this.loadParallelism = 4, this.meshesOnLoad = true});
 
   /// Codificar y decodificar hojas en otro isolate. Solo los tests de widgets lo apagan
   /// (Isolate.run no anda dentro del reloj falso de testWidgets).
-  static bool useIsolates = true;
+  final bool isolates;
 
-  /// Cuántos isolates decodifican hojas a la vez en [loadSheets] (1 = uno solo, como antes). Y si arman las mallas de
-  /// los trazos al decodificar (si no, se arman al primer dibujo). Los toca el benchmark de apertura (`test/data/open_bench_test.dart`).
-  static int loadParallelism = 4;
-  static bool meshesOnLoad = true;
+  /// Cuántos isolates decodifican hojas a la vez en [Storage.loadSheets] (1 = uno solo, como antes).
+  final int loadParallelism;
+
+  /// Si se arman las mallas de los trazos al decodificar (si no, se arman al primer dibujo).
+  final bool meshesOnLoad;
+}
+
+/// Carga perezosa: [openNotebook] lee solo las hojas cercanas a la que se ve; [loadSheets] / [unloadSheets] cargan y
+/// sueltan hojas mientras se scrollea. REGLA DE ORO: una hoja sin cargar NUNCA se escribe (su archivo en disco es la
+/// verdad), y una hoja solo se suelta si lo que hay en memoria es lo mismo que hay en disco (misma huella de contenido).
+class Storage implements NotebookStore {
+  /// [root]: carpeta propia (los tests usan una temporal para no tocar tus cuadernos)
+  Storage({this.root, this.options = const StorageOptions()});
+  final Directory? root;
+  final StorageOptions options;
+  @override
   late final Directory dir;
+
+  @override
+  bool get isolates => options.isolates;
 
   // lo último que hay en disco de cada cuaderno, para guardar solo lo que cambió
   final _disk = <String, _DiskState>{};
@@ -81,12 +95,110 @@ class Storage implements MediaFiles, PrefsSink {
   @override
   File media(String name) => File('${dir.path}/media/${isSafeFileName(name) ? name : '.nombre-invalido'}');
 
+  // Lo que pide [NotebookStore] y vive en las extensiones de `storage/*.dart`: una extensión no puede implementar una
+  // interfaz, así que estos métodos solo reenvían a ella.
+
+  @override
+  Future<List<String>> loadSheets(NotebookDoc doc, Iterable<String> ids, {Set<String>? meshFirst}) =>
+      StorageLoad(this).loadSheets(doc, ids, meshFirst: meshFirst);
+
+  @override
+  Future<({List<String> unloaded, List<String> healed})> unloadSheets(
+    NotebookDoc doc,
+    Iterable<String> ids, {
+    bool Function(String id)? canUnload,
+  }) => StorageLoad(this).unloadSheets(doc, ids, canUnload: canUnload);
+
+  @override
+  Future<SheetContent> readSheetContent(Notebook nb, SheetMeta m) => StorageLoad(this).readSheetContent(nb, m);
+
+  @override
+  Future<NotebookDoc> openNotebook(Notebook nb, {int around = 0, int radius = 2, bool meshAll = false}) =>
+      StorageLoad(this).openNotebook(nb, around: around, radius: radius, meshAll: meshAll);
+
+  @override
+  Future<NotebookDoc> openSection(Notebook nb, String id) => StorageLoad(this).openSection(nb, id);
+
+  @override
+  Future<NotebookDoc?> loadSheetDoc(Notebook nb, int index) => StorageLoad(this).loadSheetDoc(nb, index);
+
+  @override
+  Future<List<SheetText>> readSheetTexts(Notebook nb, SheetMeta m) => StorageLoad(this).readSheetTexts(nb, m);
+
+  @override
+  Future<void> saveNotebook(NotebookDoc doc) => StorageSave(this).saveNotebook(doc);
+
+  @override
+  Future<void> settle(String nbId) => StorageSave(this).settle(nbId);
+
+  @override
+  Future<void> deleteNotebook(NotesIndex idx, Notebook nb) => StorageSave(this).deleteNotebook(idx, nb);
+
+  @override
+  Future<void> trashNotebook(NotesIndex idx, Notebook nb) => StorageTrash(this).trashNotebook(idx, nb);
+
+  /// Manda los archivos de [nb] a la papelera sin tocar el índice (el que ya lo guardó es quien llama).
+  Future<void> moveNotebookToTrash(Notebook nb) => StorageTrash(this).moveNotebookToTrash(nb);
+
+  Future<List<TrashEntry>> listTrash() => StorageTrash(this).listTrash();
+
+  /// Saca [id] de la papelera y lo vuelve a poner en el índice; null si ya había uno con ese id.
+  Future<Notebook?> restoreFromTrash(NotesIndex idx, String id) => StorageTrash(this).restoreFromTrash(idx, id);
+
+  Future<void> deleteFromTrash(String id) => StorageTrash(this).deleteFromTrash(id);
+
+  Future<void> emptyTrash() => StorageTrash(this).emptyTrash();
+
+  /// Borra lo que lleva más de [kTrashDays] días en la papelera; devuelve cuántas entradas borró.
+  Future<int> purgeTrash({DateTime? now}) => StorageTrash(this).purgeTrash(now: now);
+
+  @override
+  Future<void> saveIndex(NotesIndex idx) => StorageIndex(this).saveIndex(idx);
+
+  @override
+  Future<void> writeSyncFile(String rel, List<int> bytes) => StorageSyncFiles(this).writeSyncFile(rel, bytes);
+
+  @override
+  Future<void> deleteSyncFile(String rel) => StorageSyncFiles(this).deleteSyncFile(rel);
+
+  @override
+  String? notebookJsonMd5Sync(String nbId) => StorageSyncFiles(this).notebookJsonMd5Sync(nbId);
+
+  @override
+  bool isSaving(String nbId) => StorageSyncFiles(this).isSaving(nbId);
+
+  @override
+  bool hasUnsavedMeta(NotebookDoc doc) => StorageSyncFiles(this).hasUnsavedMeta(doc);
+
+  @override
+  Future<bool> writeNewSheetLive(Notebook nb, String sheetId, Uint8List bytes) =>
+      StorageSyncFiles(this).writeNewSheetLive(nb, sheetId, bytes);
+
+  @override
+  Future<bool> replaceSheetLive(
+    NotebookDoc doc,
+    String sheetId,
+    Uint8List bytes,
+    String expectDiskMd5, {
+    bool Function(String id)? canUnload,
+  }) => StorageSyncFiles(this).replaceSheetLive(doc, sheetId, bytes, expectDiskMd5, canUnload: canUnload);
+
+  @override
+  Future<bool> deleteSheetLive(Notebook nb, String sheetId, String expectDiskMd5) =>
+      StorageSyncFiles(this).deleteSheetLive(nb, sheetId, expectDiskMd5);
+
+  @override
+  Future<void> adoptNotebookJsonLive(NotebookDoc doc, Uint8List bytes) =>
+      StorageSyncFiles(this).adoptNotebookJsonLive(doc, bytes);
+
+  @override
   Future<String> addMedia(List<int> bytes, String ext) async {
     final name = '${newId('m')}.$ext';
     await _writeBytes(media(name), bytes); // temporal + rename: la sync nunca ve el archivo a medias
     return name;
   }
 
+  @override
   Future<String> addMediaFile(File src, String ext) async {
     final name = '${newId('m')}.$ext';
     final tmp = '${media(name).path}.tmp'; // la sync ignora los .tmp: nunca ve la copia a medias
@@ -104,6 +216,7 @@ class Storage implements MediaFiles, PrefsSink {
 
   File _nbFile(String id) => File('${nbDir(id).path}/notebook.json');
   Directory _sheetsDir(String id) => Directory('${nbDir(id).path}/sheets');
+  @override
   File sheetFile(String nbId, String sheetId) {
     if (!isSafeId(sheetId)) throw ArgumentError('id de hoja no válido: $sheetId');
     return File('${_sheetsDir(nbId).path}/$sheetId.sheet');
@@ -172,7 +285,8 @@ class Storage implements MediaFiles, PrefsSink {
   Future<Map?> loadPrefs() async {
     try {
       return jsonDecode(await _prefs.readAsString()) as Map;
-    } catch (_) {
+    } catch (e) {
+      if (_prefs.existsSync()) Log.w('storage', 'prefs.json ilegible, quedan los ajustes de fábrica', e);
       // sin ajustes (o rotos): quedan los de fábrica
       return null;
     }
@@ -198,6 +312,7 @@ class Storage implements MediaFiles, PrefsSink {
   }
 
   /// Las preferencias con lo último que se eligió, aunque todavía no haya terminado de escribirse.
+  @override
   Future<Map?> loadPrefsSettled() async => {...?(await loadPrefs()), ..._prefsSet};
 
   Future<void> _savePrefs(Map<String, dynamic> p) async {

@@ -32,7 +32,7 @@ class SecureTokenStore implements TokenStore {
   const SecureTokenStore();
   // resetOnError: false (#70): por defecto el plugin borra TODO el almacén ante cualquier error al descifrar
   // (Keystore caído tras una actualización, backup restaurado sin claves) y se perdían la cuenta y la clave E2E.
-  static final _s = FlutterSecureStorage(aOptions: AndroidOptions(resetOnError: false));
+  static const _s = FlutterSecureStorage(aOptions: AndroidOptions(resetOnError: false));
   // Sin llavero en Linux (ver SecretService) no se toca el plugin: leer da null, borrar no hace nada y guardar
   // avisa con un error que la pantalla muestra.
   @override
@@ -96,8 +96,10 @@ class TolerantTokenStore implements TokenStore {
 /// En Android, el canje espera a que la app vuelva a primer plano (si no, el sistema le corta la red).
 /// En otras plataformas [configured] es false.
 class GoogleBackend implements SyncBackend {
-  GoogleBackend([this._tokens = const TolerantTokenStore()]);
+  GoogleBackend([this._tokens = const TolerantTokenStore(), Future<void> Function(String token)? revoker])
+    : _revoker = revoker ?? _revoke;
   final TokenStore _tokens;
+  final Future<void> Function(String token) _revoker;
 
   static const _kDesktopKey = 'opennote.google.desktop.credentials';
   static const _kDesktopMail = 'opennote.google.desktop.account';
@@ -133,14 +135,18 @@ class GoogleBackend implements SyncBackend {
   }
 
   @override
-  Future<void> signOut() async {
-    // Se revoca el acceso en Google (como dice la política de privacidad); de mejor esfuerzo, sin red igual se borra.
-    try {
-      final raw = await _tokens.read(_kDesktopKey);
-      final refresh = raw == null ? null : (jsonDecode(raw) as Map)['refreshToken'] as String?;
-      if (refresh != null) await _revoke(refresh);
-    } catch (e, st) {
-      Log.w('auth', 'no se pudo revocar el acceso en Google (se borra igual de este dispositivo)', e, st);
+  Future<void> signOut({bool revoke = false}) async {
+    // Sin [revoke] solo se olvida la sesión en este dispositivo: revocar en Google quita el permiso de la app en toda la
+    // cuenta y rompería la sesión de los otros dispositivos (comparten el client id). Con [revoke] es de mejor esfuerzo:
+    // sin red igual se borra.
+    if (revoke) {
+      try {
+        final raw = await _tokens.read(_kDesktopKey);
+        final refresh = raw == null ? null : (jsonDecode(raw) as Map)['refreshToken'] as String?;
+        if (refresh != null) await _revoker(refresh);
+      } catch (e, st) {
+        Log.w('auth', 'no se pudo revocar el acceso en Google (se borra igual de este dispositivo)', e, st);
+      }
     }
     await _tokens.delete(_kDesktopKey);
     await _tokens.delete(_kDesktopMail);
@@ -195,11 +201,6 @@ class GoogleBackend implements SyncBackend {
     return SyncSession(mail, DriveRemoteStore(client));
   }
 
-  LoopbackLogin? _login;
-
-  /// Corta un login en curso (cierra el servidor local y libera la pantalla).
-  void cancelSignIn() => _login?.cancel();
-
   Future<SyncSession> _signInBrowser() async {
     final android = Platform.isAndroid;
     String? pkg;
@@ -212,7 +213,7 @@ class GoogleBackend implements SyncBackend {
     }
     final lifecycle = android ? AppLifecycleStream() : null;
     final http.Client exchangeClient = http.Client();
-    final login = _login = LoopbackLogin(
+    final login = LoopbackLogin(
       clientId: GoogleConfig.desktopClientId,
       scopes: [kDriveScope],
       androidPackage: pkg,
@@ -232,7 +233,6 @@ class GoogleBackend implements SyncBackend {
     try {
       creds = await login.run();
     } finally {
-      _login = null;
       lifecycle?.dispose();
       exchangeClient.close();
     }

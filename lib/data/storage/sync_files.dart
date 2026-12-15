@@ -43,6 +43,7 @@ extension StorageSyncFiles on Storage {
   Future<String?> _fileMd5(File f) async => await f.exists() ? _hash(await f.readAsBytes()) : null;
 
   /// El md5 del archivo de la hoja [sheetId] en disco (null si no existe).
+  @visibleForTesting
   Future<String?> sheetFileMd5(String nbId, String sheetId) => _fileMd5(sheetFile(nbId, sheetId));
 
   /// El md5 del `notebook.json` de [nbId] en disco (null si no existe). Sincrónico: se usa en el mismo turno en que se aplica

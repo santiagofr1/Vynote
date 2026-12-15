@@ -6,7 +6,6 @@ import 'dart:ui' show Offset, Rect;
 
 import 'package:intl/intl.dart';
 
-import '../../l10n/app_localizations.dart';
 import 'shape_recognizer.dart';
 
 const _lineKinds = {'line', 'arrow'};
@@ -64,9 +63,17 @@ List<double> exactShapePoints(String kind, Offset a, Offset b) {
 String _n1(double v, [String? locale]) =>
     locale == null ? v.toStringAsFixed(1).replaceAll('.', ',') : NumberFormat('0.0', locale).format(v);
 
-/// Texto con las medidas de la forma en mm reales ([unitsPerMm] de la hoja).
-String shapeMeasure(String kind, Offset a, Offset b, double unitsPerMm, {L? l}) {
-  final loc = l?.localeName;
+/// Texto con las medidas de la forma en mm reales ([unitsPerMm] de la hoja). Con [locale] usa sus separadores y,
+/// para el triángulo, [triangleText] arma el texto del idioma (sin ellos, castellano fijo).
+String shapeMeasure(
+  String kind,
+  Offset a,
+  Offset b,
+  double unitsPerMm, {
+  String? locale,
+  String Function(String base, String height)? triangleText,
+}) {
+  final loc = locale;
   final d = b - a, w = d.dx.abs() / unitsPerMm, h = d.dy.abs() / unitsPerMm;
   switch (kind) {
     case 'line' || 'arrow':
@@ -76,7 +83,7 @@ String shapeMeasure(String kind, Offset a, Offset b, double unitsPerMm, {L? l}) 
     case 'circle':
       return 'r ${_n1(d.distance / unitsPerMm, loc)} mm';
     case 'triangle':
-      return l == null ? 'base ${_n1(w)} · alto ${_n1(h)} mm' : l.shapeMeasureTriangle(_n1(w, loc), _n1(h, loc));
+      return triangleText == null ? 'base ${_n1(w)} · alto ${_n1(h)} mm' : triangleText(_n1(w, loc), _n1(h, loc));
     default:
       return '${_n1(w, loc)} × ${_n1(h, loc)} mm';
   }

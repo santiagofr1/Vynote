@@ -1,7 +1,7 @@
 import 'package:apuntes/features/editor/panels/link_dialog.dart';
 import 'package:apuntes/l10n/l10n.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   final sheets = [(id: 'h1', label: 'Hoja 1'), (id: 'h2', label: 'Hoja 2 · Óptica'), (id: 'h3', label: 'Hoja 3')];
@@ -11,7 +11,7 @@ void main() {
     late BuildContext ctx;
     await t.pumpWidget(
       MaterialApp(
-        localizationsDelegates: L.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: L.supportedLocales,
         locale: const Locale('es'),
         home: Builder(

@@ -2,15 +2,15 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:apuntes/app/thumbnails.dart';
 import 'package:apuntes/core/domain/domain.dart';
-import 'package:apuntes/data/export.dart';
 import 'package:apuntes/data/storage.dart';
+import 'package:apuntes/io/export.dart';
+import 'package:apuntes/io/thumbnails.dart';
 import 'package:apuntes/rendering/sheet_render.dart';
 import 'package:apuntes/shared/widgets/sheet_thumb.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Miniaturas con PDF e imágenes (issue #19): antes se dibujaban sin ellas y la página salía en blanco.
 void main() {

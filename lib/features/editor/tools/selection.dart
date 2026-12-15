@@ -349,11 +349,71 @@ class Selection {
   void selectOne(Layered e) =>
       replace(strokes: [if (e is Stroke) e.id], texts: [if (e is TextBlock) e.id], items: [if (e is Item) e.id]);
 
+  /// Lo que se escribió, dibujó o pegó ENCIMA de una nota adhesiva viaja con ella (#69): por cada nota elegida suma
+  /// sus "pasajeros", que se mueven, copian, duplican y borran junto con la nota. No se guarda en el archivo: la
+  /// pertenencia se calcula acá, por geometría, cuando se elige la nota. Es pasajero lo que se dibuja después que la
+  /// nota (más arriba en [NotebookDoc.drawOrder]) y cae adentro de su rectángulo:
+  /// trazos con el 80 % o más de sus puntos adentro, textos con el centro adentro y elementos
+  /// (imágenes, audios) con el centro adentro. Cada nota es independiente: otra nota nunca es pasajera, y lo que cae
+  /// sobre varias notas encimadas es de la de más arriba.
+  /// [skipText] deja afuera los textos que no se eligen como bloque (el flujo de texto de las hojas).
+  void addStickyRiders(NotebookDoc doc, {bool Function(TextBlock)? skipText}) {
+    final stickies = [
+      for (final id in items)
+        if (doc.items[id] case final it? when it.type == 'sticky') it,
+    ];
+    if (stickies.isEmpty) return;
+    final order = doc.drawOrder();
+    final chosen = {for (final n in stickies) n.id};
+    bool on(Item note, Layered e) => switch (e) {
+      Stroke s => _strokeOn(s, note.rect.inflate(2)),
+      TextBlock t => (skipText == null || !skipText(t)) && note.rect.contains(textBounds(t, doc.lineAt(t.y)).center),
+      Item it => selectable(it) && note.rect.contains(it.rect.center),
+      _ => false,
+    };
+    // cada nota es independiente: lo de encima pertenece a la nota de más arriba (debajo de él) que lo contiene, y otra
+    // nota nunca es pasajera de una nota
+    final below = <Item>[]; // notas ya dibujadas, de abajo hacia arriba
+    for (final e in order) {
+      if (e is Item && e.type == 'sticky') {
+        below.add(e);
+        continue;
+      }
+      Item? owner;
+      for (final n in below.reversed) {
+        if (on(n, e)) {
+          owner = n;
+          break;
+        }
+      }
+      if (owner == null || !chosen.contains(owner.id)) continue;
+      switch (e) {
+        case final Stroke s:
+          strokes.add(s.id);
+        case final TextBlock t:
+          texts.add(t.id);
+        case final Item it:
+          items.add(it.id);
+      }
+    }
+  }
+
+  /// El trazo tiene el 80 % o más de sus puntos dentro de [r].
+  static bool _strokeOn(Stroke s, Rect r) {
+    if (!r.overlaps(s.bounds)) return false;
+    var inside = 0;
+    for (var k = 0; k < s.pts.length; k += 3) {
+      if (r.contains(Offset(s.pts[k], s.pts[k + 1]))) inside++;
+    }
+    return inside >= s.n * .8;
+  }
+
   /// Selecciona lo que queda dentro de [r] ("ventana"): trazos con la mitad o más de sus puntos adentro;
   /// textos y elementos, si su centro cae adentro. Con [capture], todo lo que [r] toca: trazos cuyo
   /// recorrido cruza el rectángulo (ver [Stroke.touchesRect]), textos y elementos que se superponen.
   /// Un rectángulo mínimo (un toque) no elige nada.
-  void selectIn(NotebookDoc doc, Rect r, {bool capture = false}) {
+  /// [skipText] deja afuera textos que no se eligen como bloque (el flujo de texto de las hojas se elige por tramos).
+  void selectIn(NotebookDoc doc, Rect r, {bool capture = false, bool Function(TextBlock)? skipText}) {
     replace();
     if (r.width < 4 && r.height < 4) return;
     if (capture) {
@@ -361,6 +421,7 @@ class Selection {
         if (s.touchesRect(r)) strokes.add(s.id);
       }
       for (final t in doc.texts.values) {
+        if (skipText != null && skipText(t)) continue;
         if (r.overlaps(textBounds(t, doc.lineAt(t.y)))) texts.add(t.id);
       }
       for (final it in doc.items.values) {
@@ -377,6 +438,7 @@ class Selection {
       if (inside * 2 >= s.n) strokes.add(s.id);
     }
     for (final t in doc.texts.values) {
+      if (skipText != null && skipText(t)) continue;
       if (r.contains(textBounds(t, doc.lineAt(t.y)).center)) texts.add(t.id);
     }
     for (final it in doc.items.values) {

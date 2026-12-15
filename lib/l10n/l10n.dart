@@ -1,13 +1,19 @@
 import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 
-import '../data/export.dart';
-import '../data/vynote_file.dart';
-import '../features/editor/platform/voice_recorder.dart';
+import '../io/export.dart';
+import '../io/vynote_file.dart';
+import '../platform/voice_recorder.dart';
 import '../sync/remote_store.dart';
 import '../sync/sync_crypto.dart';
 import 'app_localizations.dart';
 
 export 'app_localizations.dart';
+
+/// Los delegados de traducción de la app: los textos propios ([L]) y los de Material, Cupertino y los widgets de
+/// `material_ui`. No usar `appLocalizationsDelegates`: el generador de l10n trae los de `flutter_localizations`, que son
+/// del Material viejo y `material_ui` no los reconoce (sus botones y menús quedarían en inglés).
+const List<LocalizationsDelegate<dynamic>> appLocalizationsDelegates = [L.delegate, ...GlobalMaterialLocalizations.delegates];
 
 /// `context.l10n.clave`: los textos de la app en el idioma elegido.
 extension L10nX on BuildContext {

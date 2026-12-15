@@ -23,10 +23,32 @@ extension KeyboardShortcuts on PageEditorState {
     liveTick.value++;
   }
 
+  /// Suma a la selección lo que está escrito o dibujado encima de las notas elegidas (#69). Se llama justo después
+  /// de elegir algo que puede incluir notas.
+  void _addStickyRiders() => sel.addStickyRiders(doc, skipText: _flowSkip);
+
+  /// Los textos que no se eligen como bloque: el flujo de texto de las hojas (null en el lienzo).
+  bool Function(TextBlock)? get _flowSkip => doc.nb.canvas ? null : (t) => isFlowBlock(t, doc.sizeAt(t.y));
+
+  /// El id del elemento elegido "a secas": el único de la selección, o la nota si la selección es ella y sus
+  /// pasajeros (#69). null si hay otra cosa.
+  String? _soleSelected(Set<String> current) {
+    if (current.length == 1) return current.first;
+    for (final id in current) {
+      if (doc.items[id]?.type != 'sticky') continue;
+      final group = Selection()
+        ..replace(items: [id])
+        ..addStickyRiders(doc, skipText: _flowSkip);
+      if (group.allIds.length == current.length && group.allIds.containsAll(current)) return id;
+    }
+    return null;
+  }
+
   /// Deja seleccionado solo [it] (suelta el teclado si lo tenía, p. ej. escribiendo en una nota).
   void _selectItem(Item it) {
     FocusManager.instance.primaryFocus?.unfocus();
     sel.selectOne(it);
+    _addStickyRiders();
     _set(() {});
     liveTick.value++;
   }
@@ -41,7 +63,56 @@ extension KeyboardShortcuts on PageEditorState {
     _toolTap(t);
   }
 
+  /// Teclas sobre un tramo de texto elegido con Seleccionar, sin foco en ningún campo: Supr / Retroceso lo borran,
+  /// Ctrl+C / X lo copian / cortan y Ctrl+B / I / U le cambian el formato. true si se atendió la tecla.
+  bool textRangeKey(LogicalKeyboardKey k, {required bool ctrl}) {
+    final b = texts.target;
+    if (b == null || b.across == null || b.hasFocus) return false;
+    if (ctrl && k == LogicalKeyboardKey.keyC) {
+      unawaited(b.copyAcross());
+      return true;
+    }
+    if (widget.readOnly) return false;
+    if (!ctrl && (k == LogicalKeyboardKey.delete || k == LogicalKeyboardKey.backspace)) {
+      b.deleteAcross();
+      return true;
+    }
+    if (!ctrl) return false;
+    if (k == LogicalKeyboardKey.keyX) {
+      unawaited(b.cutAcross());
+      return true;
+    }
+    final f = switch (k) {
+      LogicalKeyboardKey.keyB => Fmt.bold,
+      LogicalKeyboardKey.keyI => Fmt.italic,
+      LogicalKeyboardKey.keyU => Fmt.underline,
+      _ => null,
+    };
+    if (f == null) return false;
+    b.toggleFmt(f);
+    return true;
+  }
+
+  /// Título sobre lo que ya está seleccionado: un tramo de texto (con foco o elegido con Seleccionar) o lo elegido con
+  /// Seleccionar (trazos, ítems, textos). false si no hay nada seleccionado: ahí Título es la herramienta de siempre.
+  bool _titleOnSelection() {
+    final b = texts.target;
+    if (b != null) {
+      final (s, e) = b.globalSel;
+      if (s < e) {
+        unawaited(_markTextRange(b, s, e));
+        return true;
+      }
+    }
+    if (!sel.isEmpty) {
+      unawaited(_markHeading(sel.strokesOf(doc), sel.textsOf(doc), sel.itemsOf(doc)));
+      return true;
+    }
+    return false;
+  }
+
   void _toolTap(Tool t) {
+    if (t == Tool.title && _titleOnSelection()) return;
     if (t == Tool.text) {
       if (ts.tool == Tool.text) {
         _reopenKeyboard();

@@ -16,15 +16,15 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:apuntes/core/domain/domain.dart';
-import 'package:apuntes/data/export.dart';
-import 'package:apuntes/data/export_raster.dart';
 import 'package:apuntes/data/storage.dart';
+import 'package:apuntes/io/export.dart';
+import 'package:apuntes/io/export_raster.dart';
 import 'package:apuntes/rendering/sheet_render.dart';
 import 'package:archive/archive.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as im;
 import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../test/helpers/export_check.dart';
 
@@ -95,7 +95,7 @@ void main() {
     }
 
     // el ZIP de PNG de verdad
-    final r = (await buildNotebookPngs(store, doc))!;
+    final r = (await buildNotebookPngs(store, doc, texts: const ExportTexts()))!;
     final files = ZipDecoder().decodeBytes(r.bytes).where((f) => f.isFile).toList();
     expect(files.length, _n);
     var badZip = 0;

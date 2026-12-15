@@ -5,8 +5,8 @@ import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:apuntes/l10n/l10n.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Selección tipo AutoCAD con un arrastre real de lápiz sobre el editor:
 /// izquierda a derecha = ventana (solo lo que queda adentro), derecha a izquierda = captura (todo lo que toca).
@@ -31,7 +31,7 @@ void main() {
     final tools = ToolState()..tool = Tool.select;
     await t.pumpWidget(
       MaterialApp(
-        localizationsDelegates: L.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: L.supportedLocales,
         locale: const Locale('es'),
 
@@ -129,7 +129,7 @@ void main() {
     final doc = armado();
     // el texto arranca dentro de la zona y se extiende mucho más allá: su centro queda afuera
     final y = doc.snapTextY(420);
-    doc.texts['T'] = TextBlock('T', 350, y, 500, 'un texto largo que sale del recuadro');
+    doc.texts['T'] = TextBlock('T', 350, y, 500, 'un texto largo que sale del recuadro', scale: 1.01);
     final h = await open(t, doc);
 
     await drag(t, at(h, zone.left, zone.top), at(h, zone.right, zone.bottom));

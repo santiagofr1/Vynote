@@ -69,14 +69,6 @@ String normalizeUrl(String input) {
   return s;
 }
 
-/// Texto corto para mostrar el destino. [sheetName] y [notebookName] dan el nombre por id (null = ya no existe).
-String linkLabel(LinkTarget t, {String? Function(String id)? sheetName, String? Function(String id)? notebookName}) =>
-    switch (t) {
-      LinkWeb(:final uri) => '${uri.host}${uri.path == '/' ? '' : uri.path}',
-      LinkSheet(:final id) => sheetName?.call(id) ?? 'Hoja que ya no existe',
-      LinkNotebook(:final id) => notebookName?.call(id) ?? 'Cuaderno que ya no existe',
-    };
-
 // ---- links de las páginas de PDF importados (coordenadas del PDF: origen abajo a la izquierda, en puntos) ----
 
 /// El punto [p] de la hoja (sobre el elemento PDF [it]) en coordenadas de su página de [pageSize] puntos, con el origen

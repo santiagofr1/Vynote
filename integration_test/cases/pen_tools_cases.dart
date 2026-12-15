@@ -4,9 +4,10 @@ import 'dart:math';
 
 import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
+import 'package:apuntes/shared/tool_labels.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart' hide testWidgets;
+import 'package:material_ui/material_ui.dart';
 
 import '../helpers.dart';
 import '../tablet_sim.dart';
@@ -337,6 +338,37 @@ void penToolsTests() {
     },
   );
 
+  testWidgets('selector de color: se escribe en RGB y el formato queda elegido (#83)', (t) async {
+    await start(t);
+    await createNotebook(t, 'Formato');
+    final ed = editor(t);
+    Future<void> abrir() async {
+      await t.tap(find.byTooltip('Lápiz · tocá de nuevo para opciones'));
+      await settle(t);
+    }
+
+    await abrir();
+    await t.ensureVisible(find.text('RGB'));
+    await t.tap(find.text('RGB'));
+    await settle(t);
+    await t.enterText(find.byKey(const Key('colorHex')), '255, 0, 0');
+    await t.testTextInput.receiveAction(TextInputAction.done);
+    await settle(t);
+    expect(ed.ts.pen.color, '#ff0000');
+    expect(ed.ts.colorFormat, 'rgb');
+    await t.tapAt(const Offset(4, 600)); // cierra el panel
+    await settle(t);
+    expect(find.byKey(const Key('colorWheel')), findsNothing);
+    await abrir();
+    await t.ensureVisible(find.byKey(const Key('colorHex')));
+    expect(t.widget<TextField>(find.byKey(const Key('colorHex'))).controller!.text, '255, 0, 0');
+    expect(ed.ts.colorFormat, 'rgb');
+    await t.tapAt(const Offset(4, 600));
+    await settle(t);
+    await t.tap(find.byKey(const Key('back')));
+    await settle(t, 1200);
+  });
+
   testWidgets('cuentagotas: toma el color de un trazo, lo deja en el lápiz y vuelve a abrir el panel', (t) async {
     await start(t);
     await createNotebook(t, 'Cuentagotas');
@@ -494,6 +526,40 @@ void penToolsTests() {
     await t.tap(find.byKey(const ValueKey('tool-pen')));
     await settle(t);
     expect(ed.ts.tool, Tool.pen);
+    await t.tap(find.byKey(const Key('back')));
+    await settle(t, 1200);
+  });
+
+  testWidgets('barra personalizable: esconder herramientas desde el engranaje de la barra y restablecer (#72)', (t) async {
+    await start(t);
+    await createNotebook(t, 'Barra');
+    expect(find.byKey(const ValueKey('tool-laser')), findsOneWidget);
+    expect(find.byKey(const Key('barColors')), findsOneWidget);
+    await t.tap(find.byKey(const Key('toolCustomize')));
+    await settle(t);
+    expect(find.byKey(const Key('toolbarCustomize')), findsOneWidget);
+    for (final n in ['laser', 'title', 'colors']) {
+      await t.ensureVisible(find.byKey(ValueKey('barShow-$n')));
+      await settle(t, 200);
+      await t.tap(find.byKey(ValueKey('barShow-$n')));
+    }
+    await settle(t);
+    await t.tap(find.byKey(const Key('toolbarCustomizeDone')));
+    await settle(t, 600);
+    expect(find.byKey(const ValueKey('tool-laser')), findsNothing);
+    expect(find.byKey(const ValueKey('tool-title')), findsNothing);
+    expect(find.byKey(const ValueKey('tool-pen')), findsOneWidget);
+    expect(find.byKey(const Key('barColors')), findsNothing);
+
+    await t.tap(find.byKey(const Key('toolCustomize')));
+    await settle(t);
+    await t.tap(find.byKey(const Key('toolbarCustomizeReset')));
+    await settle(t);
+    await t.tap(find.byKey(const Key('toolbarCustomizeDone')));
+    await settle(t, 600);
+    expect(find.byKey(const ValueKey('tool-laser')), findsOneWidget);
+    expect(find.byKey(const ValueKey('tool-title')), findsOneWidget);
+    expect(find.byKey(const Key('barColors')), findsOneWidget);
     await t.tap(find.byKey(const Key('back')));
     await settle(t, 1200);
   });

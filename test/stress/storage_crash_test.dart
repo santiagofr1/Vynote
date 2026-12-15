@@ -9,6 +9,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/stress.dart';
 
+/// Sin isolates: Isolate.run no anda dentro del reloj falso de los tests de widgets.
+const _opts = StorageOptions(isolates: false);
+
 /// La app muere (o el disco se llena) a mitad de guardar; los archivos quedan truncados, con restos `.tmp`, de una
 /// versión que no conocemos; dos guardados se cruzan; se guarda mientras se borra.
 /// Invariante central: NUNCA se pierden hojas que estaban bien en disco por culpa de un archivo vecino roto.
@@ -16,11 +19,9 @@ void main() {
   late Directory root;
   late Storage store;
 
-  setUpAll(() => Storage.useIsolates = false);
-  tearDownAll(() => Storage.useIsolates = true);
   setUp(() async {
     root = await Directory.systemTemp.createTemp('apuntes_crash');
-    store = Storage(root: root);
+    store = Storage(root: root, options: _opts);
     await store.init();
   });
   tearDown(() async {
@@ -31,7 +32,7 @@ void main() {
   /// Un Storage nuevo sobre la misma carpeta: lo que ve la app al reiniciar.
   Future<Storage> restart() async {
     await Storage.settleWrites();
-    final s = Storage(root: root);
+    final s = Storage(root: root, options: _opts);
     await s.init();
     return s;
   }
@@ -276,7 +277,7 @@ void main() {
           final pend = <Future<void>>[];
           for (var i = 0; i < 40; i++) {
             final k = r.nextInt(d.sheetCount);
-            switch (r.nextInt(5)) {
+            switch (r.nextInt(4)) {
               case 0:
                 final s = randomStroke(r, 'n$i', yBase: k * kSheetStep, n: 2 + r.nextInt(30));
                 d.strokes[s.id] = s;
@@ -292,8 +293,6 @@ void main() {
                 d.markDirtyAt(j * kSheetStep + 44);
               case 3:
                 d.addSheet();
-              case 4:
-                if (d.sheetCount > 1 && d.lastSheetEmpty) d.removeLastSheetIfEmpty();
             }
             pend.add(store.saveNotebook(d));
             if (r.nextBool()) await Future<void>.delayed(Duration(microseconds: r.nextInt(300)));

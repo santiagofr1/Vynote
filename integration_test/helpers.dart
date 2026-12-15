@@ -7,14 +7,15 @@ import 'dart:ui' as ui;
 import 'package:apuntes/app/app.dart';
 import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/data/system_clipboard.dart';
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
-import 'package:apuntes/features/editor/platform/handwriting.dart';
+import 'package:apuntes/platform/handwriting.dart';
+import 'package:apuntes/platform/handwriting_mlkit.dart' show platformHandwriting;
+import 'package:apuntes/platform/system_clipboard.dart';
 import 'package:apuntes/shared/widgets/backgrounds.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart' hide testWidgets;
+import 'package:material_ui/material_ui.dart';
 
 import 'tablet_sim.dart';
 
@@ -68,9 +69,10 @@ void sim(WidgetTester t) {
   if (!Platform.isAndroid) simulateTablet(t, physical: kTabletLandscape, textScale: kTabletTextScale);
 }
 
-Future<void> start(WidgetTester t) async {
+/// Arranca la app. [handwriting]: crea el reconocedor de letra a mano (por defecto, el de la plataforma).
+Future<void> start(WidgetTester t, {HandwritingRecognizer? Function()? handwriting}) async {
   sim(t);
-  await t.pumpWidget(ApuntesApp(root: root));
+  await t.pumpWidget(VynoteApp(root: root, handwriting: handwriting ?? platformHandwriting));
   await settle(t, 1500);
 }
 

@@ -4,12 +4,13 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:googleapis/drive/v3.dart' as drive;
-import 'package:googleapis_auth/googleapis_auth.dart' show AccessDeniedException;
+import 'package:googleapis_auth/googleapis_auth.dart' show AccessDeniedException, ServerRequestFailedException;
 import 'package:http/http.dart' as http;
 
+import '../core/log.dart';
+import '../data/sync_paths.dart';
 import 'e2e_crypto.dart' show kCryptoFile;
 import 'remote_store.dart';
-import 'sync_paths.dart';
 
 const _folderMime = 'application/vnd.google-apps.folder';
 
@@ -50,7 +51,7 @@ class _Node {
 /// Mantiene en memoria un mapa id → nodo de todo lo que la app tiene en Drive; las rutas salen de ahí. Los deltas usan
 /// la API de cambios (`changes.list` con un `startPageToken`).
 ///
-/// Se prueba contra el Drive real con `DRIVE=1 ./run_tests.sh` (integration_test/drive_real_test.dart).
+/// Se prueba contra el Drive real con `DRIVE=1 tool/run_tests.sh` (integration_test/drive_real_test.dart).
 class DriveRemoteStore implements RemoteStore, PurgingRemoteStore {
   DriveRemoteStore(http.Client client, {this.rootName = kDefaultRoot}) : _api = drive.DriveApi(client);
 
@@ -86,6 +87,17 @@ class DriveRemoteStore implements RemoteStore, PurgingRemoteStore {
       if (s == 403) throw const RemoteAuthException('Google no dejó acceder a Drive. Volvé a conectar.');
       if (s == 429 || s >= 500) throw RemoteOfflineException('Drive no responde ($s)');
       throw RemoteException('Error de Drive ($s): ${e.message}');
+    } on ServerRequestFailedException catch (e) {
+      // Falla al renovar el token de acceso (googleapis_auth). 400/401 = el refresh token venció o lo revocaron
+      // (invalid_grant, invalid_client, unauthorized_client): hay que volver a conectar.
+      final s = e.statusCode ?? 0;
+      if (s == 400 || s == 401) {
+        final c = e.responseContent;
+        Log.w('sync', 'no se pudo renovar la sesión de Google (${c is Map ? c['error'] : s})');
+        throw const RemoteAuthException();
+      }
+      if (s == 429 || s >= 500) throw RemoteOfflineException('Google no responde ($s)');
+      throw RemoteException('No se pudo renovar la sesión de Google ($s)');
     } on AccessDeniedException {
       throw const RemoteAuthException();
     } on SocketException catch (e) {

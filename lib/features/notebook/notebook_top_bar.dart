@@ -1,10 +1,10 @@
-import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/domain/domain.dart';
 import '../../l10n/l10n.dart';
+import '../../shared/widgets/sync_indicator.dart';
 import '../../sync/sync_controller.dart';
-import '../library/sync_indicator.dart';
 
 /// Barra de arriba del cuaderno: volver, título o búsqueda, y los botones (insertar, índice, hojas, marcador, ⋮).
 class NotebookTopBar extends StatelessWidget {
@@ -70,7 +70,7 @@ class NotebookTopBar extends StatelessWidget {
           if (searching)
             _BarButton(Symbols.close, context.l10n.notebookSearchClose, onCloseSearch)
           else ...[
-            if (sync != null && onOpenSync != null) SyncIndicator(sync: sync!, onTap: onOpenSync!),
+            if (sync != null && onOpenSync != null) SyncIndicator(sync: sync!, onTap: onOpenSync!, compact: true),
             if (!compact)
               _BarButton(
                 Symbols.menu_book,

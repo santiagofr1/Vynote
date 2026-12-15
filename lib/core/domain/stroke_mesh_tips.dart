@@ -13,7 +13,8 @@ bool tipHasVertexAlpha(String k) => const {'pencil', 'chalk', 'neon', 'dotted', 
 double tipReach(String k) => switch (k) {
   'neon' => 2.0,
   'double' => .85,
-  'chisel' => 1.2,
+  'chisel' => 2.0,
+  'calli' => 1.6,
   _ => .5,
 };
 
@@ -34,9 +35,11 @@ double _hyp(double dx, double dy) => sqrt(dx * dx + dy * dy);
 /// cada tanto (de adelante hacia atrás, así lo ya decidido no cambia al crecer el trazo; solo el último se corre).
 _Line _lineOf(Stroke s, int a, int b, {double minStep = 0}) {
   final p = s.pts;
-  final raw = <double>[
-    for (var i = a; i < b; i++) ...[p[i * 3], p[i * 3 + 1]],
-  ];
+  final raw = Float64List((b - a) * 2);
+  for (var i = a; i < b; i++) {
+    raw[(i - a) * 2] = p[i * 3];
+    raw[(i - a) * 2 + 1] = p[i * 3 + 1];
+  }
   final xs = <double>[], ys = <double>[];
   _smoothCenterline(raw, xs, ys, maxSteps: _tipSteps);
   final m = max(minStep, .02);
@@ -98,13 +101,13 @@ class _Frames {
 
   factory _Frames.of(_Line l) {
     final m = l.count;
-    final dx = List<double>.filled(m - 1, 0), dy = List<double>.filled(m - 1, 0), dl = List<double>.filled(m - 1, 1);
+    final dx = _f64(m - 1, 0), dy = _f64(m - 1, 0), dl = _f64(m - 1, 1);
     for (var i = 0; i < m - 1; i++) {
       dl[i] = max(_hyp(l.x[i + 1] - l.x[i], l.y[i + 1] - l.y[i]), 1e-9);
       dx[i] = (l.x[i + 1] - l.x[i]) / dl[i];
       dy[i] = (l.y[i + 1] - l.y[i]) / dl[i];
     }
-    final nx = List<double>.filled(m, 0), ny = List<double>.filled(m, 1), kap = List<double>.filled(m, 0);
+    final nx = _f64(m, 0), ny = _f64(m, 1), kap = _f64(m, 0);
     for (var i = 0; i < m; i++) {
       var tx = i == 0 ? dx[0] : (i == m - 1 ? dx[m - 2] : dx[i - 1] + dx[i]);
       var ty = i == 0 ? dy[0] : (i == m - 1 ? dy[m - 2] : dy[i - 1] + dy[i]);
@@ -117,7 +120,7 @@ class _Frames {
       nx[i] = -ty / tl;
       ny[i] = tx / tl;
     }
-    final raw = List<double>.filled(m, 0);
+    final raw = _f64(m, 0);
     for (var i = 1; i < m - 1; i++) {
       raw[i] = (dx[i - 1] * dy[i] - dy[i - 1] * dx[i]) / ((dl[i - 1] + dl[i]) / 2);
     }
@@ -140,11 +143,11 @@ class _Frames {
 
 /// Copia de la línea [l] corrida [off] por la normal (con [jitter] opcional por vértice, en la misma unidad).
 (List<double>, List<double>) _offsetLine(_Line l, _Frames f, double off, {double Function(int i)? jitter}) {
-  final xs = <double>[], ys = <double>[];
+  final xs = Float64List(l.count), ys = Float64List(l.count);
   for (var i = 0; i < l.count; i++) {
     final o = f.off(i, off + (jitter == null ? 0 : jitter(i)));
-    xs.add(l.x[i] + f.nx[i] * o);
-    ys.add(l.y[i] + f.ny[i] * o);
+    xs[i] = l.x[i] + f.nx[i] * o;
+    ys[i] = l.y[i] + f.ny[i] * o;
   }
   return (xs, ys);
 }
@@ -187,7 +190,7 @@ MeshPart _dottedPart(Stroke s, int a, int b, double feather) {
   if (b - a < 2) return _dotPart(s, p[a * 3], p[a * 3 + 1], r, col, feather);
   final l = _lineOf(s, a, b);
   if (l.count < 2) return _dotPart(s, l.x[0], l.y[0], r, col, feather);
-  final w = _W(true);
+  final w = _W(true, _capFor(s.k, b - a));
   final pitch = max(s.w * 2.2, l.length / (2 * (b - a - 1)));
   final pre = _arcBefore(s, a);
   for (var k = (pre / pitch).ceil(); k * pitch - pre <= l.length + 1e-9; k++) {
@@ -207,7 +210,7 @@ MeshPart _dashedPart(Stroke s, int a, int b, double feather) {
   if (b - a < 2) return _dotPart(s, p[a * 3], p[a * 3 + 1], hw, col, feather);
   final l = _lineOf(s, a, b);
   if (l.count < 2) return _dotPart(s, l.x[0], l.y[0], hw, col, feather);
-  final w = _W(true);
+  final w = _W(true, _capFor(s.k, b - a));
   final body = max(s.w * 3, .1); // el guion sin las tapas (cada una suma medio grosor)
   final period = max(s.w * 6.5, l.length / (b - a - 1));
   final pre = _arcBefore(s, a);
@@ -219,8 +222,8 @@ MeshPart _dashedPart(Stroke s, int a, int b, double feather) {
       w,
       xs,
       ys,
-      List<double>.filled(xs.length, hw),
-      List<int>.filled(xs.length, col),
+      _f64(xs.length, hw),
+      _u32(xs.length, col),
       round: true,
       feather: feather,
     );
@@ -234,7 +237,7 @@ MeshPart _dashedPart(Stroke s, int a, int b, double feather) {
 /// de curvatura (sin pliegues).
 MeshPart _doublePart(Stroke s, int a, int b, double feather) {
   final p = s.pts, hw = max(s.w * .2, .15), argb = s.color.toARGB32();
-  final w = _W(feather > 0);
+  final w = _W(feather > 0, _capFor(s.k, b - a));
   final col0 = feather > 0 ? argb : 0;
   final off = s.w * .6;
   if (b - a < 2) {
@@ -255,8 +258,8 @@ MeshPart _doublePart(Stroke s, int a, int b, double feather) {
       w,
       xs,
       ys,
-      List<double>.filled(xs.length, hw),
-      feather > 0 ? List<int>.filled(xs.length, argb) : null,
+      _f64(xs.length, hw),
+      feather > 0 ? _u32(xs.length, argb) : null,
       round: true,
       feather: feather,
     );
@@ -272,7 +275,7 @@ const _chalkPasses = 3;
 /// en cada vértice (hash del índice del vértice desde el inicio), así los bordes quedan irregulares y el trazo áspero.
 MeshPart _chalkPart(Stroke s, int a, int b, double feather) {
   final p = s.pts, rgb = s.color.toARGB32() & 0x00FFFFFF;
-  final w = _W(true);
+  final w = _W(true, _capFor(s.k, b - a));
   if (b - a < 2) {
     _circle(w, p[a * 3], p[a * 3 + 1], s.w * .4, _argbOf(s.o * .7, rgb), 12, feather: feather);
     return w.done();
@@ -287,11 +290,11 @@ MeshPart _chalkPart(Stroke s, int a, int b, double feather) {
   for (var j = 0; j < _chalkPasses; j++) {
     final base = ((j + .5) / _chalkPasses * 2 - 1) * s.w * .5;
     final (xs, ys) = _offsetLine(l, f, base, jitter: (i) => (_rnd(salt + i, j * 4 + 1) - .5) * s.w * .2);
-    final hs = <double>[], cs = <int>[];
+    final hs = Float64List(l.count), cs = Uint32List(l.count);
     for (var i = 0; i < l.count; i++) {
-      hs.add(s.w * .2 * (.6 + .8 * _rnd(salt + i, j * 4 + 2)));
+      hs[i] = s.w * .2 * (.6 + .8 * _rnd(salt + i, j * 4 + 2));
       final r = _rnd(salt + i, j * 4 + 3);
-      cs.add(_argbOf(r < .16 ? s.o * .1 : s.o * (.35 + .65 * r), rgb)); // de a ratos casi se corta: grano
+      cs[i] = _argbOf(r < .16 ? s.o * .1 : s.o * (.35 + .65 * r), rgb); // de a ratos casi se corta: grano
     }
     _stripDedupe(w, xs, ys, hs, cs, round: true, feather: feather);
   }
@@ -300,12 +303,14 @@ MeshPart _chalkPart(Stroke s, int a, int b, double feather) {
 
 // ---------------- rotulador biselado ----------------
 
-/// Como `calli` (punta plana a ángulo fijo) pero más ancha, sin presión, con extremos rectos y opacidad pareja.
+/// Rotulador de punta biselada: punta plana a ángulo fijo como `calli`, pero de marcador: sin presión, extremos rectos
+/// y poco contraste: a lo largo de la punta nunca baja a un hilo, queda una franja de 1,4 del grosor (#82). La
+/// caligrafía, en cambio, va del hilo a lo grueso según la dirección y la presión.
 MeshPart _chiselPart(Stroke s, int a, int b, double feather) {
   final p = s.pts, argb = s.color.toARGB32();
-  final w = _W(feather > 0);
+  final w = _W(feather > 0, _capFor(s.k, b - a));
   final col0 = feather > 0 ? argb : 0;
-  final k = s.w * 1.4, line = max(s.w * .13, .15);
+  final k = s.w * 1.6, line = max(s.w * .7, .3);
   const dx = .866, dy = -.5; // la punta plana a 30°
   if (b - a < 2) {
     final x = p[a * 3], y = p[a * 3 + 1], px = -dy * line * 1.6, py = dx * line * 1.6;
@@ -346,8 +351,8 @@ MeshPart _chiselPart(Stroke s, int a, int b, double feather) {
     w,
     l.x,
     l.y,
-    List<double>.filled(l.count, line),
-    feather > 0 ? List<int>.filled(l.count, argb) : null,
+    _f64(l.count, line),
+    feather > 0 ? _u32(l.count, argb) : null,
     round: false,
     feather: feather,
   );
@@ -381,7 +386,7 @@ void _ringFan(_W w, double cx, double cy, double a0, double sweep, int steps, Li
 /// Neón: núcleo fino casi blanco y halo del color que se desvanece hacia afuera (colores por vértice, sin capas).
 MeshPart _neonPart(Stroke s, int a, int b) {
   final p = s.pts, rgb = s.color.toARGB32() & 0x00FFFFFF;
-  final w = _W(true);
+  final w = _W(true, _capFor(s.k, b - a));
   final core = max(s.w * .2, .3), halo = core + s.w * 1.5, mid = core + (halo - core) * .4;
   final cCore = _argbOf(s.o, _mix(rgb, 0xFFFFFF, .85));
   final cMid = _argbOf(s.o * .55, rgb), cEdge = _argbOf(0, rgb);
@@ -396,7 +401,7 @@ MeshPart _neonPart(Stroke s, int a, int b) {
     return w.done();
   }
   final m = l.count;
-  final dx = List<double>.filled(m - 1, 0), dy = List<double>.filled(m - 1, 0);
+  final dx = _f64(m - 1, 0), dy = _f64(m - 1, 0);
   for (var i = 0; i < m - 1; i++) {
     final len = _hyp(l.x[i + 1] - l.x[i], l.y[i + 1] - l.y[i]);
     dx[i] = (l.x[i + 1] - l.x[i]) / len;

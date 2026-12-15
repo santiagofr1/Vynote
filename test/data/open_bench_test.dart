@@ -45,14 +45,7 @@ void main() {
   tearDownAll(() => root.deleteSync(recursive: true));
 
   Future<(double, NotebookDoc)> open({int par = 4, bool mesh = true, bool all = false, bool wait = false}) async {
-    final prevP = Storage.loadParallelism, prevM = Storage.meshesOnLoad;
-    Storage.loadParallelism = par;
-    Storage.meshesOnLoad = mesh;
-    addTearDown(() {
-      Storage.loadParallelism = prevP;
-      Storage.meshesOnLoad = prevM;
-    });
-    final s = Storage(root: root);
+    final s = Storage(root: root, options: StorageOptions(loadParallelism: par, meshesOnLoad: mesh));
     await s.init();
     final n2 = Notebook(nb.id, 'T');
     final sw = Stopwatch()..start();

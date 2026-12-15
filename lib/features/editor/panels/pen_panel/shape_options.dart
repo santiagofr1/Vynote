@@ -68,6 +68,8 @@ class _ShapePanelState extends State<_ShapePanel> with _PanelParts<_ShapePanel> 
             ts.shapeFill,
             ColorChooser(
               color: ts.shapeFillColor,
+              format: ts.colorFormat,
+              onFormat: (f) => _set(() => ts.colorFormat = f),
               onPick: (hex, {required fromWheel}) => _set(() => ts.shapeFillColor = hex),
               onEyedropper: () => Navigator.of(context).pop(EyeTarget.shapeFill),
             ),

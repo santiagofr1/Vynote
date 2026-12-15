@@ -5,8 +5,8 @@ import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:apuntes/l10n/l10n.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Con el zoom fijado la hoja se mueve con dos dedos: tirar con dos dedos más allá del final y mantener agrega una hoja
 /// (igual que con un dedo sin el zoom fijado).
@@ -27,7 +27,7 @@ void main() {
       ..zoomLocked = locked;
     await t.pumpWidget(
       MaterialApp(
-        localizationsDelegates: L.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: L.supportedLocales,
         locale: const Locale('es'),
 

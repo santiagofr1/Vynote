@@ -1,12 +1,12 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/domain/domain.dart';
-import '../../data/export.dart';
+import '../../io/export.dart';
+import '../../io/mind_map_png.dart';
 import '../../l10n/l10n.dart';
-import '../../rendering/mind_map_painter.dart';
 
 enum MindMapFormat { png, freemind }
 
@@ -31,16 +31,18 @@ Future<void> exportMindMapFlow(BuildContext context, Notebook nb) async {
   );
   if (fmt == null || !context.mounted) return;
   try {
+    final texts = exportTextsOf(l);
     final safe = safeFileName(nb.name).trim();
-    final base = '${safe.isEmpty ? exportTexts.notebook : safe} - mapa';
+    final base = '${safe.isEmpty ? texts.notebook : safe} - mapa';
     final bool ok;
     if (fmt == MindMapFormat.png) {
-      ok = await saveMindMap(await png, '$base.png', 'image/png');
+      ok = await saveMindMap(await png, '$base.png', 'image/png', texts: texts);
     } else {
       ok = await saveMindMap(
         Uint8List.fromList(utf8.encode(mindMapToFreeMind(root))),
         '$base.mm',
         'application/x-freemind',
+        texts: texts,
       );
     }
     if (ok) messenger.showSnackBar(SnackBar(content: Text(l.mindMapSaved), width: 340));

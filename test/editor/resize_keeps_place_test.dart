@@ -5,8 +5,8 @@ import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:apuntes/features/editor/page_editor/viewport.dart';
 import 'package:apuntes/l10n/l10n.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Al abrir o cerrar un panel lateral el ancho del visor cambia y con él la escala: la vista tiene que quedarse en el
 /// mismo lugar del cuaderno (no en los mismos píxeles), también con un scroll animado en curso.
@@ -31,7 +31,7 @@ void main() {
     final tools = ToolState()..zoom = 1;
     await t.pumpWidget(
       MaterialApp(
-        localizationsDelegates: L.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: L.supportedLocales,
         locale: const Locale('es'),
 

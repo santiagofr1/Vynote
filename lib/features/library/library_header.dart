@@ -1,12 +1,12 @@
-import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/domain/domain.dart';
 import '../../core/theme/metrics.dart';
 import '../../l10n/l10n.dart';
+import '../../shared/widgets/sync_indicator.dart';
 import '../../sync/sync_controller.dart';
 import 'library_drag.dart';
-import 'sync_indicator.dart';
 
 /// Arriba de la biblioteca: título (o carpeta abierta), sincronización, menú, migas de pan y búsqueda.
 class LibraryHeader extends StatelessWidget {

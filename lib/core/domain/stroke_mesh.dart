@@ -88,10 +88,14 @@ bool meshIsColored(Stroke s, {double? feather}) =>
 
 /// Cota aproximada de los vértices de la malla de [s] sin armarla (para agrupar trazos en lotes): no depende del
 /// borde difuminado, así los lotes no cambian al cambiar este.
-int estimateMeshVertices(Stroke s) {
-  final n = s.n;
-  if (isPaint(s.k)) return 60 * n + 30;
-  return switch (s.k) {
+int estimateMeshVertices(Stroke s) => _estimateVertices(s.k, s.n);
+
+/// Capacidad inicial del escritor para una parte de [n] puntos de la punta [k] (la cota, sin pasarse del tope).
+int _capFor(String k, int n) => min(_estimateVertices(k, n), 70000);
+
+int _estimateVertices(String k, int n) {
+  if (isPaint(k)) return 60 * n + 30;
+  return switch (k) {
     'pencil' => 16 * n + 30,
     'calli' => 8 * n + 20,
     // las nuevas: la línea suave tiene a lo sumo [_tipSteps] vértices por tramo de entrada (y se ralea); los puntos
@@ -142,7 +146,7 @@ MeshPart _buildPart(Stroke s, int a, int b, double feather) {
       return _paintPart(s, a, b, feather); // (no pasa por acá: buildStrokeMesh arma la pintura aparte)
     case 'hl':
     case 'fine':
-      final w = _W(feather > 0);
+      final w = _W(feather > 0, _capFor(s.k, n));
       final xs = <double>[], ys = <double>[];
       _smoothCenterline(
         [
@@ -156,8 +160,8 @@ MeshPart _buildPart(Stroke s, int a, int b, double feather) {
         xs.add(xs[0] + .1);
         ys.add(ys[0]);
       }
-      final hw = List<double>.filled(xs.length, s.w / 2);
-      final col = feather > 0 ? List<int>.filled(xs.length, argb) : null;
+      final hw = _f64(xs.length, s.w / 2);
+      final col = feather > 0 ? _u32(xs.length, argb) : null;
       _strip(w, xs, ys, hw, col, round: s.k == 'fine', feather: feather);
       return w.done();
     case 'dotted':
@@ -173,7 +177,7 @@ MeshPart _buildPart(Stroke s, int a, int b, double feather) {
     case 'double':
       return _doublePart(s, a, b, feather);
     case 'pencil':
-      final w = _W(true);
+      final w = _W(true, _capFor(s.k, n));
       if (n == 1) {
         _circle(w, x(0), y(0), s.w * .4, alpha(s.o * .6), 12, feather: feather);
         return w.done();
@@ -184,38 +188,42 @@ MeshPart _buildPart(Stroke s, int a, int b, double feather) {
       // misma cuenta periódica, sin pasadas superpuestas.
       double segA(int i) => s.o * (.28 + .6 * pr(i)); // alfa del tramo i-1..i
       double segH(int i) => s.w * (.55 + .6 * pr(i)) / 2;
-      final xs = <double>[], ys = <double>[], hw = <double>[], col = <int>[];
-      final gx = <double>[], gy = <double>[], ghw = <double>[], gcol = <int>[];
+      final xs = Float64List(2 * n - 1), ys = Float64List(2 * n - 1), hw = Float64List(2 * n - 1);
+      final col = Uint32List(2 * n - 1);
+      final gx = Float64List(n), gy = Float64List(n), ghw = Float64List(n);
+      final gcol = Uint32List(n);
       for (var i = 0; i < n; i++) {
+        final o = 2 * i; // los puntos van en las posiciones pares y los medios de tramo en las impares
         final i1 = i == 0 ? 1 : i; // el primer punto copia al segundo
         final next = i + 1 < n ? i + 1 : i;
         final a0 = segA(i1), a1 = segA(next);
         final stacked = i == 0 || i == n - 1 ? a0 : 1 - (1 - a0) * (1 - a1);
-        xs.add(x(i));
-        ys.add(y(i));
-        hw.add(i == 0 || i == n - 1 ? segH(i1) : (segH(i1) + segH(next)) / 2);
-        col.add(alpha(stacked * _grain(a + i, 1)));
+        xs[o] = x(i);
+        ys[o] = y(i);
+        hw[o] = i == 0 || i == n - 1 ? segH(i1) : (segH(i1) + segH(next)) / 2;
+        col[o] = alpha(stacked * _grain(a + i, 1));
         if (i + 1 < n) {
-          xs.add((x(i) + x(i + 1)) / 2);
-          ys.add((y(i) + y(i + 1)) / 2);
-          hw.add(segH(i + 1));
-          col.add(alpha(a1));
+          xs[o + 1] = (x(i) + x(i + 1)) / 2;
+          ys[o + 1] = (y(i) + y(i + 1)) / 2;
+          hw[o + 1] = segH(i + 1);
+          col[o + 1] = alpha(a1);
         }
         // grano: una línea fina corrida, pseudoaleatoria pero estable
         final q = pr(i1);
         final j = ((max(1, a + i) * 7919) % 13 - 6) / 6 * s.w * .3;
-        gx.add(x(i) + j);
-        gy.add(y(i) - j);
-        ghw.add(s.w * .35 / 2);
-        gcol.add(alpha(s.o * (.12 + .25 * q)));
+        gx[i] = x(i) + j;
+        gy[i] = y(i) - j;
+        ghw[i] = s.w * .35 / 2;
+        gcol[i] = alpha(s.o * (.12 + .25 * q));
       }
       _stripDedupe(w, xs, ys, hw, col, round: true, feather: feather);
       _stripDedupe(w, gx, gy, ghw, gcol, round: true, feather: feather);
       return w.done();
     case 'calli':
-      final w = _W(feather > 0);
+      final w = _W(feather > 0, _capFor(s.k, n));
       final col0 = feather > 0 ? argb : 0;
-      final line = s.w * .22 / 2;
+      // pluma: mucho contraste entre el hilo (en la dirección de la punta) y lo grueso, que crece con la presión (#82)
+      final line = s.w * .1 / 2;
       if (n == 1) {
         _circle(w, x(0), y(0), line, col0, 8, feather: feather);
         return w.done();
@@ -224,7 +232,7 @@ MeshPart _buildPart(Stroke s, int a, int b, double feather) {
       const d = .7071;
       int? prev;
       for (var i = 0; i < n; i++) {
-        final k = s.w * (.55 + .9 * pr(i));
+        final k = s.w * (.3 + 1.3 * pr(i));
         final int v0;
         if (feather > 0) {
           // borde solo en los costados largos (la cinta se abre sobre el vector fijo); las puntas quedan rectas
@@ -245,21 +253,25 @@ MeshPart _buildPart(Stroke s, int a, int b, double feather) {
         }
         prev = v0;
       }
-      final xs = [for (var i = 0; i < n; i++) x(i)], ys = [for (var i = 0; i < n; i++) y(i)];
-      final hw = List<double>.filled(n, line);
-      _stripDedupe(w, xs, ys, hw, feather > 0 ? List<int>.filled(n, argb) : null, round: true, feather: feather);
+      final xs = Float64List(n), ys = Float64List(n);
+      for (var i = 0; i < n; i++) {
+        xs[i] = x(i);
+        ys[i] = y(i);
+      }
+      final hw = _f64(n, line);
+      _stripDedupe(w, xs, ys, hw, feather > 0 ? _u32(n, argb) : null, round: true, feather: feather);
       return w.done();
     default:
       // pen / fountain: grosor según presión y (pluma) velocidad, con la misma fórmula que el dibujo viejo
       final fountain = s.k == 'fountain';
       final cover = s.k == kCoverTip; // corrector: grosor parejo, sin presión
       final minF = cover ? 1.0 : (fountain ? .15 : .35), rangeF = cover ? 0.0 : (fountain ? 1.7 : 1.3);
-      final w = _W(feather > 0);
+      final w = _W(feather > 0, _capFor(s.k, n));
       if (n == 1) {
         _circle(w, x(0), y(0), s.w * (minF + rangeF * pr(0)) / 2, feather > 0 ? argb : 0, 16, feather: feather);
         return w.done();
       }
-      final xs = <double>[], ys = <double>[], hw = <double>[];
+      final xs = Float64List(n), ys = Float64List(n), hw = Float64List(n);
       var f = 1.0;
       for (var i = 0; i < n; i++) {
         // el grosor del tramo i-1..i usa la presión del punto i; el primer punto copia al segundo
@@ -269,12 +281,12 @@ MeshPart _buildPart(Stroke s, int a, int b, double feather) {
           final target = (1.25 - dist / (s.w * 3 + 3)).clamp(.45, 1.15);
           f = f * .7 + target * .3;
         }
-        xs.add(x(i));
-        ys.add(y(i));
-        hw.add(s.w * (minF + rangeF * pr(q)) * (fountain ? (i == 0 ? 1 : f) : 1) / 2);
+        xs[i] = x(i);
+        ys[i] = y(i);
+        hw[i] = s.w * (minF + rangeF * pr(q)) * (fountain ? (i == 0 ? 1 : f) : 1) / 2;
       }
       if (fountain) hw[0] = hw.length > 1 ? hw[1] : hw[0];
-      _stripDedupe(w, xs, ys, hw, feather > 0 ? List<int>.filled(n, argb) : null, round: true, feather: feather);
+      _stripDedupe(w, xs, ys, hw, feather > 0 ? _u32(n, argb) : null, round: true, feather: feather);
       return w.done();
   }
 }
@@ -328,35 +340,61 @@ void _smoothCenterline(List<double> p, List<double> xs, List<double> ys, {int ma
 
 class _W implements ShapeSink {
   final bool colored;
-  final pos = <double>[];
-  final idx = <int>[];
-  final cols = <int>[];
-  _W(this.colored);
+  // búferes tipados que crecen (se duplican al llenarse): sin un objeto por número y sin copias intermedias
+  Float32List _pos;
+  Uint16List _idx;
+  Int32List? _cols;
+  int _nv = 0, _ni = 0;
+
+  /// [vertices]: cantidad de vértices esperada (capacidad inicial; crece sola si hace falta).
+  _W(this.colored, [int vertices = 64])
+    : _pos = Float32List(max(vertices, 8) * 2),
+      _idx = Uint16List(max(vertices, 8) * 3),
+      _cols = colored ? Int32List(max(vertices, 8)) : null;
 
   @override
-  int get count => pos.length >> 1;
+  int get count => _nv;
   @override
   int v(double x, double y, [int c = 0]) {
-    pos
-      ..add(x)
-      ..add(y);
-    if (colored) cols.add(c);
-    return count - 1;
+    if (_nv * 2 + 2 > _pos.length) {
+      _pos = Float32List(_pos.length * 2)..setRange(0, _nv * 2, _pos);
+    }
+    _pos[_nv * 2] = x;
+    _pos[_nv * 2 + 1] = y;
+    if (colored) {
+      var cs = _cols!;
+      if (_nv + 1 > cs.length) {
+        cs = _cols = Int32List(cs.length * 2)..setRange(0, _nv, cs);
+      }
+      cs[_nv] = c;
+    }
+    return _nv++;
   }
 
   @override
-  void tri(int a, int b, int c) => idx
-    ..add(a)
-    ..add(b)
-    ..add(c);
+  void tri(int a, int b, int c) {
+    if (_ni + 3 > _idx.length) {
+      _idx = Uint16List(_idx.length * 2)..setRange(0, _ni, _idx);
+    }
+    _idx[_ni] = a;
+    _idx[_ni + 1] = b;
+    _idx[_ni + 2] = c;
+    _ni += 3;
+  }
+
   void quad(int a, int b, int c, int d) {
     tri(a, b, c);
     tri(a, c, d);
   }
 
-  MeshPart done() =>
-      MeshPart(Float32List.fromList(pos), Uint16List.fromList(idx), colored ? Int32List.fromList(cols) : null);
+  /// Copias exactas del largo usado (sin la capacidad sobrante).
+  MeshPart done() => MeshPart(_pos.sublist(0, _nv * 2), _idx.sublist(0, _ni), _cols?.sublist(0, _nv));
 }
+
+/// Arreglos de doubles / colores ARGB (sin signo: el valor leído es el mismo que en una lista común) de largo [n] con
+/// todo en [x]: la VM no guarda un objeto por elemento.
+Float64List _f64(int n, double x) => Float64List(n)..fillRange(0, n, x);
+Uint32List _u32(int n, int x) => Uint32List(n)..fillRange(0, n, x);
 
 const _capSteps = 8;
 
@@ -416,19 +454,29 @@ void _stripDedupe(
   required bool round,
   required double feather,
 }) {
-  final xs = <double>[x[0]], ys = <double>[y[0]], hs = <double>[hw[0]];
-  final cs = col == null ? null : <int>[col[0]];
+  // buferes del largo de entrada (el de salida es a lo sumo ese); [c] es cuántos se usaron
+  final bx = Float64List(x.length), by = Float64List(x.length), bh = Float64List(x.length);
+  final bc = col == null ? null : Uint32List(x.length);
+  bx[0] = x[0];
+  by[0] = y[0];
+  bh[0] = hw[0];
+  bc?[0] = col![0];
+  var c = 1;
   for (var i = 1; i < x.length; i++) {
-    if ((x[i] - xs.last).abs() + (y[i] - ys.last).abs() < .02) {
-      hs[hs.length - 1] = hw[i];
-      cs?[cs.length - 1] = col![i];
+    if ((x[i] - bx[c - 1]).abs() + (y[i] - by[c - 1]).abs() < .02) {
+      bh[c - 1] = hw[i];
+      bc?[c - 1] = col![i];
       continue;
     }
-    xs.add(x[i]);
-    ys.add(y[i]);
-    hs.add(hw[i]);
-    cs?.add(col![i]);
+    bx[c] = x[i];
+    by[c] = y[i];
+    bh[c] = hw[i];
+    bc?[c] = col![i];
+    c++;
   }
+  final xs = Float64List.sublistView(bx, 0, c), ys = Float64List.sublistView(by, 0, c);
+  final hs = Float64List.sublistView(bh, 0, c);
+  final cs = bc == null ? null : Uint32List.sublistView(bc, 0, c);
   if (xs.length < 2) {
     _circle(w, xs[0], ys[0], hs[0], cs?[0] ?? 0, 16, feather: cs == null ? 0 : feather);
     return;
@@ -450,7 +498,7 @@ void _strip(
   required double feather,
 }) {
   final m = x.length;
-  final dx = List<double>.filled(m - 1, 0), dy = List<double>.filled(m - 1, 0);
+  final dx = _f64(m - 1, 0), dy = _f64(m - 1, 0);
   for (var i = 0; i < m - 1; i++) {
     final ex = x[i + 1] - x[i], ey = y[i + 1] - y[i];
     final l = sqrt(ex * ex + ey * ey);

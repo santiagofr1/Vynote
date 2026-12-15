@@ -462,7 +462,7 @@ abstract class L {
   /// Body of the confirmation dialog to delete a notebook
   ///
   /// In es, this message translates to:
-  /// **'Se borran sus {count, plural, =1{1 hoja} other{{count} hojas}}. No se puede deshacer.'**
+  /// **'{count, plural, =1{Su hoja va} other{Sus {count} hojas van}} a la papelera, que se vacía sola a los 15 días.'**
   String deleteNotebookBody(int count);
 
   /// Hint of the PIN field
@@ -530,6 +530,12 @@ abstract class L {
   /// In es, this message translates to:
   /// **'Conectando…'**
   String get updateConnecting;
+
+  /// Download progress dialog: MB downloaded of the total
+  ///
+  /// In es, this message translates to:
+  /// **'{done} de {total}'**
+  String updateDownloadedOf(String done, String total);
 
   /// Snackbar when the update download fails
   ///
@@ -789,10 +795,10 @@ abstract class L {
   /// **'Carpeta nueva'**
   String get libraryNewFolder;
 
-  /// Library new menu: import a .vynote notebook file
+  /// Library new menu: import a file (.vynote, PDF, PNG or JPG) as a new notebook
   ///
   /// In es, this message translates to:
-  /// **'Importar cuaderno .vynote'**
+  /// **'Importar archivo'**
   String get libraryImportNotebook;
 
   /// Library new menu: import a folder from a zip
@@ -903,6 +909,18 @@ abstract class L {
   /// **'Importado como \"{name}\"'**
   String libraryImportedAs(String name);
 
+  /// Snackbar when the picked file is not a .vynote, PDF, PNG or JPG
+  ///
+  /// In es, this message translates to:
+  /// **'No se puede importar \"{name}\": Vynote importa cuadernos (.vynote), PDF e imágenes PNG o JPG.'**
+  String libraryImportUnsupported(String name);
+
+  /// Title of the progress dialog while importing a file as a notebook
+  ///
+  /// In es, this message translates to:
+  /// **'Importando…'**
+  String get libraryImporting;
+
   /// Snackbar when an import failed
   ///
   /// In es, this message translates to:
@@ -950,12 +968,6 @@ abstract class L {
   /// In es, this message translates to:
   /// **'No se pudo exportar: {error}'**
   String libraryExportFailed(String error);
-
-  /// Hint of the new folder name field
-  ///
-  /// In es, this message translates to:
-  /// **'Ej: Facultad'**
-  String get libraryFolderHint;
 
   /// Title of the rename notebook dialog
   ///
@@ -1026,7 +1038,7 @@ abstract class L {
   /// Body of the confirmation to delete a folder and its contents
   ///
   /// In es, this message translates to:
-  /// **'Se borran la carpeta \"{name}\", sus subcarpetas y {count, plural, =1{1 cuaderno} other{{count} cuadernos}} con todas sus hojas. No se puede deshacer.'**
+  /// **'La carpeta \"{name}\" y sus subcarpetas se borran; {count, plural, =1{1 cuaderno va} other{{count} cuadernos van}} a la papelera.'**
   String libraryDeleteAllBody(String name, int count);
 
   /// Body of the dialog that asks what to do with a folder content when deleting it
@@ -1118,6 +1130,24 @@ abstract class L {
   /// In es, this message translates to:
   /// **'Error de sincronización'**
   String get syncIndicatorError;
+
+  /// Tooltip of the sync indicator: no Google account connected
+  ///
+  /// In es, this message translates to:
+  /// **'Sin conectar a Google. Tocá para conectar.'**
+  String get syncIndicatorSignedOut;
+
+  /// Label of the sync indicator: the Google session expired, reconnect
+  ///
+  /// In es, this message translates to:
+  /// **'Volvé a conectar'**
+  String get syncIndicatorExpired;
+
+  /// Short label of the sync indicator: sync error
+  ///
+  /// In es, this message translates to:
+  /// **'Error al sincronizar'**
+  String get syncIndicatorErrorShort;
 
   /// Date of a notebook edited today, followed by the time
   ///
@@ -1334,6 +1364,30 @@ abstract class L {
   /// In es, this message translates to:
   /// **'Desconectar'**
   String get syncDisconnect;
+
+  /// Sync sheet button to remove Vynote's access in the Google account (disconnects all devices)
+  ///
+  /// In es, this message translates to:
+  /// **'Quitar acceso en todos los dispositivos'**
+  String get syncDisconnectAll;
+
+  /// Title of the confirmation dialog for removing access on all devices
+  ///
+  /// In es, this message translates to:
+  /// **'¿Quitar el acceso de Vynote a tu cuenta de Google?'**
+  String get syncDisconnectAllTitle;
+
+  /// Body of the confirmation dialog for removing access on all devices
+  ///
+  /// In es, this message translates to:
+  /// **'Se desconectan este y todos tus otros dispositivos. En cada uno vas a tener que volver a conectar. Los cuadernos y la carpeta de Drive no se borran.'**
+  String get syncDisconnectAllBody;
+
+  /// Confirm button of the remove-access dialog
+  ///
+  /// In es, this message translates to:
+  /// **'Quitar acceso'**
+  String get syncDisconnectAllConfirm;
 
   /// Encryption status: unknown until the next sync
   ///
@@ -1572,7 +1626,7 @@ abstract class L {
   /// Snackbar after choosing Insert > Sticky note: the next click or tap places it
   ///
   /// In es, this message translates to:
-  /// **'Hacé clic o tocá donde va la nota (Esc cancela)'**
+  /// **'Hacé clic o tocá donde va la nota'**
   String get stickyPlaceHint;
 
   /// Insert menu: new sheet
@@ -1622,6 +1676,42 @@ abstract class L {
   /// In es, this message translates to:
   /// **'Color del papel'**
   String get menuMorePaperColor;
+
+  /// Title of the dialog to customize the toolbar
+  ///
+  /// In es, this message translates to:
+  /// **'Barra de herramientas'**
+  String get toolbarCustomizeTitle;
+
+  /// Hint in the toolbar customization dialog
+  ///
+  /// In es, this message translates to:
+  /// **'Arrastrá para cambiar el orden. Apagá lo que no uses para achicar la barra: herramientas, colores o deshacer.'**
+  String get toolbarCustomizeHint;
+
+  /// Name of the colors block in the toolbar customization dialog
+  ///
+  /// In es, this message translates to:
+  /// **'Colores'**
+  String get toolbarBlockColors;
+
+  /// Name of the undo/redo block in the toolbar customization dialog
+  ///
+  /// In es, this message translates to:
+  /// **'Deshacer y rehacer'**
+  String get toolbarBlockHistory;
+
+  /// Small second line of the undo/redo block: it includes the zoom lock
+  ///
+  /// In es, this message translates to:
+  /// **'Con el candado del zoom'**
+  String get toolbarBlockHistoryHint;
+
+  /// Button that restores the factory order and shows every tool
+  ///
+  /// In es, this message translates to:
+  /// **'Restablecer'**
+  String get toolbarCustomizeReset;
 
   /// More menu: keyboard shortcuts
   ///
@@ -2727,6 +2817,48 @@ abstract class L {
   /// **'Orden'**
   String get selOrder;
 
+  /// Selection toolbar: menu to change the color of sticky notes
+  ///
+  /// In es, this message translates to:
+  /// **'Color'**
+  String get selStickyColor;
+
+  /// Sticky note color name in the selection toolbar color menu
+  ///
+  /// In es, this message translates to:
+  /// **'Amarillo'**
+  String get stickyColorYellow;
+
+  /// Sticky note color name in the selection toolbar color menu
+  ///
+  /// In es, this message translates to:
+  /// **'Rosa'**
+  String get stickyColorPink;
+
+  /// Sticky note color name in the selection toolbar color menu
+  ///
+  /// In es, this message translates to:
+  /// **'Celeste'**
+  String get stickyColorBlue;
+
+  /// Sticky note color name in the selection toolbar color menu
+  ///
+  /// In es, this message translates to:
+  /// **'Verde'**
+  String get stickyColorGreen;
+
+  /// Sticky note color name in the selection toolbar color menu
+  ///
+  /// In es, this message translates to:
+  /// **'Naranja'**
+  String get stickyColorOrange;
+
+  /// Sticky note color name in the selection toolbar color menu
+  ///
+  /// In es, this message translates to:
+  /// **'Lila'**
+  String get stickyColorPurple;
+
   /// Selection toolbar: button or menu item
   ///
   /// In es, this message translates to:
@@ -3669,6 +3801,12 @@ abstract class L {
   /// **'Sin conexión'**
   String get deskSyncOffline;
 
+  /// Desktop status bar: sync state (no Google account connected)
+  ///
+  /// In es, this message translates to:
+  /// **'Sin conectar'**
+  String get deskSyncSignedOut;
+
   /// Desktop status bar: sync state (Error de sincronización)
   ///
   /// In es, this message translates to:
@@ -3885,7 +4023,7 @@ abstract class L {
   /// **'Carpeta nueva'**
   String get deskLibNewFolder;
 
-  /// Desktop library: import a .vynote notebook
+  /// Desktop library: import a file as a new notebook
   ///
   /// In es, this message translates to:
   /// **'Importar'**
@@ -4070,6 +4208,102 @@ abstract class L {
   /// In es, this message translates to:
   /// **'No se pudo abrir el programa. Probá con Guardar como…'**
   String get shareFailed;
+
+  /// Settings item: spell checker in text boxes
+  ///
+  /// In es, this message translates to:
+  /// **'Corrector ortográfico'**
+  String get settingsSpellCheck;
+
+  /// Settings: explanation of the spell checker switch
+  ///
+  /// In es, this message translates to:
+  /// **'Subraya en rojo las palabras mal escritas en los cuadros de texto y sugiere correcciones (clic derecho o mantener apretada la palabra). Usa el idioma de la escritura.'**
+  String get settingsSpellCheckHelp;
+
+  /// Context menu of a misspelled word: add it to the personal list so it is no longer underlined
+  ///
+  /// In es, this message translates to:
+  /// **'Ignorar'**
+  String get spellIgnore;
+
+  /// Bubble over a misspelled word: the checker has no suggestions for it
+  ///
+  /// In es, this message translates to:
+  /// **'Sin sugerencias'**
+  String get spellNoSuggestions;
+
+  /// Title of the trash screen and its menu entries
+  ///
+  /// In es, this message translates to:
+  /// **'Papelera'**
+  String get trashTitle;
+
+  /// Trash screen: message when there is nothing in the trash
+  ///
+  /// In es, this message translates to:
+  /// **'La papelera está vacía'**
+  String get trashEmpty;
+
+  /// Trash screen: hint above the list
+  ///
+  /// In es, this message translates to:
+  /// **'Los cuadernos se borran del todo a los 15 días.'**
+  String get trashHint;
+
+  /// Trash screen: days left before a notebook is deleted for good
+  ///
+  /// In es, this message translates to:
+  /// **'{count, plural, =1{Queda 1 día} other{Quedan {count} días}}'**
+  String trashDaysLeft(int count);
+
+  /// Trash screen: number of pages of a trashed notebook
+  ///
+  /// In es, this message translates to:
+  /// **'{count, plural, =1{1 hoja} other{{count} hojas}}'**
+  String trashSheets(int count);
+
+  /// Trash screen: restore button tooltip
+  ///
+  /// In es, this message translates to:
+  /// **'Restaurar'**
+  String get trashRestore;
+
+  /// Trash screen: confirmation after restoring a notebook
+  ///
+  /// In es, this message translates to:
+  /// **'Cuaderno restaurado'**
+  String get trashRestored;
+
+  /// Trash screen: delete forever button and dialog title
+  ///
+  /// In es, this message translates to:
+  /// **'Borrar del todo'**
+  String get trashDeleteForever;
+
+  /// Trash screen: body of the delete forever confirmation
+  ///
+  /// In es, this message translates to:
+  /// **'\"{name}\" se borra del todo. No se puede deshacer.'**
+  String trashDeleteForeverBody(String name);
+
+  /// Trash screen: app bar button to empty the trash
+  ///
+  /// In es, this message translates to:
+  /// **'Vaciar'**
+  String get trashEmptyAction;
+
+  /// Trash screen: title of the empty trash confirmation
+  ///
+  /// In es, this message translates to:
+  /// **'Vaciar la papelera'**
+  String get trashEmptyTitle;
+
+  /// Trash screen: body of the empty trash confirmation
+  ///
+  /// In es, this message translates to:
+  /// **'{count, plural, =1{Se borra del todo 1 cuaderno} other{Se borran del todo {count} cuadernos}}. No se puede deshacer.'**
+  String trashEmptyBody(int count);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

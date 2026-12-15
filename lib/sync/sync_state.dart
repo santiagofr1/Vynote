@@ -1,7 +1,9 @@
 import 'dart:convert';
+import 'dart:io';
 
+import '../core/log.dart';
 import '../data/storage.dart';
-import 'sync_paths.dart';
+import '../data/sync_paths.dart';
 
 /// Cómo estaba un archivo la última vez que quedó igual en los dos lados: su hash (md5 de los bytes) y su tamaño y
 /// fecha locales, para no releerlo entero en cada pasada si no se tocó.
@@ -76,7 +78,10 @@ class SyncState {
   static Future<SyncState> load(Storage store) async {
     try {
       return SyncState.fromJson(jsonDecode(await store.syncFile(kSyncStateFile).readAsString()) as Map);
-    } catch (_) {
+    } on PathNotFoundException {
+      return SyncState(); // sin estado: se reconstruye solo
+    } catch (e) {
+      Log.w('sync', 'el estado de sincronización está roto, se reconstruye', e);
       // sin estado (o roto): se reconstruye solo
       return SyncState();
     }

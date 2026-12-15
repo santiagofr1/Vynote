@@ -1,14 +1,15 @@
 // Casos de integración: library. Los registra app_test.dart (un solo arranque de la app para todos).
 
-import 'package:apuntes/data/export_folder.dart';
-import 'package:apuntes/data/media_import.dart';
 import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
+import 'package:apuntes/io/export_folder.dart';
+import 'package:apuntes/io/media_import.dart';
 import 'package:archive/archive.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart' hide testWidgets;
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pdf/widgets.dart' as pw;
 
 import '../helpers.dart';
 import '../tablet_sim.dart';
@@ -60,6 +61,56 @@ void libraryTests() {
     },
   );
 
+  testWidgets(
+    'importar archivo: un PDF y una imagen crean cada uno un cuaderno nuevo; otro archivo avisa y no crea nada',
+    (t) async {
+      final pdfBytes = (await t.runAsync(() async {
+        final d = pw.Document();
+        for (var i = 1; i <= 3; i++) {
+          d.addPage(pw.Page(build: (_) => pw.Text('Pagina $i')));
+        }
+        return Uint8List.fromList(await d.save());
+      }))!;
+      final imgBytes = (await t.runAsync(() async => (await fakeImage(300, 200)).readAsBytes()))!;
+      final saved = Pickers.importFile;
+      addTearDown(() => Pickers.importFile = saved);
+      await start(t);
+
+      Future<void> importar((Uint8List, String) f) async {
+        Pickers.importFile = () async => f;
+        await t.tap(find.byKey(const Key('new')));
+        await settle(t, 600);
+        await t.tap(find.byKey(const Key('importNotebook')));
+        await settle(t, 2000);
+      }
+
+      await importar((pdfBytes, 'Guia.pdf'));
+      expect(find.byKey(const Key('nb-Guia')), findsOneWidget);
+      var s = Storage(root: root);
+      await s.init();
+      var doc = await s.loadNotebook(await savedNotebook('Guia'));
+      expect(doc.sheetCount, 3);
+      expect(doc.items.values.map((i) => [i.type, i.page]).toList(), [
+        ['pdf', 0],
+        ['pdf', 1],
+        ['pdf', 2],
+      ]);
+
+      await importar((imgBytes, 'Foto.png'));
+      expect(find.byKey(const Key('nb-Foto')), findsOneWidget);
+      doc = await s.loadNotebook(await savedNotebook('Foto'));
+      expect(doc.sheetCount, 1);
+      expect(doc.items.values.single.type, 'image');
+
+      final before = (await s.loadIndex()).notebooks.length;
+      await importar((Uint8List.fromList('hola'.codeUnits), 'nota.txt'));
+      expect(find.textContaining('No se puede importar'), findsOneWidget);
+      s = Storage(root: root);
+      await s.init();
+      expect((await s.loadIndex()).notebooks.length, before, reason: 'no se creó nada');
+    },
+  );
+
   testWidgets('exportar carpeta: un .zip con una carpeta por cuaderno y sus PNG', (t) async {
     await start(t);
     await createNotebook(t, 'Apuntes'); // se abre solo: dibujar un trazo y volver
@@ -77,7 +128,7 @@ void libraryTests() {
     Uint8List? zipBytes;
     String? zipName;
     final savedZip = saveFolderZip;
-    saveFolderZip = (zip, name) async {
+    saveFolderZip = (zip, name, {required texts}) async {
       zipBytes = await zip.readAsBytes();
       zipName = name;
       return true;
@@ -125,7 +176,7 @@ void libraryTests() {
 
     Uint8List? zipBytes;
     final savedZip = saveFolderZip, savedPick = Pickers.folderZip;
-    saveFolderZip = (zip, name) async {
+    saveFolderZip = (zip, name, {required texts}) async {
       zipBytes = await zip.readAsBytes();
       return true;
     };
@@ -285,5 +336,46 @@ void libraryTests() {
     await settle(t, 600);
     expect(find.byKey(const Key('nb-Álgebra lineal')), findsNothing);
     expect(find.byKey(const Key('folder-Análisis')), findsOneWidget);
+  });
+
+  testWidgets('papelera: borrar manda a la papelera, restaurar lo devuelve y borrar del todo lo saca (issue #84)', (t) async {
+    await start(t);
+    await createNotebook(t, 'Reciclable');
+    final id = (await savedNotebook('Reciclable')).id;
+    // borrar desde ⋮: va a la papelera
+    await tapMoreIcon(t, 'delete');
+    await t.tap(find.byKey(const Key('confirmDelete')));
+    await settle(t, 1200);
+    expect(find.byKey(const Key('nb-Reciclable')), findsNothing);
+    // verla en la papelera y restaurarla
+    await t.tap(find.byKey(const Key('libraryMenu')));
+    await settle(t, 600);
+    await t.tap(find.byKey(const Key('trashMenu')));
+    await settle(t, 600);
+    expect(find.byKey(Key('trashItem-$id')), findsOneWidget);
+    await t.tap(find.byKey(Key('trashRestore-$id')));
+    await settle(t, 800);
+    expect(find.byKey(Key('trashItem-$id')), findsNothing);
+    expect(find.byKey(const Key('trashEmptyText')), findsOneWidget);
+    await t.tap(find.byType(BackButton)); // pageBack() busca el BackButton de Flutter, no el de material_ui
+    await settle(t, 1200);
+    expect(find.byKey(const Key('nb-Reciclable')), findsOneWidget);
+    // de nuevo a la papelera y borrarla del todo
+    await t.tap(find.byKey(const Key('nb-Reciclable')));
+    await settle(t, 1200);
+    await tapMoreIcon(t, 'delete');
+    await t.tap(find.byKey(const Key('confirmDelete')));
+    await settle(t, 1200);
+    expect(find.byKey(const Key('nb-Reciclable')), findsNothing);
+    await t.tap(find.byKey(const Key('libraryMenu')));
+    await settle(t, 600);
+    await t.tap(find.byKey(const Key('trashMenu')));
+    await settle(t, 600);
+    expect(find.byKey(Key('trashItem-$id')), findsOneWidget);
+    await t.tap(find.byKey(Key('trashDelete-$id')));
+    await settle(t, 400);
+    await t.tap(find.byKey(const Key('confirmDelete')));
+    await settle(t, 800);
+    expect(find.byKey(const Key('trashEmptyText')), findsOneWidget);
   });
 }

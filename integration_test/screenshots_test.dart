@@ -8,15 +8,15 @@ import 'dart:math';
 
 import 'package:apuntes/app/app.dart';
 import 'package:apuntes/core/domain/domain.dart';
-import 'package:apuntes/data/media_import.dart';
 import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:apuntes/features/editor/page_editor/pdf_page_image.dart';
+import 'package:apuntes/io/media_import.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart' hide testWidgets;
 import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../test/helpers/fake_backend.dart';
 import '../test/helpers/fake_remote_store.dart';
@@ -53,7 +53,7 @@ void main() {
       await s.init();
       await seedLibrary(s);
 
-      await t.pumpWidget(ApuntesApp(root: root));
+      await t.pumpWidget(VynoteApp(root: root));
       await settle(t, 3000); // que carguen las miniaturas
 
       // en Android hay que pasar la superficie a imagen una sola vez, antes de la primera captura
@@ -89,7 +89,7 @@ void main() {
 
       // ---- cuadernos extra: se suman DESPUÉS de las capturas de arriba para que no cambien la biblioteca ----
       await seedExtras(s);
-      await t.pumpWidget(ApuntesApp(key: UniqueKey(), root: root));
+      await t.pumpWidget(VynoteApp(key: UniqueKey(), root: root));
       await settle(t, 2500);
 
       Future<void> open(String name) async {
@@ -188,7 +188,7 @@ void main() {
 
       // 07a: la hoja de sincronización con Google Drive (remoto y cuenta de mentira; nunca el Google real)
       await t.pumpWidget(
-        ApuntesApp(
+        VynoteApp(
           key: UniqueKey(),
           root: root,
           backend: FakeBackend(FakeRemoteStore(), account: 'ana@example.com'),

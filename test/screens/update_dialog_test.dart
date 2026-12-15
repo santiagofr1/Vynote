@@ -1,11 +1,12 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:apuntes/core/domain/version.dart';
-import 'package:apuntes/data/updates.dart';
 import 'package:apuntes/l10n/l10n.dart';
+import 'package:apuntes/platform/updates.dart';
 import 'package:apuntes/shared/dialogs/update_dialog.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   final info = UpdateInfo(
@@ -57,7 +58,7 @@ void main() {
     addTearDown(t.view.reset);
     await t.pumpWidget(
       MaterialApp(
-        localizationsDelegates: L.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: L.supportedLocales,
         locale: const Locale('es'),
 
@@ -228,5 +229,46 @@ void main() {
     await open(t);
     await update(t);
     expect(find.text('No pudimos abrir el instalador. Probá de nuevo en un rato.'), findsOneWidget);
+  });
+
+  test('formatDownloadSize: KB enteros bajo 1 MB y MB con un decimal', () {
+    expect(formatDownloadSize(0, 'es'), '0 KB');
+    expect(formatDownloadSize(524288, 'es'), '512 KB');
+    expect(formatDownloadSize(12897484, 'es'), '12,3 MB');
+    expect(formatDownloadSize(12897484, 'pt'), '12,3 MB');
+    expect(formatDownloadSize(12897484, 'en'), '12.3 MB');
+  });
+
+  testWidgets('el cartel de descarga muestra los MB bajados y el total (#75)', (t) async {
+    final wait = Completer<File?>();
+    Updates.download = (i, progress, cancel) {
+      progress(12897484, 50331648);
+      return wait.future;
+    };
+    await open(t);
+    await t.tap(find.byKey(const Key('updateNow')));
+    await t.pump();
+    await t.pump();
+    final text = t.widget<Text>(find.byKey(const Key('updateProgressText'))).data!;
+    expect(text, contains('12,3 MB de 48,0 MB'));
+    expect(text, contains('26 %'));
+    wait.complete(null);
+    await t.pumpAndSettle();
+  });
+
+  testWidgets('sin tamaño total muestra solo lo bajado y la barra indeterminada (#75)', (t) async {
+    final wait = Completer<File?>();
+    Updates.download = (i, progress, cancel) {
+      progress(1000, -1);
+      return wait.future;
+    };
+    await open(t);
+    await t.tap(find.byKey(const Key('updateNow')));
+    await t.pump();
+    await t.pump();
+    expect(t.widget<Text>(find.byKey(const Key('updateProgressText'))).data, '1 KB');
+    expect(t.widget<LinearProgressIndicator>(find.byKey(const Key('updateProgress'))).value, isNull);
+    wait.complete(null);
+    await t.pumpAndSettle();
   });
 }

@@ -4,14 +4,14 @@ import 'dart:io';
 
 import 'package:apuntes/app/app.dart';
 import 'package:apuntes/core/domain/domain.dart';
-import 'package:apuntes/data/export.dart';
-import 'package:apuntes/data/media_import.dart';
 import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:apuntes/features/editor/page_editor/viewport.dart' show kTopPad;
-import 'package:flutter/material.dart';
+import 'package:apuntes/io/export.dart';
+import 'package:apuntes/io/media_import.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart' hide testWidgets;
+import 'package:material_ui/material_ui.dart';
 
 import '../helpers.dart';
 import '../tablet_sim.dart';
@@ -298,14 +298,14 @@ void notebookTests() {
     await t.tap(find.byKey(const Key('pagesBtn')));
     await settle(t, 600);
     Uint8List? saved;
-    final savedSave = saveVynote, savedPick = Pickers.vynote;
-    saveVynote = (bytes, name) async {
+    final savedSave = saveVynote, savedPick = Pickers.importFile;
+    saveVynote = (bytes, name, {required texts}) async {
       saved = bytes;
       return true;
     };
     addTearDown(() {
       saveVynote = savedSave;
-      Pickers.vynote = savedPick;
+      Pickers.importFile = savedPick;
     });
     await openMore(t, 'Exportar');
     await t.tap(find.byKey(const Key('export-vynote')));
@@ -313,7 +313,7 @@ void notebookTests() {
     expect(saved, isNotNull);
     await t.tap(find.byKey(const Key('back')));
     await settle(t, 1200);
-    Pickers.vynote = () async => saved;
+    Pickers.importFile = () async => (saved!, 'Tres.vynote');
     await t.tap(find.byKey(const Key('new')));
     await settle(t, 600);
     await t.tap(find.byKey(const Key('importNotebook')));
@@ -447,7 +447,7 @@ void notebookTests() {
     sim(t); // en la PC: densidad y barra de la tablet; el tamaño es el de acá abajo
     t.view.physicalSize = const Size(1200, 800) * t.view.devicePixelRatio;
     addTearDown(t.view.resetPhysicalSize);
-    await t.pumpWidget(ApuntesApp(root: root));
+    await t.pumpWidget(VynoteApp(root: root));
     await settle(t, 1500);
     await createNotebook(t, 'IndiceSalto');
     final ed = editor(t);

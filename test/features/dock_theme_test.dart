@@ -4,11 +4,14 @@ import 'dart:math';
 import 'package:apuntes/app/app.dart';
 import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/features/editor/panels/dock_layout.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../helpers/l10n_app.dart';
+
+/// Sin isolates: Isolate.run no anda dentro del reloj falso de los tests de widgets.
+const _opts = StorageOptions(isolates: false);
 
 /// Barra acoplable (arriba / izquierda / derecha) y tema claro / oscuro.
 void main() {
@@ -153,11 +156,9 @@ void main() {
   group('tema claro y oscuro', () {
     late Directory root;
     setUp(() async {
-      Storage.useIsolates = false;
       root = await Directory.systemTemp.createTemp('apuntes_tema');
     });
     tearDown(() async {
-      Storage.useIsolates = true;
       if (await root.exists()) await root.delete(recursive: true);
     });
 
@@ -177,7 +178,7 @@ void main() {
           t.platformDispatcher.platformBrightnessTestValue = b;
           addTearDown(t.view.reset);
           addTearDown(t.platformDispatcher.clearPlatformBrightnessTestValue);
-          await t.pumpWidget(ApuntesApp(root: root));
+          await t.pumpWidget(VynoteApp(root: root, storageOptions: _opts));
           for (var i = 0; i < 100 && find.byKey(const Key('new')).evaluate().isEmpty; i++) {
             await settle(t, 100);
           }

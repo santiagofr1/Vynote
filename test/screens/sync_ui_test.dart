@@ -6,28 +6,30 @@ import 'package:apuntes/data/sheet_codec.dart';
 import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:apuntes/features/notebook/notebook_screen.dart';
+import 'package:apuntes/rendering/text_flow.dart';
 import 'package:apuntes/sync/sync_engine.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../helpers/fake_backend.dart';
 import '../helpers/fake_remote_store.dart';
+
+/// Sin isolates: Isolate.run no anda dentro del reloj falso de los tests de widgets.
+const _opts = StorageOptions(isolates: false);
 
 /// Menú ⋮ de la biblioteca → "Sincronización con Google Drive".
 void main() {
   late Directory root;
   setUp(() async {
-    Storage.useIsolates = false;
     root = await Directory.systemTemp.createTemp('apuntes_sync_ui');
     final nb = Notebook.create('Uno');
     nb.sheets.add(nb.newSheet());
-    final s = Storage(root: root);
+    final s = Storage(root: root, options: _opts);
     await s.init();
     await s.saveNotebook(NotebookDoc(nb));
     await s.saveIndex(NotesIndex(notebooks: [nb]));
   });
   tearDown(() async {
-    Storage.useIsolates = true;
     await Storage.settleWrites(); // escrituras en segundo plano de saveIndex
     await root.delete(recursive: true);
   });
@@ -51,7 +53,7 @@ void main() {
     t.view.physicalSize = const Size(1600, 1000);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
-    await t.pumpWidget(ApuntesApp(root: root, backend: b));
+    await t.pumpWidget(VynoteApp(root: root, backend: b, storageOptions: _opts));
     for (var i = 0; i < 50 && find.byKey(const Key('nb-Uno')).evaluate().isEmpty; i++) {
       await settle(t, 100);
     }
@@ -98,7 +100,7 @@ void main() {
     t.view.physicalSize = const Size(1600, 1000);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
-    await t.pumpWidget(ApuntesApp(root: root, backend: b));
+    await t.pumpWidget(VynoteApp(root: root, backend: b, storageOptions: _opts));
     await until(t, () => find.byKey(const Key('syncIndicator')).evaluate().isNotEmpty);
     expect(find.byKey(const Key('syncIndicator')), findsOneWidget);
     await until(t, () => find.byTooltip('Sincronizado').evaluate().isNotEmpty);
@@ -114,10 +116,10 @@ void main() {
     final r = FakeRemoteStore();
     final b = FakeBackend(r);
     await b.signIn();
-    final mine = Storage(root: root);
+    final mine = Storage(root: root, options: _opts);
     final other = (await t.runAsync(() => Directory.systemTemp.createTemp('apuntes_sync_ui_otro')))!;
     addTearDown(() => other.delete(recursive: true));
-    final s2 = Storage(root: other);
+    final s2 = Storage(root: other, options: _opts);
     // (archivos de verdad: dentro del reloj falso hace falta runAsync)
     await t.runAsync(() async {
       await mine.init();
@@ -133,7 +135,7 @@ void main() {
   Future<void> otherWrites(WidgetTester t, Storage s2, FakeRemoteStore r, String text) => t.runAsync(() async {
     final idx2 = await s2.loadIndex();
     final d2 = await s2.loadNotebook(idx2.notebooks.first);
-    d2.texts['t'] = TextBlock('t', 90, 44, 800, text);
+    d2.texts['t'] = TextBlock('t', flowLeft('a4'), 44, flowWidth('a4'), text);
     d2.markDirtyAt(44);
     await s2.saveNotebook(d2);
     await s2.saveIndex(idx2);
@@ -145,11 +147,12 @@ void main() {
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     await t.pumpWidget(
-      ApuntesApp(
+      VynoteApp(
         root: root,
         backend: b,
         syncPoll: const Duration(milliseconds: 500),
         syncDebounce: const Duration(milliseconds: 200),
+        storageOptions: _opts,
       ),
     );
     await until(t, () => find.byKey(const Key('nb-Uno')).evaluate().isNotEmpty);
@@ -191,7 +194,7 @@ void main() {
     await t.runAsync(() async {
       final nb = (await d.mine.loadIndex()).notebooks.first;
       final f = d.mine.sheetFile(nb.id, nb.sheets.first.id);
-      await f.writeAsBytes(encodeSheet(SheetContent(texts: [TextBlock('l', 90, 44, 800, 'escrito acá')])));
+      await f.writeAsBytes(encodeSheet(SheetContent(texts: [TextBlock('l', flowLeft('a4'), 44, flowWidth('a4'), 'escrito acá')])));
     });
     await otherWrites(t, d.s2, d.r, 'escrito en la otra tablet');
     await until(t, () => find.byKey(const Key('remoteBanner')).evaluate().isNotEmpty);

@@ -12,14 +12,15 @@ import 'package:flutter_test/flutter_test.dart';
 import '../helpers/fake_remote_store.dart';
 import '../helpers/stress.dart';
 
+/// Sin isolates: Isolate.run no anda dentro del reloj falso de los tests de widgets.
+const _opts = StorageOptions(isolates: false);
+
 /// Sincronización con dos dispositivos contra un remoto en memoria, a la mala: ediciones concurrentes de las mismas hojas,
 /// cortes de red en cualquier punto, archivos rotos en la nube, JSON de la nube con forma rara.
 /// Invariantes: (1) lo escrito en CUALQUIER dispositivo no se pierde (conflicto = se conservan las dos versiones);
 /// (2) después de sincronizar hasta que no haya nada que hacer, los dos dispositivos tienen los mismos archivos;
 /// (3) un archivo malo de la nube no toca lo local ni impide sincronizar el resto.
 void main() {
-  setUpAll(() => Storage.useIsolates = false);
-  tearDownAll(() => Storage.useIsolates = true);
 
   final dirs = <Directory>[];
   tearDown(() async {
@@ -33,7 +34,7 @@ void main() {
   Future<Storage> device() async {
     final d = await Directory.systemTemp.createTemp('apuntes_sync_stress');
     dirs.add(d);
-    final s = Storage(root: d);
+    final s = Storage(root: d, options: _opts);
     await s.init();
     return s;
   }

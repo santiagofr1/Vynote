@@ -1,0 +1,20 @@
+[package]
+name = "vynote_spell"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["staticlib", "cdylib"]
+
+[dependencies]
+# Corrector compatible con los diccionarios de Hunspell (el del editor Helix). MPL-2.0.
+spellbook = "0.4.2"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+# unwind (no abort): un pánico se ataja en cada función y vuelve como error, sin tirar la app
+panic = "unwind"
+strip = true

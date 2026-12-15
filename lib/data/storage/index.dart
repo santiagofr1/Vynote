@@ -17,9 +17,10 @@ extension StorageIndex on Storage {
       final text = await indexFile.readAsString();
       j = jsonDecode(text) as Map;
       _lastIndexCloud = _cloudIndexKey(text);
-    } catch (_) {
+    } catch (e) {
       // index.json no está o no se puede leer: se recupera abajo
       if (await indexFile.exists()) {
+        Log.w('storage', 'index.json ilegible, se aparta y se recupera del respaldo', e);
         // ilegible: se guarda aparte en vez de pisarlo con el cuaderno de ejemplo
         await indexFile.rename('${indexFile.path}.corrupto-${DateTime.now().millisecondsSinceEpoch}');
       }
@@ -89,8 +90,9 @@ extension StorageIndex on Storage {
         tmp.writeAsBytesSync(bytes, flush: true);
         tmp.renameSync(indexBackup.path);
       }
-    } catch (_) {
+    } catch (e) {
       // no había índice, o no sirve: el respaldo que hay se queda
+      if (indexFile.existsSync()) Log.w('storage', 'index.json no se pudo copiar al respaldo, queda el anterior', e);
     }
   }
 
@@ -148,7 +150,8 @@ extension StorageIndex on Storage {
       final Map j;
       try {
         j = jsonDecode(f.readAsStringSync()) as Map;
-      } catch (_) {
+      } catch (e) {
+        Log.w('storage', '${f.path} ilegible, no se le actualiza el meta', e);
         return; // roto: lo maneja _readSheetList
       }
       if (j['sheets'] is! List) return;
@@ -207,7 +210,10 @@ extension StorageIndex on Storage {
         try {
           final m = jsonDecode(await File('${d.path}/notebook.json').readAsString());
           if (m is Map && m['sheets'] is List) j = m;
-        } catch (_) {
+        } catch (e) {
+          if (File('${d.path}/notebook.json').existsSync()) {
+            Log.w('storage', '$id/notebook.json ilegible, se rearma con las hojas que haya', e);
+          }
           // notebook.json ilegible: se rearma con las hojas que haya en disco
         }
         var hasSheets = false;

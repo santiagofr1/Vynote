@@ -1,16 +1,16 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../core/domain/ports.dart';
 import '../../core/log.dart';
-import '../../data/updates.dart';
 import '../../l10n/l10n.dart';
 import '../../l10n/language_settings.dart';
-import '../editor/platform/handwriting.dart';
-import '../editor/platform/link_open.dart';
+import '../../platform/handwriting.dart';
+import '../../platform/link_open.dart';
+import '../../platform/updates.dart';
 
 const kSourceUrl = 'https://github.com/santiagofr1/Vynote';
 const kPrivacyUrl = 'https://github.com/santiagofr1/Vynote/blob/main/PRIVACY.md';
@@ -146,7 +146,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onTap: _pickAppLanguage,
           ),
           // sin reconocedor (F-Droid, PC) no hay letra a mano que leer
-          if (handwriting != null) ...[
+          if (HandwritingScope.of(context) != null) ...[
             ListTile(
               key: const Key('settingsInkLanguage'),
               leading: const Icon(Symbols.draw, weight: 300),
@@ -159,6 +159,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: Text(l.settingsInkHelp, style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant)),
             ),
           ],
+          SwitchListTile(
+            key: const Key('settingsSpellCheck'),
+            secondary: const Icon(Symbols.spellcheck, weight: 300),
+            title: Text(l.settingsSpellCheck),
+            subtitle: Text(l.settingsSpellCheckHelp),
+            value: lang.spellCheck,
+            onChanged: (v) {
+              lang.spellCheck = v;
+              widget.store.savePrefs({'spellCheck': v});
+            },
+          ),
           if (Updates.platform() != null) ...[
             _section(l.settingsSectionUpdates),
             SwitchListTile(

@@ -4,17 +4,17 @@ extension ScreenApi on PageEditorState {
   // ---------------- lo que usa la pantalla del cuaderno ----------------
   /// Centro de lo que se está viendo, en coordenadas de la página.
   Offset get viewCenter {
-    final vw = hscroll.hasClients ? hscroll.position.viewportDimension : kW * scale;
-    final vh = scroll.hasClients ? scroll.position.viewportDimension : 600.0;
-    final c = layout.toPage(Offset(vw / 2, vh / 2), _scrollOffset);
+    final vw = vp.hscroll.hasClients ? vp.hscroll.position.viewportDimension : kW * scale;
+    final vh = vp.scroll.hasClients ? vp.scroll.position.viewportDimension : 600.0;
+    final c = vp.layout.toPage(Offset(vw / 2, vh / 2), _scrollOffset);
     return Offset(c.dx.clamp(0, doc.width), c.dy.clamp(0, doc.h));
   }
 
   /// Lo que se está viendo, en coordenadas de la página.
   Rect get _viewRect {
-    final vw = hscroll.hasClients ? hscroll.position.viewportDimension : kW * scale;
-    final vh = scroll.hasClients ? scroll.position.viewportDimension : 600.0;
-    return Rect.fromPoints(layout.toPage(Offset.zero, _scrollOffset), layout.toPage(Offset(vw, vh), _scrollOffset));
+    final vw = vp.hscroll.hasClients ? vp.hscroll.position.viewportDimension : kW * scale;
+    final vh = vp.scroll.hasClients ? vp.scroll.position.viewportDimension : 600.0;
+    return Rect.fromPoints(vp.layout.toPage(Offset.zero, _scrollOffset), vp.layout.toPage(Offset(vw, vh), _scrollOffset));
   }
 
   /// Hoja que se está viendo (0, 1, 2...).
@@ -42,15 +42,15 @@ extension ScreenApi on PageEditorState {
   /// Lleva la vista al principio de la hoja [k].
   void scrollToSheet(int k, {bool animate = true}) {
     if (!mounted) return;
-    if (!scroll.hasClients || !scroll.position.hasContentDimensions) {
+    if (!vp.scroll.hasClients || !vp.scroll.position.hasContentDimensions) {
       WidgetsBinding.instance.addPostFrameCallback((_) => scrollToSheet(k, animate: animate));
       return;
     }
-    final y = (k.clamp(0, doc.sheetCount - 1) * kSheetStep * scale).clamp(0.0, scroll.position.maxScrollExtent);
+    final y = (k.clamp(0, doc.sheetCount - 1) * kSheetStep * scale).clamp(0.0, vp.scroll.position.maxScrollExtent);
     if (animate) {
       _animateToTarget((docY: k.clamp(0, doc.sheetCount - 1) * kSheetStep, px: -kTopPad), kScrollToAnim);
     } else {
-      scroll.jumpTo(y);
+      vp.scroll.jumpTo(y);
     }
   }
 
@@ -68,6 +68,7 @@ extension ScreenApi on PageEditorState {
 
   void _afterSheetOps() {
     texts.attach(doc);
+    _convertAll();
     _edgeStop();
     sel.clear();
     pointer = null;
@@ -80,9 +81,9 @@ extension ScreenApi on PageEditorState {
     _touchAll();
     liveTick.value++;
     _updateVisibleSheet();
-    _syncedRange = null;
-    _requestSync();
-    _scheduleUnload();
+    loader.invalidate();
+    loader.request();
+    loader.scheduleUnload();
   }
 
   /// Hoja agregada al final (tirar o menú): se puede deshacer.
@@ -99,7 +100,7 @@ extension ScreenApi on PageEditorState {
   void _insertAt(Item it, Offset c, {VoidCallback? onInserted}) {
     final y = max(0.0, c.dy - it.h / 2);
     if (!_loadedAt(y)) {
-      _whenLoaded([doc.sheets[doc.sheetOfY(y)].id], () => _insertAt(it, c, onInserted: onInserted));
+      loader.whenLoaded([doc.sheets[doc.sheetOfY(y)].id], () => _insertAt(it, c, onInserted: onInserted));
       return;
     }
     it.x = (c.dx - it.w / 2).clamp(10.0, max(10.0, doc.width - it.w - 10));
@@ -107,8 +108,10 @@ extension ScreenApi on PageEditorState {
     it.z = doc.nextZ();
     doc.items[it.id] = it;
     _pushUndo(EditAction(doc, itemBefore: {it.id: null}, itemAfter: {it.id: it.copy()}));
-    if (desktopUi && it.type == 'sticky') {
-      _editSticky(it); // en PC la nota sale lista para escribir (#63)
+    if (it.type == 'sticky') {
+      // en PC la nota sale lista para escribir con el teclado (#63); en la tablet queda la herramienta que estaba, así se
+      // escribe encima con el lápiz sin cambiar de herramienta (#69). Se mueve por su agarradera con cualquiera.
+      if (desktopUi) _editSticky(it);
     } else {
       _setTool(Tool.select);
       sel.replace(items: [it.id]);
@@ -136,6 +139,7 @@ extension ScreenApi on PageEditorState {
     if (_placing == null) return false;
     _placeHover = null;
     _set(() => _placing = null);
+    ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar(); // el aviso de "tocá donde va" (#77)
     return true;
   }
 
@@ -144,6 +148,7 @@ extension ScreenApi on PageEditorState {
     _placing = null;
     _placeHover = null;
     _placedAt = DateTime.now();
+    ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar(); // el aviso de "tocá donde va" (#77)
     _insertAt(it, p);
   }
 
@@ -187,6 +192,26 @@ extension ScreenApi on PageEditorState {
     _set(() {});
   }
 
+  /// Pinta de [color] las notas adhesivas [ids] (una sola acción para deshacer); las que ya tienen ese color no cuentan.
+  void setStickyColor(Iterable<String> ids, String color) {
+    final before = <String, Item>{}, after = <String, Item>{};
+    for (final id in ids) {
+      final it = doc.items[id];
+      if (it == null || it.type != 'sticky' || it.color == color) continue;
+      before[id] = it.copy();
+      doc.markDirtyElement(it);
+      it.color = color;
+      doc.markDirtyElement(it);
+      after[id] = it.copy();
+    }
+    if (before.isEmpty) return;
+    _pushUndo(EditAction(doc, itemBefore: before, itemAfter: after));
+    _changed();
+    _set(() {});
+  }
+
+  void _setStickyColorSel(String c) => setStickyColor(sel.items.toList(), c);
+
   /// Pide el nombre del audio elegido (barrita de la selección).
   Future<void> _renameSel() async {
     final it = sel.itemsOf(doc).singleOrNull;
@@ -206,14 +231,14 @@ extension ScreenApi on PageEditorState {
   /// Lleva la vista al elemento [id] sin elegirlo ni cambiar de herramienta (el indicador de grabación).
   void scrollToItem(String id) {
     final it = doc.items[id];
-    if (it == null || !scroll.hasClients) return;
+    if (it == null || !vp.scroll.hasClients) return;
     _animateToTarget((docY: it.y, px: -_kScrollTargetLead), kScrollToAnim);
   }
 
   /// Lleva la vista a la altura [yLocal] (local a la hoja) de la hoja [k], dejándola a ~120 px de arriba (el índice).
   void scrollToSheetY(int k, double yLocal) {
     if (!mounted) return;
-    if (!scroll.hasClients || !scroll.position.hasContentDimensions) {
+    if (!vp.scroll.hasClients || !vp.scroll.position.hasContentDimensions) {
       WidgetsBinding.instance.addPostFrameCallback((_) => scrollToSheetY(k, yLocal));
       return;
     }

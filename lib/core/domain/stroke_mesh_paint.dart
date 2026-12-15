@@ -28,7 +28,7 @@ void _paintRange(Stroke s, int a, int b, double feather, List<MeshPart> out) {
 /// Las puntas desflecadas del pincel solo van en el inicio y el fin reales del trazo (no en los cortes entre partes).
 MeshPart _paintPart(Stroke s, int a, int b, double feather) {
   final p = s.pts, n = s.n;
-  final w = _W(true), sw = max(s.w, 1.0), hw = sw / 2;
+  final w = _W(true, _capFor(s.k, b - a)), sw = max(s.w, 1.0), hw = sw / 2;
   final pp = s.pp ?? const PaintParams();
   final showShapes = pp.shapes && s.k != 'paint-none';
   final bgOn = pp.bg || (!showShapes && pp.glitter <= 0); // defensivo: nunca un trazo invisible
@@ -84,7 +84,7 @@ MeshPart _paintPart(Stroke s, int a, int b, double feather) {
       if (i == b - 1) iE = xs.length - 1;
     }
   }
-  final ra = List<double>.filled(xs.length, 0);
+  final ra = _f64(xs.length, 0);
   for (var i = 1; i < xs.length; i++) {
     ra[i] = ra[i - 1] + dist(xs[i - 1], ys[i - 1], xs[i], ys[i]);
   }
@@ -108,7 +108,7 @@ MeshPart _paintPart(Stroke s, int a, int b, double feather) {
   }
   if (!addedE) us.add(arcE);
   final me = us.length;
-  final ex = List<double>.filled(me, 0), ey = List<double>.filled(me, 0);
+  final ex = _f64(me, 0), ey = _f64(me, 0);
   var rj = 1;
   for (var i = 0; i < me; i++) {
     final u = us[i];
@@ -144,7 +144,7 @@ MeshPart _paintPart(Stroke s, int a, int b, double feather) {
     return (xs[lo - 1] + (xs[lo] - xs[lo - 1]) * t, ys[lo - 1] + (ys[lo] - ys[lo - 1]) * t);
   }
 
-  final tx = List<double>.filled(me, 1), ty = List<double>.filled(me, 0);
+  final tx = _f64(me, 1), ty = _f64(me, 0);
   for (var i = 0; i < me; i++) {
     final (x0, y0) = rawAt(max(us[i] - hw / 2, 0));
     final (x1, y1) = rawAt(min(us[i] + hw / 2, ra.last));
@@ -164,11 +164,11 @@ MeshPart _paintPart(Stroke s, int a, int b, double feather) {
     tx[i] = dx / l;
     ty[i] = dy / l;
   }
-  var kap = List<double>.filled(me, 0);
+  var kap = _f64(me, 0);
   for (var i = 1; i < me - 1; i++) {
     kap[i] = (tx[i - 1] * ty[i + 1] - ty[i - 1] * tx[i + 1]) / max(us[i + 1] - us[i - 1], 1e-6);
   }
-  final ks = List<double>.of(kap); // un promedio de 3 muestras saca el ruido del re-muestreo
+  final ks = Float64List.fromList(kap); // un promedio de 3 muestras saca el ruido del re-muestreo
   for (var i = 1; i < me - 1; i++) {
     ks[i] = (kap[i - 1] + kap[i] * 2 + kap[i + 1]) / 4;
   }
@@ -177,10 +177,17 @@ MeshPart _paintPart(Stroke s, int a, int b, double feather) {
   // 4) lo propio: arrays cortados a [i0, i1]
   final m = i1 - i0 + 1;
   final sx = ex.sublist(i0, i1 + 1), sy = ey.sublist(i0, i1 + 1);
-  final nx = [for (var i = i0; i <= i1; i++) -ty[i]], ny = [for (var i = i0; i <= i1; i++) tx[i]];
+  final nx = Float64List(m), ny = Float64List(m);
+  for (var i = 0; i < m; i++) {
+    nx[i] = -ty[i0 + i];
+    ny[i] = tx[i0 + i];
+  }
   final stx = tx.sublist(i0, i1 + 1), sty = ty.sublist(i0, i1 + 1);
   final sk = kap.sublist(i0, i1 + 1);
-  final arc = [for (var i = i0; i <= i1; i++) us[i] - arcS];
+  final arc = Float64List(m);
+  for (var i = 0; i < m; i++) {
+    arc[i] = us[i0 + i] - arcS;
+  }
   final total = arc[m - 1];
 
   /// Corrimiento [off] sobre la normal en la muestra [i], sin pasar del radio de curvatura del lado interno.

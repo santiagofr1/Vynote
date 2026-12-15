@@ -5,14 +5,17 @@ import 'dart:typed_data';
 
 import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:apuntes/data/vynote_file.dart';
+import 'package:apuntes/data/sync_paths.dart';
+import 'package:apuntes/io/vynote_file.dart';
 import 'package:apuntes/sync/sync_engine.dart';
-import 'package:apuntes/sync/sync_paths.dart';
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fake_remote_store.dart';
 import '../helpers/stress.dart';
+
+/// Sin isolates: Isolate.run no anda dentro del reloj falso de los tests de widgets.
+const _opts = StorageOptions(isolates: false);
 
 /// Entradas de afuera que no son de fiar: un `.vynote` armado a mano o roto, un `index.json` que llega de la nube, rutas
 /// de sync, nombres de cuaderno raros. Invariantes: (1) NUNCA se lee, escribe ni borra nada fuera de la carpeta de datos;
@@ -22,12 +25,10 @@ void main() {
   late Directory sandbox, root;
   late Storage store;
 
-  setUpAll(() => Storage.useIsolates = false);
-  tearDownAll(() => Storage.useIsolates = true);
   setUp(() async {
     sandbox = await Directory.systemTemp.createTemp('apuntes_hostil');
     root = Directory('${sandbox.path}/datos')..createSync();
-    store = Storage(root: root);
+    store = Storage(root: root, options: _opts);
     await store.init();
   });
   tearDown(() async {
@@ -328,7 +329,7 @@ void main() {
       final nbs = [for (final n in kNombresRaros) Notebook.create(n)];
       await store.saveIndex(NotesIndex(notebooks: nbs));
       await Storage.settleWrites();
-      final s2 = Storage(root: root);
+      final s2 = Storage(root: root, options: _opts);
       await s2.init();
       final back = await s2.loadIndex();
       expect([for (final n in back.notebooks) n.name], kNombresRaros);

@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:apuntes/core/domain/domain.dart';
+import 'package:apuntes/io/mind_map_png.dart';
 import 'package:apuntes/rendering/mind_map_painter.dart';
 import 'package:flutter_test/flutter_test.dart';
 

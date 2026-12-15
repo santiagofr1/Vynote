@@ -1,4 +1,4 @@
-import 'dart:math' show min;
+import 'dart:math' show max, min;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'dart:ui';
@@ -224,8 +224,10 @@ void paintStrokeLegacy(Canvas c, Stroke s) {
   // con opacidad: se dibuja en una capa para que no se oscurezcan las uniones
   final layered = s.o < .999;
   if (layered) c.saveLayer(s.bounds, Paint()..color = Color.fromRGBO(0, 0, 0, s.o));
-  if (s.k == 'calli' || s.k == 'chisel') {
+  if (s.k == 'calli') {
     _calli(c, s);
+  } else if (s.k == 'chisel') {
+    _chisel(c, s);
   } else if (s.k == 'fountain') {
     _variable(c, s, .15, 1.7, true);
   } else {
@@ -332,6 +334,30 @@ void _pencil(Canvas c, Stroke s) {
   }
 }
 
+/// rotulador biselado (igual que su malla): punta ancha a 30°, sin presión, con cuerpo y extremos rectos
+void _chisel(Canvas c, Stroke s) {
+  final p = s.pts, n = s.n;
+  final fill = Paint()..color = s.color;
+  final line = Paint()
+    ..color = s.color
+    ..strokeCap = StrokeCap.butt
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = max(s.w * 1.4, .6);
+  final nb = const Offset(.866, -.5) * (s.w * 1.6);
+  for (var i = 0; i < n; i++) {
+    final b = Offset(p[i * 3], p[i * 3 + 1]);
+    final a = i == 0 ? b : Offset(p[i * 3 - 3], p[i * 3 - 2]);
+    final path = Path()
+      ..moveTo((a + nb).dx, (a + nb).dy)
+      ..lineTo((b + nb).dx, (b + nb).dy)
+      ..lineTo((b - nb).dx, (b - nb).dy)
+      ..lineTo((a - nb).dx, (a - nb).dy)
+      ..close();
+    c.drawPath(path, fill);
+    if (i > 0) c.drawLine(a, b, line);
+  }
+}
+
 /// caligrafía: punta plana a 45°, gruesa o fina según la dirección
 void _calli(Canvas c, Stroke s) {
   final p = s.pts, n = s.n;
@@ -340,12 +366,12 @@ void _calli(Canvas c, Stroke s) {
     ..color = s.color
     ..strokeCap = StrokeCap.round
     ..style = PaintingStyle.stroke
-    ..strokeWidth = s.w * .22;
+    ..strokeWidth = s.w * .1;
   const dir = Offset(.7071, -.7071);
   for (var i = 0; i < n; i++) {
     final b = Offset(p[i * 3], p[i * 3 + 1]);
     final a = i == 0 ? b : Offset(p[i * 3 - 3], p[i * 3 - 2]);
-    final nb = dir * (s.w * (.55 + .9 * p[i * 3 + 2]));
+    final nb = dir * (s.w * (.3 + 1.3 * p[i * 3 + 2]));
     final path = Path()
       ..moveTo((a + nb).dx, (a + nb).dy)
       ..lineTo((b + nb).dx, (b + nb).dy)

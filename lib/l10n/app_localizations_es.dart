@@ -198,8 +198,8 @@ class LEs extends L {
 
   @override
   String deleteNotebookBody(int count) {
-    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count hojas', one: '1 hoja');
-    return 'Se borran sus $_temp0. No se puede deshacer.';
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: 'Sus $count hojas van', one: 'Su hoja va');
+    return '$_temp0 a la papelera, que se vacía sola a los 15 días.';
   }
 
   @override
@@ -239,6 +239,11 @@ class LEs extends L {
 
   @override
   String get updateConnecting => 'Conectando…';
+
+  @override
+  String updateDownloadedOf(String done, String total) {
+    return '$done de $total';
+  }
 
   @override
   String get updateDownloadFailed => 'No pudimos bajar la actualización. Probá de nuevo en un rato.';
@@ -392,7 +397,7 @@ class LEs extends L {
   String get libraryNewFolder => 'Carpeta nueva';
 
   @override
-  String get libraryImportNotebook => 'Importar cuaderno .vynote';
+  String get libraryImportNotebook => 'Importar archivo';
 
   @override
   String get libraryImportFolder => 'Importar carpeta (.zip)';
@@ -459,6 +464,14 @@ class LEs extends L {
   }
 
   @override
+  String libraryImportUnsupported(String name) {
+    return 'No se puede importar \"$name\": Vynote importa cuadernos (.vynote), PDF e imágenes PNG o JPG.';
+  }
+
+  @override
+  String get libraryImporting => 'Importando…';
+
+  @override
   String libraryImportFailed(String error) {
     return 'No se pudo importar: $error';
   }
@@ -493,9 +506,6 @@ class LEs extends L {
   String libraryExportFailed(String error) {
     return 'No se pudo exportar: $error';
   }
-
-  @override
-  String get libraryFolderHint => 'Ej: Facultad';
 
   @override
   String get libraryRenameNotebook => 'Renombrar cuaderno';
@@ -540,8 +550,13 @@ class LEs extends L {
 
   @override
   String libraryDeleteAllBody(String name, int count) {
-    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count cuadernos', one: '1 cuaderno');
-    return 'Se borran la carpeta \"$name\", sus subcarpetas y $_temp0 con todas sus hojas. No se puede deshacer.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cuadernos van',
+      one: '1 cuaderno va',
+    );
+    return 'La carpeta \"$name\" y sus subcarpetas se borran; $_temp0 a la papelera.';
   }
 
   @override
@@ -593,6 +608,15 @@ class LEs extends L {
 
   @override
   String get syncIndicatorError => 'Error de sincronización';
+
+  @override
+  String get syncIndicatorSignedOut => 'Sin conectar a Google. Tocá para conectar.';
+
+  @override
+  String get syncIndicatorExpired => 'Volvé a conectar';
+
+  @override
+  String get syncIndicatorErrorShort => 'Error al sincronizar';
 
   @override
   String dateToday(String time) {
@@ -724,6 +748,19 @@ class LEs extends L {
 
   @override
   String get syncDisconnect => 'Desconectar';
+
+  @override
+  String get syncDisconnectAll => 'Quitar acceso en todos los dispositivos';
+
+  @override
+  String get syncDisconnectAllTitle => '¿Quitar el acceso de Vynote a tu cuenta de Google?';
+
+  @override
+  String get syncDisconnectAllBody =>
+      'Se desconectan este y todos tus otros dispositivos. En cada uno vas a tener que volver a conectar. Los cuadernos y la carpeta de Drive no se borran.';
+
+  @override
+  String get syncDisconnectAllConfirm => 'Quitar acceso';
 
   @override
   String get cryptoStatusUnknown => 'Todavía no se sabe: se ve en la próxima sincronización.';
@@ -859,7 +896,7 @@ class LEs extends L {
   String get menuInsertSticky => 'Nota adhesiva';
 
   @override
-  String get stickyPlaceHint => 'Hacé clic o tocá donde va la nota (Esc cancela)';
+  String get stickyPlaceHint => 'Hacé clic o tocá donde va la nota';
 
   @override
   String get menuInsertSheet => 'Hoja nueva';
@@ -884,6 +921,25 @@ class LEs extends L {
 
   @override
   String get menuMorePaperColor => 'Color del papel';
+
+  @override
+  String get toolbarCustomizeTitle => 'Barra de herramientas';
+
+  @override
+  String get toolbarCustomizeHint =>
+      'Arrastrá para cambiar el orden. Apagá lo que no uses para achicar la barra: herramientas, colores o deshacer.';
+
+  @override
+  String get toolbarBlockColors => 'Colores';
+
+  @override
+  String get toolbarBlockHistory => 'Deshacer y rehacer';
+
+  @override
+  String get toolbarBlockHistoryHint => 'Con el candado del zoom';
+
+  @override
+  String get toolbarCustomizeReset => 'Restablecer';
 
   @override
   String get menuMoreShortcuts => 'Atajos de teclado';
@@ -1505,6 +1561,27 @@ class LEs extends L {
   String get selOrder => 'Orden';
 
   @override
+  String get selStickyColor => 'Color';
+
+  @override
+  String get stickyColorYellow => 'Amarillo';
+
+  @override
+  String get stickyColorPink => 'Rosa';
+
+  @override
+  String get stickyColorBlue => 'Celeste';
+
+  @override
+  String get stickyColorGreen => 'Verde';
+
+  @override
+  String get stickyColorOrange => 'Naranja';
+
+  @override
+  String get stickyColorPurple => 'Lila';
+
+  @override
   String get selFront => 'Traer al frente';
 
   @override
@@ -1985,6 +2062,9 @@ class LEs extends L {
   String get deskSyncOffline => 'Sin conexión';
 
   @override
+  String get deskSyncSignedOut => 'Sin conectar';
+
+  @override
   String get deskSyncError => 'Error de sincronización';
 
   @override
@@ -2195,4 +2275,69 @@ class LEs extends L {
 
   @override
   String get shareFailed => 'No se pudo abrir el programa. Probá con Guardar como…';
+
+  @override
+  String get settingsSpellCheck => 'Corrector ortográfico';
+
+  @override
+  String get settingsSpellCheckHelp =>
+      'Subraya en rojo las palabras mal escritas en los cuadros de texto y sugiere correcciones (clic derecho o mantener apretada la palabra). Usa el idioma de la escritura.';
+
+  @override
+  String get spellIgnore => 'Ignorar';
+
+  @override
+  String get spellNoSuggestions => 'Sin sugerencias';
+
+  @override
+  String get trashTitle => 'Papelera';
+
+  @override
+  String get trashEmpty => 'La papelera está vacía';
+
+  @override
+  String get trashHint => 'Los cuadernos se borran del todo a los 15 días.';
+
+  @override
+  String trashDaysLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: 'Quedan $count días', one: 'Queda 1 día');
+    return '$_temp0';
+  }
+
+  @override
+  String trashSheets(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count hojas', one: '1 hoja');
+    return '$_temp0';
+  }
+
+  @override
+  String get trashRestore => 'Restaurar';
+
+  @override
+  String get trashRestored => 'Cuaderno restaurado';
+
+  @override
+  String get trashDeleteForever => 'Borrar del todo';
+
+  @override
+  String trashDeleteForeverBody(String name) {
+    return '\"$name\" se borra del todo. No se puede deshacer.';
+  }
+
+  @override
+  String get trashEmptyAction => 'Vaciar';
+
+  @override
+  String get trashEmptyTitle => 'Vaciar la papelera';
+
+  @override
+  String trashEmptyBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Se borran del todo $count cuadernos',
+      one: 'Se borra del todo 1 cuaderno',
+    );
+    return '$_temp0. No se puede deshacer.';
+  }
 }

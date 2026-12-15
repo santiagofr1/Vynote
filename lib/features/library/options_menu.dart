@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Opción del menú: (ícono, texto, valor, key). La de valor 'delete' va con un separador y en rojo.
 typedef MenuItem = (IconData, String, String, String?);

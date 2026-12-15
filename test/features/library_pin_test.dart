@@ -3,8 +3,11 @@ import 'dart:io';
 import 'package:apuntes/app/app.dart';
 import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Sin isolates: Isolate.run no anda dentro del reloj falso de los tests de widgets.
+const _opts = StorageOptions(isolates: false);
 
 /// Cuaderno bloqueado con PIN (acciones de la biblioteca). El bloqueo solo se pide al ABRIR (`LibraryScreen._open`):
 /// cualquier otra acción que saque el contenido por otro camino lo esquiva. Acá: duplicar.
@@ -12,11 +15,9 @@ void main() {
   late Directory root;
 
   setUp(() async {
-    Storage.useIsolates = false;
     root = await Directory.systemTemp.createTemp('apuntes_pin');
   });
   tearDown(() async {
-    Storage.useIsolates = true;
     await Storage.settleWrites(); // escrituras en segundo plano de saveIndex
     if (await root.exists()) await root.delete(recursive: true);
   });
@@ -33,7 +34,7 @@ void main() {
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     await t.runAsync(() async {
-      final s = Storage(root: root);
+      final s = Storage(root: root, options: _opts);
       await s.init();
       final nb = Notebook('n1', 'Secreto', pin: hashPin('1234'));
       nb.sheets.add(nb.newSheet());
@@ -42,7 +43,7 @@ void main() {
       await s.saveNotebook(d);
       await s.saveIndex(NotesIndex(notebooks: [nb]));
     });
-    await t.pumpWidget(ApuntesApp(root: root));
+    await t.pumpWidget(VynoteApp(root: root, storageOptions: _opts));
     for (var i = 0; i < 100 && find.byKey(const Key('nb-Secreto')).evaluate().isEmpty; i++) {
       await settle(t, 100);
     }
@@ -69,7 +70,7 @@ void main() {
     for (var i = 0; i < 15; i++) {
       await settle(t, 300);
       idx = await t.runAsync(() async {
-        final s = Storage(root: root);
+        final s = Storage(root: root, options: _opts);
         await s.init();
         return s.loadIndex();
       });

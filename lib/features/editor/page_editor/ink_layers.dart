@@ -16,7 +16,7 @@ extension InkLayers on PageEditorState {
   Widget _layers(bool textMode) => trace('ON layers', () => _layersImpl(textMode));
 
   Widget _layersImpl(bool textMode) {
-    final first = _range.first, last = _range.last;
+    final first = vp.range.first, last = vp.range.last;
     final rangeTop = first * kSheetStep;
     final fixed = <String>{...sel.texts, ...sel.items, ..._stickyFocus};
     final focusedText = texts.focused?.block.id;
@@ -74,7 +74,7 @@ extension InkLayers on PageEditorState {
               // en PC el papel va alineado a los píxeles: si no, las rayas a medio píxel se pierden (#66)
               child: PixelSnap(
                 enabled: desktopUi,
-                repaint: desktopUi ? Listenable.merge([scroll, hscroll]) : null,
+                repaint: desktopUi ? Listenable.merge([vp.scroll, vp.hscroll]) : null,
                 child: RepaintBoundary(
                   child: CustomPaint(
                     painter: doc.nb.canvas
@@ -84,7 +84,7 @@ extension InkLayers on PageEditorState {
                             scale,
                             first,
                             last,
-                            dpr: _dpr,
+                            dpr: vp.dpr,
                             ruleColor: desktopUi ? kDeskRuleColor : null,
                           ),
                   ),
@@ -240,7 +240,7 @@ extension InkLayers on PageEditorState {
     final r = doc.bandRect(sheet);
     return [
       for (final j in (tiles.keys.toList()..sort()))
-        if (j >= _colRange.first && j <= _colRange.last) // solo las columnas cerca del visor (ver [_calcColRange])
+        if (j >= vp.colRange.first && j <= vp.colRange.last) // solo las columnas cerca del visor (ver [EditorViewport.calcColRange])
           _inkTile(
             run,
             i,
@@ -280,8 +280,8 @@ extension InkLayers on PageEditorState {
               cache: _imgs,
               cacheKey: key,
               sheetId: sheetId,
-              dpr: _dpr,
-              maxPx: 2 * _viewW * _dpr,
+              dpr: vp.dpr,
+              maxPx: 2 * vp.viewW * vp.dpr,
               multiply: run.multiply,
             ),
             // la tanda multiplicada no se rasteriza aparte: perdería la mezcla con el PDF de abajo
@@ -339,7 +339,7 @@ extension InkLayers on PageEditorState {
     live: _cover ?? live ?? _shapeEdit,
     eraserAt: eraserAt ?? (ts.tool == Tool.eraser ? _eraserHover : null),
     eraserRadius: ts.eraserRadius,
-    visible: _visiblePage(),
+    visible: vp.visiblePage(),
     outline: _outline ??= buildOutline(doc.nb),
   );
 
@@ -354,6 +354,7 @@ extension InkLayers on PageEditorState {
       line: doc.lineAt(t.y),
       textMode: textMode,
       selected: sel.texts.contains(t.id),
+      free: doc.nb.canvas,
       onHandleDrag: (delta) => _set(() {
         doc.markDirtyElement(t);
         t.x = (t.x + delta.dx / scale).clamp(0.0, doc.width - 60);

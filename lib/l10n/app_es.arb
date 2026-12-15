@@ -254,7 +254,7 @@
       }
     }
   },
-  "deleteNotebookBody": "Se borran sus {count, plural, =1{1 hoja} other{{count} hojas}}. No se puede deshacer.",
+  "deleteNotebookBody": "{count, plural, =1{Su hoja va} other{Sus {count} hojas van}} a la papelera, que se vacía sola a los 15 días.",
   "@deleteNotebookBody": {
     "description": "Body of the confirmation dialog to delete a notebook",
     "placeholders": {
@@ -319,6 +319,18 @@
   "updateConnecting": "Conectando…",
   "@updateConnecting": {
     "description": "Download progress dialog: shown before the first byte arrives"
+  },
+  "updateDownloadedOf": "{done} de {total}",
+  "@updateDownloadedOf": {
+    "description": "Download progress dialog: MB downloaded of the total",
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
   },
   "updateDownloadFailed": "No pudimos bajar la actualización. Probá de nuevo en un rato.",
   "@updateDownloadFailed": {
@@ -548,9 +560,9 @@
   "@libraryNewFolder": {
     "description": "Library new menu and dialog title: create a folder"
   },
-  "libraryImportNotebook": "Importar cuaderno .vynote",
+  "libraryImportNotebook": "Importar archivo",
   "@libraryImportNotebook": {
-    "description": "Library new menu: import a .vynote notebook file"
+    "description": "Library new menu: import a file (.vynote, PDF, PNG or JPG) as a new notebook"
   },
   "libraryImportFolder": "Importar carpeta (.zip)",
   "@libraryImportFolder": {
@@ -644,6 +656,19 @@
       }
     }
   },
+  "libraryImportUnsupported": "No se puede importar \"{name}\": Vynote importa cuadernos (.vynote), PDF e imágenes PNG o JPG.",
+  "@libraryImportUnsupported": {
+    "description": "Snackbar when the picked file is not a .vynote, PDF, PNG or JPG",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryImporting": "Importando…",
+  "@libraryImporting": {
+    "description": "Title of the progress dialog while importing a file as a notebook"
+  },
   "libraryImportFailed": "No se pudo importar: {error}",
   "@libraryImportFailed": {
     "description": "Snackbar when an import failed",
@@ -715,10 +740,6 @@
       }
     }
   },
-  "libraryFolderHint": "Ej: Facultad",
-  "@libraryFolderHint": {
-    "description": "Hint of the new folder name field"
-  },
   "libraryRenameNotebook": "Renombrar cuaderno",
   "@libraryRenameNotebook": {
     "description": "Title of the rename notebook dialog"
@@ -783,7 +804,7 @@
   "@libraryDeleteAllTitle": {
     "description": "Title of the confirmation to delete a folder with everything in it"
   },
-  "libraryDeleteAllBody": "Se borran la carpeta \"{name}\", sus subcarpetas y {count, plural, =1{1 cuaderno} other{{count} cuadernos}} con todas sus hojas. No se puede deshacer.",
+  "libraryDeleteAllBody": "La carpeta \"{name}\" y sus subcarpetas se borran; {count, plural, =1{1 cuaderno va} other{{count} cuadernos van}} a la papelera.",
   "@libraryDeleteAllBody": {
     "description": "Body of the confirmation to delete a folder and its contents",
     "placeholders": {
@@ -864,6 +885,18 @@
   "syncIndicatorError": "Error de sincronización",
   "@syncIndicatorError": {
     "description": "Tooltip of the sync indicator: sync error"
+  },
+  "syncIndicatorSignedOut": "Sin conectar a Google. Tocá para conectar.",
+  "@syncIndicatorSignedOut": {
+    "description": "Tooltip of the sync indicator: no Google account connected"
+  },
+  "syncIndicatorExpired": "Volvé a conectar",
+  "@syncIndicatorExpired": {
+    "description": "Label of the sync indicator: the Google session expired, reconnect"
+  },
+  "syncIndicatorErrorShort": "Error al sincronizar",
+  "@syncIndicatorErrorShort": {
+    "description": "Short label of the sync indicator: sync error"
   },
   "dateToday": "hoy {time}",
   "@dateToday": {
@@ -1067,6 +1100,22 @@
   "@syncDisconnect": {
     "description": "Sync sheet button to disconnect the Google account"
   },
+  "syncDisconnectAll": "Quitar acceso en todos los dispositivos",
+  "@syncDisconnectAll": {
+    "description": "Sync sheet button to remove Vynote's access in the Google account (disconnects all devices)"
+  },
+  "syncDisconnectAllTitle": "¿Quitar el acceso de Vynote a tu cuenta de Google?",
+  "@syncDisconnectAllTitle": {
+    "description": "Title of the confirmation dialog for removing access on all devices"
+  },
+  "syncDisconnectAllBody": "Se desconectan este y todos tus otros dispositivos. En cada uno vas a tener que volver a conectar. Los cuadernos y la carpeta de Drive no se borran.",
+  "@syncDisconnectAllBody": {
+    "description": "Body of the confirmation dialog for removing access on all devices"
+  },
+  "syncDisconnectAllConfirm": "Quitar acceso",
+  "@syncDisconnectAllConfirm": {
+    "description": "Confirm button of the remove-access dialog"
+  },
   "cryptoStatusUnknown": "Todavía no se sabe: se ve en la próxima sincronización.",
   "@cryptoStatusUnknown": {
     "description": "Encryption status: unknown until the next sync"
@@ -1262,7 +1311,7 @@
   "@menuInsertSticky": {
     "description": "Insert menu: sticky note"
   },
-  "stickyPlaceHint": "Hacé clic o tocá donde va la nota (Esc cancela)",
+  "stickyPlaceHint": "Hacé clic o tocá donde va la nota",
   "@stickyPlaceHint": {
     "description": "Snackbar after choosing Insert > Sticky note: the next click or tap places it"
   },
@@ -1297,6 +1346,30 @@
   "menuMorePaperColor": "Color del papel",
   "@menuMorePaperColor": {
     "description": "More menu: paper color of an infinite canvas, and dialog title"
+  },
+  "toolbarCustomizeTitle": "Barra de herramientas",
+  "@toolbarCustomizeTitle": {
+    "description": "Title of the dialog to customize the toolbar"
+  },
+  "toolbarCustomizeHint": "Arrastrá para cambiar el orden. Apagá lo que no uses para achicar la barra: herramientas, colores o deshacer.",
+  "@toolbarCustomizeHint": {
+    "description": "Hint in the toolbar customization dialog"
+  },
+  "toolbarBlockColors": "Colores",
+  "@toolbarBlockColors": {
+    "description": "Name of the colors block in the toolbar customization dialog"
+  },
+  "toolbarBlockHistory": "Deshacer y rehacer",
+  "@toolbarBlockHistory": {
+    "description": "Name of the undo/redo block in the toolbar customization dialog"
+  },
+  "toolbarBlockHistoryHint": "Con el candado del zoom",
+  "@toolbarBlockHistoryHint": {
+    "description": "Small second line of the undo/redo block: it includes the zoom lock"
+  },
+  "toolbarCustomizeReset": "Restablecer",
+  "@toolbarCustomizeReset": {
+    "description": "Button that restores the factory order and shows every tool"
   },
   "menuMoreShortcuts": "Atajos de teclado",
   "@menuMoreShortcuts": {
@@ -2170,6 +2243,34 @@
   "@selOrder": {
     "description": "Selection toolbar: button or menu item"
   },
+  "selStickyColor": "Color",
+  "@selStickyColor": {
+    "description": "Selection toolbar: menu to change the color of sticky notes"
+  },
+  "stickyColorYellow": "Amarillo",
+  "@stickyColorYellow": {
+    "description": "Sticky note color name in the selection toolbar color menu"
+  },
+  "stickyColorPink": "Rosa",
+  "@stickyColorPink": {
+    "description": "Sticky note color name in the selection toolbar color menu"
+  },
+  "stickyColorBlue": "Celeste",
+  "@stickyColorBlue": {
+    "description": "Sticky note color name in the selection toolbar color menu"
+  },
+  "stickyColorGreen": "Verde",
+  "@stickyColorGreen": {
+    "description": "Sticky note color name in the selection toolbar color menu"
+  },
+  "stickyColorOrange": "Naranja",
+  "@stickyColorOrange": {
+    "description": "Sticky note color name in the selection toolbar color menu"
+  },
+  "stickyColorPurple": "Lila",
+  "@stickyColorPurple": {
+    "description": "Sticky note color name in the selection toolbar color menu"
+  },
   "selFront": "Traer al frente",
   "@selFront": {
     "description": "Selection toolbar: button or menu item"
@@ -2824,6 +2925,10 @@
   "@deskSyncOffline": {
     "description": "Desktop status bar: sync state (Sin conexión)"
   },
+  "deskSyncSignedOut": "Sin conectar",
+  "@deskSyncSignedOut": {
+    "description": "Desktop status bar: sync state (no Google account connected)"
+  },
   "deskSyncError": "Error de sincronización",
   "@deskSyncError": {
     "description": "Desktop status bar: sync state (Error de sincronización)"
@@ -2983,7 +3088,7 @@
   },
   "deskLibImport": "Importar",
   "@deskLibImport": {
-    "description": "Desktop library: import a .vynote notebook"
+    "description": "Desktop library: import a file as a new notebook"
   },
   "deskLibImportFolder": "Importar carpeta",
   "@deskLibImportFolder": {
@@ -3119,5 +3224,89 @@
   "shareFailed": "No se pudo abrir el programa. Probá con Guardar como…",
   "@shareFailed": {
     "description": "Desktop share: the external app could not be opened"
+  },
+  "settingsSpellCheck": "Corrector ortográfico",
+  "@settingsSpellCheck": {
+    "description": "Settings item: spell checker in text boxes"
+  },
+  "settingsSpellCheckHelp": "Subraya en rojo las palabras mal escritas en los cuadros de texto y sugiere correcciones (clic derecho o mantener apretada la palabra). Usa el idioma de la escritura.",
+  "@settingsSpellCheckHelp": {
+    "description": "Settings: explanation of the spell checker switch"
+  },
+  "spellIgnore": "Ignorar",
+  "@spellIgnore": {
+    "description": "Context menu of a misspelled word: add it to the personal list so it is no longer underlined"
+  },
+  "spellNoSuggestions": "Sin sugerencias",
+  "@spellNoSuggestions": {
+    "description": "Bubble over a misspelled word: the checker has no suggestions for it"
+  },
+  "trashTitle": "Papelera",
+  "@trashTitle": {
+    "description": "Title of the trash screen and its menu entries"
+  },
+  "trashEmpty": "La papelera está vacía",
+  "@trashEmpty": {
+    "description": "Trash screen: message when there is nothing in the trash"
+  },
+  "trashHint": "Los cuadernos se borran del todo a los 15 días.",
+  "@trashHint": {
+    "description": "Trash screen: hint above the list"
+  },
+  "trashDaysLeft": "{count, plural, =1{Queda 1 día} other{Quedan {count} días}}",
+  "@trashDaysLeft": {
+    "description": "Trash screen: days left before a notebook is deleted for good",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "trashSheets": "{count, plural, =1{1 hoja} other{{count} hojas}}",
+  "@trashSheets": {
+    "description": "Trash screen: number of pages of a trashed notebook",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "trashRestore": "Restaurar",
+  "@trashRestore": {
+    "description": "Trash screen: restore button tooltip"
+  },
+  "trashRestored": "Cuaderno restaurado",
+  "@trashRestored": {
+    "description": "Trash screen: confirmation after restoring a notebook"
+  },
+  "trashDeleteForever": "Borrar del todo",
+  "@trashDeleteForever": {
+    "description": "Trash screen: delete forever button and dialog title"
+  },
+  "trashDeleteForeverBody": "\"{name}\" se borra del todo. No se puede deshacer.",
+  "@trashDeleteForeverBody": {
+    "description": "Trash screen: body of the delete forever confirmation",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "trashEmptyAction": "Vaciar",
+  "@trashEmptyAction": {
+    "description": "Trash screen: app bar button to empty the trash"
+  },
+  "trashEmptyTitle": "Vaciar la papelera",
+  "@trashEmptyTitle": {
+    "description": "Trash screen: title of the empty trash confirmation"
+  },
+  "trashEmptyBody": "{count, plural, =1{Se borra del todo 1 cuaderno} other{Se borran del todo {count} cuadernos}}. No se puede deshacer.",
+  "@trashEmptyBody": {
+    "description": "Trash screen: body of the empty trash confirmation",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

@@ -31,15 +31,15 @@ import 'dart:ui';
 
 import 'package:apuntes/app/app.dart';
 import 'package:apuntes/core/domain/domain.dart';
-import 'package:apuntes/data/export.dart';
 import 'package:apuntes/data/sheet_codec.dart';
 import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
+import 'package:apuntes/io/export.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'hershey_script.dart';
 
@@ -545,7 +545,7 @@ void main() {
 
   /// Abre el cuaderno "Perf [n]" por la UI (biblioteca, toque, PageEditor) y mide. Devuelve con el editor abierto.
   Future<void> openByUi(WidgetTester t, int n, Directory root, Map<String, Object?> out) async {
-    await t.pumpWidget(ApuntesApp(root: root));
+    await t.pumpWidget(VynoteApp(root: root));
     await settle(t, 2000); // biblioteca y miniaturas
     out['rss_antes_abrir_mb'] = mb(ProcessInfo.currentRss); // justo antes de abrir: ya sin documentos de los pasos
     await frames.mark();

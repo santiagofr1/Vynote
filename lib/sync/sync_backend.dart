@@ -25,6 +25,7 @@ abstract class SyncBackend {
   /// Login interactivo (abre el selector de cuentas o el navegador).
   Future<SyncSession> signIn();
 
-  /// Cierra la sesión y borra lo guardado (los cuadernos de acá no se tocan).
-  Future<void> signOut();
+  /// Olvida la sesión en este dispositivo. Con [revoke] además le quita el acceso a la app en la cuenta de Google, lo que
+  /// desconecta TODOS los dispositivos. Los cuadernos de acá no se tocan.
+  Future<void> signOut({bool revoke = false});
 }

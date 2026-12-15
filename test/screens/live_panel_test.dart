@@ -4,8 +4,8 @@ import 'package:apuntes/app/app.dart';
 import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 // Mismo escenario que el de integración, pero con reloj real (como en la tablet):
 // mantener apretado (puntero apoyado más de 500 ms) y soltar, dos borrados seguidos.
@@ -49,7 +49,7 @@ void main() {
     final nb = Notebook.create('Hojas');
     await s.saveNotebook(NotebookDoc(nb));
     await s.saveIndex(NotesIndex(notebooks: [nb]));
-    await t.pumpWidget(ApuntesApp(root: root));
+    await t.pumpWidget(VynoteApp(root: root));
     await settle(t, 1500);
     await t.tap(find.byKey(const Key('nb-Hojas')));
     await settle(t, 1500);

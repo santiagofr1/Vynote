@@ -1,9 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/domain/domain.dart';
 import '../../core/theme/metrics.dart';
@@ -380,25 +380,18 @@ class _PagesPanelState extends State<PagesPanel> {
                         isCur: isCur,
                       ),
                     ),
-                    // cinta de hoja marcada (el borde ya indica la hoja actual)
-                    if (meta.bookmark)
-                      Positioned(
-                        top: 0,
-                        right: 0,
-                        child: IgnorePointer(
-                          child: CustomPaint(size: const Size(14, 20), painter: _RibbonPainter(cs.primary)),
-                        ),
-                      ),
+                    // marcador: una sola marca, en la esquina de adentro; relleno si la hoja está marcada (#80)
                     Positioned(
-                      top: 2,
-                      right: 12,
+                      top: 0,
+                      right: 0,
                       child: IconButton(
+                        key: ValueKey('thumbBookmark-${meta.id}'),
                         visualDensity: VisualDensity.compact,
                         tooltip: meta.bookmark ? context.l10n.menuMoreBookmarkRemove : context.l10n.pagesBookmark,
                         onPressed: () => onToggleBookmark(k),
                         icon: Icon(
                           Symbols.bookmark,
-                          size: 20,
+                          size: 24,
                           fill: meta.bookmark ? 1 : 0,
                           weight: 400,
                           color: meta.bookmark ? cs.primary : const Color(0x55000000),
@@ -547,22 +540,3 @@ class _SheetThumbState extends State<_SheetThumb> {
   }
 }
 
-/// Cinta de marcador: un rectángulo con la punta en V abajo.
-class _RibbonPainter extends CustomPainter {
-  final Color color;
-  const _RibbonPainter(this.color);
-  @override
-  void paint(Canvas c, Size s) {
-    final p = Path()
-      ..moveTo(0, 0)
-      ..lineTo(s.width, 0)
-      ..lineTo(s.width, s.height)
-      ..lineTo(s.width / 2, s.height - 6)
-      ..lineTo(0, s.height)
-      ..close();
-    c.drawPath(p, Paint()..color = color);
-  }
-
-  @override
-  bool shouldRepaint(_RibbonPainter o) => o.color != color;
-}

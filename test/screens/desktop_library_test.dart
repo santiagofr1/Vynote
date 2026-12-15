@@ -8,9 +8,12 @@ import 'package:apuntes/features/library/notebook_card.dart';
 import 'package:apuntes/features/notebook/notebook_screen.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Sin isolates: Isolate.run no anda dentro del reloj falso de los tests de widgets.
+const _opts = StorageOptions(isolates: false);
 
 /// La biblioteca con la interfaz de escritorio (plataforma linux): lista, árbol, vista previa y portadas.
 /// Con la plataforma de siempre (android) tiene que verse la biblioteca táctil.
@@ -18,12 +21,10 @@ void main() {
   late Directory root;
 
   setUp(() async {
-    Storage.useIsolates = false;
     root = await Directory.systemTemp.createTemp('apuntes_desktop_library');
   });
   tearDown(() async {
     debugDefaultTargetPlatformOverride = null;
-    Storage.useIsolates = true;
     await Storage.settleWrites();
     if (await root.exists()) await root.delete(recursive: true);
   });
@@ -46,7 +47,7 @@ void main() {
   //        ├ "Suelto" (n2, favorito)
   //        └ "Apuntes" (n3)
   Future<void> seed() async {
-    final s = Storage(root: root);
+    final s = Storage(root: root, options: _opts);
     await s.init();
     final n1 = Notebook('n1', 'Álgebra', folder: 'f1')..updated = 3000;
     final n2 = Notebook('n2', 'Suelto')
@@ -75,7 +76,7 @@ void main() {
     };
     addTearDown(() => FlutterError.onError = prev);
     await t.runAsync(seed);
-    await t.pumpWidget(ApuntesApp(root: root));
+    await t.pumpWidget(VynoteApp(root: root, storageOptions: _opts));
     await until(t, () => find.byKey(const Key('nb-Suelto')).evaluate().isNotEmpty || find.byKey(const Key('deskLibRow-n2')).evaluate().isNotEmpty);
     await settle(t, 400);
   }
@@ -177,7 +178,7 @@ void main() {
     expect(k('deskLibRow-n2'), findsNothing);
     expect(find.textContaining('Todavía no hay favoritos'), findsOneWidget);
     // el guardado va por pasos de disco que avanzan con el reloj: se bombea hasta que termine
-    final s = Storage(root: root);
+    final s = Storage(root: root, options: _opts);
     await t.runAsync(s.init);
     var favs = -1;
     for (var i = 0; i < 100 && favs != 0; i++) {
@@ -209,7 +210,7 @@ void main() {
     expect(k('deskLibPreview'), findsNothing);
     expect(libState(t).tools.libraryView, 'grid');
     final prefs = await t.runAsync(() async {
-      final s = Storage(root: root);
+      final s = Storage(root: root, options: _opts);
       await s.init();
       return s.loadPrefsSettled();
     });

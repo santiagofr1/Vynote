@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Título de la zona central de la biblioteca de escritorio: las migas de pan "Biblioteca / Carpeta / Subcarpeta" (cada
 /// parte con acción se puede tocar) o un título suelto ("Favoritos", "Resultados de «x»"). La última va grande.

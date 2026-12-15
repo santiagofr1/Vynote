@@ -36,19 +36,19 @@ You need Flutter on the *stable* channel. To build for the tablet you also need 
 ## Tablet Tests
 
 ```sh
-./run_tests.sh             # integration suite on the tablet connected via adb
-BACKUP=1 ./run_tests.sh    # same, but also downloads a copy of your real notebooks
+tool/run_tests.sh             # integration suite on the tablet connected via adb
+BACKUP=1 tool/run_tests.sh    # same, but also downloads a copy of your real notebooks
 ```
 
-`./run_tests.sh` installs a separate app, **"Vynote Test"** (`io.github.santiagofr1.vynote.test`), with its own data.
+`tool/run_tests.sh` installs a separate app, **"Vynote Test"** (`io.github.santiagofr1.vynote.test`), with its own data.
 It never touches the real app or your notebooks: at the end, it checks that the real app and its files are still the same.
 
-`INTEGRACION=1 ./test_pc.sh` (on top of the usual unit tests) runs the full integration suite (`app_test.dart` and
+`INTEGRACION=1 tool/test_pc.sh` (on top of the usual unit tests) runs the full integration suite (`app_test.dart` and
 `layout_sizes_test.dart`) in the Linux app, simulating the tablet screen; whatever needs the real pen, ML Kit or the
 background sync still needs a device. The app runs on a virtual display (Xvfb) so no window pops up; use `VER=1` to see it.
 
 Without a tablet you can also use an Android emulator that mimics it (1200 x 2000 at 240 dpi, landscape, 110 % font
-size): `tool/emulador.sh` creates and boots it headless (it needs KVM), then `DEV=emulator-5554 ./run_tests.sh` runs the
+size): `tool/emulador.sh` creates and boots it headless (it needs KVM), then `DEV=emulator-5554 tool/run_tests.sh` runs the
 full suite on it, and `tool/emulador.sh parar` shuts it down.
 
 Rule for new features: **every new feature adds a case to the matching file in `integration_test/cases/` (registered from `integration_test/app_test.dart`, the single entry point).** If needed, also add a
@@ -57,7 +57,7 @@ pure-logic test in `test/`.
 ## Google Drive Sync
 
 To try the sync with Google Drive, build with the project's Google client:
-`flutter run --dart-define-from-file=google_oauth.json`. Without it the app works the same, except that
+`flutter run --dart-define-from-file=assets/config/google_oauth.json`. Without it the app works the same, except that
 **Connect with Google** warns that it needs to be configured. The sync tests (`test/sync/`) use an in-memory fake
 remote and don't need anything from Google.
 
@@ -73,18 +73,22 @@ Paste the numbers from before and after into the PR.
 ## Where Everything Lives
 
 ```
-lib/core/        domain (pure data without Flutter: pages, strokes, notebooks, folders, tools), theme, log
-lib/data/        storage (Storage), binary format, PDF/PNG export, import
-lib/sync/        Google Drive sync: engine, Drive, login
-lib/rendering/   stroke drawing (meshes), paper, full pages
-lib/app/         application layer: app widget, sync setup, thumbnails, export flows
-lib/features/    editor (page_editor, tools, panels, platform), notebook, library, settings
-lib/shared/      widgets and dialogs used by several features
+lib/core/        domain (pure Dart: notebooks, sheets, strokes, text, tools), theme, log
+lib/data/        Storage (files on disk), the .sheet binary codec, sync merge
+lib/io/          file formats and conversions: PDF/PNG export, import, templates, thumbnails
+lib/platform/    things that talk to the OS: handwriting, clipboard, window, links, recorder, updates
+lib/rendering/   stroke drawing (meshes), paper, PDF pages, the ink image cache
+lib/sync/        Google Drive sync: controller, engine, remote stores, encryption, background task
 lib/l10n/        translations (.arb files) and the generated `L` class
+lib/shared/      widgets and dialogs used by several features
+lib/features/    screens: editor, notebook, library, settings, export
+lib/app/         the app widget and the wiring between features
+lib/third_party/ vendored code
+native/          Rust crates (vynote_native: crypto and PNG; vynote_spell: spellchecker)
 ```
 
-Features use `app`, `data`, `sync`, `rendering` and `core`, never the other way around. If a piece of logic can go in `lib/core/domain/` without depending on Flutter,
-put it there and cover it with tests.
+The layer rules and the architecture are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md); `tool/check_layers.sh` enforces them.
+If a piece of logic can go in `lib/core/domain/` without depending on Flutter, put it there and cover it with tests.
 
 ## Translations
 

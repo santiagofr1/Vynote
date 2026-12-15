@@ -4,19 +4,21 @@ import 'package:apuntes/app/app.dart';
 import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_symbols_icons/symbols.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Sin isolates: Isolate.run no anda dentro del reloj falso de los tests de widgets.
+const _opts = StorageOptions(isolates: false);
 
 /// Marcadores de hojas (issue #35): botón de arriba, lista en el panel y salto a la hoja.
 void main() {
   late Directory root;
 
   setUp(() async {
-    Storage.useIsolates = false;
     root = await Directory.systemTemp.createTemp('apuntes_bookmarks_ui');
   });
   tearDown(() async {
-    Storage.useIsolates = true;
     await Storage.settleWrites(); // escrituras en segundo plano de saveIndex
     if (await root.exists()) await root.delete(recursive: true);
   });
@@ -51,7 +53,7 @@ void main() {
         .5,
       ]);
     }
-    final s = Storage(root: root);
+    final s = Storage(root: root, options: _opts);
     await s.init();
     await s.saveNotebook(d);
     await s.saveIndex(NotesIndex(notebooks: [nb]));
@@ -67,7 +69,7 @@ void main() {
     };
     addTearDown(() => FlutterError.onError = prev);
     await t.runAsync(() => seed(n));
-    await t.pumpWidget(ApuntesApp(root: root));
+    await t.pumpWidget(VynoteApp(root: root, storageOptions: _opts));
     await until(t, () => find.byKey(const Key('nb-Hojas')).evaluate().isNotEmpty);
     await t.tap(find.byKey(const Key('nb-Hojas')));
     await until(t, () => find.byType(PageEditor).evaluate().isNotEmpty);
@@ -121,6 +123,38 @@ void main() {
     await t.tap(find.text('Sin nombre'));
     await settle(t, 400);
     expect([doc.sheets[2].bookmark, doc.sheets[2].title], [true, 'Parcial']);
+    await settle(t, 1500); // guardado automático
+  });
+
+  testWidgets('(#80) la miniatura muestra un solo marcador, en la esquina de adentro, y lo marca y desmarca', (t) async {
+    final ed = await open(t, 3);
+    final doc = ed.doc;
+    final id = doc.sheets[0].id;
+    final btn = find.byKey(ValueKey('thumbBookmark-$id'));
+    Icon icon() => t.widget<Icon>(find.descendant(of: btn, matching: find.byIcon(Symbols.bookmark)));
+    expect(icon().fill, 0);
+    expect(icon().size, 24);
+    await t.tap(btn);
+    await settle(t, 400);
+    expect(doc.sheets[0].bookmark, isTrue);
+    expect(icon().fill, 1);
+    // una sola marca en la miniatura: nada más pintado encima
+    final thumb = find.byKey(const Key('thumb-1'));
+    expect(find.descendant(of: thumb, matching: find.byIcon(Symbols.bookmark)), findsOneWidget);
+    expect(find.descendant(of: thumb, matching: find.byType(CustomPaint)).evaluate().where((e) {
+      final p = (e.widget as CustomPaint).painter;
+      return p != null && p.runtimeType.toString().contains('Ribbon');
+    }), isEmpty);
+    // en la esquina de arriba a la derecha, adentro de la miniatura
+    final box = t.getRect(find.descendant(of: thumb, matching: find.byType(ClipRRect)).first);
+    final b = t.getRect(btn);
+    expect(box.contains(b.topLeft) && box.contains(b.bottomRight - const Offset(.1, .1)), isTrue);
+    expect(box.right - b.right, lessThan(1));
+    expect(b.top - box.top, lessThan(1));
+    await t.tap(btn);
+    await settle(t, 400);
+    expect(doc.sheets[0].bookmark, isFalse);
+    expect(icon().fill, 0);
     await settle(t, 1500); // guardado automático
   });
 }

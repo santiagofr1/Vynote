@@ -146,6 +146,8 @@ class SheetImageCache {
   /// Cuántos trabajos de generación empezaron (cada uno es una franja).
   int jobsStarted = 0;
 
+  /// Punto de prueba: los tests lo bajan para que una hoja chica ya se cachee.
+  @visibleForTesting
   static int defaultMinPoints = 12000;
 
   final _entries = <String, InkImage>{};

@@ -1,31 +1,33 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
 
-import '../../app/desktop_window.dart';
-import '../../app/export_actions.dart';
-import '../../app/pdf_progress.dart';
-import '../../app/share_desktop.dart';
-import '../../app/thumbnails.dart';
 import '../../core/domain/domain.dart';
+import '../../core/domain/ports.dart';
 import '../../core/theme/metrics.dart';
-import '../../data/export.dart';
-import '../../data/media_import.dart';
-import '../../data/storage.dart';
-import '../../data/templates.dart';
+import '../../io/export.dart';
+import '../../io/media_import.dart';
+import '../../io/templates.dart';
+import '../../io/thumbnails.dart';
 import '../../l10n/l10n.dart';
+import '../../platform/desktop_window.dart';
+import '../../platform/link_open.dart';
+import '../../platform/voice_recorder.dart';
+import '../../shared/dialogs/delayed_progress.dart';
 import '../../shared/dialogs/dialogs.dart';
 import '../../shared/dialogs/shortcuts_dialog.dart';
 import '../../shared/widgets/mind_map_export.dart';
 import '../../sync/sync_controller.dart';
 import '../editor/page_editor/page_editor.dart';
-import '../editor/platform/link_open.dart';
-import '../editor/platform/voice_recorder.dart';
+import '../editor/panels/toolbar_customize_dialog.dart';
 import '../editor/tools/history.dart';
+import '../export/export_actions.dart';
+import '../export/pdf_progress.dart';
+import '../export/share_desktop.dart';
 import 'desktop/desk_actions.dart';
 import 'desktop/desktop_ribbon.dart';
 import 'desktop/desktop_sections_tabs.dart';
@@ -45,8 +47,8 @@ import 'sections_menu.dart';
 import 'style_dialog.dart';
 import 'thumb_cache.dart';
 
-part 'export_actions.dart';
 part 'desktop_layout.dart';
+part 'export_actions.dart';
 part 'insert_actions.dart';
 part 'menu_actions.dart';
 part 'navigation_actions.dart';
@@ -57,7 +59,7 @@ part 'voice_actions.dart';
 /// Un cuaderno abierto: barra de arriba, panel de hojas y el editor con toda la tira de hojas.
 /// Guarda un rato después de cada cambio (solo las hojas que cambiaron), al salir y cuando la app pasa a segundo plano.
 class NotebookScreen extends StatefulWidget {
-  final Storage store;
+  final NotebookStore store;
   final NotesIndex index;
   final Notebook nb;
   final ToolState tools;
@@ -79,7 +81,7 @@ class NotebookScreen extends StatefulWidget {
 }
 
 class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObserver, LiveNotebookOps {
-  Storage get store => widget.store;
+  NotebookStore get store => widget.store;
   Notebook get nb => widget.nb;
   @override
   final editorKey = GlobalKey<PageEditorState>();
@@ -373,6 +375,7 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
         return true;
       }
       if (reading) return false;
+      if (!hw.isShiftPressed && ed.textRangeKey(k, ctrl: true)) return true;
       if (k == LogicalKeyboardKey.keyZ) {
         hw.isShiftPressed ? ed.redo() : ed.undo();
         return true;
@@ -388,7 +391,7 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
       return false;
     }
     if (reading || hw.isAltPressed || hw.isShiftPressed) return false;
-    if (k == LogicalKeyboardKey.delete || k == LogicalKeyboardKey.backspace) return ed.deleteSelected();
+    if (k == LogicalKeyboardKey.delete || k == LogicalKeyboardKey.backspace) return ed.deleteSelected() || ed.textRangeKey(k, ctrl: false);
     final t = k == LogicalKeyboardKey.keyP
         ? Tool.pen
         : k == LogicalKeyboardKey.keyH
@@ -552,6 +555,7 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
     externalToolbar: desktopUi,
     onChanged: _docChanged,
     onPrefsChanged: _prefsChanged,
+    onCustomizeToolbar: customizeToolbar,
     onSheetsChanged: _sheetsChangedByEditor,
     onHeadingsChanged: () => _headings.value++,
     recorder: recorder,

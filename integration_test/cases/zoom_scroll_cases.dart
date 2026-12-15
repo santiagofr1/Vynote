@@ -7,9 +7,9 @@ import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:apuntes/rendering/sheet_image_cache.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart' hide testWidgets;
+import 'package:material_ui/material_ui.dart';
 
 import '../helpers.dart';
 import '../tablet_sim.dart';
@@ -159,7 +159,9 @@ void zoomScrollTests() {
     expect(ed.scroll.offset, greaterThan(y0 + 20), reason: 'la rueda sola scrollea');
 
     // Ctrl + rueda hacia arriba: agranda y deja quieto el punto bajo el cursor
-    final p = c + const Offset(40, 60);
+    // en el centro horizontal: en la tablet acostada la hoja es más angosta que la pantalla y va centrada, así que al
+    // agrandar crece alrededor de su centro y un punto corrido a un costado se mueve (no hay scroll lateral que lo sostenga)
+    final p = c + const Offset(0, 60);
     final f = p - vp.localToGlobal(Offset.zero);
     final y1 = ed.scroll.offset, z1 = ed.ts.zoom;
     final before = ed.layout.toPage(f, off());

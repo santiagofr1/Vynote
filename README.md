@@ -21,6 +21,9 @@ sync.
 
 It's available in English, Spanish and Brazilian Portuguese.
 
+Vynote is also listed in [Open Source Android Apps](https://github.com/pcqpcq/open-source-android-apps), in the
+[Productivity category](https://github.com/pcqpcq/open-source-android-apps/blob/master/categories/productivity.md).
+
 ## What it solves
 
 - **Your notes are on the tablet, but you study or work on the PC.** The same notebooks open in the Linux and Windows
@@ -121,7 +124,8 @@ It's available in English, Spanish and Brazilian Portuguese.
 
 ### From the APK (easiest)
 
-1. Download the `.apk` file from the [latest release](https://github.com/santiagofr1/Vynote/releases/latest).
+1. Download `Vynote-vX.Y.Z.apk` from the [latest release](https://github.com/santiagofr1/Vynote/releases/latest).
+   If you'd rather not have any Google components, download `Vynote-vX.Y.Z-foss.apk` instead (see below).
 2. Open it on your tablet. If Android asks, enable **Install unknown apps** for the browser
    or file manager you use.
 3. Follow the installer's steps.
@@ -129,8 +133,29 @@ It's available in English, Spanish and Brazilian Portuguese.
 The app updates itself: when you open it, it looks for a new version on GitHub, shows you what's new, and asks whether
 you want to install it. It never touches your notebooks.
 
-> **Coming to F-Droid:** Vynote has been submitted to [F-Droid](https://f-droid.org) and is under review. Until it
-> is published there, install it from the APK above.
+### With Obtainium (updates handled for you)
+
+[Obtainium](https://github.com/ImranR98/Obtainium) installs apps straight from their official releases and keeps them
+up to date.
+
+1. Install Obtainium on your tablet.
+2. Tap this button on the tablet and confirm in Obtainium:
+
+   <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22io.github.santiagofr1.vynote%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fsantiagofr1%2FVynote%22%2C%22author%22%3A%22santiagofr1%22%2C%22name%22%3A%22Vynote%22%2C%22additionalSettings%22%3A%22%7B%5C%22apkFilterRegEx%5C%22%3A%20%5C%22%5EVynote-v%5B0-9.%5D%2B%5C%5C%5C%5C.apk%24%5C%22%7D%22%7D"><img src="docs/img/badge_obtainium.png" height="48" alt="Get it on Obtainium"></a>
+
+That's all: Obtainium picks the right file and tells you when there's a new version. You don't need it if you're happy
+with the app's own updates.
+
+### Without Google components
+
+The `-foss` APK leaves out every Google component. You lose turning handwriting into text and the built-in updater;
+everything else works the same, including sync with your own Google Drive. To get it with Obtainium, use
+[this link](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22io.github.santiagofr1.vynote%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fsantiagofr1%2FVynote%22%2C%22author%22%3A%22santiagofr1%22%2C%22name%22%3A%22Vynote%22%2C%22additionalSettings%22%3A%22%7B%5C%22apkFilterRegEx%5C%22%3A%20%5C%22-foss%5C%5C%5C%5C.apk%24%5C%22%7D%22%7D) instead.
+
+Both versions use the same signature, so you can switch from one to the other without losing your notebooks.
+
+> **F-Droid:** Vynote will be submitted to [F-Droid](https://f-droid.org) again in 2027. Until then, use the APK or
+> Obtainium.
 
 ### On Linux (Debian/Ubuntu)
 
@@ -160,7 +185,7 @@ desktop one if you choose), and uninstalls from **Installed apps**. The installe
 a few minutes after the APK. No background sync (same as Linux); Google login opens your browser.
 
 Windows builds are being set up for free code signing through the SignPath Foundation program (see the
-[code signing policy](CODE_SIGNING.md)). Until then the installer is not signed: Windows SmartScreen may warn you, so
+[code signing policy](docs/CODE_SIGNING.md)). Until then the installer is not signed: Windows SmartScreen may warn you, so
 pick **More info** and then **Run anyway**.
 
 ### From the source
@@ -225,7 +250,7 @@ The contributing guide is in [CONTRIBUTING.md](CONTRIBUTING.md).
 ## Code signing policy
 
 Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by
-[SignPath Foundation](https://signpath.org/). Roles, what gets signed and how: [CODE_SIGNING.md](CODE_SIGNING.md).
+[SignPath Foundation](https://signpath.org/). Roles, what gets signed and how: [CODE_SIGNING.md](docs/CODE_SIGNING.md).
 
 ## License
 

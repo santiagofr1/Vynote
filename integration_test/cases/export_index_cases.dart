@@ -4,15 +4,14 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:apuntes/core/domain/domain.dart';
-import 'package:apuntes/data/export.dart';
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:apuntes/features/editor/panels/selection_menu.dart';
-import 'package:apuntes/features/editor/platform/handwriting.dart';
+import 'package:apuntes/io/export.dart';
 import 'package:archive/archive.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart' hide testWidgets;
 import 'package:image/image.dart' as img;
+import 'package:material_ui/material_ui.dart';
 
 import '../helpers.dart';
 import '../tablet_sim.dart';
@@ -43,7 +42,7 @@ void exportIndexTests() {
     Uint8List? zipBytes;
     bool? wasZip;
     final savedImages = saveImages;
-    saveImages = (bytes, name, zip) async {
+    saveImages = (bytes, name, zip, {required texts}) async {
       zipBytes = bytes;
       wasZip = zip;
       return true;
@@ -90,10 +89,7 @@ void exportIndexTests() {
   testWidgets(
     'índice: la herramienta Título marca tinta (letra reconocida) y texto, el panel numera por niveles y lleva a la hoja (issue #13)',
     (t) async {
-      final saved = handwriting;
-      handwriting = FakeHandwriting('Introducción');
-      addTearDown(() => handwriting = saved);
-      await start(t);
+      await start(t, handwriting: () => FakeHandwriting('Introducción'));
       await createNotebook(t, 'Indice');
       final ed = editor(t);
       // Todo se acomoda en lo que se ve (como en 'selección: escalar con la esquina...'); se recalcula en cada paso
@@ -186,6 +182,31 @@ void exportIndexTests() {
     },
   );
 
+  testWidgets('índice: Título sobre trazos elegidos con Seleccionar reconoce lo escrito sin cambiar de herramienta', (t) async {
+    await start(t, handwriting: () => FakeHandwriting('Capítulo uno'));
+    await createNotebook(t, 'TituloTrazos');
+    final ed = editor(t);
+    final p = docToScreen(t);
+    await stylusLine(t, p(const Offset(200, 300)), p(const Offset(400, 300)));
+    final id = ed.doc.strokes.keys.single;
+    await t.tap(find.byTooltip('Seleccionar'));
+    await settle(t);
+    final r = ed.doc.strokes[id]!.bounds;
+    await stylusDrag(t, p(r.topLeft - const Offset(25, 25)), p(r.bottomRight + const Offset(25, 25)));
+    expect(ed.sel.strokes, {id});
+
+    await t.tap(find.byTooltip('Título para el índice'));
+    await settle(t, 600);
+    expect(find.byKey(const Key('headingName')), findsOneWidget);
+    expect(t.widget<TextField>(find.byKey(const Key('headingName'))).controller!.text, 'Capítulo uno');
+    expect(ed.tools.tool, Tool.select, reason: 'sigue con Seleccionar');
+    await t.tap(find.byKey(const Key('headingOk')));
+    await settle(t, 600);
+    expect(ed.doc.sheets[0].heads.single.ids, [id]);
+    expect(ed.sel.strokes, {id}, reason: 'la selección sigue');
+    expect(ed.tools.tool, Tool.select);
+  });
+
   testWidgets('índice: exportar el mapa conceptual como imagen y como archivo .mm (issue #17)', (t) async {
     await start(t);
     await createNotebook(t, 'Mapa & Co');
@@ -206,7 +227,7 @@ void exportIndexTests() {
     final savedMap = saveMindMap;
     addTearDown(() => saveMindMap = savedMap);
     final files = <String, Uint8List>{};
-    saveMindMap = (bytes, name, mime) async {
+    saveMindMap = (bytes, name, mime, {required texts}) async {
       files[name] = bytes;
       return true;
     };
@@ -275,7 +296,7 @@ void exportIndexTests() {
         await settle(t);
       }
       Uint8List? out;
-      saveImages = (bytes, name, zip) async {
+      saveImages = (bytes, name, zip, {required texts}) async {
         out = bytes;
         return true;
       };

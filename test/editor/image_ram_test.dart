@@ -9,6 +9,9 @@ import 'package:apuntes/rendering/stroke_painter.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+/// Sin isolates: Isolate.run no anda dentro del reloj falso de los tests de widgets.
+const _opts = StorageOptions(isolates: false);
+
 /// RAM de la caché de imágenes y de las mallas: el presupuesto nunca se pasa, las hojas que salen de la ventana se
 /// sueltan y al descargar una hoja no queda nada colgado (mallas, lotes, entradas de la caché).
 void main() {
@@ -150,11 +153,9 @@ void main() {
   group('al descargar una hoja', () {
     late Directory root;
     late Storage store;
-    setUpAll(() => Storage.useIsolates = false);
-    tearDownAll(() => Storage.useIsolates = true);
-    setUp(() async {
+        setUp(() async {
       root = Directory.systemTemp.createTempSync('apuntes_ram');
-      store = Storage(root: root);
+      store = Storage(root: root, options: _opts);
       await store.init();
     });
     tearDown(() => root.deleteSync(recursive: true));

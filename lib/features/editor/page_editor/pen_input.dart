@@ -13,7 +13,7 @@ extension PenInput on PageEditorState {
       if (primary) {
         final p = _toPage(e.localPosition);
         if (!_loadedAt(p.dy)) {
-          _requestSync();
+          loader.request();
           return;
         }
         _placedPointer = e.pointer;
@@ -29,7 +29,7 @@ extension PenInput on PageEditorState {
     if (action == null) return;
     final p = _toPage(e.localPosition);
     if (!_loadedAt(p.dy)) {
-      _requestSync(); // la hoja todavía no se leyó de disco: no se escribe encima hasta que cargue
+      loader.request(); // la hoja todavía no se leyó de disco: no se escribe encima hasta que cargue
       return;
     }
     pointer = e.pointer;
@@ -49,6 +49,11 @@ extension PenInput on PageEditorState {
         sel.titleBand = true;
         liveTick.value++;
       case PenAction.draw:
+        // dibujar fuera de lo elegido lo suelta (p. ej. una nota elegida con un clic en su borde)
+        if (!sel.isEmpty) {
+          final r = sel.bounds(doc);
+          if (r == null || !r.inflate(4).contains(p)) _clearSel();
+        }
         if (ts.tool == Tool.shape) {
           _shapeDown(e, p);
           return;
@@ -83,6 +88,7 @@ extension PenInput on PageEditorState {
     if (grip != null) {
       FocusManager.instance.primaryFocus?.unfocus();
       sel.selectOne(grip);
+      _addStickyRiders();
       _gripDrag = true;
     } else {
       final r = sel.bounds(doc);
@@ -281,7 +287,16 @@ extension PenInput on PageEditorState {
         _tapSelect(band.topLeft, _selBefore);
         return;
       }
-      sel.selectIn(doc, band, capture: sel.capture);
+      final sheets = !doc.nb.canvas;
+      // en las hojas el texto es un flujo: la banda elige un tramo (no el bloque entero)
+      sel.selectIn(
+        doc,
+        band,
+        capture: sel.capture,
+        skipText: sheets ? (t) => isFlowBlock(t, doc.sizeAt(t.y)) : null,
+      );
+      _addStickyRiders();
+      if (sheets) _selectTextRange(band);
       sel.bandA = sel.bandB = null;
       _set(() {});
       liveTick.value++;

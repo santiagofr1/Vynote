@@ -38,8 +38,18 @@ void main() {
   });
   setUp(() async => root = await Directory.systemTemp.createTemp('apuntes_test'));
   tearDown(() async {
-    await Storage.settleWrites(); // que no llegue una escritura tardía a una carpeta ya borrada
-    if (await root.exists()) await root.delete(recursive: true);
+    // que no llegue una escritura tardía a una carpeta ya borrada; si igual cae una mientras se borra (un guardado
+    // diferido que salta justo), se espera y se vuelve a intentar
+    for (var i = 0; ; i++) {
+      await Storage.settleWrites();
+      try {
+        if (await root.exists()) await root.delete(recursive: true);
+        return;
+      } on FileSystemException {
+        if (i >= 5) rethrow;
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+      }
+    }
   });
 
   libraryTests();

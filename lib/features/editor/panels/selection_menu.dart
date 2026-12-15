@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/domain/domain.dart';
 import '../../../l10n/l10n.dart';
@@ -18,6 +18,10 @@ class SelectionMenu extends StatelessWidget {
   /// "Link": convierte lo elegido en un link (si no hay ninguno). "Editar link" / "Quitar link": con un único link elegido.
   final VoidCallback? onLink, onEditLink, onRemoveLink;
 
+  /// Color de las notas adhesivas: solo si lo elegido son únicamente notas. [stickyColor] es el actual (si es el mismo en todas).
+  final ValueChanged<String>? onStickyColor;
+  final String? stickyColor;
+
   const SelectionMenu({
     super.key,
     required this.onCopy,
@@ -28,6 +32,8 @@ class SelectionMenu extends StatelessWidget {
     required this.onOrder,
     this.onStraighten,
     this.onRename,
+    this.onStickyColor,
+    this.stickyColor,
     this.onLink,
     this.onEditLink,
     this.onRemoveLink,
@@ -75,6 +81,54 @@ class SelectionMenu extends StatelessWidget {
         ),
       ),
     );
+    String colorName(int i) => switch (i) {
+      0 => context.l10n.stickyColorYellow,
+      1 => context.l10n.stickyColorPink,
+      2 => context.l10n.stickyColorBlue,
+      3 => context.l10n.stickyColorGreen,
+      4 => context.l10n.stickyColorOrange,
+      _ => context.l10n.stickyColorPurple,
+    };
+    Widget stickyColors() => PopupMenuButton<String>(
+      key: const Key('selStickyColor'),
+      tooltip: context.l10n.selStickyColor,
+      onSelected: onStickyColor,
+      position: PopupMenuPosition.under,
+      itemBuilder: (_) => [
+        for (var i = 0; i < kStickyColors.length; i++)
+          PopupMenuItem(
+            key: Key('stickyColor-${kStickyColors[i]}'),
+            value: kStickyColors[i],
+            child: Row(
+              children: [
+                Container(
+                  width: 20,
+                  height: 20,
+                  decoration: BoxDecoration(
+                    color: parseColor(kStickyColors[i]),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: const Color(0x33000000)),
+                  ),
+                ),
+                if (kStickyColors[i] == stickyColor) ...[const SizedBox(width: 4), const Icon(Symbols.check, size: 18)],
+                const SizedBox(width: 10),
+                Text(colorName(i)),
+              ],
+            ),
+          ),
+      ],
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Symbols.palette, size: 19, weight: 300, color: fg),
+            const SizedBox(width: 6),
+            Text(context.l10n.selStickyColor, style: TextStyle(color: fg, fontSize: 14)),
+          ],
+        ),
+      ),
+    );
     return Material(
       color: cs.inverseSurface,
       elevation: 4,
@@ -88,6 +142,7 @@ class SelectionMenu extends StatelessWidget {
             b(Symbols.content_cut, context.l10n.formatCut, onCut),
             b(Symbols.control_point_duplicate, context.l10n.selDuplicate, onDuplicate),
             order(),
+            if (onStickyColor != null) stickyColors(),
             if (onRename != null) b(Symbols.edit, context.l10n.commonRename, onRename!),
             if (onLink != null) b(Symbols.link, context.l10n.selLink, onLink!),
             if (onEditLink != null) b(Symbols.edit, context.l10n.selEditLink, onEditLink!),

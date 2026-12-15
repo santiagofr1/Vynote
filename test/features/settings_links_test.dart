@@ -3,8 +3,9 @@ import 'dart:math';
 import 'dart:ui';
 
 import 'package:apuntes/core/domain/domain.dart';
-import 'package:apuntes/data/media_import.dart';
-import 'package:apuntes/data/updates.dart';
+import 'package:apuntes/io/media_import.dart';
+import 'package:apuntes/platform/updates.dart';
+import 'package:apuntes/shared/tool_labels.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/stress.dart';
@@ -19,6 +20,8 @@ void main() {
     // clave -> valores de tipo equivocado o fuera de rango que puede traer un archivo editado o de otra versión
     final raros = <String, List<Object?>>{
       'tool': [3, null, 'nada', [], {}],
+      'barOrder': [3, 'x', {}, [1, null, 'nada'], true],
+      'barHidden': [3, 'x', {}, [1, null, 'nada'], true],
       'pen': [5, 'x', [], true],
       'hl': [5, 'x', [], true],
       'paint': [5, 'x', [], true],
@@ -99,6 +102,47 @@ void main() {
         });
       }
     }
+
+    test('barra personalizable (#72): ida y vuelta, nombres raros, bloques y todo escondido', () {
+      final t = ToolState()
+        ..barOrder = ['colors', 'title', 'pen', 'hl', 'paint', 'laser', 'shape', 'text', 'select', 'history']
+        ..barHidden = {'laser', 'text', 'history'};
+      final u = ToolState()..load(jsonDecode(jsonEncode(t.toJson())) as Map);
+      expect(u.barOrder, t.barOrder);
+      expect(u.barHidden, {'laser', 'text', 'history'});
+      expect(u.barTools.first, Tool.title);
+      expect(u.barTools, isNot(contains(Tool.laser)));
+      expect(u.barItems, ['colors', 'title', 'pen', 'hl', 'paint', 'shape', 'select']);
+      expect(u.barShows('colors'), isTrue);
+      expect(u.barShows('history'), isFalse);
+
+      // inválidos, repetidos y fuera de la barra (goma): se descartan; los que faltan van al final
+      final v = ToolState()
+        ..load({
+          'barOrder': ['select', 'nada', 'select', 'eraser', 'pen'],
+          'barHidden': ['nada', 'eraser', 'hl'],
+        });
+      expect(v.barOrder, ['select', 'pen', 'hl', 'paint', 'laser', 'shape', 'text', 'title', 'colors', 'history']);
+      expect(v.barHidden, {'hl'});
+
+      // prefs viejas (solo herramientas): los bloques quedan al final, en el orden de antes
+      final old = ToolState()
+        ..load({
+          'barOrder': ['title', 'pen', 'hl', 'paint', 'laser', 'shape', 'text', 'select'],
+        });
+      expect(old.barOrder, ['title', 'pen', 'hl', 'paint', 'laser', 'shape', 'text', 'select', 'colors', 'history']);
+      expect(old.barItems.last, 'history');
+
+      // todas las herramientas escondidas: se muestran todas, pero los bloques escondidos siguen así
+      final w = ToolState()..load({'barHidden': [for (final x in ToolState.kBarTools) x.name, 'colors']});
+      expect(w.barHidden, {'colors'});
+      expect(w.barTools, ToolState.kBarTools);
+
+      // sin claves: de fábrica
+      final x = ToolState()..load({});
+      expect(x.barOrder, ToolState.kBarItems);
+      expect(x.barHidden, isEmpty);
+    });
 
     test('lo que se carga queda dentro de los rangos (zoom, borrador, colores favoritos) con valores numéricos fuera de rango', () {
       final t = ToolState()

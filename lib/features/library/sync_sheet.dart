@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/l10n.dart';
 import '../../sync/sync_controller.dart';
@@ -18,6 +18,31 @@ class SyncSheet extends StatelessWidget {
     if (d.inHours < 1) return l.syncAgoMinutes(d.inMinutes);
     if (d.inDays < 1) return l.syncAgoHours(d.inHours);
     return l.syncAgoDays(d.inDays);
+  }
+
+  /// Pide confirmación y, si la dan, desconecta y le quita el acceso a la app en la cuenta de Google (los otros
+  /// dispositivos también quedan desconectados).
+  Future<void> _confirmDisconnectAll(BuildContext context) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dctx) => AlertDialog(
+        title: Text(dctx.l10n.syncDisconnectAllTitle),
+        content: Text(dctx.l10n.syncDisconnectAllBody),
+        actions: [
+          TextButton(
+            key: const Key('syncDisconnectAllCancel'),
+            onPressed: () => Navigator.pop(dctx, false),
+            child: Text(dctx.l10n.commonCancel),
+          ),
+          FilledButton(
+            key: const Key('syncDisconnectAllOk'),
+            onPressed: () => Navigator.pop(dctx, true),
+            child: Text(dctx.l10n.syncDisconnectAllConfirm),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) await sync.disconnect(everywhere: true);
   }
 
   @override
@@ -112,6 +137,11 @@ class SyncSheet extends StatelessWidget {
                       key: const Key('syncDisconnect'),
                       onPressed: busy ? null : sync.disconnect,
                       child: Text(ctx.l10n.syncDisconnect),
+                    ),
+                    TextButton(
+                      key: const Key('syncDisconnectAll'),
+                      onPressed: busy ? null : () => _confirmDisconnectAll(ctx),
+                      child: Text(ctx.l10n.syncDisconnectAll),
                     ),
                   ],
                 ],

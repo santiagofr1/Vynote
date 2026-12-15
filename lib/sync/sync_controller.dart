@@ -16,8 +16,32 @@ import 'sync_state.dart';
 
 enum SyncPhase { notConfigured, disconnected, connecting, idle, syncing }
 
-/// Lo que muestra el indicadorcito de la barra: sin conectar, al día, sincronizando, hay algo por subir, sin red o con error.
-enum SyncStatus { off, synced, syncing, pending, offline, error }
+/// Lo que muestra el indicadorcito de la barra.
+enum SyncStatus {
+  /// La sincronización no está disponible en esta compilación (sin configurar): no se muestra nada.
+  off,
+
+  /// Configurada pero sin cuenta de Google conectada.
+  signedOut,
+
+  /// La sesión de Google venció o se revocó: hay que volver a conectar.
+  expired,
+
+  /// Todo al día.
+  synced,
+
+  /// Hay una pasada en curso (o se está conectando).
+  syncing,
+
+  /// Hay cambios guardados que todavía no se subieron.
+  pending,
+
+  /// Sin red.
+  offline,
+
+  /// La última pasada falló.
+  error,
+}
 
 /// Lo que ve la interfaz de la sincronización: conectar y desconectar, CUÁNDO sincronizar y el estado. Nunca lanza
 /// errores hacia afuera: los deja en [error].
@@ -144,7 +168,11 @@ class SyncController extends ChangeNotifier {
   int get failures => _fails;
 
   SyncStatus get status {
-    if (!connected) return SyncStatus.off;
+    if (!backend.configured) return SyncStatus.off;
+    if (phase == SyncPhase.connecting) return SyncStatus.syncing;
+    if (!connected) {
+      return errorKind == SyncError.authExpired && error != null ? SyncStatus.expired : SyncStatus.signedOut;
+    }
     if (syncing) return SyncStatus.syncing;
     if (offline) return SyncStatus.offline;
     if (error != null) return SyncStatus.error;
@@ -260,7 +288,8 @@ class SyncController extends ChangeNotifier {
     }
   }
 
-  Future<void> disconnect() async {
+  /// [everywhere] quita el acceso en Google: desconecta también los otros dispositivos.
+  Future<void> disconnect({bool everywhere = false}) async {
     await whenIdle();
     _cancelTimers();
     _session = null;
@@ -273,7 +302,7 @@ class SyncController extends ChangeNotifier {
     remoteWaiting = const {};
     try {
       await crypto?.forget(); // la clave del cifrado no queda guardada en este dispositivo
-      await backend.signOut();
+      await backend.signOut(revoke: everywhere);
       await SyncState.clear(store); // la próxima conexión empieza de cero; los cuadernos de acá no se tocan
     } catch (e) {
       _fail(e);

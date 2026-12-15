@@ -1,67 +1,17 @@
-import '../../l10n/app_localizations.dart';
 import '../theme/metrics.dart';
 import 'elements.dart';
 import 'stroke.dart';
 
 enum Tool { pen, hl, paint, shape, text, select, title, laser, eraser }
 
-/// Puntas del lápiz (id guardado en el trazo, nombre en pantalla).
-final tips = <(String, String Function(L))>[
-  ('pen', (l) => l.tipPen),
-  ('fountain', (l) => l.tipFountain),
-  ('pencil', (l) => l.tipPencil),
-  ('fine', (l) => l.tipFine),
-  ('calli', (l) => l.tipCalligraphy),
-  ('dotted', (l) => l.tipDotted),
-  ('dashed', (l) => l.tipDashed),
-  ('chalk', (l) => l.tipChalk),
-  ('chisel', (l) => l.tipChisel),
-  ('neon', (l) => l.tipNeon),
-  ('double', (l) => l.tipDouble),
-];
+/// Ids de las puntas del lápiz (se guardan en el trazo; los nombres en pantalla están en `shared/tool_labels.dart`).
+const tipIds = ['pen', 'fountain', 'pencil', 'fine', 'calli', 'dotted', 'dashed', 'chalk', 'chisel', 'neon', 'double'];
 
-/// ¿[id] es una punta del lápiz que existe (ver [tips])?
-bool isPenTip(String id) => tips.any((t) => t.$1 == id);
+/// ¿[id] es una punta del lápiz que existe (ver [tipIds])?
+bool isPenTip(String id) => tipIds.contains(id);
 
-/// Tipos de trazo de la pintura (id guardado en `pp.st`, nombre en pantalla).
-final paintStyles = <(String, String Function(L))>[
-  ('brush', (l) => l.paintStyleBrush),
-  ('hl', (l) => l.paintStyleHighlighter),
-  ('marker', (l) => l.paintStyleMarker),
-];
-
-/// Formas de la pintura decorativa (id guardado en el trazo, nombre en pantalla).
-final paintShapes = <(String, String Function(L))>[
-  ('paint-stars', (l) => l.paintShapeStars),
-  ('paint-hearts', (l) => l.paintShapeHearts),
-  ('paint-sparkles', (l) => l.paintShapeSparkles),
-  ('paint-moons', (l) => l.paintShapeMoons),
-  ('paint-dots', (l) => l.paintShapeDots),
-  ('paint-circles', (l) => l.paintShapeCircles),
-  ('paint-bangs', (l) => l.paintShapeExclamations),
-  ('paint-bolts', (l) => l.paintShapeBolts),
-  ('paint-ticks', (l) => l.paintShapeTicks),
-  ('paint-crosses', (l) => l.paintShapeCrosses),
-  ('paint-clouds', (l) => l.paintShapeClouds),
-  ('paint-bubbles', (l) => l.paintShapeBubbles),
-  ('paint-leaves', (l) => l.paintShapeLeaves),
-  ('paint-paws', (l) => l.paintShapePaws),
-  ('paint-triangles', (l) => l.paintShapeTriangles),
-  ('paint-squares', (l) => l.paintShapeSquares),
-  ('paint-diamonds', (l) => l.paintShapeDiamonds),
-  ('paint-flowers', (l) => l.paintShapeFlowers),
-  ('paint-notes', (l) => l.paintShapeNotes),
-];
-
-/// Formas exactas (id guardado en prefs, nombre en pantalla).
-final shapeKinds = <(String, String Function(L))>[
-  ('line', (l) => l.shapeKindLine),
-  ('arrow', (l) => l.shapeKindArrow),
-  ('rect', (l) => l.shapeKindRectangle),
-  ('circle', (l) => l.shapeKindCircle),
-  ('ellipse', (l) => l.shapeKindEllipse),
-  ('triangle', (l) => l.shapeKindTriangle),
-];
+/// Ids de las formas exactas (se guardan en prefs; los nombres en pantalla están en `shared/tool_labels.dart`).
+const shapeKindIds = ['line', 'arrow', 'rect', 'circle', 'ellipse', 'triangle'];
 
 /// Radio de la goma: chica, mediana, grande.
 const eraserSizes = [8.0, 16.0, 30.0];
@@ -110,6 +60,27 @@ class ToolState {
   int penFavSel = 0, hlFavSel = 0, paintFavSel = 0; // favorito elegido de cada herramienta (-1 = ninguno)
   int eraserSize = 1;
   String dock = 'top'; // top | left | right
+  /// Herramientas de la barra en el orden de fábrica.
+  static const kBarTools = [
+    Tool.pen,
+    Tool.hl,
+    Tool.paint,
+    Tool.laser,
+    Tool.shape,
+    Tool.text,
+    Tool.select,
+    Tool.title,
+  ];
+  static const kBarColors = 'colors', kBarHistory = 'history';
+
+  /// Elementos de la barra en el orden de fábrica: las herramientas y después los bloques de colores y de deshacer.
+  static final kBarItems = [for (final t in kBarTools) t.name, kBarColors, kBarHistory];
+  static Tool? barTool(String id) => kBarTools.where((t) => t.name == id).firstOrNull;
+
+  // Barra personalizable (#72): el orden de los elementos (herramientas y bloques, por id) y cuáles están escondidos.
+  // Siempre queda alguna herramienta visible; los bloques se pueden esconder libremente.
+  List<String> barOrder = List.of(kBarItems);
+  Set<String> barHidden = {};
   double zoom = 1; // 1 = la hoja entra justa a lo ancho
   bool zoomLocked = false;
   bool shapeSnap = true; // figuras inteligentes: lápiz quieto al final del trazo lo vuelve figura limpia
@@ -119,6 +90,7 @@ class ToolState {
   String shapeFillColor = '#93c5fd';
   bool shapeGrid = true; // pegar a la cuadrícula del fondo
   String libraryView = 'list'; // biblioteca de escritorio: 'list' (tabla) o 'grid' (portadas)
+  String colorFormat = 'hex'; // hex | rgb | hsl: cómo se escribe el color en el selector (#83)
   bool exportBackground = true; // exportar con el fondo de la hoja (papel, rayado, imagen) o solo lo escrito
   final clipboard = SelectionClipboard(); // no se guarda
 
@@ -137,6 +109,19 @@ class ToolState {
     Tool.laser => laserFav,
     _ => penFav,
   };
+  /// Las herramientas que se ven en la barra, en su orden.
+  List<Tool> get barTools => [
+    for (final id in barItems) ?barTool(id),
+  ];
+
+  /// Los ids de lo que se ve en la barra (herramientas y bloques), en su orden.
+  List<String> get barItems => [
+    for (final id in barOrder)
+      if (!barHidden.contains(id)) id,
+  ];
+
+  bool barShows(String id) => !barHidden.contains(id) && barOrder.contains(id);
+
   double get eraserRadius => eraserSizes[eraserSize];
 
   /// Favorito elegido de la herramienta actual (-1 = ninguno).
@@ -220,6 +205,8 @@ class ToolState {
     'laserFavSel': laserFavSel,
     'eraserSize': eraserSize,
     'dock': dock,
+    'barOrder': List.of(barOrder),
+    'barHidden': List.of(barHidden),
     'zoom': zoom,
     'zoomLocked': zoomLocked,
     'shapeSnap': shapeSnap,
@@ -229,6 +216,7 @@ class ToolState {
     'shapeGrid': shapeGrid,
     'exportBg': exportBackground,
     'libraryView': libraryView,
+    'colorFormat': colorFormat,
   };
 
   void load(Map? j) {
@@ -259,16 +247,35 @@ class ToolState {
     final es = j['eraserSize'];
     eraserSize = es is num && es.isFinite ? es.round().clamp(0, 2) : 1;
     if (const ['top', 'left', 'right'].contains(j['dock'])) dock = j['dock'] as String;
+    final order = <String>[];
+    if (j['barOrder'] is List) {
+      for (final n in j['barOrder'] as List) {
+        if (n is String && kBarItems.contains(n) && !order.contains(n)) order.add(n);
+      }
+      // lo que falta: herramientas nuevas de versiones futuras y los bloques (las prefs viejas no los tienen: van al final)
+      order.addAll(kBarItems.where((id) => !order.contains(id)));
+    }
+    barOrder = order.isEmpty ? List.of(kBarItems) : order;
+    final hidden = <String>{};
+    if (j['barHidden'] is List) {
+      for (final n in j['barHidden'] as List) {
+        if (n is String && kBarItems.contains(n)) hidden.add(n);
+      }
+    }
+    // no se pueden esconder todas las herramientas (los bloques sí)
+    if (kBarTools.every((t) => hidden.contains(t.name))) hidden.removeAll([for (final t in kBarTools) t.name]);
+    barHidden = hidden;
     final z = j['zoom'];
     zoom = z is num && z.isFinite ? z.toDouble().clamp(.5, 4.0) : 1.0;
     zoomLocked = j['zoomLocked'] is bool ? j['zoomLocked'] as bool : false;
     shapeSnap = j['shapeSnap'] is bool ? j['shapeSnap'] as bool : true;
-    if (shapeKinds.any((k) => k.$1 == j['shapeKind'])) shapeKind = j['shapeKind'] as String;
+    if (shapeKindIds.contains(j['shapeKind'])) shapeKind = j['shapeKind'] as String;
     shapeFill = j['shapeFill'] is bool ? j['shapeFill'] as bool : false;
     final fc = j['shapeFillColor'];
     if (fc is String && RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(fc)) shapeFillColor = fc;
     shapeGrid = j['shapeGrid'] is bool ? j['shapeGrid'] as bool : true;
     exportBackground = j['exportBg'] is bool ? j['exportBg'] as bool : true;
     libraryView = j['libraryView'] == 'grid' ? 'grid' : 'list';
+    colorFormat = const ['hex', 'rgb', 'hsl'].contains(j['colorFormat']) ? j['colorFormat'] as String : 'hex';
   }
 }

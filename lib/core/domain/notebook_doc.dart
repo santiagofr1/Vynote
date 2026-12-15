@@ -337,24 +337,6 @@ class NotebookDoc {
     }
   }
 
-  /// La última hoja no tiene nada: se puede quitar.
-  bool get lastSheetEmpty {
-    final top = (sheets.length - 1) * kSheetStep;
-    if (!isLoadedAt(sheets.length - 1)) return false; // sin cargar no se sabe: no se quita
-    return !strokes.values.any((s) => s.bounds.bottom > top) &&
-        !texts.values.any((t) => t.y + lineAt(t.y) > top) &&
-        !items.values.any((i) => i.y + i.h > top);
-  }
-
-  /// Quita la última hoja si hay más de una y está vacía.
-  bool removeLastSheetIfEmpty() {
-    if (sheets.length < 2 || !lastSheetEmpty) return false;
-    final gone = sheets.removeLast().id;
-    _loaded.remove(gone);
-    _dirty.remove(gone);
-    return true;
-  }
-
   // ================= operaciones sobre hojas =================
   // Todas corren los elementos en el lugar (los objetos son los mismos: los campos de texto
   // y la selección que los referencian siguen valiendo, pero el deshacer ya no).

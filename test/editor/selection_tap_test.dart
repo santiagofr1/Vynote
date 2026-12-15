@@ -5,8 +5,8 @@ import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:apuntes/l10n/l10n.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Seleccionar con un toque: elige UN elemento (el de más arriba que se ve) y alterna al tocar de nuevo;
 /// tocar afuera solo cancela (no elige lo que hay abajo); el resaltador se selecciona con las mismas reglas que la tinta.
@@ -26,7 +26,7 @@ void main() {
     final tools = ToolState()..tool = Tool.select;
     await t.pumpWidget(
       MaterialApp(
-        localizationsDelegates: L.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: L.supportedLocales,
         locale: const Locale('es'),
 

@@ -4,9 +4,10 @@ import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:apuntes/l10n/l10n.dart';
+import 'package:apuntes/rendering/text_flow.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Manijas de la selección (escalar con las esquinas, rotar con la de arriba), con el editor de verdad:
 /// se previsualiza en vivo, es UN paso de deshacer y deshacer vuelve todo exacto.
@@ -28,7 +29,7 @@ void main() {
     final tools = ToolState()..tool = Tool.select;
     await t.pumpWidget(
       MaterialApp(
-        localizationsDelegates: L.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: L.supportedLocales,
         locale: const Locale('es'),
 
@@ -74,8 +75,8 @@ void main() {
     final doc = NotebookDoc(Notebook.create('T'));
     doc.strokes['a'] = line('a', const Offset(200, 300), const Offset(400, 300), w: 4);
     doc.strokes['h'] = line('h', const Offset(200, 330), const Offset(400, 330), k: 'hl', w: 20);
-    doc.items['i'] = Item('i', 'sticky', 500, 280, 100, 80);
-    doc.texts['t'] = TextBlock('t', 200, doc.snapTextY(400), 400, 'hola');
+    doc.items['i'] = Item('i', 'image', 500, 280, 100, 80);
+    doc.texts['t'] = TextBlock('t', flowLeft('a4'), doc.snapTextY(400), flowWidth('a4'), 'hola', scale: 1.01);
     return doc;
   }
 
@@ -114,6 +115,32 @@ void main() {
     expect(find.byKey(const ValueKey('selHandle-rotate')), findsNothing);
   });
 
+  testWidgets('una nota adhesiva elegida: la barrita cambia su color de una vez y deshacer lo devuelve (#78)', (t) async {
+    final doc = NotebookDoc(Notebook.create('T'));
+    doc.strokes['a'] = line('a', const Offset(200, 600), const Offset(400, 600));
+    doc.items['i'] = Item('i', 'sticky', 500, 280, 100, 80);
+    final h = await open(t, doc);
+    await stylus(t, h.at(450, 250), h.at(700, 400));
+    expect(h.ed.sel.items, {'i'});
+    expect(find.byKey(const Key('selStickyColor')), findsOneWidget);
+    await t.tap(find.byKey(const Key('selStickyColor')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('stickyColor-#bae6fd')));
+    await t.pumpAndSettle();
+    expect(doc.items['i']!.color, '#bae6fd');
+    h.ed.undo();
+    await t.pump();
+    expect(doc.items['i']!.color, '#fde68a');
+    h.ed.redo();
+    await t.pump();
+    expect(doc.items['i']!.color, '#bae6fd');
+
+    // con un trazo en la selección no hay menú de color
+    await stylus(t, h.at(100, 200), h.at(800, 700));
+    expect(h.ed.sel.strokes, isNotEmpty);
+    expect(find.byKey(const Key('selStickyColor')), findsNothing);
+  });
+
   testWidgets(
     'escalar desde una esquina: trazos (puntos y grosor), elemento y texto; un solo deshacer lo vuelve exacto',
     (t) async {
@@ -145,7 +172,7 @@ void main() {
       expect(it.h, closeTo(80 * k, .01));
       expect(it.x, closeTo(box.left + (i0.left - box.left) * k, .01));
       final tb = doc.texts['t']!;
-      expect(tb.w, 400, reason: 'el texto no cambia de tamaño');
+      expect(tb.w, flowWidth('a4'), reason: 'el texto no cambia de tamaño');
       expect(Offset(tb.x, tb.y), isNot(t0), reason: 'solo se movió');
       expect(ed.history.canUndo, isTrue);
 

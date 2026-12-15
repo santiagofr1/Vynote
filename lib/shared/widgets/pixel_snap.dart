@@ -15,7 +15,7 @@ class PixelSnap extends SingleChildRenderObjectWidget {
   RenderPixelSnap createRenderObject(BuildContext context) => RenderPixelSnap(enabled, repaint);
 
   @override
-  void updateRenderObject(BuildContext context, RenderPixelSnap r) => r
+  void updateRenderObject(BuildContext context, RenderPixelSnap renderObject) => renderObject
     ..enabled = enabled
     ..repaint = repaint;
 }

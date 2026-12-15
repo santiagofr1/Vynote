@@ -30,6 +30,8 @@ class _LaserPanelState extends State<_LaserPanel> with _PanelParts<_LaserPanel> 
           const SizedBox(height: 12),
           ColorChooser(
             color: ts.laser.color,
+            format: ts.colorFormat,
+            onFormat: (f) => _set(() => ts.colorFormat = f),
             onPick: (hex, {required fromWheel}) => _set(() => ts.setColor(hex)),
             onEyedropper: () => Navigator.of(context).pop(EyeTarget.tool),
           ),

@@ -3,9 +3,9 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 
+import '../data/sync_paths.dart';
 import 'e2e_crypto.dart';
 import 'remote_store.dart';
-import 'sync_paths.dart';
 
 /// `crypto.json` de la nube cambió (otro dispositivo activó, desactivó o rehízo el cifrado): hay que volver a leerlo.
 class VaultChangedException extends RemoteException {

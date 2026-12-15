@@ -8,20 +8,20 @@ extension SheetView on PageEditorState {
       color: cs.surfaceContainerLow,
       child: LayoutBuilder(
         builder: (context, box) {
-          layout = SheetLayout(box.maxWidth, ts.zoom, units: doc.width);
-          _viewH = box.maxHeight;
-          _viewW = box.maxWidth;
+          vp.layout = SheetLayout(box.maxWidth, ts.zoom, units: doc.width);
+          vp.viewH = box.maxHeight;
+          vp.viewW = box.maxWidth;
           _applyZoomScroll();
           _keepPlaceOnResize();
-          _dpr = View.of(context).devicePixelRatio;
+          vp.dpr = View.of(context).devicePixelRatio;
           _syncMeshFeather();
           trace('ON canvas range+sync', () {
-            _range = _calcRange();
-            _colRange = _calcColRange();
+            vp.range = vp.calcRange();
+            vp.colRange = vp.calcColRange();
             _kickWarm();
-            _requestSync();
+            loader.request();
           });
-          final sheetSize = Size(layout.sheetWidth, doc.h * scale);
+          final sheetSize = Size(vp.layout.sheetWidth, doc.h * scale);
           // durante el pellizco no scrollea: si no, el zoom tironea
           final physics = touch.pinching
               ? const NeverScrollableScrollPhysics()
@@ -49,7 +49,7 @@ extension SheetView on PageEditorState {
                         scrollbars: false,
                       ),
                       child: SingleChildScrollView(
-                        controller: scroll,
+                        controller: vp.scroll,
                         physics: physics,
                         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.manual,
                         child: ScrollConfiguration(
@@ -58,24 +58,24 @@ extension SheetView on PageEditorState {
                             scrollbars: true,
                           ),
                           child: SingleChildScrollView(
-                            controller: hscroll,
+                            controller: vp.hscroll,
                             scrollDirection: Axis.horizontal,
                             physics: physics,
                             child: SizedBox(
-                              width: layout.contentWidth,
+                              width: vp.layout.contentWidth,
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   const SizedBox(height: kTopPad),
                                   Padding(
-                                    padding: EdgeInsets.only(left: layout.sheetLeft),
+                                    padding: EdgeInsets.only(left: vp.layout.sheetLeft),
                                     child: SizedBox.fromSize(key: _sheetKey, size: sheetSize, child: _sheet()),
                                   ),
                                   if (doc.nb.canvas)
                                     const SizedBox(height: 70) // el lienzo crece solo: no hay que agregar hojas
                                   else
                                     SizedBox(
-                                      width: layout.contentWidth,
+                                      width: vp.layout.contentWidth,
                                       child: Padding(
                                         padding: const EdgeInsets.fromLTRB(16, 22, 16, 70),
                                         child: Text(
@@ -105,14 +105,14 @@ extension SheetView on PageEditorState {
                 right: 0,
                 width: 200,
                 child: FastScroller(
-                  controller: scroll,
+                  controller: vp.scroll,
                   label: doc.nb.canvas
                       ? null
                       : () => context.l10n.editorScrollerLabel(visibleSheet + 1, doc.sheetCount),
                 ),
               ),
               Positioned(left: 0, right: 0, bottom: 28, child: Center(child: PullIndicator(pull))),
-              if (ts.tool == Tool.text && texts.anyFocused && !widget.externalToolbar)
+              if (texts.target != null && !widget.externalToolbar)
                 Positioned(left: 0, right: 0, bottom: 0, child: FormatBar(fields: texts)),
               Positioned(
                 left: 0,
@@ -148,7 +148,9 @@ extension SheetView on PageEditorState {
     final drag = sel.drag;
     final handled = !sel.isEmpty && (idle || (drag != null && drag.handle != Handle.move));
     final box = handled ? sel.bounds(doc) : null;
-    final canRotate = sel.strokes.isNotEmpty || sel.texts.isNotEmpty;
+    // una nota adhesiva no gira: con una elegida no se ofrece rotar, que si no giraría solo lo escrito encima (#69)
+    final canRotate =
+        (sel.strokes.isNotEmpty || sel.texts.isNotEmpty) && !sel.itemsOf(doc).any((it) => it.type == 'sticky');
     final xf = drag?.xf ?? const Xform();
     Offset px(Offset p) => xf.apply(p) * scale;
     final up = Offset(sin(xf.angle), -cos(xf.angle)); // "arriba" del recuadro, ya rotado
@@ -215,6 +217,29 @@ extension SheetView on PageEditorState {
     );
   }
 
+  /// La selección son solo notas adhesivas y lo que viaja con ellas (se les puede cambiar el color, #78 y #69).
+  bool get _onlyStickies {
+    final notes = [
+      for (final i in sel.itemsOf(doc))
+        if (i.type == 'sticky') i.id,
+    ];
+    if (notes.isEmpty) return false;
+    final group = Selection()
+      ..replace(items: notes)
+      ..addStickyRiders(doc, skipText: _flowSkip);
+    return group.allIds.containsAll(sel.allIds);
+  }
+
+  /// El color de las notas elegidas si es el mismo en todas; si no, null.
+  String? get _stickyColorOfSel {
+    if (!_onlyStickies) return null;
+    final cs = {
+      for (final i in sel.itemsOf(doc))
+        if (i.type == 'sticky') i.color,
+    };
+    return cs.length == 1 ? cs.first : null;
+  }
+
   /// La barrita de la selección (copiar, cortar, duplicar, links...) sobre el recuadro [r]; con la manija de rotar arriba se sube.
   Widget _selectionMenu(Rect r, bool canRotate) => Positioned.fill(
     key: const ValueKey('selMenu'),
@@ -244,6 +269,8 @@ extension SheetView on PageEditorState {
                     sel.itemsOf(doc).any((i) => i.type == 'audio')
                 ? _renameSel
                 : null,
+            onStickyColor: _onlyStickies ? _setStickyColorSel : null,
+            stickyColor: _stickyColorOfSel,
             onStraighten: sel.textsOf(doc).any((t) => t.transformed) ? _straightenSel : null,
             onLink: sel.itemsOf(doc).any((i) => i.type == 'link') ? null : _linkSel,
             onEditLink: _singleLink != null ? _editLinkSel : null,

@@ -10,12 +10,13 @@ import 'package:flutter_test/flutter_test.dart';
 import '../helpers/fake_remote_store.dart';
 import '../helpers/stress.dart';
 
+/// Sin isolates: Isolate.run no anda dentro del reloj falso de los tests de widgets.
+const _opts = StorageOptions(isolates: false);
+
 /// Issue #23: index.json ilegible. La biblioteca se recupera de `index.json.bak` y, si tampoco sirve, de los datos que cada
 /// notebook.json guarda del cuaderno (`meta`: nombre, carpeta y su camino, PIN y ajustes). Nada se borra; el cuaderno de
 /// ejemplo solo aparece si no hay ningún cuaderno en disco; los cuadernos borrados no resucitan.
 void main() {
-  setUpAll(() => Storage.useIsolates = false);
-  tearDownAll(() => Storage.useIsolates = true);
 
   final dirs = <Directory>[];
   tearDown(() async {
@@ -29,7 +30,7 @@ void main() {
   Future<Storage> device() async {
     final d = await Directory.systemTemp.createTemp('apuntes_indice');
     dirs.add(d);
-    final s = Storage(root: d);
+    final s = Storage(root: d, options: _opts);
     await s.init();
     return s;
   }
@@ -37,7 +38,7 @@ void main() {
   /// Un Storage nuevo sobre la misma carpeta: lo que ve la app al reiniciar.
   Future<Storage> restart(Storage s) async {
     await Storage.settleWrites();
-    final n = Storage(root: s.dir);
+    final n = Storage(root: s.dir, options: _opts);
     await n.init();
     return n;
   }

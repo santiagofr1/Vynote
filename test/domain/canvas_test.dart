@@ -2,10 +2,10 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:apuntes/core/domain/domain.dart';
-import 'package:apuntes/data/export.dart';
 import 'package:apuntes/data/storage.dart';
+import 'package:apuntes/data/sync_merge.dart';
 import 'package:apuntes/features/editor/page_editor/viewport.dart';
-import 'package:apuntes/sync/sync_merge.dart';
+import 'package:apuntes/io/export.dart';
 import 'package:archive/archive.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -134,7 +134,7 @@ void main() {
       final d = canvasDoc(sheets: 3, w: 3500);
       d.texts['a'] = TextBlock('a', 2500, 100, 400, 'Hola');
       d.texts['b'] = TextBlock('b', 100, 3000, 400, 'Chau');
-      final pngs = await t.runAsync(() => buildNotebookPngs(store, d));
+      final pngs = await t.runAsync(() => buildNotebookPngs(store, d, texts: const ExportTexts()));
       expect(pngs!.zip, isTrue);
       final names = ZipDecoder().decodeBytes(pngs.bytes).map((f) => f.name).toList();
       expect(names, ['Mapa - página 01.png', 'Mapa - página 02.png']);

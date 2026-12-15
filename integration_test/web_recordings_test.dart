@@ -9,15 +9,15 @@ import 'dart:math';
 
 import 'package:apuntes/app/app.dart';
 import 'package:apuntes/core/domain/domain.dart';
-import 'package:apuntes/data/media_import.dart';
 import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:apuntes/features/editor/page_editor/pdf_page_image.dart';
+import 'package:apuntes/io/media_import.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart' hide testWidgets;
 import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'hershey_script.dart';
 import 'screenshots_data.dart';
@@ -176,7 +176,7 @@ void main() {
       await seedLibrary(s);
       await seedExtras(s);
 
-      await t.pumpWidget(ApuntesApp(root: root));
+      await t.pumpWidget(VynoteApp(root: root));
       await settle(t, 3000);
 
       // ---------------- escena 1: escribir a mano ----------------
@@ -213,7 +213,7 @@ void main() {
       final savedPick = Pickers.pdf;
       Pickers.pdf = () async => (pdfBytes, nbWorksheet);
       try {
-        await t.pumpWidget(ApuntesApp(key: UniqueKey(), root: root)); // biblioteca nueva, sin el scroll de antes
+        await t.pumpWidget(VynoteApp(key: UniqueKey(), root: root)); // biblioteca nueva, sin el scroll de antes
         await settle(t, 2500);
         final f = find.byKey(Key('nb-$nbWorksheet'));
         await t.ensureVisible(f);

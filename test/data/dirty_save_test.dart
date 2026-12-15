@@ -12,8 +12,11 @@ import 'package:apuntes/features/editor/tools/text_blocks.dart';
 import 'package:apuntes/l10n/l10n.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Sin isolates: Isolate.run no anda dentro del reloj falso de los tests de widgets.
+const _opts = StorageOptions(isolates: false);
 
 /// Red de seguridad del guardado incremental: después de cada operación, lo que quedó en disco tiene que
 /// ser IGUAL a codificar el documento entero en memoria. Si alguna operación cambia una hoja y no la marca
@@ -22,12 +25,10 @@ void main() {
   late Directory root;
   late Storage store;
 
-  setUpAll(() => Storage.useIsolates = false);
-  tearDownAll(() => Storage.useIsolates = true);
 
   setUp(() async {
     root = Directory.systemTemp.createTempSync('apuntes_dirty');
-    store = Storage(root: root);
+    store = Storage(root: root, options: _opts);
     await store.init();
   });
   tearDown(() => root.deleteSync(recursive: true));
@@ -380,7 +381,7 @@ void main() {
       final tools = ToolState()..tool = Tool.pen;
       await t.pumpWidget(
         MaterialApp(
-          localizationsDelegates: L.localizationsDelegates,
+          localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: L.supportedLocales,
           locale: const Locale('es'),
 
@@ -460,7 +461,7 @@ void main() {
       t,
     ) async {
       final doc = armado();
-      doc.texts['t'] = TextBlock('t', 100, doc.snapTextY(300), 600, 'hola');
+      doc.texts['t'] = TextBlock('t', 100, doc.snapTextY(300), 600, 'hola', scale: 1.01);
       doc.items['i'] = Item('i', 'sticky', 500, 2 * kSheetStep + 600, 200, 150, text: 'nota');
       final ed = await open(t, doc);
       await t.runAsync(() => store.saveNotebook(doc));
@@ -500,6 +501,10 @@ void main() {
       await t.pump(const Duration(milliseconds: 200));
       await save(t, doc, 'nota');
       final it = doc.items.values.single;
+      // en la tablet la nota sale sin elegir (#69): se la elige moviéndola desde su agarradera
+      final grip = t.getCenter(find.byKey(ValueKey('sticky-grip-${it.id}')));
+      await stylus(t, [grip, grip + const Offset(15, 0), grip + const Offset(30, 0)]);
+      await save(t, doc, 'mover la nota');
       final w = it.w;
       await t.drag(find.byKey(const ValueKey('selHandle-br')), const Offset(50, 40));
       await t.pump();

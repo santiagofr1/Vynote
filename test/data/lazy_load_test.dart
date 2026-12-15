@@ -8,6 +8,9 @@ import 'package:apuntes/data/sheet_codec.dart';
 import 'package:apuntes/data/storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+/// Sin isolates: Isolate.run no anda dentro del reloj falso de los tests de widgets.
+const _opts = StorageOptions(isolates: false);
+
 /// Red de seguridad de la carga perezosa de hojas. REGLA DE ORO: una hoja sin cargar nunca se escribe, y nunca se
 /// pierde nada al cargar, descargar, mover, borrar o insertar hojas.
 ///
@@ -18,12 +21,10 @@ void main() {
   late Directory root;
   late Storage store;
 
-  setUpAll(() => Storage.useIsolates = false);
-  tearDownAll(() => Storage.useIsolates = true);
 
   setUp(() async {
     root = Directory.systemTemp.createTempSync('apuntes_lazy');
-    store = Storage(root: root);
+    store = Storage(root: root, options: _opts);
     await store.init();
   });
   tearDown(() => root.deleteSync(recursive: true));
@@ -102,7 +103,7 @@ void main() {
   }
 
   Future<Storage> fresh() async {
-    final s = Storage(root: root);
+    final s = Storage(root: root, options: _opts);
     await s.init();
     return s;
   }
@@ -154,7 +155,7 @@ void main() {
       final ref = build(Random(3), 5);
       await store.saveNotebook(ref);
       final lazy = NotebookDoc.lazy(Notebook(ref.id, 'T')..sheets.addAll(ref.sheets.map((m) => m.copy())));
-      final store2 = Storage(root: root);
+      final store2 = Storage(root: root, options: _opts);
       await store2.init();
       final before = {for (final m in ref.sheets) m.id: bytesOf(ref.nb, m.id)};
       final w = <String>[];

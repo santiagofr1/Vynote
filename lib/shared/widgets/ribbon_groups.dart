@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Corte entre grupos de botones de la cinta de escritorio. Dentro de [RibbonGroups] marca dónde termina un grupo y
 /// empieza el otro (no se dibuja); suelto es una raya vertical (p. ej. entre las pestañas y el contenido).

@@ -8,9 +8,11 @@ import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/sheet_codec.dart';
 import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
+import 'package:apuntes/rendering/text_flow.dart';
+import 'package:apuntes/sync/remote_store.dart';
 import 'package:apuntes/sync/sync_engine.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart' hide testWidgets;
+import 'package:material_ui/material_ui.dart';
 
 import '../../test/helpers/fake_backend.dart';
 import '../../test/helpers/fake_remote_store.dart';
@@ -24,7 +26,7 @@ void syncTests() {
   ) async {
     final remote = FakeRemoteStore();
     sim(t);
-    await t.pumpWidget(ApuntesApp(root: root, backend: FakeBackend(remote)));
+    await t.pumpWidget(VynoteApp(root: root, backend: FakeBackend(remote)));
     await settle(t, 1500);
     await createNotebook(t, 'Para nube');
     await t.tap(find.byKey(const Key('back')));
@@ -57,10 +59,58 @@ void syncTests() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('sincronización: el indicador avisa si no hay cuenta o si la sesión venció, y reconectar lo saca', (
+    t,
+  ) async {
+    final remote = FakeRemoteStore();
+    sim(t);
+    await t.pumpWidget(VynoteApp(root: root, backend: FakeBackend(remote)));
+    await settle(t, 1500);
+    expect(find.byKey(const Key('syncIndicator')), findsOneWidget, reason: 'sin conectar también se ve');
+    await t.tap(find.byKey(const Key('libraryMenu')));
+    await settle(t);
+    await t.tap(find.byKey(const Key('syncMenu')));
+    await settle(t, 600);
+    await t.tap(find.byKey(const Key('syncConnect')));
+    for (var i = 0; i < 60 && find.byKey(const Key('syncNow')).evaluate().isEmpty; i++) {
+      await settle(t, 100);
+    }
+    // se espera a que termine la pasada que arranca al conectar (mientras tanto el botón está deshabilitado y un toque
+    // no hace nada)
+    bool idle() => t.widget<ButtonStyleButton>(find.byKey(const Key('syncNow'))).onPressed != null;
+    for (var i = 0; i < 100 && !idle(); i++) {
+      await settle(t, 100);
+    }
+    expect(idle(), isTrue, reason: 'la primera pasada termina');
+    // la sesión vence en la próxima pasada
+    remote.failNext = const RemoteAuthException();
+    await t.tap(find.byKey(const Key('syncNow')));
+    await settle(t, 1500);
+    await t.tapAt(const Offset(2, 2)); // cierra la hoja si sigue abierta
+    await settle(t, 600);
+    for (var i = 0; i < 60 && find.text('Volvé a conectar').evaluate().isEmpty; i++) {
+      await settle(t, 100);
+    }
+    expect(find.text('Volvé a conectar'), findsWidgets);
+
+    // tocar el indicador abre la hoja con el botón de conectar
+    await t.tap(find.byKey(const Key('syncIndicator')).first);
+    await settle(t, 600);
+    expect(find.byKey(const Key('syncConnect')), findsOneWidget);
+    await t.tap(find.byKey(const Key('syncConnect')));
+    for (var i = 0; i < 60 && find.byKey(const Key('syncNow')).evaluate().isEmpty; i++) {
+      await settle(t, 100);
+    }
+    expect(find.byKey(const Key('syncNow')), findsOneWidget);
+    await settle(t, 1500);
+    expect(find.text('Volvé a conectar'), findsNothing);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('sincronización: borrar un cuaderno sincronizado lo borra de la nube (remoto falso)', (t) async {
     final remote = FakeRemoteStore();
     sim(t);
-    await t.pumpWidget(ApuntesApp(root: root, backend: FakeBackend(remote)));
+    await t.pumpWidget(VynoteApp(root: root, backend: FakeBackend(remote)));
     await settle(t, 1500);
     await createNotebook(t, 'Para borrar');
     await t.tap(find.byKey(const Key('back')));
@@ -113,7 +163,7 @@ void syncTests() {
     'sincronización en segundo plano: el interruptor aparece (solo en Android), viene encendido y se guarda',
     (t) async {
       sim(t);
-      await t.pumpWidget(ApuntesApp(root: root, backend: FakeBackend(FakeRemoteStore())));
+      await t.pumpWidget(VynoteApp(root: root, backend: FakeBackend(FakeRemoteStore())));
       await settle(t, 1500);
       await t.tap(find.byKey(const Key('libraryMenu')));
       await settle(t);
@@ -150,7 +200,7 @@ void syncTests() {
       await backend.signIn(); // ya conectado: la app retoma la sesión al abrir
       sim(t);
       await t.pumpWidget(
-        ApuntesApp(
+        VynoteApp(
           root: root,
           backend: backend,
           syncPoll: const Duration(seconds: 4),
@@ -189,7 +239,7 @@ void syncTests() {
       await SyncEngine(s2, remote, account: 'otro').sync();
       final idx2 = await s2.loadIndex();
       final d2 = await s2.loadNotebook(idx2.notebooks.firstWhere((n) => n.name == 'Auto'));
-      d2.texts['t'] = TextBlock('t', 90, 44, 800, 'desde la otra tablet');
+      d2.texts['t'] = TextBlock('t', flowLeft('a4'), 44, flowWidth('a4'), 'desde la otra tablet');
       d2.markDirtyAt(44);
       await s2.saveNotebook(d2);
       await s2.saveIndex(idx2);
@@ -224,7 +274,7 @@ void syncTests() {
   testWidgets('sincronización: sección Cifrado y el diálogo de frase valida que coincidan', (t) async {
     final remote = FakeRemoteStore();
     sim(t);
-    await t.pumpWidget(ApuntesApp(root: root, backend: FakeBackend(remote)));
+    await t.pumpWidget(VynoteApp(root: root, backend: FakeBackend(remote)));
     await settle(t, 1500);
     await t.tap(find.byKey(const Key('libraryMenu')));
     await settle(t);
@@ -265,7 +315,7 @@ void syncTests() {
       await mine.init();
       final nb = Notebook.create('Vivo');
       final d0 = NotebookDoc(nb);
-      d0.texts['t'] = TextBlock('t', 90, 44, 800, 'texto original');
+      d0.texts['t'] = TextBlock('t', flowLeft('a4'), 44, flowWidth('a4'), 'texto original');
       await mine.saveNotebook(d0);
       await mine.saveIndex(NotesIndex(notebooks: [nb]));
       final other = await Directory.systemTemp.createTemp('apuntes_test_otro');
@@ -280,7 +330,7 @@ void syncTests() {
 
       sim(t);
       await t.pumpWidget(
-        ApuntesApp(
+        VynoteApp(
           root: root,
           backend: b,
           syncPoll: const Duration(milliseconds: 500),
@@ -296,7 +346,7 @@ void syncTests() {
       // el otro dispositivo cambia el texto y lo sube
       final idx2 = await s2.loadIndex();
       final d2 = await s2.loadNotebook(idx2.notebooks.first);
-      d2.texts['t'] = TextBlock('t', 90, 44, 800, 'cambiado en la otra tablet');
+      d2.texts['t'] = TextBlock('t', flowLeft('a4'), 44, flowWidth('a4'), 'cambiado en la otra tablet');
       d2.markDirtyAt(44);
       await s2.saveNotebook(d2);
       await SyncEngine(s2, r, account: 'otro').sync();
@@ -311,4 +361,40 @@ void syncTests() {
       expect(t.takeException(), isNull);
     },
   );
+
+  testWidgets('sincronización: "Quitar acceso en todos los dispositivos" pide confirmación y revoca recién al aceptar', (
+    t,
+  ) async {
+    final backend = FakeBackend(FakeRemoteStore());
+    sim(t);
+    await t.pumpWidget(VynoteApp(root: root, backend: backend));
+    await settle(t, 1500);
+    await t.tap(find.byKey(const Key('libraryMenu')));
+    await settle(t);
+    await t.tap(find.byKey(const Key('syncMenu')));
+    await settle(t, 600);
+    await t.tap(find.byKey(const Key('syncConnect')));
+    for (var i = 0; i < 60 && find.byKey(const Key('syncNow')).evaluate().isEmpty; i++) {
+      await settle(t, 100);
+    }
+    expect(find.byKey(const Key('syncNow')), findsOneWidget);
+
+    await tapV(t, find.byKey(const Key('syncDisconnectAll')));
+    await settle(t, 600);
+    expect(find.byKey(const Key('syncDisconnectAllOk')), findsOneWidget);
+    await t.tap(find.byKey(const Key('syncDisconnectAllCancel')));
+    await settle(t, 600);
+    expect(find.byKey(const Key('syncNow')), findsOneWidget, reason: 'cancelar deja todo conectado');
+    expect(backend.signOuts, 0);
+
+    await tapV(t, find.byKey(const Key('syncDisconnectAll')));
+    await settle(t, 600);
+    await t.tap(find.byKey(const Key('syncDisconnectAllOk')));
+    for (var i = 0; i < 60 && find.byKey(const Key('syncConnect')).evaluate().isEmpty; i++) {
+      await settle(t, 100);
+    }
+    expect(find.byKey(const Key('syncConnect')), findsOneWidget);
+    expect(backend.lastRevoke, isTrue);
+    expect(t.takeException(), isNull);
+  });
 }

@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/rendering/stroke_painter.dart';
+import 'package:apuntes/shared/tool_labels.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Las puntas de efecto (issue #26): punteado, discontinuo, tiza, rotulador biselado, neón y doble línea.
@@ -310,6 +311,45 @@ void main() {
       ]);
       final a = buildStrokeMesh(at(.1), feather: 0)!.parts.first, b = buildStrokeMesh(at(.95), feather: 0)!.parts.first;
       expect(a.pos, orderedEquals(b.pos));
+    });
+
+    test('(#82) caligrafía y biselado se distinguen: a lo largo de la punta una deja un hilo y la otra no', () {
+      // ancho de la tinta perpendicular al avance, avanzando justo en la dirección de la punta plana
+      double across(String k, double dx, double dy) {
+        final s = Stroke('l', k, '#000000', 6, [
+          for (var i = 0; i <= 30; i++) ...[100 + i * 4 * dx, 200 + i * 4 * dy, .5],
+        ]);
+        final m = buildStrokeMesh(s, feather: 0)!;
+        var lo = double.infinity, hi = -double.infinity;
+        for (final p in m.parts) {
+          for (var i = 0; i < p.pos.length; i += 2) {
+            final d = (p.pos[i] - 100) * -dy + (p.pos[i + 1] - 200) * dx;
+            lo = min(lo, d);
+            hi = max(hi, d);
+          }
+        }
+        return hi - lo;
+      }
+
+      expect(across('calli', .7071, -.7071), lessThan(6 * .2), reason: 'la pluma deja un hilo');
+      expect(across('chisel', .866, -.5), greaterThanOrEqualTo(6 * 1.4 - .01), reason: 'el marcador tiene cuerpo');
+      // y de costado, la pluma es más ancha que su hilo por mucho (contraste alto) y el marcador poco
+      expect(across('calli', .7071, .7071) / across('calli', .7071, -.7071), greaterThan(8));
+      expect(across('chisel', .5, .866) / across('chisel', .866, -.5), lessThan(3));
+    });
+
+    test('(#82) la caligrafía entra en el rectángulo del trazo', () {
+      for (final feather in [0.0, 1.0]) {
+        for (final s in [scribble('calli'), scribble('calli', w: 20), wave('calli')]) {
+          final b = s.bounds, m = buildStrokeMesh(s, feather: feather)!;
+          for (final p in m.parts) {
+            for (var i = 0; i < p.pos.length; i += 2) {
+              expect(p.pos[i], inInclusiveRange(b.left - .01, b.right + .01));
+              expect(p.pos[i + 1], inInclusiveRange(b.top - .01, b.bottom + .01));
+            }
+          }
+        }
+      }
     });
   });
 

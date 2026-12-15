@@ -1,8 +1,8 @@
 import 'dart:math';
 
 import 'package:flutter/gestures.dart' show EagerGestureRecognizer;
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/domain/domain.dart';
 import '../../../core/theme/colors.dart';
@@ -101,14 +101,26 @@ class AddFavoriteDot extends StatelessWidget {
   }
 }
 
-/// El selector de color de todos los paneles: encabezado (color actual y cuentagotas) y la rueda con el campo hex. [extras] va entre el encabezado y la rueda (el Decorador pone ahí Auto / Claro / Oscuro).
+/// El selector de color de todos los paneles: encabezado (color actual y cuentagotas) y la rueda con el campo de texto (HEX, RGB o HSL). [extras] va entre el encabezado y la rueda (el Decorador pone ahí Auto / Claro / Oscuro).
 /// [onPick] avisa un color nuevo: [fromWheel] es verdadero si sale de la rueda o del hex. Con [onEyedropper] nulo no hay cuentagotas.
 class ColorChooser extends StatefulWidget {
   final String color;
   final Widget? extras;
   final void Function(String hex, {required bool fromWheel}) onPick;
   final VoidCallback? onEyedropper;
-  const ColorChooser({super.key, required this.color, required this.onPick, this.extras, this.onEyedropper});
+
+  /// Cómo se escribe el color en el campo: 'hex', 'rgb' o 'hsl'. [onFormat] avisa cuando se elige otro (#83).
+  final String format;
+  final ValueChanged<String>? onFormat;
+  const ColorChooser({
+    super.key,
+    required this.color,
+    required this.onPick,
+    this.extras,
+    this.onEyedropper,
+    this.format = 'hex',
+    this.onFormat,
+  });
   @override
   State<ColorChooser> createState() => _ColorChooserState();
 }
@@ -116,15 +128,32 @@ class ColorChooser extends StatefulWidget {
 class _ColorChooserState extends State<ColorChooser> {
   // HSV propio: el tono no se pierde en los grises; se vuelve a sincronizar si el color cambia desde afuera
   late HSVColor hsv = HSVColor.fromColor(parseColor(widget.color));
-  late final hex = TextEditingController(text: _digits(widget.color));
+  late String fmt = widget.format;
+  late final hex = TextEditingController(text: _textOf(widget.color));
   final hexFocus = FocusNode();
   bool hexError = false;
 
-  static String _digits(String c) => c.substring(1).toUpperCase();
+  /// El color [hexColor] ('#rrggbb') escrito en el formato elegido: "FF8800", "255, 136, 0" o "32, 100%, 50%".
+  String _textOf(String hexColor) {
+    final c = parseColor(hexColor);
+    switch (fmt) {
+      case 'rgb':
+        return '${(c.r * 255).round()}, ${(c.g * 255).round()}, ${(c.b * 255).round()}';
+      case 'hsl':
+        final l = HSLColor.fromColor(c);
+        return '${l.hue.round() % 360}, ${(l.saturation * 100).round()}%, ${(l.lightness * 100).round()}%';
+      default:
+        return hexColor.substring(1).toUpperCase();
+    }
+  }
 
   @override
   void didUpdateWidget(ColorChooser old) {
     super.didUpdateWidget(old);
+    if (widget.format != old.format && widget.format != fmt) {
+      fmt = widget.format;
+      _syncHex();
+    }
     if (widget.color != old.color) {
       // el que salió de acá vuelve igual y no se toca; uno de afuera sí
       if (widget.color != hexOfColor(hsv.toColor())) hsv = HSVColor.fromColor(parseColor(widget.color));
@@ -141,7 +170,7 @@ class _ColorChooserState extends State<ColorChooser> {
 
   void _syncHex() {
     if (hexFocus.hasFocus) return; // no se pisa lo que se está tipeando
-    final t = _digits(widget.color);
+    final t = _textOf(widget.color);
     if (hex.text != t) hex.text = t;
     if (hexError) setState(() => hexError = false);
   }
@@ -149,26 +178,54 @@ class _ColorChooserState extends State<ColorChooser> {
   void _setHsv(HSVColor c) {
     setState(() => hsv = c);
     final h = hexOfColor(c.toColor());
-    if (!hexFocus.hasFocus) hex.text = _digits(h);
+    if (!hexFocus.hasFocus) hex.text = _textOf(h);
     widget.onPick(h, fromWheel: true);
   }
 
-  /// Aplica el texto del campo: 6 cifras (o 3, que se duplican). Si no es válido no toca nada y marca el error.
-  void _applyHex(String text, {required bool submit}) {
+  /// Aplica el texto del campo según el formato: hex de 6 cifras (o 3, que se duplican), "R, G, B" (0 a 255) o
+  /// "H, S%, L%" (0 a 360, 0 a 100, 0 a 100). Si no es válido no toca nada y marca el error (solo al confirmar).
+  void _applyText(String text, {required bool submit}) {
+    final Color? color = switch (fmt) {
+      'rgb' => _parseRgb(text),
+      'hsl' => _parseHsl(text),
+      _ => _parseHex(text, submit: submit),
+    };
+    if (color == null) {
+      setState(() => hexError = submit);
+      return;
+    }
+    final h = hexOfColor(color);
+    setState(() {
+      hexError = false;
+      hsv = HSVColor.fromColor(color);
+    });
+    if (submit) hex.text = _textOf(h); // un hex de 3 cifras, o un RGB con espacios de más, queda normalizado
+    widget.onPick(h, fromWheel: true);
+  }
+
+  Color? _parseHex(String text, {required bool submit}) {
     var t = text.trim().replaceFirst('#', '');
     if (t.length == 3 && submit) t = t.split('').map((e) => e + e).join();
-    final ok = RegExp(r'^[0-9a-fA-F]{6}$').hasMatch(t);
-    if (ok) {
-      final h = '#${t.toLowerCase()}';
-      if (submit) hex.text = t.toUpperCase(); // un hex de 3 cifras queda escrito entero
-      setState(() {
-        hexError = false;
-        hsv = HSVColor.fromColor(parseColor(h));
-      });
-      widget.onPick(h, fromWheel: true);
-    } else {
-      setState(() => hexError = submit);
-    }
+    return RegExp(r'^[0-9a-fA-F]{6}$').hasMatch(t) ? parseColor('#${t.toLowerCase()}') : null;
+  }
+
+  /// Tres enteros entre 0 y [max] separados por comas y/o espacios (se ignora el %); null si el texto no es así.
+  List<int>? _triple(String text, int max) {
+    final parts = text.replaceAll('%', '').split(RegExp(r'[,\s]+')).where((s) => s.isNotEmpty).toList();
+    if (parts.length != 3) return null;
+    final v = [for (final p in parts) int.tryParse(p)];
+    return v.contains(null) || v.any((n) => n! < 0 || n > max) ? null : v.cast<int>();
+  }
+
+  Color? _parseRgb(String text) {
+    final v = _triple(text, 255);
+    return v == null ? null : Color.fromARGB(255, v[0], v[1], v[2]);
+  }
+
+  Color? _parseHsl(String text) {
+    final v = _triple(text, 360);
+    if (v == null || v[1] > 100 || v[2] > 100) return null;
+    return HSLColor.fromAHSL(1, (v[0] % 360).toDouble(), v[1] / 100, v[2] / 100).toColor();
   }
 
   @override
@@ -240,44 +297,87 @@ class _ColorChooserState extends State<ColorChooser> {
     );
   }
 
-  Widget _wheelBody(ColorScheme cs) => Column(
-    crossAxisAlignment: CrossAxisAlignment.center,
-    children: [
-      ColorWheel(hsv: hsv, onChanged: _setHsv),
-      const SizedBox(height: 10),
-      SizedBox(
-        width: 150,
-        child: TextField(
-          key: const Key('colorHex'),
-          controller: hex,
-          focusNode: hexFocus,
-          textCapitalization: TextCapitalization.characters,
-          autocorrect: false,
-          enableSuggestions: false,
-          maxLength: 6,
-          textInputAction: TextInputAction.done,
-          style: const TextStyle(fontSize: 14, fontFeatures: [FontFeature.tabularFigures()]),
-          inputFormatters: [FilteringTextInputFormatter.allow(RegExp('[0-9a-fA-F]')), _UpperCase()],
-          decoration: InputDecoration(
-            isDense: true,
-            counterText: '',
-            prefixText: '#',
-            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: hexError ? cs.error : cs.outlineVariant),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: hexError ? cs.error : cs.primary, width: 1.5),
-            ),
+  /// Cambia el formato del campo y lo reescribe con el color de ahora.
+  void _setFormat(String f) {
+    if (f == fmt) return;
+    setState(() {
+      fmt = f;
+      hexError = false;
+    });
+    hex.text = _textOf(hexOfColor(hsv.toColor()));
+    widget.onFormat?.call(f);
+  }
+
+  Widget _wheelBody(ColorScheme cs) {
+    final isHex = fmt == 'hex';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        ColorWheel(hsv: hsv, onChanged: _setHsv),
+        const SizedBox(height: 10),
+        SegmentedButton<String>(
+          key: const Key('colorFormat'),
+          segments: const [
+            ButtonSegment(value: 'hex', label: Text('HEX')),
+            ButtonSegment(value: 'rgb', label: Text('RGB')),
+            ButtonSegment(value: 'hsl', label: Text('HSL')),
+          ],
+          selected: {fmt},
+          showSelectedIcon: false,
+          style: SegmentedButton.styleFrom(
+            visualDensity: VisualDensity.compact,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            textStyle: const TextStyle(fontSize: 12),
           ),
-          onChanged: (t) => _applyHex(t, submit: false),
-          onSubmitted: (t) => _applyHex(t, submit: true),
+          onSelectionChanged: (s) => _setFormat(s.first),
         ),
-      ),
-    ],
-  );
+        const SizedBox(height: 8),
+        SizedBox(
+          width: isHex ? 150 : 190,
+          child: TextField(
+            key: const Key('colorHex'),
+            controller: hex,
+            focusNode: hexFocus,
+            textCapitalization: isHex ? TextCapitalization.characters : TextCapitalization.none,
+            autocorrect: false,
+            enableSuggestions: false,
+            maxLength: switch (fmt) {
+              'rgb' => 15,
+              'hsl' => 16,
+              _ => 6,
+            },
+            textInputAction: TextInputAction.done,
+            style: const TextStyle(fontSize: 14, fontFeatures: [FontFeature.tabularFigures()]),
+            inputFormatters: switch (fmt) {
+              'rgb' => [FilteringTextInputFormatter.allow(RegExp(r'[0-9, ]'))],
+              'hsl' => [FilteringTextInputFormatter.allow(RegExp(r'[0-9, %]'))],
+              _ => [FilteringTextInputFormatter.allow(RegExp('[0-9a-fA-F]')), _UpperCase()],
+            },
+            decoration: InputDecoration(
+              isDense: true,
+              counterText: '',
+              prefixText: switch (fmt) {
+                'rgb' => 'rgb ',
+                'hsl' => 'hsl ',
+                _ => '#',
+              },
+              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(color: hexError ? cs.error : cs.outlineVariant),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(color: hexError ? cs.error : cs.primary, width: 1.5),
+              ),
+            ),
+            onChanged: (t) => _applyText(t, submit: false),
+            onSubmitted: (t) => _applyText(t, submit: true),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 class _UpperCase extends TextInputFormatter {
