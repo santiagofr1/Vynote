@@ -142,10 +142,6 @@ void main() {
       final x = ToolState()..load({});
       expect(x.barOrder, ToolState.kBarItems);
       expect(x.barHidden, isEmpty);
-
-      t.resetBar();
-      expect(t.barOrder, ToolState.kBarItems);
-      expect(t.barHidden, isEmpty);
     });
 
     test('lo que se carga queda dentro de los rangos (zoom, borrador, colores favoritos) con valores numéricos fuera de rango', () {

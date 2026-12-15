@@ -17,13 +17,6 @@ void main() {
       expect(sheetCount(0), 1, reason: 'siempre hay al menos una hoja');
     });
 
-    test('sheetRects: una por hoja, separadas por kSheetStep', () {
-      final r = sheetRects(heightFor(3));
-      expect(r.length, 3);
-      expect(r[1].top, kSheetStep);
-      expect(r[2].bottom, heightFor(3));
-    });
-
     test('snapTextY cae sobre el renglón (+10 % del renglón)', () {
       // rayado de 8 mm: renglón de 38,1 unidades y texto 3,8 por debajo
       final line = mmToUnits(8), inset = line * .1;

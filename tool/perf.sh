@@ -1,7 +1,7 @@
 #!/bin/bash
 # Mide en la tablet cómo anda la app con cuadernos grandes (50, 100, 200 y 400 hojas), sin tocar la app real.
 # Corre integration_test/perf_test.dart en modo PROFILE (compilado como io.github.santiagofr1.vynote.test, "Vynote Test",
-# con datos generados en una carpeta temporal). Mismas verificaciones de seguridad que run_tests.sh.
+# con datos generados en una carpeta temporal). Mismas verificaciones de seguridad que tool/run_tests.sh.
 # Deja build/perf/perf.log (todo) y build/perf/perf.json (los números), y muestra al final las líneas "PERF ".
 #   SIZES=100,200 tool/perf.sh   -> solo esos tamaños (por defecto 50,100,200,400; con 1 solo tamaño la memoria sale más limpia)
 #   BACKUP=1 tool/perf.sh        -> además baja un backup de los cuadernos reales a ~/apuntes_app_backup/
@@ -16,7 +16,7 @@ APK=build/app/outputs/flutter-apk/app-profile.apk
 SIZES=${SIZES:-50,100,200,400}
 
 snapshot() { # lista de archivos (tamaño, fecha, ruta) de los cuadernos reales
-  # Sin los archivos de estado de la sync ni las líneas "total" (igual que run_tests.sh): la app real los toca sola.
+  # Sin los archivos de estado de la sync ni las líneas "total" (igual que tool/run_tests.sh): la app real los toca sola.
   adb -s "$DEV" shell "ls -lAR $DATA 2>&1" | grep -v -E '^total [0-9]+\r?$' | grep -v -E ' (sync_state\.json|sync_crypto_cache\.json|sync\.(lock|fg|busy|bgchanged))\r?$' || true
 }
 instalada() { adb -s "$DEV" shell pm list packages "$PKG" | tr -d '\r' | grep -qx "package:$PKG"; }

@@ -201,11 +201,6 @@ class GoogleBackend implements SyncBackend {
     return SyncSession(mail, DriveRemoteStore(client));
   }
 
-  LoopbackLogin? _login;
-
-  /// Corta un login en curso (cierra el servidor local y libera la pantalla).
-  void cancelSignIn() => _login?.cancel();
-
   Future<SyncSession> _signInBrowser() async {
     final android = Platform.isAndroid;
     String? pkg;
@@ -218,7 +213,7 @@ class GoogleBackend implements SyncBackend {
     }
     final lifecycle = android ? AppLifecycleStream() : null;
     final http.Client exchangeClient = http.Client();
-    final login = _login = LoopbackLogin(
+    final login = LoopbackLogin(
       clientId: GoogleConfig.desktopClientId,
       scopes: [kDriveScope],
       androidPackage: pkg,
@@ -238,7 +233,6 @@ class GoogleBackend implements SyncBackend {
     try {
       creds = await login.run();
     } finally {
-      _login = null;
       lifecycle?.dispose();
       exchangeClient.close();
     }

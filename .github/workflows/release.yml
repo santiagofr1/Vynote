@@ -262,7 +262,7 @@ jobs:
           flutter build apk --release \
             --build-name="$VERSION_NAME" \
             --build-number="$VERSION_CODE" \
-            --dart-define-from-file=google_oauth.json
+            --dart-define-from-file=assets/config/google_oauth.json
           rm -f android/key.properties android/app/release.jks
           mv build/app/outputs/flutter-apk/app-release.apk "Vynote-v${VERSION_NAME}-foss.apk"
 
@@ -410,7 +410,7 @@ jobs:
             $DART_DEFINES
           rm -f google_config.json
 
-      # Firma con SignPath Foundation (CODE_SIGNING.md). Solo si existe el secreto SIGNPATH_API_TOKEN: sin él el
+      # Firma con SignPath Foundation (docs/CODE_SIGNING.md). Solo si existe el secreto SIGNPATH_API_TOKEN: sin él el
       # instalador sale sin firmar, como antes. Son dos pedidos (Vynote.exe y después el instalador, porque Inno lo
       # empaqueta) y cada uno espera a que se apruebe a mano en SignPath. Si la firma falla o nadie la aprueba en una
       # hora, falla este job y la release sale sin el .exe.
@@ -570,7 +570,7 @@ jobs:
             echo ""
             echo "**Windows:** Vynote-v${VERSION_NAME}-windows-setup.exe"
             echo ""
-            echo "[Code signing policy](https://github.com/santiagofr1/Vynote/blob/main/CODE_SIGNING.md)"
+            echo "[Code signing policy](https://github.com/santiagofr1/Vynote/blob/main/docs/CODE_SIGNING.md)"
             echo ""
             echo "**Linux (Debian/Ubuntu):** vynote_${VERSION_NAME}_amd64.deb"
             echo ""

@@ -1,6 +1,6 @@
 import 'dart:io';
 
-/// Datos del cliente de Google. Se pasan al compilar con `--dart-define-from-file=google_oauth.json` (el del repo; el
+/// Datos del cliente de Google. Se pasan al compilar con `--dart-define-from-file=assets/config/google_oauth.json` (el del repo; el
 /// release los toma de secretos del repositorio).
 ///
 /// Si faltan, la app compila y anda igual: la pantalla de sincronización avisa que falta configurar.

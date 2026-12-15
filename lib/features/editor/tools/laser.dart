@@ -48,8 +48,6 @@ class LaserTrails {
     dotAt = now;
   }
 
-  void hideDot() => dot = null;
-
   /// Saca los puntos más viejos que [fade] (y las estelas vacías); apaga el punto si pasó [dotLinger] sin moverse
   /// y no se está dibujando. Devuelve true si todavía queda algo para pintar (estelas o punto).
   bool prune(Duration now) {

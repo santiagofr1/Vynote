@@ -18,8 +18,7 @@ void main() {
     expect(fmtDate(es, ms(DateTime(2025, 12, 31)), now: now), '31/12/2025');
   });
 
-  test('todayTitle y fmtDuration', () {
-    expect(todayTitle(now: now), '15/03');
+  test('fmtDuration', () {
     expect(fmtDuration(0), '0:00');
     expect(fmtDuration(65999), '1:05');
     expect(fmtDuration(600000), '10:00');

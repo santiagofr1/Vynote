@@ -10,12 +10,3 @@ Future<void> setDesktopFullScreen(bool on) async {
     // sin librería nativa (flutter test) o sin ventana: se ignora
   }
 }
-
-/// ¿La ventana está en pantalla completa? false si no se puede saber.
-Future<bool> isDesktopFullScreen() async {
-  try {
-    return WindowManager.instance.getCurrent()?.isFullScreen ?? false;
-  } catch (_) {
-    return false;
-  }
-}

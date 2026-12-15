@@ -44,14 +44,6 @@ void main() {
     });
   });
 
-  test('linkLabel', () {
-    expect(linkLabel(LinkWeb(Uri.parse('https://es.wikipedia.org/wiki/Luz'))), 'es.wikipedia.org/wiki/Luz');
-    expect(linkLabel(LinkWeb(Uri.parse('https://ejemplo.com/'))), 'ejemplo.com');
-    expect(linkLabel(const LinkSheet('a'), sheetName: (id) => 'Hoja 3'), 'Hoja 3');
-    expect(linkLabel(const LinkSheet('a')), 'Hoja que ya no existe');
-    expect(linkLabel(const LinkNotebook('a'), notebookName: (id) => 'Física'), 'Física');
-  });
-
   group('coordenadas de PDF', () {
     // página de 600 x 800 pt mostrada en un elemento de 300 x 400 en (100, 1000)
     final it = Item('p', 'pdf', 100, 1000, 300, 400, file: 'a.pdf');

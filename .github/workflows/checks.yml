@@ -1,5 +1,5 @@
 # Revisa que los imports de lib/ respeten las capas de la arquitectura (tool/check_layers.sh, sin Flutter ni compilar nada).
-# Las reglas están en docs/ARCHITECTURE.md y también las corre ./test_pc.sh.
+# Las reglas están en docs/ARCHITECTURE.md y también las corre tool/test_pc.sh.
 name: Checks
 
 on:

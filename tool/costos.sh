@@ -31,7 +31,7 @@ else
   APK=build/app/outputs/flutter-apk/app-profile.apk
 
   snapshot() { # lista de archivos (tamaño, fecha, ruta) de los cuadernos reales
-    # Sin los archivos de estado de la sync ni las líneas "total" (igual que run_tests.sh): la app real los toca sola.
+    # Sin los archivos de estado de la sync ni las líneas "total" (igual que tool/run_tests.sh): la app real los toca sola.
     adb -s "$DEV" shell "ls -lAR $DATA 2>&1" | grep -v -E '^total [0-9]+\r?$' | grep -v -E ' (sync_state\.json|sync_crypto_cache\.json|sync\.(lock|fg|busy|bgchanged))\r?$' || true
   }
   instalada() { adb -s "$DEV" shell pm list packages "$PKG" | tr -d '\r' | grep -qx "package:$PKG"; }

@@ -51,7 +51,7 @@ class _Node {
 /// Mantiene en memoria un mapa id → nodo de todo lo que la app tiene en Drive; las rutas salen de ahí. Los deltas usan
 /// la API de cambios (`changes.list` con un `startPageToken`).
 ///
-/// Se prueba contra el Drive real con `DRIVE=1 ./run_tests.sh` (integration_test/drive_real_test.dart).
+/// Se prueba contra el Drive real con `DRIVE=1 tool/run_tests.sh` (integration_test/drive_real_test.dart).
 class DriveRemoteStore implements RemoteStore, PurgingRemoteStore {
   DriveRemoteStore(http.Client client, {this.rootName = kDefaultRoot}) : _api = drive.DriveApi(client);
 

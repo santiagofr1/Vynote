@@ -36,19 +36,19 @@ You need Flutter on the *stable* channel. To build for the tablet you also need 
 ## Tablet Tests
 
 ```sh
-./run_tests.sh             # integration suite on the tablet connected via adb
-BACKUP=1 ./run_tests.sh    # same, but also downloads a copy of your real notebooks
+tool/run_tests.sh             # integration suite on the tablet connected via adb
+BACKUP=1 tool/run_tests.sh    # same, but also downloads a copy of your real notebooks
 ```
 
-`./run_tests.sh` installs a separate app, **"Vynote Test"** (`io.github.santiagofr1.vynote.test`), with its own data.
+`tool/run_tests.sh` installs a separate app, **"Vynote Test"** (`io.github.santiagofr1.vynote.test`), with its own data.
 It never touches the real app or your notebooks: at the end, it checks that the real app and its files are still the same.
 
-`INTEGRACION=1 ./test_pc.sh` (on top of the usual unit tests) runs the full integration suite (`app_test.dart` and
+`INTEGRACION=1 tool/test_pc.sh` (on top of the usual unit tests) runs the full integration suite (`app_test.dart` and
 `layout_sizes_test.dart`) in the Linux app, simulating the tablet screen; whatever needs the real pen, ML Kit or the
 background sync still needs a device. The app runs on a virtual display (Xvfb) so no window pops up; use `VER=1` to see it.
 
 Without a tablet you can also use an Android emulator that mimics it (1200 x 2000 at 240 dpi, landscape, 110 % font
-size): `tool/emulador.sh` creates and boots it headless (it needs KVM), then `DEV=emulator-5554 ./run_tests.sh` runs the
+size): `tool/emulador.sh` creates and boots it headless (it needs KVM), then `DEV=emulator-5554 tool/run_tests.sh` runs the
 full suite on it, and `tool/emulador.sh parar` shuts it down.
 
 Rule for new features: **every new feature adds a case to the matching file in `integration_test/cases/` (registered from `integration_test/app_test.dart`, the single entry point).** If needed, also add a
@@ -57,7 +57,7 @@ pure-logic test in `test/`.
 ## Google Drive Sync
 
 To try the sync with Google Drive, build with the project's Google client:
-`flutter run --dart-define-from-file=google_oauth.json`. Without it the app works the same, except that
+`flutter run --dart-define-from-file=assets/config/google_oauth.json`. Without it the app works the same, except that
 **Connect with Google** warns that it needs to be configured. The sync tests (`test/sync/`) use an in-memory fake
 remote and don't need anything from Google.
 

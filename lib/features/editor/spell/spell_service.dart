@@ -53,10 +53,10 @@ class AndroidSpellEngine implements SpellEngine {
 /// Lee los dos archivos de un diccionario (`<file>.aff` y `<file>.dic`, tal cual, UTF-8); null si no están.
 typedef DictionaryLoader = Future<(Uint8List, Uint8List)?> Function(String file);
 
-/// Los diccionarios que van con la app (assets `dictionaries/`, en la PC y en Android).
+/// Los diccionarios que van con la app (assets `assets/dictionaries/`, en la PC y en Android).
 Future<(Uint8List, Uint8List)?> assetDictionary(String file) async {
   try {
-    final aff = await rootBundle.load('dictionaries/$file.aff'), dic = await rootBundle.load('dictionaries/$file.dic');
+    final aff = await rootBundle.load('assets/dictionaries/$file.aff'), dic = await rootBundle.load('assets/dictionaries/$file.dic');
     return (Uint8List.sublistView(aff), Uint8List.sublistView(dic));
   } catch (_) {
     return null;

@@ -1,7 +1,7 @@
 // Test OPCIONAL de la sincronización contra el Google Drive REAL (el resto de los tests usa FakeRemoteStore).
 //
-//   DRIVE=1 ./run_tests.sh
-//   (o a mano: flutter test integration_test/drive_real_test.dart -d <tablet> --dart-define-from-file=google_oauth.json)
+//   DRIVE=1 tool/run_tests.sh
+//   (o a mano: flutter test integration_test/drive_real_test.dart -d <tablet> --dart-define-from-file=assets/config/google_oauth.json)
 //
 // Corre como build debug (app de test io.github.santiagofr1.vynote.test): ahí DriveRemoteStore.kDefaultRoot es
 // 'Vynote Test', así que NUNCA toca la carpeta real 'Vynote'. Igual, lo primero que se verifica es eso.
@@ -40,7 +40,7 @@ void main() {
     expect(
       backend.configured,
       isTrue,
-      reason: 'faltan las credenciales de Google (${backend.missingConfig}): --dart-define-from-file=google_oauth.json',
+      reason: 'faltan las credenciales de Google (${backend.missingConfig}): --dart-define-from-file=assets/config/google_oauth.json',
     );
 
     final dirs = <Directory>[];

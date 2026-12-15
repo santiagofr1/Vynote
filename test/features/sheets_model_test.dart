@@ -115,7 +115,7 @@ void main() {
       for (var paso = 0; paso < 300; paso++) {
         final donde = 'semilla $seed paso $paso';
         final len = modelo.length;
-        switch (r.nextInt(11)) {
+        switch (r.nextInt(10)) {
           case 0: // agregar hoja al final
             doc.addSheet();
             modelo.add(_Hoja(doc.sheets.last.id, []));
@@ -200,11 +200,6 @@ void main() {
             }
             modelo[k].els.remove(e);
             modelo[k2].els.add(e);
-          default: // sacar la última hoja si está vacía
-            final vacia = modelo.last.els.isEmpty;
-            final ok = doc.removeLastSheetIfEmpty();
-            expect(ok, len >= 2 && vacia, reason: '$donde: removeLastSheetIfEmpty (len $len, vacía $vacia)');
-            if (ok) modelo.removeLast();
         }
         verificar(donde);
       }

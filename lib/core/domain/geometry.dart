@@ -43,11 +43,6 @@ int mostVisibleSheetFor(double viewTop, double viewBottom, int sheetCount) {
   return (mid / kSheetStep).round().clamp(0, max(0, sheetCount - 1));
 }
 
-/// Rectángulos de cada hoja dentro de la página.
-List<Rect> sheetRects(double h) => [
-  for (var k = 0; k < sheetCount(h); k++) Rect.fromLTWH(0, k * kSheetStep, kW, kSheetH),
-];
-
 /// Envuelve todos los rectángulos; null si no hay ninguno.
 Rect? unionRects(Iterable<Rect> rects) {
   Rect? r;

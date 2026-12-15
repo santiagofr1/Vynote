@@ -16,8 +16,8 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   final aff = <String, String>{}, dic = <String, String>{};
   for (final l in ['es_AR', 'en_US', 'pt_BR']) {
-    aff[l] = File('dictionaries/$l.aff').readAsStringSync();
-    dic[l] = File('dictionaries/$l.dic').readAsStringSync();
+    aff[l] = File('assets/dictionaries/$l.aff').readAsStringSync();
+    dic[l] = File('assets/dictionaries/$l.dic').readAsStringSync();
   }
 
   /// Palabras del diccionario (y en mayúscula inicial, todo mayúsculas y con una letra de menos).
@@ -90,7 +90,7 @@ void main() {
   });
 
   test('el motor de la PC con los diccionarios reales corrige un texto (usa el nativo)', () async {
-    final e = HunspellSpellEngine(dir: 'dictionaries');
+    final e = HunspellSpellEngine(dir: 'assets/dictionaries');
     addTearDown(e.dispose);
     final r = (await e.check('una aplicacion de notas', 'es'))!;
     expect(r, hasLength(1));
@@ -110,8 +110,8 @@ void main() {
     for (final f in HunspellSpellEngine.files.values) {
       final d = await assetDictionary(f);
       expect(d, isNotNull, reason: f);
-      expect(d!.$1.length, File('dictionaries/$f.aff').lengthSync());
-      expect(d.$2.length, File('dictionaries/$f.dic').lengthSync());
+      expect(d!.$1.length, File('assets/dictionaries/$f.aff').lengthSync());
+      expect(d.$2.length, File('assets/dictionaries/$f.dic').lengthSync());
     }
     expect(await assetDictionary('xx_XX'), isNull);
     final e = HunspellSpellEngine(); // el de siempre: de los assets
@@ -130,7 +130,7 @@ void main() {
     final f = FallbackSpellEngine(roto, _Fijo());
     expect((await f.check('hola', 'es'))!.single.suggestions, ['respaldo']);
     // y si el primero contesta, el de respaldo no se usa
-    final bueno = HunspellSpellEngine(dir: 'dictionaries', allowDart: false);
+    final bueno = HunspellSpellEngine(dir: 'assets/dictionaries', allowDart: false);
     addTearDown(bueno.dispose);
     expect((await FallbackSpellEngine(bueno, _Fijo()).check('una aplicacion', 'es'))!.single.suggestions.first, 'aplicación');
   });

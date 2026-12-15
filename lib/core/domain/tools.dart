@@ -122,12 +122,6 @@ class ToolState {
 
   bool barShows(String id) => !barHidden.contains(id) && barOrder.contains(id);
 
-  /// Vuelve la barra al orden de fábrica y con todo visible.
-  void resetBar() {
-    barOrder = List.of(kBarItems);
-    barHidden = {};
-  }
-
   double get eraserRadius => eraserSizes[eraserSize];
 
   /// Favorito elegido de la herramienta actual (-1 = ninguno).
