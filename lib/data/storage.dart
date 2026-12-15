@@ -24,12 +24,15 @@ part 'storage/load.dart';
 part 'storage/save.dart';
 part 'storage/save_state.dart';
 part 'storage/sync_files.dart';
+part 'storage/trash.dart';
 
 /// Guarda todo en archivos (formato 3):
 ///   `<dir>/index.json`                              cuadernos (sin sus hojas)
 ///   `<dir>/prefs.json`                              herramientas elegidas
 ///   `<dir>/notebooks/<id>/notebook.json`            orden y datos de las hojas
 ///   `<dir>/notebooks/<id>/sheets/<hoja>.sheet`      contenido de cada hoja (binario, ver [encodeSheet])
+///   `<dir>/trash/<id>/`                             cuaderno en la papelera: `notebook/` con sus archivos y `trash.json`
+///                                                   (no se sincroniza)
 ///   `<dir>/media/`                                  imágenes y audios (compartidos)
 /// Al guardar solo se escriben las hojas que cambiaron.
 ///
@@ -130,6 +133,24 @@ class Storage implements NotebookStore {
 
   @override
   Future<void> deleteNotebook(NotesIndex idx, Notebook nb) => StorageSave(this).deleteNotebook(idx, nb);
+
+  @override
+  Future<void> trashNotebook(NotesIndex idx, Notebook nb) => StorageTrash(this).trashNotebook(idx, nb);
+
+  /// Manda los archivos de [nb] a la papelera sin tocar el índice (el que ya lo guardó es quien llama).
+  Future<void> moveNotebookToTrash(Notebook nb) => StorageTrash(this).moveNotebookToTrash(nb);
+
+  Future<List<TrashEntry>> listTrash() => StorageTrash(this).listTrash();
+
+  /// Saca [id] de la papelera y lo vuelve a poner en el índice; null si ya había uno con ese id.
+  Future<Notebook?> restoreFromTrash(NotesIndex idx, String id) => StorageTrash(this).restoreFromTrash(idx, id);
+
+  Future<void> deleteFromTrash(String id) => StorageTrash(this).deleteFromTrash(id);
+
+  Future<void> emptyTrash() => StorageTrash(this).emptyTrash();
+
+  /// Borra lo que lleva más de [kTrashDays] días en la papelera; devuelve cuántas entradas borró.
+  Future<int> purgeTrash({DateTime? now}) => StorageTrash(this).purgeTrash(now: now);
 
   @override
   Future<void> saveIndex(NotesIndex idx) => StorageIndex(this).saveIndex(idx);

@@ -254,7 +254,7 @@
       }
     }
   },
-  "deleteNotebookBody": "Se borran sus {count, plural, =1{1 hoja} other{{count} hojas}}. No se puede deshacer.",
+  "deleteNotebookBody": "{count, plural, =1{Su hoja va} other{Sus {count} hojas van}} a la papelera, que se vacía sola a los 15 días.",
   "@deleteNotebookBody": {
     "description": "Body of the confirmation dialog to delete a notebook",
     "placeholders": {
@@ -791,7 +791,7 @@
   "@libraryDeleteAllTitle": {
     "description": "Title of the confirmation to delete a folder with everything in it"
   },
-  "libraryDeleteAllBody": "Se borran la carpeta \"{name}\", sus subcarpetas y {count, plural, =1{1 cuaderno} other{{count} cuadernos}} con todas sus hojas. No se puede deshacer.",
+  "libraryDeleteAllBody": "La carpeta \"{name}\" y sus subcarpetas se borran; {count, plural, =1{1 cuaderno va} other{{count} cuadernos van}} a la papelera.",
   "@libraryDeleteAllBody": {
     "description": "Body of the confirmation to delete a folder and its contents",
     "placeholders": {
@@ -3227,5 +3227,73 @@
   "spellNoSuggestions": "Sin sugerencias",
   "@spellNoSuggestions": {
     "description": "Bubble over a misspelled word: the checker has no suggestions for it"
+  },
+  "trashTitle": "Papelera",
+  "@trashTitle": {
+    "description": "Title of the trash screen and its menu entries"
+  },
+  "trashEmpty": "La papelera está vacía",
+  "@trashEmpty": {
+    "description": "Trash screen: message when there is nothing in the trash"
+  },
+  "trashHint": "Los cuadernos se borran del todo a los 15 días.",
+  "@trashHint": {
+    "description": "Trash screen: hint above the list"
+  },
+  "trashDaysLeft": "{count, plural, =1{Queda 1 día} other{Quedan {count} días}}",
+  "@trashDaysLeft": {
+    "description": "Trash screen: days left before a notebook is deleted for good",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "trashSheets": "{count, plural, =1{1 hoja} other{{count} hojas}}",
+  "@trashSheets": {
+    "description": "Trash screen: number of pages of a trashed notebook",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "trashRestore": "Restaurar",
+  "@trashRestore": {
+    "description": "Trash screen: restore button tooltip"
+  },
+  "trashRestored": "Cuaderno restaurado",
+  "@trashRestored": {
+    "description": "Trash screen: confirmation after restoring a notebook"
+  },
+  "trashDeleteForever": "Borrar del todo",
+  "@trashDeleteForever": {
+    "description": "Trash screen: delete forever button and dialog title"
+  },
+  "trashDeleteForeverBody": "\"{name}\" se borra del todo. No se puede deshacer.",
+  "@trashDeleteForeverBody": {
+    "description": "Trash screen: body of the delete forever confirmation",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "trashEmptyAction": "Vaciar",
+  "@trashEmptyAction": {
+    "description": "Trash screen: app bar button to empty the trash"
+  },
+  "trashEmptyTitle": "Vaciar la papelera",
+  "@trashEmptyTitle": {
+    "description": "Trash screen: title of the empty trash confirmation"
+  },
+  "trashEmptyBody": "{count, plural, =1{Se borra del todo 1 cuaderno} other{Se borran del todo {count} cuadernos}}. No se puede deshacer.",
+  "@trashEmptyBody": {
+    "description": "Trash screen: body of the empty trash confirmation",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

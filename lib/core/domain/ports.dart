@@ -103,6 +103,9 @@ abstract interface class NotebookStore implements SheetStore, PrefsSink {
   /// Borra el cuaderno [nb] y sus archivos.
   Future<void> deleteNotebook(NotesIndex idx, Notebook nb);
 
+  /// Manda el cuaderno [nb] a la papelera (ver kTrashDays).
+  Future<void> trashNotebook(NotesIndex idx, Notebook nb);
+
   /// Guarda el índice de cuadernos.
   Future<void> saveIndex(NotesIndex idx);
 

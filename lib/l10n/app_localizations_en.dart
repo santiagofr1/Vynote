@@ -198,8 +198,13 @@ class LEn extends L {
 
   @override
   String deleteNotebookBody(int count) {
-    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count pages', one: '1 page');
-    return 'Its $_temp0 will be deleted. This can\'t be undone.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Its $count pages go',
+      one: 'Its page goes',
+    );
+    return '$_temp0 to the trash, which empties itself after 15 days.';
   }
 
   @override
@@ -542,8 +547,13 @@ class LEn extends L {
 
   @override
   String libraryDeleteAllBody(String name, int count) {
-    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count notebooks', one: '1 notebook');
-    return 'The folder \"$name\", its subfolders and $_temp0 with all their pages will be deleted. This can\'t be undone.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notebooks go',
+      one: '1 notebook goes',
+    );
+    return 'The folder \"$name\" and its subfolders are deleted; $_temp0 to the trash.';
   }
 
   @override
@@ -2273,4 +2283,56 @@ class LEn extends L {
 
   @override
   String get spellNoSuggestions => 'No suggestions';
+
+  @override
+  String get trashTitle => 'Trash';
+
+  @override
+  String get trashEmpty => 'The trash is empty';
+
+  @override
+  String get trashHint => 'Notebooks are deleted for good after 15 days.';
+
+  @override
+  String trashDaysLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count days left', one: '1 day left');
+    return '$_temp0';
+  }
+
+  @override
+  String trashSheets(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count pages', one: '1 page');
+    return '$_temp0';
+  }
+
+  @override
+  String get trashRestore => 'Restore';
+
+  @override
+  String get trashRestored => 'Notebook restored';
+
+  @override
+  String get trashDeleteForever => 'Delete forever';
+
+  @override
+  String trashDeleteForeverBody(String name) {
+    return '\"$name\" will be deleted forever. This can\'t be undone.';
+  }
+
+  @override
+  String get trashEmptyAction => 'Empty';
+
+  @override
+  String get trashEmptyTitle => 'Empty the trash';
+
+  @override
+  String trashEmptyBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notebooks will be deleted forever',
+      one: '1 notebook will be deleted forever',
+    );
+    return '$_temp0. This can\'t be undone.';
+  }
 }

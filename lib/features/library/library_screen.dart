@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/domain/domain.dart';
 import '../../core/domain/version.dart';
+import '../../core/log.dart';
 import '../../core/theme/metrics.dart';
 import '../../data/storage.dart';
 import '../../io/import_folder.dart';
@@ -41,6 +42,7 @@ import 'library_header.dart';
 import 'move_dialog.dart';
 import 'options_menu.dart';
 import 'sync_sheet.dart';
+import 'trash_screen.dart';
 
 part 'library_actions.dart';
 part 'library_desktop.dart';
@@ -150,6 +152,9 @@ class _LibraryState extends State<Library> with WidgetsBindingObserver {
       recoveredName: mounted ? context.l10n.libraryRecoveredNotebook : null,
     );
     setState(() => index = idx);
+    unawaited(
+      store.purgeTrash().then((_) {}, onError: (Object e) => Log.w('trash', 'no se pudo purgar la papelera', e)),
+    );
     unawaited(sync.init());
     WidgetsBinding.instance.addPostFrameCallback((_) => _autoUpdateCheck());
     for (final nb in idx.notebooks) {
@@ -197,6 +202,13 @@ class _LibraryState extends State<Library> with WidgetsBindingObserver {
               onTap: () => Navigator.pop(ctx, 'sync'),
             ),
             ListTile(
+              key: const Key('trashMenu'),
+              leading: const Icon(Symbols.delete, weight: 300),
+              title: Text(ctx.l10n.trashTitle),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              onTap: () => Navigator.pop(ctx, 'trash'),
+            ),
+            ListTile(
               key: const Key('settingsMenu'),
               leading: const Icon(Symbols.settings, weight: 300),
               title: Text(ctx.l10n.settingsTitle),
@@ -208,6 +220,7 @@ class _LibraryState extends State<Library> with WidgetsBindingObserver {
       ),
     );
     if (pick == 'sync' && mounted) await _openSyncSheet();
+    if (pick == 'trash' && mounted) await _openTrash();
     if (pick == 'settings' && mounted) {
       await Navigator.of(context).push(
         MaterialPageRoute<void>(
@@ -215,6 +228,14 @@ class _LibraryState extends State<Library> with WidgetsBindingObserver {
         ),
       );
     }
+  }
+
+  /// La papelera de cuadernos; al volver se relee el índice (se pudo restaurar alguno).
+  Future<void> _openTrash() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(builder: (_) => TrashScreen(store: store, index: index!)),
+    );
+    if (mounted) await _reloadAfterSync();
   }
 
   /// favoritos primero; después los más recientes

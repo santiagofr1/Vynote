@@ -74,7 +74,7 @@ extension MenuActions on NotebookScreenState {
         if (!await confirmDeleteNotebook(context, nb)) return;
         _deleted = true;
         _discardPending();
-        await store.deleteNotebook(widget.index, nb);
+        await store.trashNotebook(widget.index, nb);
         if (mounted) Navigator.of(context).pop('deleted');
     }
   }

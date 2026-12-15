@@ -198,8 +198,13 @@ class LPt extends L {
 
   @override
   String deleteNotebookBody(int count) {
-    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count páginas', one: '1 página');
-    return 'Suas $_temp0 serão excluídas. Isso não pode ser desfeito.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Suas $count páginas vão',
+      one: 'Sua página vai',
+    );
+    return '$_temp0 para a lixeira, que se esvazia sozinha após 15 dias.';
   }
 
   @override
@@ -541,8 +546,13 @@ class LPt extends L {
 
   @override
   String libraryDeleteAllBody(String name, int count) {
-    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count cadernos', one: '1 caderno');
-    return 'Serão excluídos a pasta \"$name\", suas subpastas e $_temp0 com todas as páginas. Isso não pode ser desfeito.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cadernos vão',
+      one: '1 caderno vai',
+    );
+    return 'A pasta \"$name\" e suas subpastas são excluídas; $_temp0 para a lixeira.';
   }
 
   @override
@@ -2275,4 +2285,56 @@ class LPt extends L {
 
   @override
   String get spellNoSuggestions => 'Sem sugestões';
+
+  @override
+  String get trashTitle => 'Lixeira';
+
+  @override
+  String get trashEmpty => 'A lixeira está vazia';
+
+  @override
+  String get trashHint => 'Os cadernos são excluídos de vez após 15 dias.';
+
+  @override
+  String trashDaysLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: 'Restam $count dias', one: 'Resta 1 dia');
+    return '$_temp0';
+  }
+
+  @override
+  String trashSheets(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count páginas', one: '1 página');
+    return '$_temp0';
+  }
+
+  @override
+  String get trashRestore => 'Restaurar';
+
+  @override
+  String get trashRestored => 'Caderno restaurado';
+
+  @override
+  String get trashDeleteForever => 'Excluir de vez';
+
+  @override
+  String trashDeleteForeverBody(String name) {
+    return '\"$name\" será excluído de vez. Isso não pode ser desfeito.';
+  }
+
+  @override
+  String get trashEmptyAction => 'Esvaziar';
+
+  @override
+  String get trashEmptyTitle => 'Esvaziar a lixeira';
+
+  @override
+  String trashEmptyBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cadernos serão excluídos de vez',
+      one: '1 caderno será excluído de vez',
+    );
+    return '$_temp0. Isso não pode ser desfeito.';
+  }
 }

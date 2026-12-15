@@ -286,4 +286,45 @@ void libraryTests() {
     expect(find.byKey(const Key('nb-Álgebra lineal')), findsNothing);
     expect(find.byKey(const Key('folder-Análisis')), findsOneWidget);
   });
+
+  testWidgets('papelera: borrar manda a la papelera, restaurar lo devuelve y borrar del todo lo saca (issue #84)', (t) async {
+    await start(t);
+    await createNotebook(t, 'Reciclable');
+    final id = (await savedNotebook('Reciclable')).id;
+    // borrar desde ⋮: va a la papelera
+    await tapMoreIcon(t, 'delete');
+    await t.tap(find.byKey(const Key('confirmDelete')));
+    await settle(t, 1200);
+    expect(find.byKey(const Key('nb-Reciclable')), findsNothing);
+    // verla en la papelera y restaurarla
+    await t.tap(find.byKey(const Key('libraryMenu')));
+    await settle(t, 600);
+    await t.tap(find.byKey(const Key('trashMenu')));
+    await settle(t, 600);
+    expect(find.byKey(Key('trashItem-$id')), findsOneWidget);
+    await t.tap(find.byKey(Key('trashRestore-$id')));
+    await settle(t, 800);
+    expect(find.byKey(Key('trashItem-$id')), findsNothing);
+    expect(find.byKey(const Key('trashEmptyText')), findsOneWidget);
+    await t.tap(find.byType(BackButton)); // pageBack() busca el BackButton de Flutter, no el de material_ui
+    await settle(t, 1200);
+    expect(find.byKey(const Key('nb-Reciclable')), findsOneWidget);
+    // de nuevo a la papelera y borrarla del todo
+    await t.tap(find.byKey(const Key('nb-Reciclable')));
+    await settle(t, 1200);
+    await tapMoreIcon(t, 'delete');
+    await t.tap(find.byKey(const Key('confirmDelete')));
+    await settle(t, 1200);
+    expect(find.byKey(const Key('nb-Reciclable')), findsNothing);
+    await t.tap(find.byKey(const Key('libraryMenu')));
+    await settle(t, 600);
+    await t.tap(find.byKey(const Key('trashMenu')));
+    await settle(t, 600);
+    expect(find.byKey(Key('trashItem-$id')), findsOneWidget);
+    await t.tap(find.byKey(Key('trashDelete-$id')));
+    await settle(t, 400);
+    await t.tap(find.byKey(const Key('confirmDelete')));
+    await settle(t, 800);
+    expect(find.byKey(const Key('trashEmptyText')), findsOneWidget);
+  });
 }

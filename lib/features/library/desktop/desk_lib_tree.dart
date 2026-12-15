@@ -17,6 +17,7 @@ class DeskLibTree extends StatelessWidget {
     required this.expanded,
     required this.onHome,
     required this.onFilter,
+    required this.onTrash,
     required this.onFolder,
     required this.onToggle,
     required this.onFolderMenu,
@@ -29,7 +30,7 @@ class DeskLibTree extends StatelessWidget {
 
   /// Carpetas desplegadas (ya incluye la rama de la carpeta actual).
   final Set<String> expanded;
-  final VoidCallback onHome;
+  final VoidCallback onHome, onTrash;
   final ValueChanged<String> onFilter, onFolder, onToggle;
   final void Function(BuildContext row, Folder f) onFolderMenu;
   final void Function(LibraryDrag d, String? target) onDrop;
@@ -74,6 +75,13 @@ class DeskLibTree extends StatelessWidget {
             label: l.deskLibRecent,
             selected: filter == 'recent',
             onTap: () => onFilter('recent'),
+          ),
+          _NavRow(
+            key: const Key('deskLibTrash'),
+            icon: Symbols.delete,
+            label: l.trashTitle,
+            selected: false,
+            onTap: onTrash,
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
