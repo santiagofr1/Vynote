@@ -636,3 +636,34 @@ jobs:
         run: |
           [ -n "$TOKEN" ] || { echo "sin APT_DISPATCH_TOKEN, lo levanta el cron"; exit 0; }
           GH_TOKEN="$TOKEN" gh api repos/santiagofr1/apt/dispatches -f event_type=publish
+
+  # Manda la versión nueva a winget (microsoft/winget-pkgs) con un PR desde el fork santiagofr1/winget-pkgs. Necesita el
+  # secreto WINGET_TOKEN (token clásico con permiso public_repo); sin él se saltea. komac solo actualiza paquetes que
+  # ya existen en winget, así que hasta que acepten el primer PR (santiagofr1.Vynote 1.8.0) este paso falla sin frenar
+  # nada. Se guardan 2 versiones en winget, las mismas que deja la poda de releases (KEEP: 2), para que ningún
+  # manifiesto apunte a un .exe borrado.
+  winget:
+    needs: [version, windows, publish]
+    if: always() && needs.publish.result == 'success' && needs.windows.result == 'success'
+    runs-on: windows-latest
+    continue-on-error: true
+    steps:
+      - name: ¿Hay token?
+        id: token
+        shell: bash
+        env:
+          TOKEN: ${{ secrets.WINGET_TOKEN }}
+        run: |
+          if [ -n "$TOKEN" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; else echo "::notice::Sin WINGET_TOKEN: no se manda a winget."; fi
+
+      - name: PR a winget
+        if: steps.token.outputs.ok == 'true'
+        uses: vedantmgoyal9/winget-releaser@v2
+        with:
+          identifier: santiagofr1.Vynote
+          version: ${{ needs.version.outputs.name }}
+          release-tag: v${{ needs.version.outputs.name }}
+          installers-regex: '-windows-setup\.exe$'
+          max-versions-to-keep: 2
+          token: ${{ secrets.WINGET_TOKEN }}
+          fork-user: santiagofr1
