@@ -4304,6 +4304,60 @@ abstract class L {
   /// In es, this message translates to:
   /// **'{count, plural, =1{Se borra del todo 1 cuaderno} other{Se borran del todo {count} cuadernos}}. No se puede deshacer.'**
   String trashEmptyBody(int count);
+
+  /// Text formatting bar: tooltip of the font button
+  ///
+  /// In es, this message translates to:
+  /// **'Fuente'**
+  String get formatFont;
+
+  /// Font list: the default font (no font chosen)
+  ///
+  /// In es, this message translates to:
+  /// **'Automática'**
+  String get fontAuto;
+
+  /// Font list and settings: import a TTF/OTF font file
+  ///
+  /// In es, this message translates to:
+  /// **'Importar fuente…'**
+  String get fontImport;
+
+  /// Snackbar when the chosen file is not a usable font
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo importar: el archivo no es una fuente TTF u OTF.'**
+  String get fontImportError;
+
+  /// Font button label when the text uses an imported font that is not on this device
+  ///
+  /// In es, this message translates to:
+  /// **'Fuente no disponible'**
+  String get fontMissing;
+
+  /// Settings section: fonts
+  ///
+  /// In es, this message translates to:
+  /// **'Fuentes'**
+  String get settingsSectionFonts;
+
+  /// Settings: hint under the fonts section
+  ///
+  /// In es, this message translates to:
+  /// **'Las fuentes importadas se sincronizan con tus otros dispositivos y viajan dentro de los cuadernos que exportás.'**
+  String get settingsFontsHint;
+
+  /// Title of the dialog to delete an imported font
+  ///
+  /// In es, this message translates to:
+  /// **'¿Borrar la fuente {name}?'**
+  String fontDeleteTitle(String name);
+
+  /// Body of the dialog to delete an imported font
+  ///
+  /// In es, this message translates to:
+  /// **'El texto que la usa se va a ver con la fuente automática.'**
+  String get fontDeleteBody;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

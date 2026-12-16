@@ -712,5 +712,14 @@
   "trashDeleteForeverBody": "\"{name}\" será excluído de vez. Isso não pode ser desfeito.",
   "trashEmptyAction": "Esvaziar",
   "trashEmptyTitle": "Esvaziar a lixeira",
-  "trashEmptyBody": "{count, plural, =1{1 caderno será excluído de vez} other{{count} cadernos serão excluídos de vez}}. Isso não pode ser desfeito."
+  "trashEmptyBody": "{count, plural, =1{1 caderno será excluído de vez} other{{count} cadernos serão excluídos de vez}}. Isso não pode ser desfeito.",
+  "formatFont": "Fonte",
+  "fontAuto": "Automática",
+  "fontImport": "Importar fonte…",
+  "fontImportError": "Não foi possível importar: o arquivo não é uma fonte TTF ou OTF.",
+  "fontMissing": "Fonte indisponível",
+  "settingsSectionFonts": "Fontes",
+  "settingsFontsHint": "As fontes importadas sincronizam com seus outros dispositivos e vão dentro dos cadernos que você exporta.",
+  "fontDeleteTitle": "Apagar a fonte {name}?",
+  "fontDeleteBody": "O texto que a usa vai aparecer com a fonte automática."
 }

@@ -2345,4 +2345,34 @@ class LPt extends L {
     );
     return '$_temp0. Isso não pode ser desfeito.';
   }
+
+  @override
+  String get formatFont => 'Fonte';
+
+  @override
+  String get fontAuto => 'Automática';
+
+  @override
+  String get fontImport => 'Importar fonte…';
+
+  @override
+  String get fontImportError => 'Não foi possível importar: o arquivo não é uma fonte TTF ou OTF.';
+
+  @override
+  String get fontMissing => 'Fonte indisponível';
+
+  @override
+  String get settingsSectionFonts => 'Fontes';
+
+  @override
+  String get settingsFontsHint =>
+      'As fontes importadas sincronizam com seus outros dispositivos e vão dentro dos cadernos que você exporta.';
+
+  @override
+  String fontDeleteTitle(String name) {
+    return 'Apagar a fonte $name?';
+  }
+
+  @override
+  String get fontDeleteBody => 'O texto que a usa vai aparecer com a fonte automática.';
 }

@@ -133,6 +133,7 @@ class SyncEngine {
 
       final paths = <String>{..._st.base.keys, ..._st.remote.keys, ...await _localPaths()}.where(isSyncPath).toList();
       int order(String p) => switch (syncKind(p)!) {
+        SyncKind.font => 0,
         SyncKind.media => 0,
         SyncKind.template => 1, // después de la media: la imagen llega antes que la plantilla que la usa
         SyncKind.sheet => 2,
@@ -146,6 +147,7 @@ class SyncEngine {
         _upOnly = (nb != null && open.contains(nb)) || (p == 'index.json' && open.isNotEmpty);
         try {
           switch (syncKind(p)!) {
+            case SyncKind.font:
             case SyncKind.media:
             case SyncKind.template:
             case SyncKind.sheet:

@@ -15,10 +15,12 @@ enum Fmt { bold, italic, underline, strike }
 
 /// Formato de un tramo de texto. Los colores son ARGB (null = el de la tinta / sin resaltado).
 /// [size] es el tamaño de letra en puntos (null = automático: el que da el interlineado de la hoja).
+/// [font] es el id de la fuente (de fábrica o importada; ver fonts.dart); null = automática, la de siempre.
 class RunStyle {
   final bool bold, italic, underline, strike;
   final int? color, highlight;
   final double? size;
+  final String? font;
   const RunStyle({
     this.bold = false,
     this.italic = false,
@@ -27,6 +29,7 @@ class RunStyle {
     this.color,
     this.highlight,
     this.size,
+    this.font,
   });
 
   static const plain = RunStyle();
@@ -46,6 +49,7 @@ class RunStyle {
     color: color,
     highlight: highlight,
     size: size,
+    font: font,
   );
 
   RunStyle withColor(int? c) => RunStyle(
@@ -56,6 +60,7 @@ class RunStyle {
     color: c,
     highlight: highlight,
     size: size,
+    font: font,
   );
   RunStyle withHighlight(int? c) => RunStyle(
     bold: bold,
@@ -65,6 +70,7 @@ class RunStyle {
     color: color,
     highlight: c,
     size: size,
+    font: font,
   );
   RunStyle withSize(double? pt) => RunStyle(
     bold: bold,
@@ -74,6 +80,17 @@ class RunStyle {
     color: color,
     highlight: highlight,
     size: pt,
+    font: font,
+  );
+  RunStyle withFont(String? id) => RunStyle(
+    bold: bold,
+    italic: italic,
+    underline: underline,
+    strike: strike,
+    color: color,
+    highlight: highlight,
+    size: size,
+    font: id,
   );
 
   @override
@@ -85,9 +102,10 @@ class RunStyle {
       other.strike == strike &&
       other.color == color &&
       other.highlight == highlight &&
-      other.size == size;
+      other.size == size &&
+      other.font == font;
   @override
-  int get hashCode => Object.hash(bold, italic, underline, strike, color, highlight, size);
+  int get hashCode => Object.hash(bold, italic, underline, strike, color, highlight, size, font);
 }
 
 /// Tramo de texto con un solo formato.
@@ -110,6 +128,7 @@ class Run {
     if (style.color != null) 'c': style.color,
     if (style.highlight != null) 'h': style.highlight,
     if (style.size != null) 'size': style.size,
+    if (style.font != null) 'f': style.font,
   };
 
   factory Run.fromJson(Map j) => Run(
@@ -122,6 +141,7 @@ class Run {
       color: (j['c'] as num?)?.toInt(),
       highlight: (j['h'] as num?)?.toInt(),
       size: (j['size'] as num?)?.toDouble(),
+      font: j['f'] as String?,
     ),
   );
 }
@@ -363,6 +383,23 @@ class RichBody {
   RichBody setColor(int s, int e, int? color) => mapRuns(s, e, (st) => st.withColor(color));
   RichBody setHighlight(int s, int e, int? color) => mapRuns(s, e, (st) => st.withHighlight(color));
   RichBody setSize(int s, int e, double? pt) => mapRuns(s, e, (st) => st.withSize(pt));
+
+  RichBody setFont(int s, int e, String? id) => mapRuns(s, e, (st) => st.withFont(id));
+
+  /// Fuente común (id) de los caracteres de [s, e); null si es automática o si hay mezcla.
+  String? commonFont(int s, int e) {
+    String? font;
+    var first = true, mixed = false;
+    _eachRun(s, e, (_, st) {
+      if (first) {
+        font = st.font;
+        first = false;
+      } else if (st.font != font) {
+        mixed = true;
+      }
+    });
+    return mixed ? null : font;
+  }
 
   /// Tamaño común (en pt) de los caracteres de [s, e); null si es automático o si hay mezcla.
   double? commonSize(int s, int e) {

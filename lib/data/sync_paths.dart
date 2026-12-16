@@ -14,7 +14,9 @@ const kSyncCryptoCacheFile = 'sync_crypto_cache.json';
 bool _id(String s) => isSafeId(s);
 bool _file(String s) => isSafeFileName(s);
 
-enum SyncKind { indexFile, notebook, sheet, media, template }
+enum SyncKind { indexFile, notebook, sheet, media, template, font }
+
+final _fontFile = RegExp(r'^u-[0-9a-f]{16}\.(ttf|otf)$');
 
 /// El tipo de la ruta [p], o null si no se sincroniza (`prefs.json`, temporales, `.roto`, rutas inválidas).
 SyncKind? syncKind(String p) {
@@ -30,6 +32,7 @@ SyncKind? syncKind(String p) {
   if (s.length == 2 && s[0] == 'templates' && s[1].endsWith('.json') && _id(s[1].substring(0, s[1].length - 5))) {
     return SyncKind.template; // plantilla de hoja propia (ver io/templates.dart)
   }
+  if (s.length == 2 && s[0] == 'fonts' && _fontFile.hasMatch(s[1])) return SyncKind.font; // fuente importada (ver data/font_library.dart)
   return null;
 }
 
@@ -41,6 +44,7 @@ String? notebookIdOf(String p) {
   return s.length >= 3 && s[0] == 'notebooks' && isSyncPath(p) ? s[1] : null;
 }
 
+String fontPath(String fileName) => 'fonts/$fileName';
 String templatePath(String id) => 'templates/$id.json';
 String notebookJsonPath(String id) => 'notebooks/$id/notebook.json';
 String sheetPath(String nbId, String sheetId) => 'notebooks/$nbId/sheets/$sheetId.sheet';

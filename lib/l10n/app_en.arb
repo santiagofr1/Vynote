@@ -712,5 +712,14 @@
   "trashDeleteForeverBody": "\"{name}\" will be deleted forever. This can't be undone.",
   "trashEmptyAction": "Empty",
   "trashEmptyTitle": "Empty the trash",
-  "trashEmptyBody": "{count, plural, =1{1 notebook will be deleted forever} other{{count} notebooks will be deleted forever}}. This can't be undone."
+  "trashEmptyBody": "{count, plural, =1{1 notebook will be deleted forever} other{{count} notebooks will be deleted forever}}. This can't be undone.",
+  "formatFont": "Font",
+  "fontAuto": "Automatic",
+  "fontImport": "Import font…",
+  "fontImportError": "Couldn't import: the file isn't a TTF or OTF font.",
+  "fontMissing": "Font not available",
+  "settingsSectionFonts": "Fonts",
+  "settingsFontsHint": "Imported fonts sync to your other devices and travel inside the notebooks you export.",
+  "fontDeleteTitle": "Delete the font {name}?",
+  "fontDeleteBody": "Text that uses it will show in the automatic font."
 }

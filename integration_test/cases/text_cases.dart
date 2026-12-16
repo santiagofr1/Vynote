@@ -5,8 +5,10 @@ import 'dart:math';
 
 import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/core/theme/metrics.dart';
+import 'package:apuntes/data/font_library.dart';
 import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
+import 'package:apuntes/features/editor/panels/font_ui.dart';
 import 'package:apuntes/features/editor/spell/spell_service.dart';
 import 'package:apuntes/features/editor/tools/rich_editing/rich_editing.dart';
 import 'package:apuntes/features/editor/tools/text_blocks.dart';
@@ -185,6 +187,82 @@ void textTests() {
       expect(b.body.paras[1].text, 'chau');
     },
   );
+
+  testWidgets('texto: fuente de fábrica desde la barra, queda guardada y la automática la saca', (t) async {
+    await start(t);
+    await createNotebook(t, 'Fuente');
+    await t.tap(find.byTooltip('Texto con teclado'));
+    await settle(t, 600);
+    final ed = editor(t);
+    final b = ed.doc.texts.values.single;
+    final be = ed.texts.editor(b.id)!;
+    await t.enterText(find.byKey(Key('para-${b.id}-0')), 'hola mundo');
+    await settle(t, 300);
+    be.fields[0].ctl.selection = const TextSelection(baseOffset: 1, extentOffset: 11);
+    await t.pump();
+    await t.tap(find.byKey(const Key('fmt-font')));
+    await t.pump();
+    await t.tap(find.byKey(const Key('fmt-font-serif')));
+    await settle(t, 300);
+    expect(b.body.paras[0].runs.single.style.font, 'serif');
+    expect(be.hasFocus, isTrue, reason: 'la lista no roba el foco');
+
+    // la automática la saca, y se vuelve a poner serif
+    be.fields[0].ctl.selection = const TextSelection(baseOffset: 1, extentOffset: 11);
+    await t.pump();
+    await t.tap(find.byKey(const Key('fmt-font')));
+    await t.pump();
+    await t.tap(find.byKey(const Key('fmt-font-auto')));
+    await settle(t, 300);
+    expect(b.body.paras[0].runs.single.style.font, isNull);
+    be.fields[0].ctl.selection = const TextSelection(baseOffset: 1, extentOffset: 11);
+    await t.pump();
+    await t.tap(find.byKey(const Key('fmt-font')));
+    await t.pump();
+    await t.tap(find.byKey(const Key('fmt-font-serif')));
+    await settle(t, 300);
+    expect(b.body.paras[0].runs.single.style.font, 'serif');
+
+    // volver y entrar: la fuente quedó guardada
+    await t.tap(find.byKey(const Key('back')));
+    await settle(t, 1500);
+    final nb = await savedNotebook('Fuente');
+    final s = Storage(root: root);
+    await s.init();
+    final saved = (await s.loadNotebook(nb)).texts.values.single;
+    expect(saved.body.paras[0].runs.single.style.font, 'serif');
+    await t.tap(find.byKey(const Key('nb-Fuente')));
+    await settle(t, 1500);
+    expect(editor(t).doc.texts.values.single.body.paras[0].runs.single.style.font, 'serif');
+  });
+
+  testWidgets('texto: importar una fuente desde la barra y usarla', (t) async {
+    await start(t);
+    addTearDown(() => debugPickFontBytes = null);
+    debugPickFontBytes = () async => (await rootBundle.load('assets/fonts/Lora-Regular.ttf')).buffer.asUint8List();
+    await createNotebook(t, 'Importar fuente');
+    await t.tap(find.byTooltip('Texto con teclado'));
+    await settle(t, 600);
+    final ed = editor(t);
+    final b = ed.doc.texts.values.single;
+    await t.enterText(find.byKey(Key('para-${b.id}-0')), 'hola');
+    await settle(t, 300);
+    ed.texts.editor(b.id)!.fields[0].ctl.selection = const TextSelection(baseOffset: 1, extentOffset: 5);
+    await t.pump();
+    await t.tap(find.byKey(const Key('fmt-font')));
+    await t.pump();
+    await t.tap(find.byKey(const Key('fmt-font-import')));
+    await settle(t, 600);
+    final imported = FontLibrary.instance.userFonts.single;
+    expect(imported.name, 'Lora');
+    expect(File('${root.path}/fonts/${imported.fileName}').existsSync(), isTrue);
+    expect(b.body.paras[0].runs.single.style.font, imported.id, reason: 'la importada se aplica sola');
+    // y aparece en la lista, con su nombre
+    await t.tap(find.byKey(const Key('fmt-font')));
+    await t.pump();
+    expect(find.byKey(Key('fmt-font-${imported.id}')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(Key('fmt-font-${imported.id}')), matching: find.text('Lora')), findsOneWidget);
+  });
 
   testWidgets('texto: tamaño en puntos desde la barra, A+ / A- y queda guardado', (t) async {
     await start(t);

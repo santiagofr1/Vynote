@@ -2,9 +2,11 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/domain/domain.dart';
+import '../../../data/font_library.dart';
 import '../../../l10n/l10n.dart';
 import '../tools/rich_editing/rich_editing.dart';
 import '../tools/text_blocks.dart';
+import 'font_ui.dart';
 
 /// Colores de letra de la barra de formato (ARGB). El "automático" (la tinta) se agrega aparte.
 const kFormatTextColors = [
@@ -31,7 +33,7 @@ class FormatBar extends StatefulWidget {
 }
 
 class _FormatBarState extends State<FormatBar> {
-  String? _open; // 'color' | 'hl' | 'size': paleta o lista desplegada
+  String? _open; // 'color' | 'hl' | 'size' | 'font': paleta o lista desplegada
 
   @override
   Widget build(BuildContext context) {
@@ -49,7 +51,7 @@ class _FormatBarState extends State<FormatBar> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (ed.across != null) _acrossBar(ed),
-                if (_open == 'size') _sizeList(ed, cs) else if (_open != null) _palette(ed, cs),
+                if (_open == 'size') _sizeList(ed, cs) else if (_open == 'font') _fontList(ed, cs) else if (_open != null) _palette(ed, cs),
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -94,6 +96,8 @@ class _FormatBarState extends State<FormatBar> {
         dot: h == null ? null : Color(h),
       ),
       _sizeControl(ed, cs),
+      _sep(cs),
+      _fontControl(ed, cs),
       _sep(cs),
       st('fmt-normal', context.l10n.formatNormal, ParaStyle.normal),
       st('fmt-title', context.l10n.formatTitle, ParaStyle.title),
@@ -226,6 +230,110 @@ class _FormatBarState extends State<FormatBar> {
         ),
         _btn(cs, 'fmt-size-up', Symbols.text_increase, context.l10n.formatSizeUp, false, () => ed.stepSize(1, auto)),
       ],
+    );
+  }
+
+  /// Botón de la fuente: el nombre de la actual escrito con ella; vacío si la selección mezcla.
+  Widget _fontControl(BlockEditor ed, ColorScheme cs) {
+    final cur = ed.currentFont;
+    final on = _open == 'font';
+    return ListenableBuilder(
+      listenable: FontLibrary.instance,
+      builder: (context, _) => Tooltip(
+        message: context.l10n.formatFont,
+        child: InkWell(
+          key: const Key('fmt-font'),
+          canRequestFocus: false,
+          borderRadius: BorderRadius.circular(10),
+          onTap: () => _toggle('font'),
+          child: Container(
+            constraints: const BoxConstraints(maxWidth: 130),
+            height: 42,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: on ? cs.secondaryContainer : Colors.transparent,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: cs.outlineVariant),
+            ),
+            child: Text(
+              ed.mixedFont ? '' : fontLabel(context, cur),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 14,
+                fontStyle: cur == null ? FontStyle.italic : null,
+                color: on ? cs.onSecondaryContainer : cs.onSurfaceVariant,
+              ).merge(fontPreviewStyle(cur)),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _fontList(BlockEditor ed, ColorScheme cs) {
+    final cur = ed.currentFont;
+    Widget item(Key k, String label, bool on, VoidCallback onTap, {String? font, IconData? icon}) => InkWell(
+      key: k,
+      canRequestFocus: false,
+      borderRadius: BorderRadius.circular(10),
+      onTap: onTap,
+      child: Container(
+        height: 38,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: on ? cs.secondaryContainer : Colors.transparent,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[Icon(icon, size: 18, color: cs.onSurfaceVariant), const SizedBox(width: 6)],
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 14,
+                color: on ? cs.onSecondaryContainer : cs.onSurfaceVariant,
+              ).merge(fontPreviewStyle(font)),
+            ),
+          ],
+        ),
+      ),
+    );
+    void pick(String? id) {
+      ed.setFont(id);
+      setState(() => _open = null);
+    }
+
+    return ListenableBuilder(
+      listenable: FontLibrary.instance,
+      builder: (context, _) => SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        child: Row(
+          children: [
+            item(const Key('fmt-font-auto'), context.l10n.fontAuto, cur == null, () => pick(null)),
+            for (final f in kBuiltinFonts)
+              item(Key('fmt-font-${f.id}'), f.name, cur == f.id, () => pick(f.id), font: f.id),
+            for (final f in FontLibrary.instance.userFonts)
+              item(Key('fmt-font-${f.id}'), f.name, cur == f.id, () => pick(f.id), font: f.id),
+            item(
+              const Key('fmt-font-import'),
+              context.l10n.fontImport,
+              false,
+              () async {
+                final target = ed; // el editor puede cambiar mientras se elige el archivo
+                final id = await pickAndImportFont(context);
+                if (id != null && mounted && widget.fields.target == target) target.setFont(id);
+                if (mounted) setState(() => _open = null);
+              },
+              icon: Symbols.upload_file,
+            ),
+          ],
+        ),
+      ),
     );
   }
 

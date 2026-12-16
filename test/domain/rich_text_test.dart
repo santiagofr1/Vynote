@@ -198,6 +198,35 @@ void main() {
       expect(r.isPlain, isFalse);
     });
 
+    test('fuente: setFont parte los tramos, commonFont, JSON ida y vuelta y los viejos cargan null', () {
+      final r = b('hola mundo').toggle(0, 4, Fmt.bold).setFont(2, 7, 'serif');
+      expect([for (final x in r.paras[0].runs) x.style.font], [null, 'serif', 'serif', null]);
+      expect(r.commonFont(2, 7), 'serif');
+      expect(r.commonFont(0, 10), isNull, reason: 'mezcla de automática y serif');
+      expect(r.commonFont(0, 1), isNull, reason: 'automática');
+      final j = r.toJson();
+      expect(j[0]['runs'][1]['f'], 'serif');
+      expect(j[0]['runs'][0].containsKey('f'), isFalse);
+      expect(RichBody.fromJson(j), r);
+      expect(Run.fromJson({'t': 'x', 'b': 1}).style.font, isNull);
+      expect(r.setFont(2, 7, null), b('hola mundo').toggle(0, 4, Fmt.bold), reason: 'null vuelve a automática');
+      const st = RunStyle(font: 'u-0123456789abcdef');
+      expect(st.withFmt(Fmt.bold, true).font, st.font);
+      expect(st.withColor(1).font, st.font);
+      expect(st.withHighlight(1).font, st.font);
+      expect(st.withSize(12).font, st.font);
+      expect(st.withFont(null).font, isNull);
+      expect(st == const RunStyle(font: 'serif'), isFalse, reason: '== distingue la fuente');
+      expect(st == const RunStyle(font: 'u-0123456789abcdef'), isTrue);
+      expect(st.hashCode, const RunStyle(font: 'u-0123456789abcdef').hashCode);
+      expect(r.isPlain, isFalse);
+      expect(fontFamilyOf('serif'), 'VySerif');
+      expect(fontFamilyOf('u-0123456789abcdef'), 'u-0123456789abcdef');
+      expect(isUserFontId('u-0123456789abcdef'), isTrue);
+      expect(isUserFontId('u-0123456789abcdeg'), isFalse);
+      expect(isUserFontId('serif'), isFalse);
+    });
+
     test('puntos y unidades: 12 pt son 4,23 mm reales', () {
       expect(unitsToMm(ptToUnits(12)), closeTo(4.233, .001));
       expect(ptToUnits(12) * 210 / 1000, closeTo(4.233, .001));

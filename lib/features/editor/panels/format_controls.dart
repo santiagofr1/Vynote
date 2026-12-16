@@ -3,10 +3,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/domain/domain.dart';
 import '../../../core/theme/metrics.dart';
+import '../../../data/font_library.dart';
 import '../../../l10n/l10n.dart';
 import '../../../shared/widgets/ribbon_groups.dart';
 import '../tools/rich_editing/rich_editing.dart';
 import '../tools/text_blocks.dart';
+import 'font_ui.dart';
 import 'format_bar.dart' show kFormatHighlights, kFormatTextColors;
 
 /// Controles de formato de texto en UNA fila, para la cinta de escritorio (el equivalente de la `FormatBar` táctil).
@@ -22,11 +24,12 @@ class FormatControls extends StatefulWidget with RibbonGrouped {
 
 class _FormatControlsState extends State<FormatControls> {
   final _style = MenuController(), _color = MenuController(), _hl = MenuController(), _size = MenuController();
+  final _font = MenuController();
 
   /// Un nodo de foco por menú, solo para pasarlo como `childFocusNode`: con él, el `MenuAnchor` de material_ui no se lleva
   /// el foco al abrir (sin él se lo saca al texto, la cinta pierde el bloque y el menú se cierra solo).
   late final _menuFocus = {
-    for (final c in [_style, _color, _hl, _size]) c: FocusNode(debugLabel: 'menú de formato', skipTraversal: true, canRequestFocus: false),
+    for (final c in [_style, _color, _hl, _size, _font]) c: FocusNode(debugLabel: 'menú de formato', skipTraversal: true, canRequestFocus: false),
   };
 
   @override
@@ -112,6 +115,8 @@ class _FormatControlsState extends State<FormatControls> {
       ),
       _btn(cs, 'ribbon-fmt-size-up', Symbols.text_increase, l.formatSizeUp, false, () => ed.stepSize(1, auto)),
       _sep(cs),
+      _fontMenu(ed, cs),
+      _sep(cs),
       _menu(
         _style,
         (open) => _box(
@@ -150,6 +155,65 @@ class _FormatControlsState extends State<FormatControls> {
       al('right', Symbols.format_align_right, l.formatAlignRight, ParaAlign.right),
       al('justify', Symbols.format_align_justify, l.formatJustify, ParaAlign.justify),
     ];
+  }
+
+  /// Menú de la fuente: el nombre de la actual escrito con ella (vacío si la selección mezcla) y la lista debajo.
+  Widget _fontMenu(BlockEditor ed, ColorScheme cs) {
+    final l = context.l10n;
+    final cur = ed.currentFont;
+    return ListenableBuilder(
+      listenable: FontLibrary.instance,
+      builder: (context, _) => _menu(
+        _font,
+        (open) => _box(
+          cs,
+          'ribbon-fmt-font',
+          Tooltip(
+            message: l.formatFont,
+            waitDuration: kTooltipWait,
+            child: Container(
+              width: 130,
+              padding: const EdgeInsets.only(left: 10, right: 2),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      ed.mixedFont ? '' : fontLabel(context, cur),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontStyle: cur == null ? FontStyle.italic : null,
+                        color: cs.onSurfaceVariant,
+                      ).merge(fontPreviewStyle(cur)),
+                    ),
+                  ),
+                  Icon(Symbols.arrow_drop_down, size: 20, weight: 300, color: cs.onSurfaceVariant),
+                ],
+              ),
+            ),
+          ),
+          open,
+        ),
+        [
+          _item(cs, const Key('fmt-font-auto'), l.fontAuto, cur == null, () {
+            _font.close();
+            ed.setFont(null);
+          }),
+          for (final f in [...kBuiltinFonts.map((b) => (b.id, b.name)), ...FontLibrary.instance.userFonts.map((u) => (u.id, u.name))])
+            _item(cs, Key('fmt-font-${f.$1}'), f.$2, cur == f.$1, () {
+              _font.close();
+              ed.setFont(f.$1);
+            }, labelStyle: fontPreviewStyle(f.$1)),
+          _item(cs, const Key('fmt-font-import'), l.fontImport, false, () async {
+            _font.close();
+            final target = ed; // el editor puede cambiar mientras se elige el archivo
+            final id = await pickAndImportFont(context);
+            if (id != null && mounted && widget.fields.target == target) target.setFont(id);
+          }, icon: Symbols.upload_file),
+        ],
+      ),
+    );
   }
 
   String _styleName(ParaStyle s) => switch (s) {
@@ -216,18 +280,30 @@ class _FormatControlsState extends State<FormatControls> {
     );
   }
 
-  Widget _item(ColorScheme cs, Key k, String label, bool on, VoidCallback onTap) => InkWell(
+  Widget _item(ColorScheme cs, Key k, String label, bool on, VoidCallback onTap, {TextStyle? labelStyle, IconData? icon}) => InkWell(
     key: k,
     canRequestFocus: false,
     borderRadius: BorderRadius.circular(7),
     onTap: onTap,
     child: Container(
       height: 32,
-      width: 140,
+      width: 180,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       alignment: Alignment.centerLeft,
       decoration: BoxDecoration(color: on ? cs.secondaryContainer : null, borderRadius: BorderRadius.circular(7)),
-      child: Text(label, style: TextStyle(fontSize: 13, color: on ? cs.onSecondaryContainer : cs.onSurfaceVariant)),
+      child: Row(
+        children: [
+          if (icon != null) ...[Icon(icon, size: 16, color: cs.onSurfaceVariant), const SizedBox(width: 6)],
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 13, color: on ? cs.onSecondaryContainer : cs.onSurfaceVariant).merge(labelStyle),
+            ),
+          ),
+        ],
+      ),
     ),
   );
 

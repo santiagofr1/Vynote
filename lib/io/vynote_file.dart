@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:isolate';
 import 'dart:typed_data';
 
@@ -6,8 +7,12 @@ import 'package:archive/archive.dart';
 
 import '../core/domain/domain.dart';
 import '../core/domain/ports.dart';
+import '../core/font_name.dart';
+import '../core/log.dart';
+import '../data/font_library.dart';
 import '../data/sheet_codec.dart';
 import '../data/storage.dart';
+import '../data/sync_paths.dart';
 
 /// Versión del formato de los archivos `.vynote` que escribe esta app. Se rechazan los de una versión más nueva.
 const kVynoteFormat = 1;
@@ -47,18 +52,21 @@ class VynoteException implements Exception {
 ///   `notebook.json`            secciones, orden y datos de las hojas (igual que en disco; todas las secciones)
 ///   `sheets/<hoja>.sheet`      el archivo de cada hoja tal cual está en disco (sin decodificar)
 ///   `media/<archivo>`          las imágenes y audios que usan las hojas
+///   `fonts/<archivo>`          las fuentes importadas que usan los textos de las hojas (`u-<16 hex>.ttf` u `.otf`)
 /// Las hojas no cargadas se copian de disco: no hace falta cargarlas. Lo que esté sin guardar tiene que guardarse antes
 /// (la pantalla del cuaderno hace flush).
 Future<Uint8List> exportNotebookBytes(NotebookStore store, Notebook nb) async {
   await store.settle(nb.id);
   final zip = Archive();
-  final media = <String>{};
+  final media = <String>{}, fonts = <String>{};
   for (final m in nb.allSheets) {
     final f = store.sheetFile(nb.id, m.id);
     if (!await f.exists()) continue; // hoja nueva que nunca se escribió: queda vacía al importar
     final bytes = await f.readAsBytes();
     zip.add(ArchiveFile.bytes('sheets/${m.id}.sheet', bytes));
-    media.addAll(await _compute(store.isolates, () => _mediaOf(bytes)));
+    final used = await _compute(store.isolates, () => _usedByOf(bytes));
+    media.addAll(used.media);
+    fonts.addAll(used.fonts);
   }
   for (final m in nb.allSheets) {
     if (m.image != null) media.add(m.image!);
@@ -67,6 +75,15 @@ Future<Uint8List> exportNotebookBytes(NotebookStore store, Notebook nb) async {
   for (final name in media) {
     final f = store.media(name);
     if (await f.exists()) zip.add(ArchiveFile.bytes('media/$name', await f.readAsBytes()));
+  }
+  for (final id in fonts) {
+    for (final ext in const ['ttf', 'otf']) {
+      final f = File('${store.dir.path}/fonts/$id.$ext');
+      if (await f.exists()) {
+        zip.add(ArchiveFile.bytes('fonts/$id.$ext', await f.readAsBytes()));
+        break;
+      }
+    }
   }
   final manifest = {
     'app': 'Vynote',
@@ -88,15 +105,25 @@ Future<Uint8List> exportNotebookBytes(NotebookStore store, Notebook nb) async {
   return Uint8List.fromList(ZipEncoder().encode(zip));
 }
 
-/// Nombres de archivo de media que usan las imágenes y audios de esta hoja.
-Set<String> _mediaOf(Uint8List sheet) {
+/// Nombres de archivo de media que usan las imágenes y audios de esta hoja, y ids de las fuentes importadas que usan
+/// los tramos de sus textos.
+({Set<String> media, Set<String> fonts}) _usedByOf(Uint8List sheet) {
   try {
-    return {
-      for (final it in decodeSheet(sheet).items)
-        if (it.file != null) it.file!,
-    };
+    final c = decodeSheet(sheet);
+    return (
+      media: {
+        for (final it in c.items)
+          if (it.file != null) it.file!,
+      },
+      fonts: {
+        for (final t in c.texts)
+          for (final p in t.body.paras)
+            for (final r in p.runs)
+              if (r.style.font != null && isUserFontId(r.style.font!)) r.style.font!,
+      },
+    );
   } on SheetFormatException {
-    return {};
+    return (media: <String>{}, fonts: <String>{});
   }
 }
 
@@ -212,6 +239,20 @@ Future<Notebook> importNotebookBytes(
     if (d != null) media[name] = Uint8List.fromList(d);
   }
 
+  // las fuentes importadas: solo las de nombre válido y con cabecera de fuente; lo que ya está no se pisa
+  final fonts = <String, Uint8List>{};
+  for (final f in files.values) {
+    if (!f.name.startsWith('fonts/') || syncKind(f.name) != SyncKind.font) continue;
+    try {
+      final d = f.readBytes();
+      if (d == null) continue;
+      final b = Uint8List.fromList(d);
+      if (fontKindOf(b) != null && b.length <= FontLibrary.kMaxBytes) fonts[f.name.substring(6)] = b;
+    } catch (_) {
+      // una fuente dañada se ignora: el cuaderno entra igual
+    }
+  }
+
   final name = _uniqueName(
     manifest['name'] is String && (manifest['name'] as String).trim().isNotEmpty
         ? (manifest['name'] as String).trim()
@@ -241,6 +282,23 @@ Future<Notebook> importNotebookBytes(
     if (!await f.exists()) await f.writeAsBytes(e.value, flush: true);
   }
   await store.writeImportedNotebook(nb, sheetFiles);
+  if (fonts.isNotEmpty) {
+    try {
+      final dir = Directory('${store.dir.path}/fonts');
+      await dir.create(recursive: true);
+      for (final e in fonts.entries) {
+        final f = File('${dir.path}/${e.key}');
+        if (await f.exists()) continue;
+        final tmp = File('${f.path}.tmp');
+        await tmp.writeAsBytes(e.value, flush: true);
+        await tmp.rename(f.path);
+      }
+      await FontLibrary.instance.refresh();
+    } catch (err, st) {
+      // el cuaderno ya entró: sin sus fuentes se ve con la automática
+      Log.w('vynote', 'no se pudieron guardar las fuentes del archivo', err, st);
+    }
+  }
   return nb;
 }
 

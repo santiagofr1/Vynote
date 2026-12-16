@@ -1,7 +1,12 @@
 // Casos de integración: settings. Los registra app_test.dart (un solo arranque de la app para todos).
 
+import 'dart:io';
+
+import 'package:apuntes/data/font_library.dart';
 import 'package:apuntes/data/storage.dart';
+import 'package:apuntes/features/editor/panels/font_ui.dart';
 import 'package:apuntes/l10n/l10n.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart' hide testWidgets;
 import 'package:material_ui/material_ui.dart';
 
@@ -23,6 +28,31 @@ void settingsTests() {
     await t.tap(find.byKey(const Key('autoUpdates')));
     await settle(t, 400);
     expect(t.widget<SwitchListTile>(find.byKey(const Key('autoUpdates'))).value, isFalse);
+  });
+
+  testWidgets('ajustes: importar una fuente y borrarla', (t) async {
+    await start(t);
+    addTearDown(() => debugPickFontBytes = null);
+    debugPickFontBytes = () async => (await rootBundle.load('assets/fonts/Lora-Regular.ttf')).buffer.asUint8List();
+    await openSettings(t);
+    await t.ensureVisible(find.byKey(const Key('settingsFontImport')));
+    await t.pump();
+    await t.tap(find.byKey(const Key('settingsFontImport')));
+    await settle(t, 800);
+    final f = FontLibrary.instance.userFonts.single;
+    expect(File('${root.path}/fonts/${f.fileName}').existsSync(), isTrue);
+    expect(find.byKey(Key('settingsFont-${f.id}')), findsOneWidget);
+    expect(find.text('Lora'), findsOneWidget);
+
+    await t.ensureVisible(find.byKey(Key('settingsFontDelete-${f.id}')));
+    await t.pump();
+    await t.tap(find.byKey(Key('settingsFontDelete-${f.id}')));
+    await settle(t, 400);
+    await t.tap(find.byKey(const Key('confirmDelete')));
+    await settle(t, 800);
+    expect(find.byKey(Key('settingsFont-${f.id}')), findsNothing);
+    expect(File('${root.path}/fonts/${f.fileName}').existsSync(), isFalse);
+    expect(FontLibrary.instance.userFonts, isEmpty);
   });
 
   testWidgets('ajustes: cambiar el idioma de la app a inglés y volver, y la versión se ve', (t) async {
