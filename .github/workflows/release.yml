@@ -609,6 +609,37 @@ jobs:
           fail_on_unmatched_files: true
           make_latest: true
 
+      # Con la release ya publicada: el actualizador de cada plataforma tiene que elegir su instalador (mismo código que
+      # la app, tool/check_release.dart) y el APK que bajaría Android tiene que traer ML Kit. Si algo no cierra, la release
+      # pasa a prerelease (las apps la ignoran y siguen en la anterior) y el workflow falla.
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.1
+          cache: true
+
+      - name: Revisar lo que bajaría el actualizador
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: v${{ env.VERSION_NAME }}
+        run: |
+          marcar() {
+            echo "::error::$1"
+            gh release edit "$TAG" --prerelease --latest=false || true
+            exit 1
+          }
+          flutter pub get > /dev/null
+          gh api "repos/$GH_REPO/releases/tags/$TAG" > release.json
+          APK=$(dart tool/check_release.dart release.json) || marcar "El actualizador elegiría un archivo equivocado en $TAG"
+          echo "Android bajaría: $APK"
+          mkdir -p chequeo && gh release download "$TAG" -p "$APK" -D chequeo
+          unzip -o -q "chequeo/$APK" 'classes*.dex' -d chequeo/dex
+          N=$(cat chequeo/dex/*.dex | grep -a -c 'Lcom/google/mlkit/' || true)
+          echo "Coincidencias con ML Kit en $APK: $N"
+          [ "$N" != "0" ] || marcar "El APK que baja el actualizador ($APK) no trae ML Kit"
+
       # Antes de podar: los contadores de los releases que se van a borrar quedan en la rama `stats`.
       - name: Guardar descargas
         continue-on-error: true
