@@ -198,7 +198,7 @@ void textTests() {
     final be = ed.texts.editor(b.id)!;
     await t.enterText(find.byKey(Key('para-${b.id}-0')), 'hola mundo');
     await settle(t, 300);
-    be.fields[0].ctl.selection = const TextSelection(baseOffset: 0, extentOffset: 10);
+    be.fields[0].ctl.selection = const TextSelection(baseOffset: 1, extentOffset: 11);
     await t.pump();
     await t.tap(find.byKey(const Key('fmt-font')));
     await t.pump();
@@ -208,14 +208,14 @@ void textTests() {
     expect(be.hasFocus, isTrue, reason: 'la lista no roba el foco');
 
     // la automática la saca, y se vuelve a poner serif
-    be.fields[0].ctl.selection = const TextSelection(baseOffset: 0, extentOffset: 10);
+    be.fields[0].ctl.selection = const TextSelection(baseOffset: 1, extentOffset: 11);
     await t.pump();
     await t.tap(find.byKey(const Key('fmt-font')));
     await t.pump();
     await t.tap(find.byKey(const Key('fmt-font-auto')));
     await settle(t, 300);
     expect(b.body.paras[0].runs.single.style.font, isNull);
-    be.fields[0].ctl.selection = const TextSelection(baseOffset: 0, extentOffset: 10);
+    be.fields[0].ctl.selection = const TextSelection(baseOffset: 1, extentOffset: 11);
     await t.pump();
     await t.tap(find.byKey(const Key('fmt-font')));
     await t.pump();
@@ -247,7 +247,7 @@ void textTests() {
     final b = ed.doc.texts.values.single;
     await t.enterText(find.byKey(Key('para-${b.id}-0')), 'hola');
     await settle(t, 300);
-    ed.texts.editor(b.id)!.fields[0].ctl.selection = const TextSelection(baseOffset: 0, extentOffset: 4);
+    ed.texts.editor(b.id)!.fields[0].ctl.selection = const TextSelection(baseOffset: 1, extentOffset: 5);
     await t.pump();
     await t.tap(find.byKey(const Key('fmt-font')));
     await t.pump();
