@@ -8,8 +8,9 @@ import 'package:apuntes/core/domain/version.dart';
 import 'package:apuntes/platform/update_release.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Archivos de la release que no son el instalador de ninguna plataforma (con la versión como `{v}`).
-const _notInstallers = {'Vynote-v{v}-foss.apk'};
+/// Archivos de la release que no son el instalador de ninguna plataforma (con la versión como `{v}`). Ninguno puede
+/// terminar en `.apk`: los actualizadores hasta la 1.9.0 bajan el primer `.apk` que encuentran.
+const _notInstallers = <String>{};
 
 /// Los nombres de archivo de la lista FILES del paso "Archivos de la release", con [v] como versión.
 List<String> releaseFiles(String v) {
@@ -52,6 +53,16 @@ void main() {
     }
   });
 
+  test('la release lleva un solo .apk (los actualizadores hasta la 1.9.0 bajan el primero que encuentran)', () {
+    expect(
+      [
+        for (final f in files)
+          if (f.toLowerCase().endsWith('.apk')) f,
+      ],
+      ['Vynote-v$v.apk'],
+    );
+  });
+
   test('en cada plataforma el actualizador elige su instalador, en cualquier orden de los archivos', () {
     for (var r = 0; r < files.length; r++) {
       for (final order in [files, files.reversed.toList()]) {
@@ -66,7 +77,7 @@ void main() {
   });
 
   test('sin su instalador no hay actualización, aunque haya otros archivos parecidos', () {
-    final others = [for (final n in _notInstallers) n.replaceAll('{v}', v)];
+    final others = ['Vynote-v$v-foss.apk', 'Vynote-v$v.apk.sha256', 'vynote_${v}_arm64.deb', 'Vynote-v$v-setup.exe'];
     for (final p in UpdatePlatform.values) {
       expect(parseRelease(release(v, others), platform: p), isNull, reason: '$p');
     }

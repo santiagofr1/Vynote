@@ -26,6 +26,12 @@ void main(List<String> args) {
   if (!android.url.endsWith('/${installerName(UpdatePlatform.android, v)}')) {
     errors.add('Android baja ${android.url}');
   }
+  // los actualizadores hasta la 1.9.0 bajan el primer `.apk` de la lista: tiene que haber uno solo
+  final apks = [
+    for (final n in names)
+      if (n.toLowerCase().endsWith('.apk')) n,
+  ];
+  if (apks.length != 1) errors.add('hay ${apks.length} .apk ($apks): los actualizadores viejos pueden bajar otro');
   final linux = parseRelease(json, platform: UpdatePlatform.linux);
   if (linux?.fileName != installerName(UpdatePlatform.linux, v)) errors.add('Linux elige ${linux?.fileName}');
   // el .exe puede faltar (la release sale igual sin él), pero si está tiene que ser ese
