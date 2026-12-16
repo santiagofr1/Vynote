@@ -608,6 +608,43 @@ class BlockEditor {
     onStructure();
   }
 
+  /// Fuente (id) común de lo seleccionado o del cursor; null si es automática o mixta.
+  String? get currentFont {
+    final (s, e) = globalSel;
+    if (s != e) return body.commonFont(s, e);
+    return (pending ?? body.styleAt(s)).font;
+  }
+
+  /// Hay fuentes distintas en la selección (la barra no muestra ninguna).
+  bool get mixedFont {
+    final (s, e) = globalSel;
+    if (s == e) return false;
+    if (body.commonFont(s, e) != null) return false;
+    final fonts = <String?>{};
+    var base = 0;
+    for (final p in body.paras) {
+      var pos = base;
+      for (final r in p.runs) {
+        final a = pos, b = pos + r.text.length;
+        pos = b;
+        if (r.text.isNotEmpty && a < e && b > s) fonts.add(r.style.font);
+      }
+      base += p.length + 1;
+    }
+    return fonts.length > 1;
+  }
+
+  void setFont(String? id) {
+    final (s, e) = globalSel;
+    if (s == e) {
+      pending = (pending ?? body.styleAt(s)).withFont(id);
+      onFocus();
+      return;
+    }
+    _apply(body.setFont(s, e, id));
+    onStructure();
+  }
+
   /// Salta al tamaño anterior / siguiente de [kSizes] (desde el automático de [autoPt]).
   void stepSize(int dir, double autoSize) {
     final cur = currentSize ?? autoSize;

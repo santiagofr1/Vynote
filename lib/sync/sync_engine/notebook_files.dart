@@ -109,10 +109,48 @@ extension NotebookFilesSync on SyncEngine {
   }
 
   // ---------- borrados ----------
+  /// [p] es el archivo de una hoja que el notebook.json local nombra (en cualquier sección).
+  Future<bool> _stillListed(String p) async {
+    if (syncKind(p) != SyncKind.sheet) return false;
+    final nb = notebookIdOf(p)!, sid = sheetIdOf(p);
+    try {
+      final f = store.syncFile(notebookJsonPath(nb));
+      if (!await f.exists()) return false;
+      final sheets = (jsonDecode(await f.readAsString()) as Map)['sheets'];
+      return sheets is List && sheets.any((e) => e is Map && e['id'] == sid);
+    } catch (e) {
+      Log.w('sync', 'no se pudo leer el notebook.json de $nb', e);
+      return true; // en la duda no se borra nada
+    }
+  }
+
   Future<void> _runDeferred() async {
     final touched = <String>{};
     for (final (p, local) in _deferred) {
       try {
+        final openNb = notebookIdOf(p) != null && openNotebooks().contains(notebookIdOf(p));
+        // (con el cuaderno abierto, lo que borró la nube lo resuelve el editor más abajo: ahí no se mira)
+        // un cuaderno entero que se borra (su notebook.json se va en esta misma pasada) no es una pérdida
+        final wholeNb = notebookIdOf(p) != null && _deferred.contains((notebookJsonPath(notebookIdOf(p)!), local));
+        if (!(local && openNb) && !wholeNb && await _stillListed(p)) {
+          // Falta de un lado una hoja que el notebook.json de acá (ya fusionado con el de la nube en esta pasada) sigue
+          // nombrando: no es un borrado, es un archivo que se perdió. Borrarlo del otro lado dejaba la hoja en blanco en
+          // todos los dispositivos (12/12 y 16/12). Se vuelve a copiar desde el lado que la tiene.
+          Log.w('sync', 'falta $p pero el cuaderno la sigue teniendo: se recupera en vez de borrarla');
+          if (local) {
+            await _uploadFile(p); // la nube la perdió: se vuelve a subir
+          } else if (openNb) {
+            _wait(p); // se baja al cerrarlo
+          } else {
+            try {
+              await _takeRemote(p, null); // se perdió acá: se vuelve a bajar
+            } on _Skip {
+              _rep.skipped++; // se abrió o apareció mientras tanto: queda para la próxima pasada
+            }
+          }
+          await _st.save(store);
+          continue;
+        }
         if (local) {
           final nb = notebookIdOf(p);
           if (nb != null && openNotebooks().contains(nb)) {

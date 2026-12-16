@@ -1000,6 +1000,29 @@ void main() {
     await settle(t, 1000);
   });
 
+  desk('la fuente se elige desde el menú de la cinta y se vuelve a la automática', (t) async {
+    await open(t);
+    final b = await focusText(t);
+    await t.enterText(find.byKey(Key('para-${b.id}-0')), 'hola mundo');
+    await t.pump();
+    editor(t).textFields.editor(b.id)!.fields[0].ctl.selection = const TextSelection(baseOffset: 1, extentOffset: 5);
+    await t.pump();
+    await t.tap(find.byKey(const ValueKey('ribbon-fmt-font')));
+    await settle(t, 300);
+    await t.tap(find.byKey(const Key('fmt-font-serif')));
+    await settle(t, 300);
+    expect(b.body.paras[0].runs.map((r) => (r.text, r.style.font)), [('hola', 'serif'), (' mundo', null)]);
+    expect(editor(t).textFields.focused, isNotNull, reason: 'el menú de fuentes no saca el foco');
+    editor(t).textFields.editor(b.id)!.fields[0].ctl.selection = const TextSelection(baseOffset: 1, extentOffset: 5);
+    await t.pump();
+    await t.tap(find.byKey(const ValueKey('ribbon-fmt-font')));
+    await settle(t, 300);
+    await t.tap(find.byKey(const Key('fmt-font-auto')));
+    await settle(t, 300);
+    expect(b.body.paras[0].runs.single.style.font, isNull);
+    await settle(t, 1000);
+  });
+
   desk('sin bloque con foco la cinta no tiene formato y sí los colores; en otra pestaña tampoco', (t) async {
     await open(t);
     expect(editor(t).textFields.focused, isNull);

@@ -5,6 +5,7 @@ library;
 export 'elements.dart';
 export 'exact_shapes.dart';
 export 'folders.dart';
+export 'fonts.dart';
 export 'format.dart';
 export 'geometry.dart';
 export 'links.dart';
