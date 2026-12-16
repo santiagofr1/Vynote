@@ -4,6 +4,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:apuntes/core/domain/domain.dart';
+import 'package:apuntes/data/font_library.dart';
 import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/io/vynote_file.dart';
 import 'package:archive/archive.dart';
@@ -191,5 +192,61 @@ void main() {
     final b = await importNotebookBytes(store, bytes, taken: {nb.name, a.name});
     expect(b.name, isNot(a.name));
     expect(b.id, isNot(a.id));
+  });
+
+  group('fuentes importadas', () {
+    final lora = File('assets/fonts/Lora-Regular.ttf').readAsBytesSync();
+
+    /// Un cuaderno guardado cuyo texto usa la fuente [font] (null = ninguna).
+    Future<Notebook> withFont(String? font) async {
+      final nb = Notebook.create('Con fuente');
+      final doc = NotebookDoc(nb);
+      doc.texts['t1'] = TextBlock('t1', 90, 300, 800, '', body: RichBody([Para([Run('hola', RunStyle(font: font))])]))
+        ..z = doc.nextZ();
+      nb.touch();
+      await store.saveNotebook(doc);
+      return nb;
+    }
+
+    Future<Storage> otherDevice() async {
+      final d = await Directory.systemTemp.createTemp('apuntes_vyn2');
+      addTearDown(() => d.delete(recursive: true));
+      final s = Storage(root: d, options: _opts);
+      await s.init();
+      await FontLibrary.instance.init(d);
+      return s;
+    }
+
+    test('exportar con una fuente importada la incluye; importar en otra carpeta la escribe y la levanta', () async {
+      await FontLibrary.instance.init(root);
+      final f = await FontLibrary.instance.importBytes(lora);
+      final nb = await withFont(f.id);
+      final bytes = await exportNotebookBytes(store, nb);
+      expect(ZipDecoder().decodeBytes(bytes).findFile('fonts/${f.fileName}')!.content, lora);
+
+      final other = await otherDevice();
+      expect(FontLibrary.instance.userFonts, isEmpty);
+      await importNotebookBytes(other, bytes, taken: {});
+      expect(File('${other.dir.path}/fonts/${f.fileName}').readAsBytesSync(), lora);
+      expect(FontLibrary.instance.userFonts.map((x) => x.id), [f.id]);
+    });
+
+    test('una fuente de fábrica o ninguna no agrega fonts/; una entrada fonts/ inválida se ignora', () async {
+      await FontLibrary.instance.init(root);
+      for (final nb in [await withFont('serif'), await withFont(null)]) {
+        final zip = ZipDecoder().decodeBytes(await exportNotebookBytes(store, nb));
+        expect(zip.where((f) => f.name.startsWith('fonts/')), isEmpty);
+      }
+      // a un .vynote bueno se le cuelan entradas fonts/ malas
+      final zip = ZipDecoder().decodeBytes(await exportNotebookBytes(store, await withFont(null)));
+      zip.add(ArchiveFile.bytes('fonts/u-0123456789abcdef.ttf', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13])); // no es fuente
+      zip.add(ArchiveFile.bytes('fonts/foo.ttf', lora)); // nombre que no corresponde
+      zip.add(ArchiveFile.bytes('fonts/../evil.ttf', lora));
+      final other = await otherDevice();
+      final imp = await importNotebookBytes(other, Uint8List.fromList(ZipEncoder().encode(zip)), taken: {});
+      expect(imp.name, 'Con fuente');
+      expect(Directory('${other.dir.path}/fonts').existsSync() ? Directory('${other.dir.path}/fonts').listSync() : [], isEmpty);
+      expect(File('${other.dir.path}/evil.ttf').existsSync(), isFalse);
+    });
   });
 }
