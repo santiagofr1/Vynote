@@ -144,15 +144,27 @@ extension StorageSave on Storage {
   }
 
   /// Borra los archivos sueltos de una hoja que ya no está en el cuaderno ni en el disco cache.
+  ///
+  /// Solo los que son MÁS VIEJOS que el notebook.json: los que dejó un guardado cortado (el guardado escribe notebook.json
+  /// y recién después borra las hojas que se fueron). Uno más nuevo es una hoja que bajó la sincronización antes que el
+  /// notebook.json que la nombra (las hojas se bajan primero): borrarlo hacía que la próxima pasada lo tomara por un
+  /// borrado del usuario y lo borrara de la nube y de los otros dispositivos (pasó el 12/12 y el 16/12).
   Future<void> _sweep(Notebook nb) async {
     if (nb.sheets.isEmpty) return;
     final d = _sheetsDir(nb.id);
     if (!await d.exists()) return;
     final ids = {for (final s in nb.allSheets) '${s.id}.sheet'}; // de todas las secciones
+    final nbStat = await _nbFile(nb.id).stat();
+    if (nbStat.type == FileSystemEntityType.notFound) return;
     await for (final e in d.list()) {
       if (e is! File) continue;
       final name = e.uri.pathSegments.last;
-      if (name.endsWith('.tmp') || (name.endsWith('.sheet') && !ids.contains(name))) await e.delete();
+      if (name.endsWith('.tmp')) {
+        await e.delete();
+      } else if (name.endsWith('.sheet') && !ids.contains(name)) {
+        if ((await e.stat()).modified.isAfter(nbStat.modified)) continue; // llegó por la sync: su notebook.json viene después
+        await e.delete();
+      }
     }
   }
 

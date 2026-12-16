@@ -209,6 +209,114 @@ void main() {
     }
   });
 
+  /// Le agrega a [nbId] en [s] una hoja al final con el texto [text] (como el editor al cerrar).
+  Future<String> addSheet(Storage s, String nbId, String text) async {
+    final idx = await s.loadIndex();
+    final nb = idx.notebooks.firstWhere((n) => n.id == nbId);
+    final d = await s.loadNotebook(nb);
+    final m = nb.newSheet();
+    nb.sheets.add(m);
+    final k = nb.sheets.length - 1;
+    await s.saveNotebook(d); // la hoja nueva queda cargada y vacía
+    final d2 = await s.loadNotebook(nb..clearSheets());
+    d2.texts['t$k'] = TextBlock('t$k', 90, k * kSheetStep + 44, 800, text);
+    d2.markDirtyAt(k * kSheetStep + 44);
+    nb.touch();
+    await s.saveNotebook(d2);
+    await s.saveIndex(idx);
+    return m.id;
+  }
+
+  group('una hoja nueva no se pierde (incidentes del 12/12 y 16/12)', () {
+    test('B baja la hoja nueva, se corta antes del notebook.json y abre el cuaderno: la hoja sigue en todos lados', () async {
+      final a = await device(), b = await device(), r = FakeRemoteStore();
+      final nb = await create(a, 'Geometría', n: 2);
+      await sync(a, r);
+      await sync(b, r);
+      final sid = await addSheet(a, nb.id, 'hecha en la tablet');
+      await sync(a, r);
+      final path = 'notebooks/${nb.id}/sheets/$sid.sheet';
+      expect(r.has(path), isTrue);
+
+      // B: la pasada baja el archivo de la hoja (va antes que el notebook.json) y se corta
+      r
+        ..resetOps()
+        ..failAfter = 2; // changes + la hoja
+      await expectLater(sync(b, r), throwsA(isA<RemoteOfflineException>()));
+      r.failAfter = null;
+      expect(b.sheetFile(nb.id, sid).existsSync(), isTrue);
+
+      // el usuario abre el cuaderno en B con el notebook.json viejo (sin la hoja)
+      final nbB = await nbOf(b, nb.id);
+      await b.openNotebook(nbB);
+      expect(b.sheetFile(nb.id, sid).existsSync(), isTrue, reason: 'la limpieza al abrir borró la hoja que bajó la sync');
+
+      await sync(b, r);
+      await sync(a, r);
+      expect(r.has(path), isTrue, reason: 'B borró de la nube la hoja nueva');
+      for (final s in [a, b]) {
+        expect((await nbOf(s, nb.id)).sheets.map((m) => m.id), contains(sid));
+        expect(await texts(s, nb.id, 2), ['hecha en la tablet']);
+      }
+    });
+
+    test('la limpieza al abrir sí borra un archivo sobrante viejo (de un guardado cortado)', () async {
+      final a = await device();
+      final nb = await create(a, 'Sobras', n: 1);
+      final viejo = a.sheetFile(nb.id, 'hsobrante0001');
+      await viejo.writeAsBytes(await a.sheetFile(nb.id, nb.sheets.single.id).readAsBytes());
+      await viejo.setLastModified(DateTime.now().subtract(const Duration(days: 1)));
+      await a.openNotebook(await nbOf(a, nb.id));
+      expect(viejo.existsSync(), isFalse);
+    });
+
+    test('falta acá el archivo de una hoja que el cuaderno sigue teniendo: se vuelve a bajar, no se borra de la nube', () async {
+      final a = await device(), b = await device(), r = FakeRemoteStore();
+      final nb = await create(a, 'Perdida', n: 3);
+      await sync(a, r);
+      await sync(b, r);
+      final sid = nb.sheets[1].id, path = 'notebooks/${nb.id}/sheets/$sid.sheet';
+      await b.sheetFile(nb.id, sid).delete(); // se perdió (no la borró el usuario: notebook.json la sigue nombrando)
+      final rep = await sync(b, r);
+      expect(rep.deletedRemote, 0);
+      expect(r.has(path), isTrue);
+      expect(b.sheetFile(nb.id, sid).existsSync(), isTrue);
+      expect(await texts(b, nb.id, 1), ['Perdida 1']);
+      await sync(a, r);
+      expect(a.sheetFile(nb.id, sid).existsSync(), isTrue);
+    });
+
+    test('con el cuaderno abierto, la hoja perdida acá tampoco se borra de la nube (se baja al cerrarlo)', () async {
+      final a = await device(), b = await device(), r = FakeRemoteStore();
+      final nb = await create(a, 'Abierto', n: 2);
+      await sync(a, r);
+      await sync(b, r);
+      final sid = nb.sheets[1].id, path = 'notebooks/${nb.id}/sheets/$sid.sheet';
+      await b.sheetFile(nb.id, sid).delete();
+      final rep = await sync(b, r, busy: {nb.id});
+      expect(rep.deletedRemote, 0);
+      expect(r.has(path), isTrue);
+      expect(rep.remoteWaiting, contains(nb.id));
+      await sync(b, r);
+      expect(await texts(b, nb.id, 1), ['Abierto 1']);
+    });
+
+    test('la nube perdió el archivo de una hoja que el cuaderno sigue teniendo: se vuelve a subir, no se borra acá', () async {
+      final a = await device(), b = await device(), r = FakeRemoteStore();
+      final nb = await create(a, 'Nube', n: 2);
+      await sync(a, r);
+      await sync(b, r);
+      final sid = nb.sheets[1].id, path = 'notebooks/${nb.id}/sheets/$sid.sheet';
+      await r.delete(path);
+      final rep = await sync(a, r);
+      expect(rep.deletedLocal, 0);
+      expect(a.sheetFile(nb.id, sid).existsSync(), isTrue);
+      expect(r.has(path), isTrue);
+      await sync(b, r);
+      expect(await texts(b, nb.id, 1), ['Nube 1']);
+    });
+  });
+
   group('cortes a mitad de una pasada', () {
     // se corta la red después de [n] operaciones; la próxima pasada tiene que converger sin duplicar ni perder
     for (var n = 0; n <= 14; n++) {
