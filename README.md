@@ -125,7 +125,6 @@ Vynote is also listed in [Open Source Android Apps](https://github.com/pcqpcq/op
 ### From the APK (easiest)
 
 1. Download `Vynote-vX.Y.Z.apk` from the [latest release](https://github.com/santiagofr1/Vynote/releases/latest).
-   If you'd rather not have any Google components, download `Vynote-vX.Y.Z-foss.apk` instead (see below).
 2. Open it on your tablet. If Android asks, enable **Install unknown apps** for the browser
    or file manager you use.
 3. Follow the installer's steps.
@@ -148,11 +147,9 @@ with the app's own updates.
 
 ### Without Google components
 
-The `-foss` APK leaves out every Google component. You lose turning handwriting into text and the built-in updater;
-everything else works the same, including sync with your own Google Drive. To get it with Obtainium, use
-[this link](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22io.github.santiagofr1.vynote%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fsantiagofr1%2FVynote%22%2C%22author%22%3A%22santiagofr1%22%2C%22name%22%3A%22Vynote%22%2C%22additionalSettings%22%3A%22%7B%5C%22apkFilterRegEx%5C%22%3A%20%5C%22-foss%5C%5C%5C%5C.apk%24%5C%22%7D%22%7D) instead.
-
-Both versions use the same signature, so you can switch from one to the other without losing your notebooks.
+A build without any Google components (no handwriting-to-text and no built-in updater; everything else, including
+sync with your own Google Drive, works the same) will be available again through F-Droid. Releases currently ship a
+single APK.
 
 > **F-Droid:** Vynote will be submitted to [F-Droid](https://f-droid.org) again in 2027. Until then, use the APK or
 > Obtainium.

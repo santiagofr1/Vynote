@@ -10,25 +10,9 @@ import 'package:path_provider/path_provider.dart';
 import '../core/domain/version.dart';
 import '../core/log.dart';
 import '../flavor.dart';
+import 'update_release.dart';
 
-/// Plataformas donde la app se actualiza sola.
-enum UpdatePlatform { android, linux, windows }
-
-/// Una versión nueva publicada en GitHub Releases.
-class UpdateInfo {
-  const UpdateInfo({
-    required this.version,
-    required this.notes,
-    required this.url,
-    required this.fileName,
-    required this.size,
-  });
-  final AppVersion version;
-  final String notes;
-  final String url;
-  final String fileName; // nombre del asset (.apk, .deb o .exe)
-  final int size; // bytes del instalador (0 = desconocido)
-}
+export 'update_release.dart';
 
 /// Resultado de buscar: [update] es la versión nueva (null si ya está al día);
 /// [failed] es que no se pudo saber (sin internet, repo privado, límite de GitHub...).
@@ -36,39 +20,6 @@ class UpdateCheck {
   const UpdateCheck({this.update, this.failed = false});
   final UpdateInfo? update;
   final bool failed;
-}
-
-/// Del JSON de `releases/latest` a [UpdateInfo]. Null si es borrador o prerelease, si el tag no es
-/// `v<x>.<y>.<z>` o si no trae el instalador de la plataforma: `.apk` (Android), `_amd64.deb` (Linux) o
-/// `-windows-setup.exe` (Windows). En Android nunca elige el `-foss.apk` (la variante sin Google, sin ML Kit).
-UpdateInfo? parseRelease(Map<String, dynamic> json, {UpdatePlatform platform = UpdatePlatform.android}) {
-  final suffix = switch (platform) {
-    UpdatePlatform.android => '.apk',
-    UpdatePlatform.linux => '_amd64.deb',
-    UpdatePlatform.windows => '-windows-setup.exe',
-  };
-  if (json['draft'] == true || json['prerelease'] == true) return null;
-  final v = AppVersion.tryParse(json['tag_name'] as String?);
-  if (v == null) return null;
-  final assets = json['assets'];
-  if (assets is! List) return null;
-  for (final a in assets) {
-    if (a is! Map) continue;
-    final name = a['name'], url = a['browser_download_url'];
-    if (name is! String || url is! String) continue;
-    final lower = name.toLowerCase();
-    if (lower.endsWith(suffix) && !lower.endsWith('-foss.apk')) {
-      final size = a['size'];
-      return UpdateInfo(
-        version: v,
-        notes: ((json['body'] as String?) ?? '').trim(),
-        url: url,
-        fileName: name,
-        size: size is int ? size : 0,
-      );
-    }
-  }
-  return null;
 }
 
 /// Del cuerpo del Release, las novedades para el usuario: renglones "- ...", sin metadatos ni

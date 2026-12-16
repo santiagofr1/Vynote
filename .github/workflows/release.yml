@@ -188,8 +188,10 @@ jobs:
           if-no-files-found: error
 
   # Variante sin Google (la misma preparación que la receta de F-Droid: tool/fdroid_prepare.sh, sin ML Kit ni
-  # auto-actualizador), firmada con la misma clave y con la misma versión que el APK principal. Si falla, la release
-  # sale igual, sin este APK.
+  # auto-actualizador), firmada con la misma clave y con la misma versión que el APK principal. Se compila para probar
+  # que la variante sigue andando, pero NO se publica en la release: los actualizadores hasta la 1.9.0 bajan el primer
+  # `.apk` que encuentran, y el `-foss.apk` les quedaba primero (instalaba la versión sin Google). La release lleva un
+  # solo `.apk` hasta que esas versiones dejen de usarse. Si falla, la release sale igual.
   android-foss:
     needs: version
     runs-on: ubuntu-latest
@@ -501,7 +503,7 @@ jobs:
           retention-days: 3
           if-no-files-found: error
 
-  # Publica solo si pasaron los tests y salieron el APK y el .deb; el .exe y el APK sin Google van si salieron. Lanzado a mano, solo si se
+  # Publica solo si pasaron los tests y salieron el APK y el .deb; el .exe va si salió (el APK sin Google no se publica). Lanzado a mano, solo si se
   # marca "publicar" (si no, sirve para probar que todo compila sin sacar una release).
   publish:
     needs: [version, test, android, android-foss, linux, windows]
@@ -534,9 +536,6 @@ jobs:
           {
             echo "FILES<<EOF"
             echo "out/apk/Vynote-v${VERSION_NAME}.apk"
-            if [ -f "out/apk-foss/Vynote-v${VERSION_NAME}-foss.apk" ]; then
-              echo "out/apk-foss/Vynote-v${VERSION_NAME}-foss.apk"
-            fi
             echo "out/deb/vynote_${VERSION_NAME}_amd64.deb"
             if [ -f "out/exe/Vynote-v${VERSION_NAME}-windows-setup.exe" ]; then
               echo "out/exe/Vynote-v${VERSION_NAME}-windows-setup.exe"
@@ -544,7 +543,7 @@ jobs:
             echo "EOF"
           } >> "$GITHUB_ENV"
           [ -f "out/exe/Vynote-v${VERSION_NAME}-windows-setup.exe" ] || echo "::warning::El instalador de Windows falló: la release sale sin el .exe."
-          [ -f "out/apk-foss/Vynote-v${VERSION_NAME}-foss.apk" ] || echo "::warning::El APK sin Google falló: la release sale sin él."
+          [ -f "out/apk-foss/Vynote-v${VERSION_NAME}-foss.apk" ] || echo "::warning::El APK sin Google no compiló (no se publica igual)."
 
       # Las tags nuevas cuelgan de un commit de versión que no está en main, así que `git describe` no las ve: se busca la
       # última tag vX.Y.Z por versión y se parte desde su ancestro común con main.
@@ -565,7 +564,6 @@ jobs:
             echo "$COMMITS"
             echo ""
             echo "**APK:** Vynote-v${VERSION_NAME}.apk"
-            echo "**APK sin Google (sin lectura de letra ni auto-actualizador):** Vynote-v${VERSION_NAME}-foss.apk"
             echo "**Código de versión:** ${VERSION_CODE}"
             echo ""
             echo "**Windows:** Vynote-v${VERSION_NAME}-windows-setup.exe"
@@ -608,6 +606,37 @@ jobs:
           files: ${{ env.FILES }}
           fail_on_unmatched_files: true
           make_latest: true
+
+      # Con la release ya publicada: el actualizador de cada plataforma tiene que elegir su instalador (mismo código que
+      # la app, tool/check_release.dart) y el APK que bajaría Android tiene que traer ML Kit. Si algo no cierra, la release
+      # pasa a prerelease (las apps la ignoran y siguen en la anterior) y el workflow falla.
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.1
+          cache: true
+
+      - name: Revisar lo que bajaría el actualizador
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: v${{ env.VERSION_NAME }}
+        run: |
+          marcar() {
+            echo "::error::$1"
+            gh release edit "$TAG" --prerelease --latest=false || true
+            exit 1
+          }
+          flutter pub get > /dev/null
+          gh api "repos/$GH_REPO/releases/tags/$TAG" > release.json
+          APK=$(dart tool/check_release.dart release.json) || marcar "El actualizador elegiría un archivo equivocado en $TAG"
+          echo "Android bajaría: $APK"
+          mkdir -p chequeo && gh release download "$TAG" -p "$APK" -D chequeo
+          unzip -o -q "chequeo/$APK" 'classes*.dex' -d chequeo/dex
+          N=$(cat chequeo/dex/*.dex | grep -a -c 'Lcom/google/mlkit/' || true)
+          echo "Coincidencias con ML Kit en $APK: $N"
+          [ "$N" != "0" ] || marcar "El APK que baja el actualizador ($APK) no trae ML Kit"
 
       # Antes de podar: los contadores de los releases que se van a borrar quedan en la rama `stats`.
       - name: Guardar descargas
