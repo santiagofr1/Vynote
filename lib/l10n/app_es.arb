@@ -3308,5 +3308,46 @@
         "type": "int"
       }
     }
+  },
+  "formatFont": "Fuente",
+  "@formatFont": {
+    "description": "Text formatting bar: tooltip of the font button"
+  },
+  "fontAuto": "Automática",
+  "@fontAuto": {
+    "description": "Font list: the default font (no font chosen)"
+  },
+  "fontImport": "Importar fuente…",
+  "@fontImport": {
+    "description": "Font list and settings: import a TTF/OTF font file"
+  },
+  "fontImportError": "No se pudo importar: el archivo no es una fuente TTF u OTF.",
+  "@fontImportError": {
+    "description": "Snackbar when the chosen file is not a usable font"
+  },
+  "fontMissing": "Fuente no disponible",
+  "@fontMissing": {
+    "description": "Font button label when the text uses an imported font that is not on this device"
+  },
+  "settingsSectionFonts": "Fuentes",
+  "@settingsSectionFonts": {
+    "description": "Settings section: fonts"
+  },
+  "settingsFontsHint": "Las fuentes importadas se sincronizan con tus otros dispositivos y viajan dentro de los cuadernos que exportás.",
+  "@settingsFontsHint": {
+    "description": "Settings: hint under the fonts section"
+  },
+  "fontDeleteTitle": "¿Borrar la fuente {name}?",
+  "@fontDeleteTitle": {
+    "description": "Title of the dialog to delete an imported font",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "fontDeleteBody": "El texto que la usa se va a ver con la fuente automática.",
+  "@fontDeleteBody": {
+    "description": "Body of the dialog to delete an imported font"
   }
 }

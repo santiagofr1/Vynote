@@ -44,6 +44,7 @@ TextAlign textAlignOf(ParaAlign a) => switch (a) {
 /// (absoluto, a [scale] píxeles por unidad); sin tamaño hereda el del párrafo.
 TextStyle runStyle(RunStyle r, {double scale = 1}) => TextStyle(
   fontSize: r.size == null ? null : ptToUnits(r.size!) * scale,
+  fontFamily: r.font == null ? null : fontFamilyOf(r.font!),
   fontWeight: r.bold ? FontWeight.bold : null,
   fontStyle: r.italic ? FontStyle.italic : null,
   decoration: r.underline || r.strike

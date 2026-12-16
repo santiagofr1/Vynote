@@ -2340,4 +2340,34 @@ class LEs extends L {
     );
     return '$_temp0. No se puede deshacer.';
   }
+
+  @override
+  String get formatFont => 'Fuente';
+
+  @override
+  String get fontAuto => 'Automática';
+
+  @override
+  String get fontImport => 'Importar fuente…';
+
+  @override
+  String get fontImportError => 'No se pudo importar: el archivo no es una fuente TTF u OTF.';
+
+  @override
+  String get fontMissing => 'Fuente no disponible';
+
+  @override
+  String get settingsSectionFonts => 'Fuentes';
+
+  @override
+  String get settingsFontsHint =>
+      'Las fuentes importadas se sincronizan con tus otros dispositivos y viajan dentro de los cuadernos que exportás.';
+
+  @override
+  String fontDeleteTitle(String name) {
+    return '¿Borrar la fuente $name?';
+  }
+
+  @override
+  String get fontDeleteBody => 'El texto que la usa se va a ver con la fuente automática.';
 }

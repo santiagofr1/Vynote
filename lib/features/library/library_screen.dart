@@ -9,6 +9,7 @@ import '../../core/domain/domain.dart';
 import '../../core/domain/version.dart';
 import '../../core/log.dart';
 import '../../core/theme/metrics.dart';
+import '../../data/font_library.dart';
 import '../../data/storage.dart';
 import '../../io/import_file.dart';
 import '../../io/import_folder.dart';
@@ -134,6 +135,11 @@ class _LibraryState extends State<Library> with WidgetsBindingObserver {
 
   Future<void> _load() async {
     await store.init();
+    try {
+      await FontLibrary.instance.init(store.dir);
+    } catch (e, st) {
+      Log.w('fuentes', 'no se pudo abrir la biblioteca de fuentes', e, st); // la app sigue con las de fábrica
+    }
     store.onSaved = (_) => sync.notifySaved();
     final prefs = await store.loadPrefs();
     if (mounted) {
@@ -168,6 +174,11 @@ class _LibraryState extends State<Library> with WidgetsBindingObserver {
   /// La sincronización bajó cosas: se vuelve a leer el índice (si no hay un cuaderno abierto, que lo tiene en memoria).
   Future<void> _reloadAfterSync() async {
     if (!mounted) return;
+    try {
+      await FontLibrary.instance.refresh(); // pueden haber bajado fuentes nuevas
+    } catch (e, st) {
+      Log.w('fuentes', 'no se pudo actualizar la biblioteca de fuentes', e, st);
+    }
     if (_openId != null) {
       _staleAfterSync = true;
       return;

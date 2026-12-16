@@ -2343,4 +2343,34 @@ class LEn extends L {
     );
     return '$_temp0. This can\'t be undone.';
   }
+
+  @override
+  String get formatFont => 'Font';
+
+  @override
+  String get fontAuto => 'Automatic';
+
+  @override
+  String get fontImport => 'Import font…';
+
+  @override
+  String get fontImportError => 'Couldn\'t import: the file isn\'t a TTF or OTF font.';
+
+  @override
+  String get fontMissing => 'Font not available';
+
+  @override
+  String get settingsSectionFonts => 'Fonts';
+
+  @override
+  String get settingsFontsHint =>
+      'Imported fonts sync to your other devices and travel inside the notebooks you export.';
+
+  @override
+  String fontDeleteTitle(String name) {
+    return 'Delete the font $name?';
+  }
+
+  @override
+  String get fontDeleteBody => 'Text that uses it will show in the automatic font.';
 }

@@ -6,11 +6,14 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../core/domain/ports.dart';
 import '../../core/log.dart';
+import '../../data/font_library.dart';
 import '../../l10n/l10n.dart';
 import '../../l10n/language_settings.dart';
 import '../../platform/handwriting.dart';
 import '../../platform/link_open.dart';
 import '../../platform/updates.dart';
+import '../../shared/dialogs/dialogs.dart';
+import '../editor/panels/font_ui.dart';
 
 const kSourceUrl = 'https://github.com/santiagofr1/Vynote';
 const kPrivacyUrl = 'https://github.com/santiagofr1/Vynote/blob/main/PRIVACY.md';
@@ -189,6 +192,38 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onTap: () => unawaited(widget.onCheckUpdates()),
             ),
           ],
+          ListenableBuilder(
+            listenable: FontLibrary.instance,
+            builder: (context, _) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _section(l.settingsSectionFonts),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+                  child: Text(l.settingsFontsHint, style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant)),
+                ),
+                ListTile(
+                  key: const Key('settingsFontImport'),
+                  leading: const Icon(Symbols.upload_file, weight: 300),
+                  title: Text(l.fontImport),
+                  onTap: () => unawaited(pickAndImportFont(context)),
+                ),
+                for (final f in FontLibrary.instance.userFonts)
+                  ListTile(
+                    key: Key('settingsFont-${f.id}'),
+                    title: Text(f.name, style: fontPreviewStyle(f.id)),
+                    trailing: IconButton(
+                      key: Key('settingsFontDelete-${f.id}'),
+                      icon: const Icon(Symbols.delete, weight: 300),
+                      onPressed: () async {
+                        final ok = await confirmDelete(context, l.fontDeleteTitle(f.name), l.fontDeleteBody);
+                        if (ok) await FontLibrary.instance.delete(f.id);
+                      },
+                    ),
+                  ),
+              ],
+            ),
+          ),
           _section(l.settingsSectionAbout),
           FutureBuilder<String>(
             future: _version,
