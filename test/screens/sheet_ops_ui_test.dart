@@ -6,6 +6,7 @@ import 'package:apuntes/core/domain/domain.dart';
 import 'package:apuntes/data/sheet_codec.dart';
 import 'package:apuntes/data/storage.dart';
 import 'package:apuntes/features/editor/page_editor/page_editor.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -112,8 +113,8 @@ void main() {
       await dragHandle(t, 3, 1, kind: kind);
       expect(titles(doc), ['H2', 'H0', 'H1', 'H3']);
       expect(doc.strokes['s2']!.bounds.top, lessThan(kSheetStep), reason: 'el trazo de la hoja 3 ahora está en la 1');
-      await settle(t, 1200); // guardado automático
-      expect(titles(await _fromDisk(t, root)), ['H2', 'H0', 'H1', 'H3']);
+      // guardado automático: en CI el disco tarda más que una espera fija
+      expect(await _diskTitles(t, root, ['H2', 'H0', 'H1', 'H3']), ['H2', 'H0', 'H1', 'H3']);
 
       await t.tap(find.byTooltip('Deshacer'));
       await settle(t, 800);
@@ -124,7 +125,12 @@ void main() {
       expect(titles(doc), ['H2', 'H0', 'H1', 'H3']);
       await t.tap(find.byTooltip('Deshacer'));
       await settle(t, 1500);
-      expect(titles(await _fromDisk(t, root)), ['H0', 'H1', 'H2', 'H3'], reason: 'el deshacer también se guardó');
+      expect(await _diskTitles(t, root, ['H0', 'H1', 'H2', 'H3']), [
+        'H0',
+        'H1',
+        'H2',
+        'H3',
+      ], reason: 'el deshacer también se guardó');
     });
   }
 
@@ -202,6 +208,19 @@ void main() {
       sheetDigest(decodeSheet(Uint8List.fromList(before))),
     );
   });
+}
+
+/// Los títulos de las hojas como quedaron en el disco; espera (hasta ~20 s) a que el guardado automático llegue a
+/// [want], y si no llega devuelve lo que haya para que el expect muestre la diferencia.
+Future<List<String>> _diskTitles(WidgetTester t, Directory root, List<String> want) async {
+  var got = <String>[];
+  for (var i = 0; i < 200; i++) {
+    got = (await _fromDisk(t, root)).sheets.map((m) => m.title).toList();
+    if (listEquals(got, want)) break;
+    await t.pump(const Duration(milliseconds: 100));
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+  }
+  return got;
 }
 
 Future<NotebookDoc> _fromDisk(WidgetTester t, Directory root) async => (await t.runAsync(() async {
