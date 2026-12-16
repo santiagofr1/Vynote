@@ -50,6 +50,28 @@ void main() {
     );
   });
 
+  test('release: en Android nunca elige el -foss.apk aunque venga antes', () {
+    final j = fixture();
+    final assets = (j['assets'] as List).cast<Map<String, dynamic>>();
+    final foss = {
+      'name': 'Vynote-v1.0.12-foss.apk',
+      'size': 1,
+      'browser_download_url': 'https://github.com/santiagofr1/Vynote/releases/download/v1.0.12/Vynote-v1.0.12-foss.apk',
+    };
+    final u = parseRelease({
+      ...j,
+      'assets': [foss, ...assets],
+    })!;
+    expect(u.fileName, 'Vynote-v1.0.12.apk');
+    expect(
+      parseRelease({
+        ...j,
+        'assets': [foss],
+      }),
+      isNull,
+    );
+  });
+
   test('release: en Linux elige el .deb y en Windows el setup.exe', () {
     const base = 'https://github.com/santiagofr1/Vynote/releases/download/v1.0.12';
     Map<String, dynamic> asset(String n, int size) => {'name': n, 'size': size, 'browser_download_url': '$base/$n'};

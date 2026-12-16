@@ -40,7 +40,7 @@ class UpdateCheck {
 
 /// Del JSON de `releases/latest` a [UpdateInfo]. Null si es borrador o prerelease, si el tag no es
 /// `v<x>.<y>.<z>` o si no trae el instalador de la plataforma: `.apk` (Android), `_amd64.deb` (Linux) o
-/// `-windows-setup.exe` (Windows).
+/// `-windows-setup.exe` (Windows). En Android nunca elige el `-foss.apk` (la variante sin Google, sin ML Kit).
 UpdateInfo? parseRelease(Map<String, dynamic> json, {UpdatePlatform platform = UpdatePlatform.android}) {
   final suffix = switch (platform) {
     UpdatePlatform.android => '.apk',
@@ -55,7 +55,9 @@ UpdateInfo? parseRelease(Map<String, dynamic> json, {UpdatePlatform platform = U
   for (final a in assets) {
     if (a is! Map) continue;
     final name = a['name'], url = a['browser_download_url'];
-    if (name is String && url is String && name.toLowerCase().endsWith(suffix)) {
+    if (name is! String || url is! String) continue;
+    final lower = name.toLowerCase();
+    if (lower.endsWith(suffix) && !lower.endsWith('-foss.apk')) {
       final size = a['size'];
       return UpdateInfo(
         version: v,
