@@ -4,7 +4,7 @@
       "Vynote-v1.9.2-foss.apk": 1,
       "Vynote-v1.9.2-windows-setup.exe": 1,
       "Vynote-v1.9.2.apk": 3,
-      "vynote_1.9.2_amd64.deb": 255
+      "vynote_1.9.2_amd64.deb": 279
     },
     "v1.9.1": {
       "Vynote-v1.9.1-foss.apk": 0,
@@ -62,16 +62,16 @@
     "v1.10.0": {
       "Vynote-v1.10.0-foss.apk": 6,
       "Vynote-v1.10.0-windows-setup.exe": 3,
-      "Vynote-v1.10.0.apk": 13,
-      "vynote_1.10.0_amd64.deb": 250
+      "Vynote-v1.10.0.apk": 15,
+      "vynote_1.10.0_amd64.deb": 274
     }
   },
-  "total": 1370,
+  "total": 1420,
   "by_platform": {
-    "linux": 1237,
-    "android": 66,
+    "linux": 1285,
+    "android": 68,
     "windows": 67,
     "other": 0
   },
-  "updated": "2026-12-27T06:29:30Z"
+  "updated": "2026-12-28T06:41:28Z"
 }
