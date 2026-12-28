@@ -22,7 +22,8 @@ sync.
 It's available in English, Spanish and Brazilian Portuguese.
 
 Vynote is also listed in [Open Source Android Apps](https://github.com/pcqpcq/open-source-android-apps), in the
-[Productivity category](https://github.com/pcqpcq/open-source-android-apps/blob/master/categories/productivity.md).
+[Productivity category](https://github.com/pcqpcq/open-source-android-apps/blob/master/categories/productivity.md), and in
+[Awesome Note-Taking](https://github.com/tehtbl/awesome-note-taking).
 
 ## What it solves
 
