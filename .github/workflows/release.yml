@@ -656,6 +656,15 @@ jobs:
           KEEP: 2
           CURRENT_TAG: v${{ env.VERSION_NAME }}
         run: |
+          # Las versiones que winget usa (publicadas o con PR abierto) no se borran: su manifiesto apunta al .exe.
+          # Si no se puede consultar winget, no se poda nada.
+          set -eo pipefail
+          publicadas=$(gh api repos/microsoft/winget-pkgs/contents/manifests/s/santiagofr1/Vynote --jq '.[].name')
+          pendientes=$(gh api -X GET search/issues \
+            -f q='repo:microsoft/winget-pkgs is:pr is:open santiagofr1.Vynote in:title' \
+            --jq '.items[].title | capture("version (?<v>[0-9.]+)").v')
+          export CONSERVAR=$(printf '%s\n' $publicadas $pendientes | sed 's/^/v/')
+          echo "En winget: $(echo $CONSERVAR)"
           gh release list --json tagName,createdAt,isLatest,isDraft,isPrerelease --limit 200 \
             | tool/podar_releases.sh
 
@@ -669,10 +678,8 @@ jobs:
           GH_TOKEN="$TOKEN" gh api repos/santiagofr1/apt/dispatches -f event_type=publish
 
   # Manda la versión nueva a winget (microsoft/winget-pkgs) con un PR desde el fork santiagofr1/winget-pkgs. Necesita el
-  # secreto WINGET_TOKEN (token clásico con permiso public_repo); sin él se saltea. komac solo actualiza paquetes que
-  # ya existen en winget, así que hasta que acepten el primer PR (santiagofr1.Vynote 1.8.0) este paso falla sin frenar
-  # nada. Se guardan 2 versiones en winget, las mismas que deja la poda de releases (KEEP: 2), para que ningún
-  # manifiesto apunte a un .exe borrado.
+  # secreto WINGET_TOKEN (token clásico con permiso public_repo); sin él se saltea. Se guardan 2 versiones en winget,
+  # y la poda de releases no borra ninguna que winget esté usando.
   winget:
     needs: [version, windows, publish]
     if: always() && needs.publish.result == 'success' && needs.windows.result == 'success'
