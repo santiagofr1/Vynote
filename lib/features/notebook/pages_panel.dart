@@ -8,7 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/domain/domain.dart';
 import '../../core/theme/metrics.dart';
 import '../../l10n/l10n.dart';
-import '../../shared/widgets/sheet_thumb.dart';
+import 'sheet_live_thumb.dart';
 import 'thumb_cache.dart';
 
 enum SheetAction { rename, addAfter, addWithTemplate, duplicate, saveTemplate, moveUp, moveDown, delete }
@@ -30,9 +30,6 @@ class PagesPanel extends StatefulWidget {
   final void Function(int from, int to) onMove; // arrastrar una miniatura: lleva la hoja [from] a la posición [to]
   final void Function(Rect anchor) onSections; // el botón de secciones: despliega la lista debajo de [anchor] (global)
 
-  /// Dentro del panel lateral de escritorio: sin ancho ni borde propios (los pone quien lo contiene).
-  final bool embedded;
-
   const PagesPanel({
     super.key,
     required this.doc,
@@ -49,7 +46,6 @@ class PagesPanel extends StatefulWidget {
     required this.onAction,
     required this.onMove,
     required this.onSections,
-    this.embedded = false,
   });
 
   @override
@@ -106,13 +102,11 @@ class _PagesPanelState extends State<PagesPanel> {
     final cs = Theme.of(context).colorScheme;
     return Container(
       key: const Key('pagesPanel'),
-      width: widget.embedded ? null : 300,
-      decoration: widget.embedded
-          ? null
-          : BoxDecoration(
-              color: cs.surfaceContainer,
-              border: Border(right: BorderSide(color: cs.outlineVariant.withValues(alpha: .6))),
-            ),
+      width: 300,
+      decoration: BoxDecoration(
+        color: cs.surfaceContainer,
+        border: Border(right: BorderSide(color: cs.outlineVariant.withValues(alpha: .6))),
+      ),
       child: ListenableBuilder(
         listenable: Listenable.merge([current, structure]),
         builder: (context, _) {
@@ -369,7 +363,7 @@ class _PagesPanelState extends State<PagesPanel> {
                 child: Stack(
                   children: [
                     Positioned.fill(
-                      child: _SheetThumb(
+                      child: SheetLiveThumb(
                         doc: doc,
                         meta: meta,
                         sheet: k,
@@ -464,79 +458,3 @@ class _PagesPanelState extends State<PagesPanel> {
     );
   }
 }
-
-/// Miniatura de una hoja: si está cargada se dibuja del documento vivo; si no, se lee de disco (con caché) y mientras
-/// tanto se ve el papel. Se redibuja sola cuando la hoja se carga o se descarga.
-class _SheetThumb extends StatefulWidget {
-  final NotebookDoc doc;
-  final SheetMeta meta;
-  final int sheet, version;
-  final bool isCur;
-  final SheetThumbCache cache;
-  final ValueListenable<int> liveVersion;
-  const _SheetThumb({
-    required this.doc,
-    required this.meta,
-    required this.sheet,
-    required this.cache,
-    required this.liveVersion,
-    required this.version,
-    required this.isCur,
-  });
-
-  @override
-  State<_SheetThumb> createState() => _SheetThumbState();
-}
-
-class _SheetThumbState extends State<_SheetThumb> {
-  late NotebookDoc _paper; // solo el papel de esta hoja, para mientras se lee
-
-  @override
-  void initState() {
-    super.initState();
-    widget.doc.addLoadListener(_onLoad);
-    _paper = NotebookDoc.single(widget.meta, SheetContent());
-  }
-
-  @override
-  void didUpdateWidget(_SheetThumb old) {
-    super.didUpdateWidget(old);
-    if (old.doc != widget.doc) {
-      old.doc.removeLoadListener(_onLoad);
-      widget.doc.addLoadListener(_onLoad);
-    }
-    if (old.meta != widget.meta) _paper = NotebookDoc.single(widget.meta, SheetContent());
-  }
-
-  @override
-  void dispose() {
-    widget.doc.removeLoadListener(_onLoad);
-    super.dispose();
-  }
-
-  void _onLoad(String id, bool loaded) {
-    if (mounted && id == widget.meta.id) setState(() {});
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final w = widget, m = w.meta;
-    if (w.doc.isLoaded(m.id)) {
-      return ValueListenableBuilder(
-        valueListenable: w.liveVersion,
-        builder: (_, v, _) =>
-            SheetThumb(doc: w.doc, sheet: w.sheet, version: w.version + (w.isCur ? v : 0), source: w.cache.source),
-      );
-    }
-    final nb = w.doc.nb;
-    final cached = w.cache.peek(nb, m);
-    if (cached != null) return SheetThumb(doc: cached, version: m.rev, source: w.cache.source);
-    return FutureBuilder<NotebookDoc?>(
-      key: ValueKey('${m.id}#${m.rev}'),
-      future: w.cache.get(nb, m),
-      builder: (_, snap) =>
-          SheetThumb(doc: snap.data ?? _paper, version: snap.data == null ? -1 : m.rev, source: w.cache.source),
-    );
-  }
-}
-

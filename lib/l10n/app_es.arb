@@ -2861,22 +2861,6 @@
   "@deskMenuFile": {
     "description": "Desktop menu bar: File menu"
   },
-  "deskMenuEdit": "Editar",
-  "@deskMenuEdit": {
-    "description": "Desktop interface: Edit"
-  },
-  "deskMenuView": "Ver",
-  "@deskMenuView": {
-    "description": "Desktop interface: View"
-  },
-  "deskMenuInsert": "Insertar",
-  "@deskMenuInsert": {
-    "description": "Desktop interface: Insert"
-  },
-  "deskMenuPage": "Página",
-  "@deskMenuPage": {
-    "description": "Desktop interface: Page"
-  },
   "deskMenuHelp": "Ayuda",
   "@deskMenuHelp": {
     "description": "Desktop interface: Help"
@@ -2965,10 +2949,6 @@
   "@deskNewSection": {
     "description": "Desktop interface: New section"
   },
-  "deskTabHome": "Inicio",
-  "@deskTabHome": {
-    "description": "Desktop interface: Home"
-  },
   "deskTabDraw": "Dibujar",
   "@deskTabDraw": {
     "description": "Desktop interface: Draw"
@@ -2976,10 +2956,6 @@
   "deskTabInsert": "Insertar",
   "@deskTabInsert": {
     "description": "Desktop interface: Insert"
-  },
-  "deskTabPage": "Página",
-  "@deskTabPage": {
-    "description": "Desktop interface: Page"
   },
   "deskToolPen": "Lápiz",
   "@deskToolPen": {
@@ -3349,5 +3325,206 @@
   "fontDeleteBody": "El texto que la usa se va a ver con la fuente automática.",
   "@fontDeleteBody": {
     "description": "Body of the dialog to delete an imported font"
+  },
+  "settingsSectionSync": "Sincronización",
+  "@settingsSectionSync": {
+    "description": "Settings window (desktop): name of the sync section"
+  },
+  "settingsSectionAppearance": "Apariencia",
+  "@settingsSectionAppearance": {
+    "description": "Settings window (desktop): name of the appearance section"
+  },
+  "appearanceTheme": "Tema",
+  "@appearanceTheme": {
+    "description": "Appearance: light/dark theme option"
+  },
+  "appearanceThemeSystem": "Sistema",
+  "@appearanceThemeSystem": {
+    "description": "Appearance: follow the system theme"
+  },
+  "appearanceThemeLight": "Claro",
+  "@appearanceThemeLight": {
+    "description": "Appearance: light theme"
+  },
+  "appearanceThemeDark": "Oscuro",
+  "@appearanceThemeDark": {
+    "description": "Appearance: dark theme"
+  },
+  "appearanceBackground": "Fondo",
+  "@appearanceBackground": {
+    "description": "Appearance: background color palette"
+  },
+  "appearancePaletteCalm": "Calma",
+  "@appearancePaletteCalm": {
+    "description": "Background palette name"
+  },
+  "appearancePaletteSea": "Mar",
+  "@appearancePaletteSea": {
+    "description": "Background palette name"
+  },
+  "appearancePaletteSunset": "Atardecer",
+  "@appearancePaletteSunset": {
+    "description": "Background palette name"
+  },
+  "appearancePaletteForest": "Bosque",
+  "@appearancePaletteForest": {
+    "description": "Background palette name"
+  },
+  "appearancePaletteGray": "Gris",
+  "@appearancePaletteGray": {
+    "description": "Background palette name"
+  },
+  "appearancePaletteChanging": "Cambiante",
+  "@appearancePaletteChanging": {
+    "description": "Background palette that rotates through the others"
+  },
+  "appearanceMotion": "Movimiento del fondo",
+  "@appearanceMotion": {
+    "description": "Appearance: switch to animate the background"
+  },
+  "appearanceMotionHelp": "Apagado gasta menos batería.",
+  "@appearanceMotionHelp": {
+    "description": "Help for the background motion switch"
+  },
+  "appearanceTransparency": "Transparencia",
+  "@appearanceTransparency": {
+    "description": "Appearance: transparency of the glass panels"
+  },
+  "deskLibNew": "Nuevo",
+  "@deskLibNew": {"description": "Desktop library"},
+  "deskLibFolders": "Carpetas",
+  "@deskLibFolders": {"description": "Desktop library"},
+  "deskLibExpand": "Ver lo de adentro",
+  "@deskLibExpand": {"description": "Desktop library"},
+  "deskLibCollapse": "Ocultar lo de adentro",
+  "@deskLibCollapse": {"description": "Desktop library"},
+  "deskLibTrashEmpty": "Vacía",
+  "@deskLibTrashEmpty": {"description": "Desktop library"},
+  "deskLibDataFolder": "Carpeta",
+  "@deskLibDataFolder": {"description": "Desktop library"},
+  "deskLibDataContent": "Contenido",
+  "@deskLibDataContent": {"description": "Desktop library"},
+  "deskLibDataPaper": "Hoja",
+  "@deskLibDataPaper": {"description": "Desktop library"},
+  "deskLibToTrash": "Mover a la papelera",
+  "@deskLibToTrash": {"description": "Desktop library"},
+  "deskLibDeleteKey": "Supr",
+  "@deskLibDeleteKey": {"description": "Desktop library"},
+  "deskSyncConnecting": "Conectando",
+  "@deskSyncConnecting": {"description": "Desktop library"},
+  "deskSyncConnectingHelp": "Seguí en el navegador",
+  "@deskSyncConnectingHelp": {"description": "Desktop library"},
+  "deskSyncSignedOutHelp": "Conectá tu Google Drive",
+  "@deskSyncSignedOutHelp": {"description": "Desktop library"},
+  "deskSyncExpired": "Venció la sesión",
+  "@deskSyncExpired": {"description": "Desktop library"},
+  "deskSyncSyncingHelp": "Actualizando tu Drive",
+  "@deskSyncSyncingHelp": {"description": "Desktop library"},
+  "deskSyncPendingHelp": "Suben solos en un ratito",
+  "@deskSyncPendingHelp": {"description": "Desktop library"},
+  "deskSyncOfflineHelp": "Quedan guardados acá",
+  "@deskSyncOfflineHelp": {"description": "Desktop library"},
+  "deskSyncErrorHelp": "Reintenta solo. Ver detalle",
+  "@deskSyncErrorHelp": {"description": "Desktop library"},
+  "deskSyncFiles": "{count, plural, =1{Faltó 1 archivo} other{Faltaron {count} archivos}}",
+  "@deskSyncFiles": {"description": "Desktop library", "placeholders": {"count": {"type": "int"}}},
+  "deskSyncFilesHelp": "Va de nuevo en la próxima",
+  "@deskSyncFilesHelp": {"description": "Desktop library"},
+  "deskSyncLocked": "Falta tu frase",
+  "@deskSyncLocked": {"description": "Desktop library"},
+  "deskSyncLockedHelp": "Escribila para seguir",
+  "@deskSyncLockedHelp": {"description": "Desktop library"},
+  "deskTabView": "Vista",
+  "@deskTabView": {
+    "description": "Desktop notebook: Vista"
+  },
+  "deskSideAll": "Todas las hojas",
+  "@deskSideAll": {
+    "description": "Desktop notebook: Todas las hojas"
+  },
+  "deskSideMarked": "Hojas marcadas",
+  "@deskSideMarked": {
+    "description": "Desktop notebook: Hojas marcadas"
+  },
+  "deskNoBookmarks": "Todavía no marcaste ninguna hoja.",
+  "@deskNoBookmarks": {
+    "description": "Desktop notebook: Todavía no marcaste ninguna hoja."
+  },
+  "deskSideSearchHint": "Hoja o título",
+  "@deskSideSearchHint": {
+    "description": "Desktop notebook: Hoja o título"
+  },
+  "deskSideSearchEmpty": "Escribí un número de hoja o parte de un título.",
+  "@deskSideSearchEmpty": {
+    "description": "Desktop notebook: Escribí un número de hoja o parte de un título."
+  },
+  "deskSideNoResults": "No hay nada con eso.",
+  "@deskSideNoResults": {
+    "description": "Desktop notebook: No hay nada con eso."
+  },
+  "deskHeadTool": "Herramienta",
+  "@deskHeadTool": {
+    "description": "Desktop notebook: Herramienta"
+  },
+  "deskHeadSelection": "Selección",
+  "@deskHeadSelection": {
+    "description": "Desktop notebook: Selección"
+  },
+  "deskHeadStyle": "Estilo",
+  "@deskHeadStyle": {
+    "description": "Desktop notebook: Estilo"
+  },
+  "deskHeadFont": "Fuente",
+  "@deskHeadFont": {
+    "description": "Desktop notebook: Fuente"
+  },
+  "deskHeadParagraph": "Párrafo",
+  "@deskHeadParagraph": {
+    "description": "Desktop notebook: Párrafo"
+  },
+  "deskHeadSize": "Tamaño",
+  "@deskHeadSize": {
+    "description": "Desktop notebook: Tamaño"
+  },
+  "deskHeadSheet": "Hoja",
+  "@deskHeadSheet": {
+    "description": "Desktop notebook: Hoja"
+  },
+  "deskHeadObjects": "Objetos",
+  "@deskHeadObjects": {
+    "description": "Desktop notebook: Objetos"
+  },
+  "deskHeadSound": "Sonido",
+  "@deskHeadSound": {
+    "description": "Desktop notebook: Sonido"
+  },
+  "deskHeadShow": "Mostrar",
+  "@deskHeadShow": {
+    "description": "Desktop notebook: Mostrar"
+  },
+  "deskHeadScreen": "Pantalla",
+  "@deskHeadScreen": {
+    "description": "Desktop notebook: Pantalla"
+  },
+  "deskHeadZoom": "Zoom",
+  "@deskHeadZoom": {
+    "description": "Desktop notebook: Zoom"
+  },
+  "deskZoomIn": "Acercar",
+  "@deskZoomIn": {
+    "description": "Desktop notebook: Acercar"
+  },
+  "deskZoomOut": "Alejar",
+  "@deskZoomOut": {
+    "description": "Desktop notebook: Alejar"
+  },
+  "deskSectionLabel": "Sección {name}",
+  "@deskSectionLabel": {
+    "description": "Desktop notebook: Sección {name}",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }

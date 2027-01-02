@@ -2,6 +2,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/domain/domain.dart';
+import '../../core/theme/glass_style.dart';
 import '../../l10n/l10n.dart';
 
 /// Nombre del cuaderno (siempre arriba a la izquierda) y la hoja que se ve: "2 / 5".
@@ -52,7 +53,9 @@ class NotebookTitle extends StatelessWidget {
                       key: const Key('nbTitle'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w500, color: cs.onSurface),
+                      style: desktop
+                          ? TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: GlassStyle.from(context).text)
+                          : TextStyle(fontSize: 18, fontWeight: FontWeight.w500, color: cs.onSurface),
                     ),
                   ),
                 ),

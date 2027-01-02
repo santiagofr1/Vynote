@@ -5,7 +5,8 @@ extension SheetView on PageEditorState {
   Widget _canvasArea() {
     final cs = Theme.of(context).colorScheme;
     return Container(
-      color: cs.surfaceContainerLow,
+      // en escritorio se ve el fondo de cristal alrededor de la hoja
+      color: widget.externalToolbar ? null : cs.surfaceContainerLow,
       child: LayoutBuilder(
         builder: (context, box) {
           vp.layout = SheetLayout(box.maxWidth, ts.zoom, units: doc.width);

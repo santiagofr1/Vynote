@@ -5,7 +5,11 @@ import 'package:dynamic_color/dynamic_color.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/theme/app_theme.dart';
+import '../core/theme/appearance.dart';
 import '../core/theme/colors.dart';
+import '../core/theme/desktop_theme.dart';
+import '../core/theme/glass_style.dart';
+import '../core/theme/metrics.dart';
 import '../data/storage.dart';
 import '../features/library/library_screen.dart';
 import '../l10n/l10n.dart';
@@ -49,6 +53,13 @@ class _VynoteAppState extends State<VynoteApp> {
   /// Ajustes los cambia: al cambiar, la app se redibuja sin reiniciar.
   final LanguageSettings _lang = LanguageSettings();
 
+  /// Tema y cristal de la interfaz de escritorio; se carga junto con los idiomas.
+  final Appearance _appearance = Appearance();
+
+  /// En escritorio el tema lleva además los colores del cristal; en la tablet queda como está.
+  ThemeData _theme(ColorScheme cs) =>
+      desktopUi ? desktopTheme(appTheme(cs), GlassStyle.of(cs.brightness, _appearance.transparency)) : appTheme(cs);
+
   /// El reconocedor de letra a mano de esta app (se crea una vez).
   late final HandwritingRecognizer? _hw = widget.handwriting();
 
@@ -67,24 +78,27 @@ class _VynoteAppState extends State<VynoteApp> {
   void dispose() {
     _modelTimer?.cancel();
     _lang.dispose();
+    _appearance.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) => HandwritingScope(
     recognizer: _hw,
+    child: AppearanceScope(
+    appearance: _appearance,
     child: LanguageScope(
     settings: _lang,
     child: ListenableBuilder(
-      listenable: _lang,
+      listenable: Listenable.merge([_lang, _appearance]),
       builder: (context, _) => DynamicColorBuilder(
         // colores del sistema (Material You) y modo claro/oscuro del dispositivo
         builder: (light, dark) => MaterialApp(
           title: 'Vynote',
           debugShowCheckedModeBanner: false,
-          themeMode: ThemeMode.system,
-          theme: appTheme(ColorScheme.fromSeed(seedColor: light?.primary ?? kAccent)),
-          darkTheme: appTheme(
+          themeMode: desktopUi ? _appearance.themeMode : ThemeMode.system,
+          theme: _theme(ColorScheme.fromSeed(seedColor: light?.primary ?? kAccent)),
+          darkTheme: _theme(
             ColorScheme.fromSeed(seedColor: dark?.primary ?? light?.primary ?? kAccent, brightness: Brightness.dark),
           ),
           localizationsDelegates: appLocalizationsDelegates,
@@ -103,6 +117,7 @@ class _VynoteAppState extends State<VynoteApp> {
           ),
         ),
       ),
+    ),
     ),
     ),
   );

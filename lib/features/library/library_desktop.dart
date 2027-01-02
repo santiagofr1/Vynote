@@ -1,7 +1,7 @@
 part of 'library_screen.dart';
 
-/// Biblioteca de escritorio (Linux, Windows y macOS): barra de arriba, árbol de carpetas a la izquierda, lista (o
-/// portadas) en el centro y vista previa a la derecha. La tablet no pasa por acá (ver `desktopUi`).
+/// Biblioteca de escritorio (Linux, Windows y macOS): barra de arriba, carpetas a la izquierda, lista (o portadas) en
+/// el centro y vista previa a la derecha. La tablet no pasa por acá (ver `desktopUi`).
 extension _LibraryDesktop on _LibraryState {
   /// Lo que se ve en el centro: carpetas y cuadernos de la búsqueda, de Favoritos, de Recientes o de la carpeta actual.
   (List<Folder>, List<Notebook>) _deskItems(NotesIndex idx) {
@@ -98,23 +98,38 @@ extension _LibraryDesktop on _LibraryState {
     }
   }
 
-  /// Flechas: mueve la selección por las filas (carpetas primero, como en la lista).
-  void _deskMove(NotesIndex idx, int delta) {
+  /// Flechas: en la lista mueven de a una fila; en portadas, por la grilla (carpetas primero).
+  void _deskMove(NotesIndex idx, int dx, int dy) {
     final (fs, ns) = _deskItems(idx);
     final ids = [for (final f in fs) f.id, for (final n in ns) n.id];
-    if (ids.isEmpty) return;
+    final list = tools.libraryView != 'grid';
+    if (ids.isEmpty || (list && dy == 0)) return;
+    final (fcols, ncols) = deskColumns;
     final cur = deskSel == null ? -1 : ids.indexOf(deskSel!);
-    final next = cur < 0 ? (delta > 0 ? 0 : ids.length - 1) : (cur + delta).clamp(0, ids.length - 1);
+    final next = cur < 0
+        ? (dx + dy > 0 ? 0 : ids.length - 1)
+        : list
+        ? (cur + dy).clamp(0, ids.length - 1)
+        : LibraryCovers.move(cur, dx, dy, nf: fs.length, nn: ns.length, fcols: fcols, ncols: ncols);
     _set(() => deskSel = ids[next]);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !scroll.hasClients) return;
-      final p = scroll.position, top = next * kDeskLibRowHeight;
+      final p = scroll.position;
+      final (top, height) = list
+          ? (next * kDeskLibRowHeight, kDeskLibRowHeight)
+          : LibraryCovers.offsetOf(next, nf: fs.length, fcols: fcols, ncols: ncols);
       if (top < p.pixels) {
         scroll.jumpTo(top);
-      } else if (top + kDeskLibRowHeight > p.pixels + p.viewportDimension) {
-        scroll.jumpTo(top + kDeskLibRowHeight - p.viewportDimension);
+      } else if (top + height > p.pixels + p.viewportDimension) {
+        scroll.jumpTo(min(top + height - p.viewportDimension, p.maxScrollExtent));
       }
     });
+  }
+
+  /// Un cuaderno del árbol: se va a su carpeta y queda seleccionado (se ve en la vista previa).
+  void _deskSelectInTree(Notebook nb) {
+    if (searching || deskFilter != null || current != nb.folder) _goTo(nb.folder);
+    _deskSelect(nb.id);
   }
 
   /// Atajos de la biblioteca. Con un campo de texto enfocado solo valen Ctrl+F y Esc.
@@ -146,11 +161,23 @@ extension _LibraryDesktop on _LibraryState {
       unawaited(hw.isShiftPressed ? _createFolder() : _createNotebook());
       return KeyEventResult.handled;
     }
-    if (e is KeyRepeatEvent && k != LogicalKeyboardKey.arrowUp && k != LogicalKeyboardKey.arrowDown) {
+    final arrows = {
+      LogicalKeyboardKey.arrowUp,
+      LogicalKeyboardKey.arrowDown,
+      LogicalKeyboardKey.arrowLeft,
+      LogicalKeyboardKey.arrowRight,
+    };
+    if (e is KeyRepeatEvent && !arrows.contains(k)) {
       return KeyEventResult.ignored;
     }
     if (k == LogicalKeyboardKey.arrowDown || k == LogicalKeyboardKey.arrowUp) {
-      if (tools.libraryView == 'list') _deskMove(idx, k == LogicalKeyboardKey.arrowDown ? 1 : -1);
+      _deskMove(idx, 0, k == LogicalKeyboardKey.arrowDown ? 1 : -1);
+      return KeyEventResult.handled;
+    }
+    if (!hw.isAltPressed &&
+        tools.libraryView == 'grid' &&
+        (k == LogicalKeyboardKey.arrowRight || k == LogicalKeyboardKey.arrowLeft)) {
+      _deskMove(idx, k == LogicalKeyboardKey.arrowRight ? 1 : -1, 0);
       return KeyEventResult.handled;
     }
     if (k == LogicalKeyboardKey.enter || k == LogicalKeyboardKey.numpadEnter) {
@@ -173,63 +200,58 @@ extension _LibraryDesktop on _LibraryState {
   }
 
   Widget _desktopScaffold(NotesIndex idx) {
-    final cs = Theme.of(context).colorScheme;
+    final l = context.l10n;
     final (folders, nbs) = _deskItems(idx);
     final list = tools.libraryView != 'grid';
-    final selNb = _deskNb, selFolder = selNb == null ? _deskFolder : null;
     return Scaffold(
-      backgroundColor: cs.surface,
       body: Focus(
         focusNode: deskFocus,
         autofocus: true,
         onKeyEvent: (_, e) => _deskKey(idx, e),
-        child: Column(
-          children: [
-            DeskLibTopBar(
-              searchCtl: searchCtl,
-              searchFocus: searchFocus,
-              view: list ? 'list' : 'grid',
-              onNewNotebook: () => unawaited(_createNotebook()),
-              onNewFolder: () => unawaited(_createFolder()),
-              onImport: () => unawaited(importFile()),
-              onImportFolder: () => unawaited(importFolder()),
-              onQuery: (v) => _set(() => query = v),
-              onClearQuery: _deskClearQuery,
-              onView: _deskSetView,
-              onMenu: _settings,
-            ),
-            Expanded(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  DeskLibTree(
-                    index: idx,
-                    current: searching ? null : current,
-                    filter: searching ? null : deskFilter,
-                    expanded: deskExpanded,
-                    onHome: () => _goTo(null),
-                    onFilter: _deskSetFilter,
-                    onTrash: _openTrash,
-                    onFolder: _goTo,
-                    onToggle: (id) => _set(() => deskExpanded.contains(id) ? deskExpanded.remove(id) : deskExpanded.add(id)),
-                    onFolderMenu: _folderOptions,
-                    onDrop: _drop,
-                  ),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        DeskLibTitle(crumbs: _deskCrumbs(idx)),
-                        Expanded(child: _deskCenter(idx, folders, nbs, list)),
-                      ],
-                    ),
-                  ),
-                  if (list) _deskPreview(idx, selNb, selFolder),
-                ],
-              ),
-            ),
-            DeskLibStatusBar(notebooks: nbs.length, folders: folders.length, sync: sync, onOpenSync: _openSyncSheet),
-          ],
+        child: LibraryLayout(
+          top: LibraryTopBar(
+            searchCtl: searchCtl,
+            searchFocus: searchFocus,
+            view: list ? 'list' : 'grid',
+            onNewNotebook: () => unawaited(_createNotebook()),
+            onNewFolder: () => unawaited(_createFolder()),
+            onImport: () => unawaited(importFile()),
+            onImportFolder: () => unawaited(importFolder()),
+            onQuery: (v) => _set(() => query = v),
+            onClearQuery: _deskClearQuery,
+            onView: _deskSetView,
+            onSettings: _settings,
+          ),
+          side: (width) => LibrarySidePanel(
+            width: width,
+            index: idx,
+            current: searching ? null : current,
+            filter: searching ? null : deskFilter,
+            selected: deskSel,
+            expanded: deskExpanded,
+            trashCount: deskTrash,
+            sync: sync,
+            auto: auto,
+            onHome: () => _goTo(null),
+            onFilter: _deskSetFilter,
+            onTrash: _openTrash,
+            onFolder: _goTo,
+            onToggle: (id) => _set(() => deskExpanded.contains(id) ? deskExpanded.remove(id) : deskExpanded.add(id)),
+            onNewFolder: () => unawaited(_createFolder()),
+            onSelectNotebook: _deskSelectInTree,
+            onOpenNotebook: (nb) => unawaited(_open(nb)),
+            onNotebookMenu: _options,
+            onFolderMenu: _folderOptions,
+            onHoldCancel: _closeMenu,
+            onDrop: _drop,
+            onOpenSync: _openSyncSheet,
+          ),
+          title: LibraryTitle(
+            crumbs: _deskCrumbs(idx),
+            summary: '${l.libraryNotebookCount(nbs.length)} · ${l.libraryFolderCount(folders.length)}',
+          ),
+          center: _deskCenter(idx, folders, nbs, list),
+          preview: (width) => _deskPreview(idx, width),
         ),
       ),
     );
@@ -237,10 +259,14 @@ extension _LibraryDesktop on _LibraryState {
 
   Widget _deskCenter(NotesIndex idx, List<Folder> folders, List<Notebook> nbs, bool list) {
     if (folders.isEmpty && nbs.isEmpty) {
-      return CustomScrollView(slivers: [LibraryEmpty(searching: searching, inFolder: current != null, favorites: !searching && deskFilter == 'fav')]);
+      return CustomScrollView(
+        slivers: [
+          LibraryEmpty(searching: searching, inFolder: current != null, favorites: !searching && deskFilter == 'fav'),
+        ],
+      );
     }
     if (list) {
-      return DeskLibList(
+      return LibraryList(
         folders: folders,
         notebooks: nbs,
         index: idx,
@@ -260,51 +286,44 @@ extension _LibraryDesktop on _LibraryState {
         onDrop: _drop,
       );
     }
-    return CustomScrollView(
-      key: _scrollKey,
-      controller: scroll,
-      slivers: [
-        if (folders.isNotEmpty)
-          LibraryFolderGrid(
-            folders: folders,
-            index: idx,
-            searching: searching,
-            pressed: pressed,
-            auto: auto,
-            onOpen: _goTo,
-            onDrop: _drop,
-            onHold: _folderOptions,
-            onHoldCancel: _closeMenu,
-          ),
-        if (nbs.isNotEmpty)
-          LibraryNotebookGrid(
-            notebooks: nbs,
-            index: idx,
-            source: thumbnails,
-            thumbs: thumbs,
-            searching: searching,
-            pressed: pressed,
-            auto: auto,
-            onOpen: _open,
-            onHold: _options,
-            onHoldCancel: _closeMenu,
-          ),
-      ],
+    return LibraryCovers(
+      folders: folders,
+      notebooks: nbs,
+      index: idx,
+      thumbs: thumbs,
+      source: thumbnails,
+      selected: deskSel,
+      searching: searching,
+      scroll: scroll,
+      scrollKey: _scrollKey,
+      auto: auto,
+      onColumns: (f, n) => deskColumns = (f, n),
+      onSelect: _deskSelect,
+      onOpenFolder: (f) => _goTo(f.id),
+      onOpenNotebook: (nb) => unawaited(_open(nb)),
+      onFolderMenu: _folderOptions,
+      onNotebookMenu: _options,
+      onHoldCancel: _closeMenu,
+      onDrop: _drop,
     );
   }
 
-  Widget _deskPreview(NotesIndex idx, Notebook? nb, Folder? f) => DeskLibPreview(
-    nb: nb,
-    folder: f,
-    index: idx,
-    source: thumbnails,
-    thumb: nb == null ? null : thumbs[nb.id],
-    onOpen: () => nb != null ? unawaited(_open(nb)) : _goTo(f!.id),
-    onExport: () => nb != null ? unawaited(_export(nb)) : unawaited(_exportFolder(f!)),
-    onRename: () => nb != null ? unawaited(_rename(nb)) : unawaited(_renameFolder(f!)),
-    onMove: () => nb != null ? unawaited(_moveNotebook(nb)) : unawaited(_moveFolder(f!)),
-    onDuplicate: nb == null ? null : () => unawaited(_duplicate(nb)),
-    onFavorite: nb == null ? null : () => unawaited(_toggleFavorite(nb)),
-    onDelete: () => nb != null ? unawaited(_delete(nb)) : unawaited(_deleteFolder(f!)),
-  );
+  Widget _deskPreview(NotesIndex idx, double width) {
+    final nb = _deskNb, f = nb == null ? _deskFolder : null;
+    return LibraryPreview(
+      width: width,
+      nb: nb,
+      folder: f,
+      index: idx,
+      source: thumbnails,
+      thumb: nb == null ? null : thumbs[nb.id],
+      onOpen: _deskOpenSelected,
+      onExport: () => nb != null ? unawaited(_export(nb)) : unawaited(_exportFolder(f!)),
+      onRename: _deskRenameSelected,
+      onMove: () => nb != null ? unawaited(_moveNotebook(nb)) : unawaited(_moveFolder(f!)),
+      onDuplicate: nb == null ? null : () => unawaited(_duplicate(nb)),
+      onFavorite: nb == null ? null : () => unawaited(_toggleFavorite(nb)),
+      onDelete: _deskDeleteSelected,
+    );
+  }
 }

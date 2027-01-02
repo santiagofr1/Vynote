@@ -169,6 +169,7 @@ extension _LibraryActions on _LibraryState {
     if (!await confirmDeleteNotebook(context, nb)) return;
     await store.trashNotebook(index!, nb);
     _set(() => thumbs.remove(nb.id));
+    unawaited(_countTrash());
   }
 
   Future<void> _moveNotebook(Notebook nb) async {
@@ -284,6 +285,7 @@ extension _LibraryActions on _LibraryState {
     for (final nb in gone) {
       await store.moveNotebookToTrash(nb);
     }
+    unawaited(_countTrash());
   }
 
   Future<FolderDelete?> _askFolderDelete(Folder f) {

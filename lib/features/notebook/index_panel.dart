@@ -16,8 +16,6 @@ class IndexPanel extends StatelessWidget {
   final void Function(OutlineEntry entry, IndexAction action) onAction;
   final VoidCallback onMindMap;
 
-  /// Dentro del panel lateral de escritorio: sin ancho ni borde propios (los pone quien lo contiene).
-  final bool embedded;
   const IndexPanel({
     super.key,
     required this.nb,
@@ -25,7 +23,6 @@ class IndexPanel extends StatelessWidget {
     required this.onOpen,
     required this.onAction,
     required this.onMindMap,
-    this.embedded = false,
   });
 
   @override
@@ -33,13 +30,11 @@ class IndexPanel extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     return Container(
       key: const Key('indexPanel'),
-      width: embedded ? null : 300,
-      decoration: embedded
-          ? null
-          : BoxDecoration(
-              color: cs.surfaceContainer,
-              border: Border(left: BorderSide(color: cs.outlineVariant.withValues(alpha: .6))),
-            ),
+      width: 300,
+      decoration: BoxDecoration(
+        color: cs.surfaceContainer,
+        border: Border(left: BorderSide(color: cs.outlineVariant.withValues(alpha: .6))),
+      ),
       child: ListenableBuilder(
         listenable: refresh,
         builder: (context, _) {
@@ -51,14 +46,11 @@ class IndexPanel extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
                 child: Row(
                   children: [
-                    // en el panel de escritorio el título ya está en el selector Índice | Hojas
                     Expanded(
-                      child: embedded
-                          ? const SizedBox.shrink()
-                          : Text(
-                              context.l10n.indexTitle,
-                              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-                            ),
+                      child: Text(
+                        context.l10n.indexTitle,
+                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                      ),
                     ),
                     if (all.isNotEmpty)
                       IconButton(

@@ -8,9 +8,9 @@ import 'package:apuntes/features/editor/page_editor/page_editor.dart';
 import 'package:apuntes/features/editor/panels/format_bar.dart';
 import 'package:apuntes/features/editor/panels/toolbar.dart';
 import 'package:apuntes/features/export/share_desktop.dart';
-import 'package:apuntes/features/notebook/desktop/desktop_ribbon.dart';
-import 'package:apuntes/features/notebook/desktop/desktop_sections_tabs.dart';
-import 'package:apuntes/features/notebook/desktop/desktop_status_bar.dart';
+import 'package:apuntes/features/notebook/desktop/molecules/section_tabs.dart';
+import 'package:apuntes/features/notebook/desktop/organisms/status_bar.dart';
+import 'package:apuntes/features/notebook/desktop/organisms/tool_panel.dart';
 import 'package:apuntes/features/notebook/notebook_screen.dart';
 import 'package:apuntes/features/notebook/notebook_top_bar.dart';
 import 'package:apuntes/io/vynote_file.dart';
@@ -69,8 +69,8 @@ void main() {
     }
   }
 
-  Future<void> seed({bool sections = false}) async {
-    final nb = Notebook.create('Escritorio');
+  Future<void> seed({bool sections = false, bool canvas = false}) async {
+    final nb = Notebook.create('Escritorio', canvas: canvas);
     if (sections) nb.addSection('Práctica');
     final d = NotebookDoc(nb);
     final s = Storage(root: root, options: _opts);
@@ -79,7 +79,7 @@ void main() {
     await s.saveIndex(NotesIndex(notebooks: [nb]));
   }
 
-  Future<void> open(WidgetTester t, {bool sections = false}) async {
+  Future<void> open(WidgetTester t, {bool sections = false, bool canvas = false}) async {
     t.view.physicalSize = const Size(1440, 900);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
@@ -88,7 +88,7 @@ void main() {
       if (!d.exceptionAsString().contains('overflowed')) prev?.call(d);
     };
     addTearDown(() => FlutterError.onError = prev);
-    await t.runAsync(() => seed(sections: sections));
+    await t.runAsync(() => seed(sections: sections, canvas: canvas));
     await t.pumpWidget(VynoteApp(root: root, storageOptions: _opts));
     // la biblioteca de escritorio es una lista: doble clic en la fila abre el cuaderno
     await until(t, () => find.text('Escritorio').evaluate().isNotEmpty);
@@ -113,11 +113,10 @@ void main() {
     return (Offset p) => layers.localToGlobal(p * ed.scale);
   }
 
-  /// Insertar > Nota adhesiva por la cinta (queda en modo "poner": todavía no hay nota). La cinta queda en Insertar.
+  /// Insertar > Nota adhesiva desde el panel (queda en modo "poner": todavía no hay nota). El panel queda en Insertar.
   Future<void> insertStickyMenu(WidgetTester t) async {
     await t.tap(find.byKey(const ValueKey('ribbon-tab-insert')));
     await settle(t, 300);
-    // con la letra de los tests los botones salen más anchos y la nota queda fuera de la cinta visible
     await t.ensureVisible(find.byKey(const ValueKey('ribbon-insert-sticky')));
     await settle(t, 200);
     await t.tap(find.byKey(const ValueKey('ribbon-insert-sticky')));
@@ -139,6 +138,25 @@ void main() {
 
   Iterable<Item> stickies(WidgetTester t) => editor(t).doc.items.values.where((i) => i.type == 'sticky');
 
+  /// Abre la pestaña [name] (insert, home, draw, page) del panel de herramientas.
+  Future<void> toolTab(WidgetTester t, String name) async {
+    await t.tap(find.byKey(ValueKey('ribbon-tab-$name')));
+    await settle(t, 300);
+  }
+
+  /// Toca un control del panel (que puede estar más abajo de lo visible).
+  Future<void> tapPanel(WidgetTester t, String key) async {
+    await t.ensureVisible(find.byKey(ValueKey(key)));
+    await t.pump();
+    await t.tap(find.byKey(ValueKey(key)));
+    await settle(t, 300);
+  }
+
+  Future<void> rightClick(WidgetTester t, Finder f) async {
+    await t.tap(f, buttons: kSecondaryButton, kind: PointerDeviceKind.mouse);
+    await settle(t, 400);
+  }
+
   /// Cada test de escritorio simula la plataforma linux y la deja como estaba al terminar.
   void desk(String name, Future<void> Function(WidgetTester t) body) {
     testWidgets(name, (t) async {
@@ -159,67 +177,97 @@ void main() {
     expect(editor(t).doc.texts, isEmpty); // no se crea un bloque al abrir
   });
 
-  desk('la cinta tiene 4 pestañas (sin Vista, #65) y sus herramientas cambian la herramienta', (t) async {
+  desk('el panel tiene 4 pestañas, arranca en Texto y sus herramientas cambian la herramienta', (t) async {
     await open(t);
-    expect(find.byType(DesktopRibbon), findsOneWidget);
-    for (final n in ['home', 'draw', 'insert', 'page']) {
+    expect(find.byType(ToolPanel), findsOneWidget);
+    for (final n in ['insert', 'home', 'draw', 'page']) {
       expect(find.byKey(ValueKey('ribbon-tab-$n')), findsOneWidget);
     }
-    expect(find.byKey(const ValueKey('ribbon-tab-view')), findsNothing); // eso está en el menú Ver
+    expect(find.byKey(const ValueKey('ribbon-text')), findsOneWidget);
     expect(find.byKey(const ValueKey('ribbon-paint')), findsNothing);
-    await t.tap(find.byKey(const ValueKey('ribbon-tab-draw')));
-    await settle(t, 200);
-    expect(find.byKey(const ValueKey('ribbon-paint')), findsOneWidget);
-    expect(find.byKey(const ValueKey('ribbon-laser')), findsOneWidget);
-    await t.tap(find.byKey(const ValueKey('ribbon-pen')));
-    await settle(t, 200);
+    await toolTab(t, 'draw');
+    for (final n in ['select', 'pen', 'hl', 'eraser', 'shape', 'paint', 'laser']) {
+      expect(find.byKey(ValueKey('ribbon-$n')), findsOneWidget);
+    }
+    await tapPanel(t, 'ribbon-pen');
     expect(editor(t).tools.tool, Tool.pen);
+    expect(find.byKey(const Key('deskWidth')), findsOneWidget);
+    await t.drag(find.byKey(const Key('deskWidth')), const Offset(60, 0));
+    await settle(t, 300);
+    expect(editor(t).tools.current.width, greaterThan(3));
+    await settle(t, 1000);
   });
 
-  desk('(10) la goma: botón en Inicio y Dibujar, la elige y la tecla E también', (t) async {
+  desk('elegir una herramienta con el teclado pasa a su pestaña', (t) async {
     await open(t);
-    expect(find.byKey(const ValueKey('ribbon-eraser')), findsOneWidget);
-    await t.tap(find.byKey(const ValueKey('ribbon-eraser')));
-    await settle(t, 200);
+    await t.sendKeyEvent(LogicalKeyboardKey.keyP);
+    await settle(t, 300);
+    expect(find.byKey(const ValueKey('ribbon-laser')), findsOneWidget);
+    await toolTab(t, 'insert');
+    await t.sendKeyEvent(LogicalKeyboardKey.keyP); // ya estaba elegido: igual vuelve a Dibujar
+    await settle(t, 300);
+    expect(find.byKey(const ValueKey('ribbon-laser')), findsOneWidget);
+    await t.sendKeyEvent(LogicalKeyboardKey.keyT);
+    await settle(t, 300);
+    expect(find.byKey(const ValueKey('ribbon-fmt-bold')), findsOneWidget);
+    await settle(t, 1000);
+  });
+
+  desk('(10) la goma: en Dibujar, la tecla E, los tamaños y su panel', (t) async {
+    await open(t);
+    await toolTab(t, 'draw');
+    await tapPanel(t, 'ribbon-eraser');
     expect(editor(t).tools.tool, Tool.eraser);
-    await t.tap(find.byKey(const ValueKey('ribbon-tab-draw')));
-    await settle(t, 200);
-    expect(find.byKey(const ValueKey('ribbon-eraser')), findsOneWidget);
-    await t.tap(find.byKey(const ValueKey('ribbon-pen')));
-    await settle(t, 200);
+    await tapPanel(t, 'ribbon-pen');
     expect(editor(t).tools.tool, Tool.pen);
     await t.sendKeyEvent(LogicalKeyboardKey.keyE);
     await settle(t, 200);
     expect(editor(t).tools.tool, Tool.eraser);
-    // con la goma, el botón de tamaño abre el panel de la goma
-    await t.tap(find.byKey(const ValueKey('ribbon-tab-draw')));
-    await settle(t, 200);
-    await t.ensureVisible(find.byKey(const ValueKey('penWidth')));
-    await t.tap(find.byKey(const ValueKey('penWidth')));
-    await settle(t, 300);
+    await tapPanel(t, 'deskEraser-1');
+    expect(editor(t).tools.eraserSize, 1);
+    await tapPanel(t, 'penWidth');
     expect(find.byKey(const ValueKey('eraserSize-2')), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('eraserSize-2')));
     await settle(t, 200);
     expect(editor(t).tools.eraserSize, 2);
+    await settle(t, 1000);
   });
 
-  desk('(#81) la barra de menús no repite Insertar ni Página de la cinta, y Insertar > Nota adhesiva agrega una nota', (t) async {
+  desk('un favorito se borra con clic derecho', (t) async {
     await open(t);
-    for (final m in ['file', 'edit', 'view', 'help']) {
+    await toolTab(t, 'draw');
+    await tapPanel(t, 'ribbon-pen');
+    final n = editor(t).tools.favorites.length;
+    await rightClick(t, find.byKey(const ValueKey('fav-1')));
+    await t.tap(find.byKey(const ValueKey('panelFavDelete')));
+    await settle(t, 300);
+    expect(editor(t).tools.favorites, hasLength(n - 1));
+    await settle(t, 1000);
+  });
+
+  desk('la barra de arriba solo tiene Archivo y Ayuda; lo demás está en el panel', (t) async {
+    await open(t);
+    for (final m in ['file', 'help']) {
       expect(find.byKey(ValueKey('menu-$m')), findsOneWidget);
     }
-    for (final m in ['insert', 'page']) {
+    for (final m in ['edit', 'view', 'insert', 'page']) {
       expect(find.byKey(ValueKey('menu-$m')), findsNothing);
-      expect(find.byKey(ValueKey('ribbon-tab-$m')), findsOneWidget);
     }
-    expect(find.text('Insertar'), findsOneWidget);
-    expect(find.text('Página'), findsOneWidget);
-    // el marcador, que estaba en el menú Página, pasó a Ver
-    await t.tap(find.byKey(const ValueKey('menu-view')));
+    for (final k in ['menu-undo', 'menu-redo', 'menu-paste']) {
+      expect(find.byKey(ValueKey(k)), findsOneWidget);
+    }
+    await toolTab(t, 'page');
+    for (final k in ['menu-side', 'menu-find', 'ribbon-style', 'menu-bookmark', 'ribbon-sections', 'menu-reading', 'menu-fullscreen', 'menu-zoomlock']) {
+      expect(find.byKey(ValueKey(k)), findsOneWidget, reason: k);
+    }
+    // zoom y bloqueo
+    final z = editor(t).tools.zoom;
+    await tapPanel(t, 'menu-zoomlock');
+    expect(editor(t).tools.zoomLocked, isTrue);
+    await tapPanel(t, 'menu-zoomlock');
+    await t.tap(find.byKey(const Key('deskZoomIn')).first);
     await settle(t, 300);
-    expect(t.widget<MenuItemButton>(find.byKey(const ValueKey('menu-bookmark'))).onPressed, isNotNull);
-    await t.sendKeyEvent(LogicalKeyboardKey.escape);
-    await settle(t, 300);
+    expect(editor(t).tools.zoom, greaterThan(z));
     expect(editor(t).doc.items.values.where((i) => i.type == 'sticky'), isEmpty);
     await insertStickyMenu(t);
     expect(editor(t).doc.items.values.where((i) => i.type == 'sticky'), isEmpty); // todavía hay que hacer clic donde va (#68)
@@ -230,8 +278,8 @@ void main() {
 
   desk('(#63) la nota adhesiva se escribe sin hacerle clic', (t) async {
     await open(t);
-    await t.tap(find.byKey(const ValueKey('ribbon-pen')));
-    await settle(t, 200);
+    await toolTab(t, 'draw');
+    await tapPanel(t, 'ribbon-pen');
     await insertStickyMenu(t);
     await clickAt(t, const Offset(400, 350));
     final it = editor(t).doc.items.values.singleWhere((i) => i.type == 'sticky');
@@ -508,6 +556,8 @@ void main() {
       seen[id] = want;
     }
     // tocar "Título B" en el índice lleva a "B3": queda a la vista
+    await t.tap(find.byKey(const Key('sideTabIndex')));
+    await settle(t, 400);
     await t.tap(find.byKey(const Key('indexEntry-hB')));
     await settle(t, 1200);
     final (blk, para) = where('B3');
@@ -690,22 +740,115 @@ void main() {
     expect(screen(t).nb.activeSection.name, 'Práctica');
   });
 
-  desk('el panel lateral alterna Índice y Páginas y Ctrl+\\ lo oculta', (t) async {
+  desk('la columna izquierda arranca en Hojas y Ctrl+\\ la oculta', (t) async {
     await open(t);
     expect(find.byKey(const Key('desktopSidePanel')), findsOneWidget);
-    expect(find.byKey(const Key('indexPanel')), findsOneWidget);
-    await t.tap(find.byKey(const Key('sideTabPages')));
-    await settle(t, 400);
     expect(find.byKey(const Key('pagesPanel')), findsOneWidget);
     expect(find.byKey(const Key('indexPanel')), findsNothing);
     await t.tap(find.byKey(const Key('sideTabIndex')));
     await settle(t, 400);
     expect(find.byKey(const Key('indexPanel')), findsOneWidget);
+    expect(find.byKey(const Key('pagesPanel')), findsNothing);
+    await t.tap(find.byKey(const Key('sideTabPages')));
+    await settle(t, 400);
     await t.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
     await t.sendKeyEvent(LogicalKeyboardKey.backslash);
     await t.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     await settle(t, 400);
     expect(find.byKey(const Key('desktopSidePanel')), findsNothing);
+    await t.tap(find.byKey(const Key('deskToggleSide')));
+    await settle(t, 400);
+    expect(find.byKey(const Key('desktopSidePanel')), findsOneWidget);
+    await settle(t, 1000);
+  });
+
+  desk('miniaturas: Hoja nueva, marcador desde la miniatura, Marcadas y menú con clic derecho', (t) async {
+    await open(t);
+    final ed = editor(t);
+    await t.tap(find.byKey(const Key('addPage')));
+    await settle(t, 600);
+    expect(ed.doc.sheetCount, 2);
+    final id = ed.doc.sheets[1].id;
+    await t.tap(find.byKey(ValueKey('thumbBookmark-$id')));
+    await settle(t, 300);
+    await t.enterText(find.byKey(const Key('bookmarkName')), 'Repasar');
+    await t.tap(find.byKey(const Key('bookmarkSave')));
+    await settle(t, 600);
+    expect(ed.doc.sheets[1].bookmark, isTrue);
+    await t.tap(find.byKey(const Key('deskTabMarked')));
+    await settle(t, 400);
+    expect(find.byKey(Key('bookmarkItem-$id')), findsOneWidget);
+    expect(find.byKey(const Key('thumb-1')), findsNothing);
+    expect(find.text('2 · Repasar'), findsOneWidget);
+    await t.tap(find.byKey(const Key('sideTabPages')));
+    await settle(t, 400);
+    await rightClick(t, find.byKey(const Key('thumb-2')));
+    expect(find.byKey(const Key('sheetAction-duplicate')), findsOneWidget);
+    await t.tap(find.byKey(const Key('sheetAction-delete')));
+    await settle(t, 600);
+    await t.tap(find.byKey(const Key('confirmDelete')));
+    await settle(t, 600);
+    expect(ed.doc.sheetCount, 1);
+    await settle(t, 1000);
+  });
+
+  desk('índice: árbol plegable, menú con clic derecho y resalta lo que se lee; buscar por hoja o título', (t) async {
+    await open(t);
+    final ed = editor(t);
+    await t.tap(find.byKey(const Key('addPage')));
+    await settle(t, 600);
+    ed.doc.sheets[0].heads.addAll([
+      Heading('a', title: 'Óptica', y: 40, ids: ['x']),
+      Heading('b', level: 2, title: 'Lentes', y: 120, ids: ['x']),
+    ]);
+    ed.doc.sheets[1].heads.add(Heading('c', title: 'Ejemplo', y: 40, ids: ['x']));
+    ed.headingsChanged();
+    await t.tap(find.byKey(const Key('sideTabIndex')));
+    await settle(t, 400);
+    expect(find.byKey(const Key('indexMindMap')), findsOneWidget);
+    await t.tap(find.byKey(const Key('indexToggle-a')));
+    await settle(t, 300);
+    expect(find.byKey(const Key('indexEntry-b')), findsNothing);
+    await t.tap(find.byKey(const Key('indexToggle-a')));
+    await settle(t, 300);
+    expect(find.byKey(const Key('indexEntry-b')), findsOneWidget);
+    Color? colorOf(String text) => t.widget<Text>(
+      find.descendant(of: find.byKey(const Key('desktopSidePanel')), matching: find.text(text)),
+    ).style?.color;
+    await t.tap(find.byKey(const Key('indexEntry-c')));
+    await settle(t, 900);
+    expect(colorOf('Ejemplo'), isNot(colorOf('Óptica')), reason: 'se resalta el que se está leyendo');
+    await rightClick(t, find.text('Ejemplo'));
+    expect(find.byKey(const Key('indexAction-rename')), findsOneWidget);
+    await t.tap(find.byKey(const Key('indexAction-remove')));
+    await settle(t, 400);
+    expect(find.byKey(const Key('indexEntry-c')), findsNothing);
+    await t.tap(find.byKey(const Key('deskTabSearch')));
+    await settle(t, 400);
+    await t.enterText(find.byKey(const Key('deskSideSearch')), '2');
+    await settle(t, 600);
+    expect(find.byKey(const Key('deskSearchSheet')), findsOneWidget);
+    await t.enterText(find.byKey(const Key('deskSideSearch')), 'lent');
+    await settle(t, 600);
+    expect(find.byKey(const Key('deskSearchEntry-b')), findsOneWidget);
+    expect(find.byKey(const Key('deskSearchSheet')), findsNothing);
+    await t.enterText(find.byKey(const Key('deskSideSearch')), 'zzzz');
+    await settle(t, 600);
+    expect(find.text('No hay nada con eso.'), findsOneWidget);
+    await settle(t, 1000);
+  });
+
+  desk('en un lienzo la columna solo tiene índice y búsqueda', (t) async {
+    await open(t, canvas: true);
+    expect(find.byKey(const Key('sideTabIndex')), findsOneWidget);
+    expect(find.byKey(const Key('deskTabSearch')), findsOneWidget);
+    expect(find.byKey(const Key('sideTabPages')), findsNothing);
+    expect(find.byKey(const Key('deskTabMarked')), findsNothing);
+    expect(find.byKey(const Key('addPage')), findsNothing);
+    expect(find.byKey(const Key('indexPanel')), findsOneWidget);
+    await toolTab(t, 'insert');
+    expect(find.byKey(const ValueKey('ribbon-insert-sheet')), findsNothing);
+    await settle(t, 1000);
   });
 
   /// Toca la hoja con la herramienta Texto: se crea un bloque y queda con foco.
@@ -855,12 +998,10 @@ void main() {
     final b = await focusText(t); // un bloque con foco: al entrar al modo lectura se suelta
     await t.enterText(find.byKey(Key('para-${b.id}-0')), 'hola');
     await settle(t, 200);
-    await t.tap(find.byKey(const ValueKey('menu-view')));
-    await settle(t, 300);
-    await t.tap(find.byKey(const ValueKey('menu-reading')));
-    await settle(t, 400);
+    await toolTab(t, 'page');
+    await tapPanel(t, 'menu-reading');
     expect(screen(t).reading, isTrue);
-    expect(find.byType(DesktopRibbon), findsNothing);
+    expect(find.byType(ToolPanel), findsNothing);
     expect(find.byKey(const Key('desktopSidePanel')), findsNothing);
     expect(find.byType(DesktopStatusBar), findsNothing);
     expect(find.byKey(const Key('newSectionTab')), findsNothing);
@@ -871,22 +1012,16 @@ void main() {
     await settle(t, 300);
     expect(editor(t).doc.texts, hasLength(1));
     expect(editor(t).textFields.focused, isNull);
-    // los menús que editan quedan deshabilitados; el marcador (en Ver) sigue andando
-    await t.tap(find.byKey(const ValueKey('menu-edit')));
-    await settle(t, 300);
-    expect(t.widget<MenuItemButton>(find.byKey(const ValueKey('menu-paste'))).onPressed, isNull);
-    await t.sendKeyEvent(LogicalKeyboardKey.escape); // cierra el menú
-    await settle(t, 300);
-    await t.tap(find.byKey(const ValueKey('menu-view')));
-    await settle(t, 300);
-    expect(t.widget<MenuItemButton>(find.byKey(const ValueKey('menu-bookmark'))).onPressed, isNotNull);
-    await t.sendKeyEvent(LogicalKeyboardKey.escape); // cierra el menú
-    await settle(t, 300);
+    // sin panel no se edita; en la barra quedan marcar, bloquear zoom y pantalla completa
+    expect(find.byKey(const ValueKey('menu-paste')), findsNothing);
+    expect(t.widget<IconButton>(find.descendant(of: find.byKey(const ValueKey('menu-bookmark')), matching: find.byType(IconButton))).onPressed, isNotNull);
+    expect(find.byKey(const ValueKey('menu-zoomlock')), findsOneWidget);
+    expect(find.byKey(const ValueKey('menu-fullscreen')), findsOneWidget);
     // Esc sale del modo lectura y vuelve todo
     await t.sendKeyEvent(LogicalKeyboardKey.escape);
     await settle(t, 400);
     expect(screen(t).reading, isFalse);
-    expect(find.byType(DesktopRibbon), findsOneWidget);
+    expect(find.byType(ToolPanel), findsOneWidget);
     expect(find.byKey(const Key('desktopSidePanel')), findsOneWidget);
     expect(find.byType(DesktopStatusBar), findsOneWidget);
     expect(find.byKey(const Key('newSectionTab')), findsOneWidget);
@@ -905,9 +1040,7 @@ void main() {
     await t.enterText(find.byKey(Key('para-${b.id}-3')), 'Otro párrafo más');
     await settle(t, 200);
     expect(b.body.paras, hasLength(4));
-    await t.ensureVisible(find.byKey(const ValueKey('ribbon-title')));
-    await t.tap(find.byKey(const ValueKey('ribbon-title')));
-    await settle(t, 300);
+    await tapPanel(t, 'ribbon-title');
     expect(editor(t).tools.tool, Tool.title);
     final ed = editor(t);
     final line = ed.doc.lineAt(b.y);
@@ -976,7 +1109,7 @@ void main() {
     await settle(t, 1000);
   });
 
-  desk('con un bloque de texto con foco la cinta trae el formato y no hay barra de formato abajo', (t) async {
+  desk('con un bloque de texto con foco el panel trae el formato y no hay barra de formato abajo', (t) async {
     await open(t);
     expect(find.byType(FormatBar), findsNothing);
     final b = await focusText(t);
@@ -987,55 +1120,76 @@ void main() {
     await t.pump();
     editor(t).textFields.editor(b.id)!.fields[0].ctl.selection = const TextSelection(baseOffset: 1, extentOffset: 5);
     await t.pump();
-    await t.tap(find.byKey(const ValueKey('ribbon-fmt-bold')));
-    await settle(t, 200);
+    await tapPanel(t, 'ribbon-fmt-bold');
     expect(editor(t).textFields.focused, isNotNull, reason: 'tocar un botón de formato no saca el foco');
     expect(b.body.paras[0].runs.map((r) => (r.text, r.style.bold)), [('hola', true), (' mundo', false)]);
-    // el menú de color tampoco saca el foco
-    await t.tap(find.byKey(const ValueKey('ribbon-fmt-color')));
-    await settle(t, 300);
-    await t.tap(find.byKey(const Key('color-ffb91c1c')));
-    await settle(t, 300);
+    // los colores tampoco sacan el foco
+    await tapPanel(t, 'color-ffb91c1c');
     expect(editor(t).textFields.focused, isNotNull);
     await settle(t, 1000);
   });
 
-  desk('la fuente se elige desde el menú de la cinta y se vuelve a la automática', (t) async {
+  desk('la fuente se elige desde el menú del panel y se vuelve a la automática', (t) async {
     await open(t);
     final b = await focusText(t);
     await t.enterText(find.byKey(Key('para-${b.id}-0')), 'hola mundo');
     await t.pump();
     editor(t).textFields.editor(b.id)!.fields[0].ctl.selection = const TextSelection(baseOffset: 1, extentOffset: 5);
     await t.pump();
-    await t.tap(find.byKey(const ValueKey('ribbon-fmt-font')));
-    await settle(t, 300);
+    await tapPanel(t, 'ribbon-fmt-font');
     await t.tap(find.byKey(const Key('fmt-font-serif')));
     await settle(t, 300);
     expect(b.body.paras[0].runs.map((r) => (r.text, r.style.font)), [('hola', 'serif'), (' mundo', null)]);
     expect(editor(t).textFields.focused, isNotNull, reason: 'el menú de fuentes no saca el foco');
     editor(t).textFields.editor(b.id)!.fields[0].ctl.selection = const TextSelection(baseOffset: 1, extentOffset: 5);
     await t.pump();
-    await t.tap(find.byKey(const ValueKey('ribbon-fmt-font')));
-    await settle(t, 300);
+    await tapPanel(t, 'ribbon-fmt-font');
     await t.tap(find.byKey(const Key('fmt-font-auto')));
     await settle(t, 300);
     expect(b.body.paras[0].runs.single.style.font, isNull);
     await settle(t, 1000);
   });
 
-  desk('sin bloque con foco la cinta no tiene formato y sí los colores; en otra pestaña tampoco', (t) async {
+  desk('sin bloque con foco el formato queda atenuado y los favoritos están en Dibujar', (t) async {
     await open(t);
     expect(editor(t).textFields.focused, isNull);
-    expect(find.byKey(const ValueKey('ribbon-fmt-bold')), findsNothing);
+    await tapPanel(t, 'ribbon-fmt-bold'); // no hace nada
+    expect(editor(t).doc.texts, isEmpty);
+    await toolTab(t, 'draw');
     expect(find.byKey(const ValueKey('moreColors')), findsOneWidget);
-    await t.tap(find.byKey(const ValueKey('ribbon-tab-insert')));
-    await settle(t, 200);
-    await t.tap(find.byKey(const ValueKey('ribbon-tab-home')));
-    await settle(t, 200);
-    await focusText(t);
-    await t.tap(find.byKey(const ValueKey('ribbon-tab-draw')));
-    await settle(t, 200);
     expect(find.byKey(const ValueKey('ribbon-fmt-bold')), findsNothing);
+    await toolTab(t, 'home');
+    await focusText(t);
+    await toolTab(t, 'draw');
+    expect(find.byKey(const ValueKey('ribbon-fmt-bold')), findsNothing);
+    await settle(t, 1000);
+  });
+
+  desk('en una ventana chica nada desborda, en ninguna pestaña', (t) async {
+    await open(t);
+    t.view.physicalSize = const Size(900, 600);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await settle(t, 600);
+    for (final tab in ['insert', 'draw', 'page', 'home']) {
+      await toolTab(t, tab);
+    }
+    for (final k in ['deskTabMarked', 'sideTabIndex', 'deskTabSearch', 'sideTabPages']) {
+      await t.tap(find.byKey(Key(k)));
+      await settle(t, 300);
+    }
+    expect(t.takeException(), isNull);
+    await settle(t, 1000);
+  });
+
+  desk('el corrector se prende y apaga desde el panel', (t) async {
+    await open(t);
+    spellOn() => t.widget<Semantics>(
+      find.descendant(of: find.byKey(const ValueKey('deskSpellCheck')), matching: find.byType(Semantics)).first,
+    ).properties.selected;
+    expect(spellOn(), isTrue);
+    await tapPanel(t, 'deskSpellCheck');
+    expect(spellOn(), isFalse);
     await settle(t, 1000);
   });
 
@@ -1074,7 +1228,7 @@ void main() {
     );
     expect(t.takeException(), isNull);
     expect(find.text('Sincronizado'), findsOneWidget);
-    expect(t.getSize(find.byKey(const Key('desktopStatusBar'))).height, 28);
+    expect(t.getSize(find.byKey(const Key('desktopStatusBar'))).height, 32);
     for (final (st, txt) in [
       (SyncStatus.syncing, 'Sincronizando…'),
       (SyncStatus.pending, 'Cambios sin subir'),
@@ -1097,7 +1251,7 @@ void main() {
     await open(t);
     expect(find.byType(NotebookTopBar), findsOneWidget);
     expect(find.byType(EditorToolbar), findsOneWidget);
-    expect(find.byType(DesktopRibbon), findsNothing);
+    expect(find.byType(ToolPanel), findsNothing);
   });
 
   testWidgets('(11) en la tablet no hay botón de goma', (t) async {

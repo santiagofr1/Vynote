@@ -2,6 +2,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/domain/domain.dart';
+import '../../core/theme/glass_style.dart';
 import '../../l10n/l10n.dart';
 import '../format.dart';
 
@@ -72,13 +73,13 @@ Future<({String name, bool canvas})?> askNewNotebook(BuildContext context, {Stri
         Widget kind(Key key, IconData icon, String title, String sub, bool value) => Expanded(
           child: InkWell(
             key: key,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(desktopRadius(14)),
             onTap: () => set(() => canvas = value),
             child: Container(
               // el borde elegido es más grueso: el relleno lo compensa y la tarjeta no cambia de tamaño
               padding: EdgeInsets.all(canvas == value ? 12 : 13.5),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(desktopRadius(14)),
                 border: Border.all(
                   color: canvas == value ? cs.primary : cs.outlineVariant,
                   width: canvas == value ? 2.5 : 1,

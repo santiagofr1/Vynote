@@ -3,6 +3,8 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/glass_style.dart';
+
 /// Opción del menú: (ícono, texto, valor, key). La de valor 'delete' va con un separador y en rojo.
 typedef MenuItem = (IconData, String, String, String?);
 
@@ -63,7 +65,7 @@ class OptionsMenu {
                 key: const Key('optionsMenu'),
                 elevation: 8,
                 color: cs.surfaceContainerHigh,
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(desktopRadius(18, kGlassPanelRadius)),
                 clipBehavior: Clip.antiAlias,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(8, 12, 8, 6),
@@ -87,7 +89,7 @@ class OptionsMenu {
                           dense: true,
                           leading: Icon(icon, weight: 300, color: value == 'delete' ? cs.error : cs.onSurfaceVariant),
                           title: Text(label, style: TextStyle(color: value == 'delete' ? cs.error : cs.onSurface)),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(desktopRadius(12))),
                           onTap: () => _closeWith(value),
                         ),
                       ],

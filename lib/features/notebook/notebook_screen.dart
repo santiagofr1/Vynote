@@ -14,6 +14,7 @@ import '../../io/media_import.dart';
 import '../../io/templates.dart';
 import '../../io/thumbnails.dart';
 import '../../l10n/l10n.dart';
+import '../../l10n/language_settings.dart';
 import '../../platform/desktop_window.dart';
 import '../../platform/link_open.dart';
 import '../../platform/voice_recorder.dart';
@@ -29,11 +30,18 @@ import '../export/export_actions.dart';
 import '../export/pdf_progress.dart';
 import '../export/share_desktop.dart';
 import 'desktop/desk_actions.dart';
-import 'desktop/desktop_ribbon.dart';
-import 'desktop/desktop_sections_tabs.dart';
-import 'desktop/desktop_side_panel.dart';
-import 'desktop/desktop_status_bar.dart';
-import 'desktop/desktop_title_bar.dart';
+import 'desktop/molecules/section_tabs.dart';
+import 'desktop/molecules/sheet_card.dart';
+import 'desktop/molecules/sheet_context_menu.dart';
+import 'desktop/organisms/index_tree.dart';
+import 'desktop/organisms/search_tab.dart';
+import 'desktop/organisms/sheets_list.dart';
+import 'desktop/organisms/side_column.dart';
+import 'desktop/organisms/status_bar.dart';
+import 'desktop/organisms/tool_panel.dart';
+import 'desktop/organisms/top_bar.dart';
+import 'desktop/tabs.dart';
+import 'desktop/templates/notebook_layout.dart';
 import 'index_panel.dart';
 import 'live_apply.dart';
 import 'menus.dart';
@@ -67,6 +75,9 @@ class NotebookScreen extends StatefulWidget {
   /// La sincronización (para el indicador y el aviso de cambios de otro dispositivo) y cómo abrir su hoja. Opcionales.
   final SyncController? sync;
   final VoidCallback? onOpenSync;
+
+  /// Ajustes (engranaje de la barra de escritorio). Opcional.
+  final VoidCallback? onOpenSettings;
   const NotebookScreen({
     super.key,
     required this.store,
@@ -75,6 +86,7 @@ class NotebookScreen extends StatefulWidget {
     required this.tools,
     this.sync,
     this.onOpenSync,
+    this.onOpenSettings,
   });
   @override
   State<NotebookScreen> createState() => NotebookScreenState();
@@ -99,9 +111,11 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
   bool fullscreen = false;
   bool onlyBookmarks = false;
 
-  // escritorio: panel lateral a la derecha (0 = índice, 1 = hojas); no se guardan
+  // escritorio: columna izquierda y panel de herramientas; no se guardan
   bool sideOpen = true;
-  int sideTab = 0;
+  late SideTab sideTab = nb.canvas ? SideTab.toc : SideTab.pages;
+  final toolTab = ValueNotifier(ToolTab.text);
+  final _collapsed = <String>{}; // títulos del índice plegados
   final searchFocus = FocusNode();
 
   // búsqueda
@@ -165,6 +179,7 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
     HardwareKeyboard.instance.removeHandler(_shortcut);
     searchCtrl.dispose();
     searchFocus.dispose();
+    toolTab.dispose();
     _searchTimer?.cancel();
     // un cambio de herramientas todavía sin guardar no se pierde al cerrar: se guarda ya
     if (_prefsTimer?.isActive == true) {
@@ -409,6 +424,7 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
         : null;
     if (t == null) return false;
     ed.pickTool(t);
+    if (desktopUi) toolTab.value = ToolTab.of(t);
     return true;
   }
 
@@ -443,7 +459,7 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    if (desktopUi) _pokeRibbon();
+    if (desktopUi) _pokeEditor();
     return PopScope(
       canPop: false,
       // atrás del sistema: primero cierra la búsqueda o la pantalla completa
@@ -465,11 +481,12 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
           bottom: !fullscreen,
           child: Stack(
             children: [
-              desktopUi ? Column(children: [..._desktopTop(), ..._desktopBody(_editorOrLoading())]) : _tabletColumn(),
-              if (searching && !fullscreen)
+              desktopUi ? _desktop(_editorOrLoading()) : _tabletColumn(),
+              // con la pestaña Buscar de la columna a la vista, los resultados salen ahí
+              if (searching && !fullscreen && !(desktopUi && _columnSearch))
                 Positioned(
-                  top: desktopUi ? 44 : 64,
-                  right: desktopUi ? 10 : 12,
+                  top: desktopUi ? 66 : 64,
+                  right: 12,
                   width: 420,
                   child: SearchResults(query: searchCtrl.text, hits: hits, onTap: _goHit),
                 ),
@@ -509,7 +526,7 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
   }
 
   /// La columna de siempre (tablet y teléfono): barra de arriba, aviso remoto y la fila de paneles con el editor.
-  Widget _tabletColumn() =>Column(
+  Widget _tabletColumn() => Column(
         children: [
           if (!fullscreen) _topBar(),
           if (!fullscreen && widget.sync != null)
@@ -592,10 +609,9 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
   }
 
   // (mientras se cambia de sección no hay documento: el panel deja su lugar vacío)
-  Widget _pagesPanel({bool embedded = false}) => doc == null
+  Widget _pagesPanel() => doc == null
       ? const SizedBox(width: 300)
       : PagesPanel(
-          embedded: embedded,
           doc: doc!,
           thumbs: thumbs,
           current: sheetNotifier,
@@ -616,10 +632,9 @@ class NotebookScreenState extends State<NotebookScreen> with WidgetsBindingObser
         );
 
   // (mientras se cambia de sección no hay documento: el panel deja su lugar vacío)
-  Widget _indexPanel({bool embedded = false}) => doc == null
+  Widget _indexPanel() => doc == null
       ? const SizedBox(width: 300)
       : IndexPanel(
-          embedded: embedded,
           nb: nb,
           refresh: Listenable.merge([_headings, _structure]),
           onOpen: _openEntry,

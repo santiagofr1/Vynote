@@ -3,8 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/domain/domain.dart';
 import '../../editor/page_editor/page_editor.dart';
 
-/// Lo que la interfaz de escritorio (menú, cinta) le pide a la pantalla del cuaderno. Son los mismos valores que
-/// reciben `runInsert` y `runMore`; así los widgets no conocen el estado de la pantalla.
+/// Lo que la interfaz de escritorio (menú, panel de herramientas) le pide a la pantalla del cuaderno. [insert] y [more]
+/// reciben los mismos valores que `runInsert` y `runMore`; así los widgets no conocen el estado de la pantalla.
 class DeskActions {
   const DeskActions({
     required this.nb,
@@ -17,9 +17,9 @@ class DeskActions {
     required this.sections,
     required this.bookmark,
     required this.toggleSide,
-    required this.newSection,
     required this.find,
     required this.shortcuts,
+    required this.spellCheck,
     required this.leave,
   });
   final Notebook nb;
@@ -32,5 +32,6 @@ class DeskActions {
 
   /// Lista de secciones anclada al botón (global).
   final void Function(Rect) sections;
-  final VoidCallback bookmark, toggleSide, newSection, find, shortcuts, leave;
+  final ValueChanged<bool> spellCheck;
+  final VoidCallback bookmark, toggleSide, find, shortcuts, leave;
 }

@@ -2,9 +2,12 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/domain/domain.dart';
+import '../../core/theme/metrics.dart';
 import '../../data/storage.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/dialogs/dialogs.dart';
+import '../../shared/ui/atoms/glass_panel.dart';
+import '../../shared/ui/organisms/glass_background.dart';
 
 /// La papelera de cuadernos: se restauran o se borran del todo. Los de más de [kTrashDays] días se borran solos.
 class TrashScreen extends StatefulWidget {
@@ -56,8 +59,10 @@ class _TrashScreenState extends State<TrashScreen> {
     final l = context.l10n;
     final cs = Theme.of(context).colorScheme;
     final entries = _entries;
-    return Scaffold(
+    final page = Scaffold(
+      backgroundColor: desktopUi ? Colors.transparent : null,
       appBar: AppBar(
+        backgroundColor: desktopUi ? Colors.transparent : null,
         title: Text(l.trashTitle),
         actions: [
           TextButton(
@@ -115,6 +120,11 @@ class _TrashScreenState extends State<TrashScreen> {
                 ),
               ],
             ),
+    );
+    if (!desktopUi) return page;
+    // en la PC, la misma pantalla sobre el fondo y el panel de cristal
+    return GlassBackground(
+      child: Padding(padding: const EdgeInsets.all(12), child: GlassPanel(child: page)),
     );
   }
 }

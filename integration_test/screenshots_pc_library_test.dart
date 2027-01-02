@@ -36,6 +36,9 @@ void main() {
       final s = Storage(root: root);
       await s.init();
       await seedLibrary(s);
+      // PCSHOT_TEMA=light|dark: el tema de la captura (sin la variable, el del sistema)
+      final theme = Platform.environment['PCSHOT_TEMA'];
+      if (theme != null) await s.savePrefs({'uiTheme': theme});
 
       final backend = FakeBackend(FakeRemoteStore(), account: 'ana@example.com');
       await backend.signIn();
@@ -44,6 +47,12 @@ void main() {
       // PCSHOT_VISTA=grid: la vista de portadas en vez de la lista
       if (Platform.environment['PCSHOT_VISTA'] == 'grid') {
         await t.tap(find.byKey(const Key('deskLibViewGrid')));
+        await settle(t, 1500);
+        // la primera carpeta desplegada en el panel y un cuaderno elegido
+        final toggles = find.byWidgetPredicate((w) => w.key.toString().contains('deskLibToggle-'));
+        if (toggles.evaluate().isNotEmpty) await t.tap(toggles.first);
+        await settle(t, 500);
+        await t.tap(find.byKey(Key('nb-$nbPhysics')));
         await settle(t, 1500);
       } else {
         await t.tap(find.text(nbPhysics).first); // se selecciona (no se abre): queda la vista previa

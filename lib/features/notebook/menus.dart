@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/domain/domain.dart';
 import '../../core/domain/ports.dart';
+import '../../core/theme/glass_style.dart';
 import '../../core/theme/metrics.dart';
 import '../../io/export_folder.dart';
 import '../../l10n/l10n.dart';
@@ -152,7 +153,7 @@ Future<FolderExportFormat?> showFolderExportSheet(BuildContext context) {
     leading: Icon(i, weight: 300, color: cs.onSurfaceVariant),
     title: Text(t),
     subtitle: Text(sub),
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(desktopRadius(14))),
     onTap: () => Navigator.pop(context, v),
   );
   return showModalBottomSheet<FolderExportFormat>(
@@ -206,7 +207,7 @@ Future<String?> showExportSheet(BuildContext context, PrefsSink store, ToolState
     leading: Icon(i, weight: 300, color: cs.onSurfaceVariant),
     title: Text(t),
     subtitle: Text(sub),
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(desktopRadius(14))),
     onTap: () => Navigator.pop(context, v),
   );
   // Con la tablet en horizontal no entran todas: la hoja puede ocupar toda la altura y se scrollea.

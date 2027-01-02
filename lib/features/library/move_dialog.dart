@@ -2,6 +2,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/domain/domain.dart';
+import '../../core/theme/glass_style.dart';
 import '../../l10n/l10n.dart';
 
 /// Elegir adónde mover algo: árbol de carpetas con "Inicio" arriba.
@@ -35,7 +36,7 @@ Future<({String? id})?> askMoveTarget(
         trailing: here
             ? Text(context.l10n.moveHere, style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12.5))
             : null,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(desktopRadius(12))),
         onTap: () => Navigator.pop(context, (id: id)),
       ),
     );

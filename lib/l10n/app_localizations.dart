@@ -3705,30 +3705,6 @@ abstract class L {
   /// **'Archivo'**
   String get deskMenuFile;
 
-  /// Desktop interface: Edit
-  ///
-  /// In es, this message translates to:
-  /// **'Editar'**
-  String get deskMenuEdit;
-
-  /// Desktop interface: View
-  ///
-  /// In es, this message translates to:
-  /// **'Ver'**
-  String get deskMenuView;
-
-  /// Desktop interface: Insert
-  ///
-  /// In es, this message translates to:
-  /// **'Insertar'**
-  String get deskMenuInsert;
-
-  /// Desktop interface: Page
-  ///
-  /// In es, this message translates to:
-  /// **'Página'**
-  String get deskMenuPage;
-
   /// Desktop interface: Help
   ///
   /// In es, this message translates to:
@@ -3861,12 +3837,6 @@ abstract class L {
   /// **'Sección nueva'**
   String get deskNewSection;
 
-  /// Desktop interface: Home
-  ///
-  /// In es, this message translates to:
-  /// **'Inicio'**
-  String get deskTabHome;
-
   /// Desktop interface: Draw
   ///
   /// In es, this message translates to:
@@ -3878,12 +3848,6 @@ abstract class L {
   /// In es, this message translates to:
   /// **'Insertar'**
   String get deskTabInsert;
-
-  /// Desktop interface: Page
-  ///
-  /// In es, this message translates to:
-  /// **'Página'**
-  String get deskTabPage;
 
   /// Desktop interface: Pen
   ///
@@ -4358,6 +4322,366 @@ abstract class L {
   /// In es, this message translates to:
   /// **'El texto que la usa se va a ver con la fuente automática.'**
   String get fontDeleteBody;
+
+  /// Settings window (desktop): name of the sync section
+  ///
+  /// In es, this message translates to:
+  /// **'Sincronización'**
+  String get settingsSectionSync;
+
+  /// Settings window (desktop): name of the appearance section
+  ///
+  /// In es, this message translates to:
+  /// **'Apariencia'**
+  String get settingsSectionAppearance;
+
+  /// Appearance: light/dark theme option
+  ///
+  /// In es, this message translates to:
+  /// **'Tema'**
+  String get appearanceTheme;
+
+  /// Appearance: follow the system theme
+  ///
+  /// In es, this message translates to:
+  /// **'Sistema'**
+  String get appearanceThemeSystem;
+
+  /// Appearance: light theme
+  ///
+  /// In es, this message translates to:
+  /// **'Claro'**
+  String get appearanceThemeLight;
+
+  /// Appearance: dark theme
+  ///
+  /// In es, this message translates to:
+  /// **'Oscuro'**
+  String get appearanceThemeDark;
+
+  /// Appearance: background color palette
+  ///
+  /// In es, this message translates to:
+  /// **'Fondo'**
+  String get appearanceBackground;
+
+  /// Background palette name
+  ///
+  /// In es, this message translates to:
+  /// **'Calma'**
+  String get appearancePaletteCalm;
+
+  /// Background palette name
+  ///
+  /// In es, this message translates to:
+  /// **'Mar'**
+  String get appearancePaletteSea;
+
+  /// Background palette name
+  ///
+  /// In es, this message translates to:
+  /// **'Atardecer'**
+  String get appearancePaletteSunset;
+
+  /// Background palette name
+  ///
+  /// In es, this message translates to:
+  /// **'Bosque'**
+  String get appearancePaletteForest;
+
+  /// Background palette name
+  ///
+  /// In es, this message translates to:
+  /// **'Gris'**
+  String get appearancePaletteGray;
+
+  /// Background palette that rotates through the others
+  ///
+  /// In es, this message translates to:
+  /// **'Cambiante'**
+  String get appearancePaletteChanging;
+
+  /// Appearance: switch to animate the background
+  ///
+  /// In es, this message translates to:
+  /// **'Movimiento del fondo'**
+  String get appearanceMotion;
+
+  /// Help for the background motion switch
+  ///
+  /// In es, this message translates to:
+  /// **'Apagado gasta menos batería.'**
+  String get appearanceMotionHelp;
+
+  /// Appearance: transparency of the glass panels
+  ///
+  /// In es, this message translates to:
+  /// **'Transparencia'**
+  String get appearanceTransparency;
+
+  /// Desktop library
+  ///
+  /// In es, this message translates to:
+  /// **'Nuevo'**
+  String get deskLibNew;
+
+  /// Desktop library
+  ///
+  /// In es, this message translates to:
+  /// **'Carpetas'**
+  String get deskLibFolders;
+
+  /// Desktop library
+  ///
+  /// In es, this message translates to:
+  /// **'Ver lo de adentro'**
+  String get deskLibExpand;
+
+  /// Desktop library
+  ///
+  /// In es, this message translates to:
+  /// **'Ocultar lo de adentro'**
+  String get deskLibCollapse;
+
+  /// Desktop library
+  ///
+  /// In es, this message translates to:
+  /// **'Vacía'**
+  String get deskLibTrashEmpty;
+
+  /// Desktop library
+  ///
+  /// In es, this message translates to:
+  /// **'Carpeta'**
+  String get deskLibDataFolder;
+
+  /// Desktop library
+  ///
+  /// In es, this message translates to:
+  /// **'Contenido'**
+  String get deskLibDataContent;
+
+  /// Desktop library
+  ///
+  /// In es, this message translates to:
+  /// **'Hoja'**
+  String get deskLibDataPaper;
+
+  /// Desktop library
+  ///
+  /// In es, this message translates to:
+  /// **'Mover a la papelera'**
+  String get deskLibToTrash;
+
+  /// Desktop library
+  ///
+  /// In es, this message translates to:
+  /// **'Supr'**
+  String get deskLibDeleteKey;
+
+  /// Desktop library
+  ///
+  /// In es, this message translates to:
+  /// **'Conectando'**
+  String get deskSyncConnecting;
+
+  /// Desktop library
+  ///
+  /// In es, this message translates to:
+  /// **'Seguí en el navegador'**
+  String get deskSyncConnectingHelp;
+
+  /// Desktop library
+  ///
+  /// In es, this message translates to:
+  /// **'Conectá tu Google Drive'**
+  String get deskSyncSignedOutHelp;
+
+  /// Desktop library
+  ///
+  /// In es, this message translates to:
+  /// **'Venció la sesión'**
+  String get deskSyncExpired;
+
+  /// Desktop library
+  ///
+  /// In es, this message translates to:
+  /// **'Actualizando tu Drive'**
+  String get deskSyncSyncingHelp;
+
+  /// Desktop library
+  ///
+  /// In es, this message translates to:
+  /// **'Suben solos en un ratito'**
+  String get deskSyncPendingHelp;
+
+  /// Desktop library
+  ///
+  /// In es, this message translates to:
+  /// **'Quedan guardados acá'**
+  String get deskSyncOfflineHelp;
+
+  /// Desktop library
+  ///
+  /// In es, this message translates to:
+  /// **'Reintenta solo. Ver detalle'**
+  String get deskSyncErrorHelp;
+
+  /// Desktop library
+  ///
+  /// In es, this message translates to:
+  /// **'{count, plural, =1{Faltó 1 archivo} other{Faltaron {count} archivos}}'**
+  String deskSyncFiles(int count);
+
+  /// Desktop library
+  ///
+  /// In es, this message translates to:
+  /// **'Va de nuevo en la próxima'**
+  String get deskSyncFilesHelp;
+
+  /// Desktop library
+  ///
+  /// In es, this message translates to:
+  /// **'Falta tu frase'**
+  String get deskSyncLocked;
+
+  /// Desktop library
+  ///
+  /// In es, this message translates to:
+  /// **'Escribila para seguir'**
+  String get deskSyncLockedHelp;
+
+  /// Desktop notebook: Vista
+  ///
+  /// In es, this message translates to:
+  /// **'Vista'**
+  String get deskTabView;
+
+  /// Desktop notebook: Todas las hojas
+  ///
+  /// In es, this message translates to:
+  /// **'Todas las hojas'**
+  String get deskSideAll;
+
+  /// Desktop notebook: Hojas marcadas
+  ///
+  /// In es, this message translates to:
+  /// **'Hojas marcadas'**
+  String get deskSideMarked;
+
+  /// Desktop notebook: Todavía no marcaste ninguna hoja.
+  ///
+  /// In es, this message translates to:
+  /// **'Todavía no marcaste ninguna hoja.'**
+  String get deskNoBookmarks;
+
+  /// Desktop notebook: Hoja o título
+  ///
+  /// In es, this message translates to:
+  /// **'Hoja o título'**
+  String get deskSideSearchHint;
+
+  /// Desktop notebook: Escribí un número de hoja o parte de un título.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribí un número de hoja o parte de un título.'**
+  String get deskSideSearchEmpty;
+
+  /// Desktop notebook: No hay nada con eso.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay nada con eso.'**
+  String get deskSideNoResults;
+
+  /// Desktop notebook: Herramienta
+  ///
+  /// In es, this message translates to:
+  /// **'Herramienta'**
+  String get deskHeadTool;
+
+  /// Desktop notebook: Selección
+  ///
+  /// In es, this message translates to:
+  /// **'Selección'**
+  String get deskHeadSelection;
+
+  /// Desktop notebook: Estilo
+  ///
+  /// In es, this message translates to:
+  /// **'Estilo'**
+  String get deskHeadStyle;
+
+  /// Desktop notebook: Fuente
+  ///
+  /// In es, this message translates to:
+  /// **'Fuente'**
+  String get deskHeadFont;
+
+  /// Desktop notebook: Párrafo
+  ///
+  /// In es, this message translates to:
+  /// **'Párrafo'**
+  String get deskHeadParagraph;
+
+  /// Desktop notebook: Tamaño
+  ///
+  /// In es, this message translates to:
+  /// **'Tamaño'**
+  String get deskHeadSize;
+
+  /// Desktop notebook: Hoja
+  ///
+  /// In es, this message translates to:
+  /// **'Hoja'**
+  String get deskHeadSheet;
+
+  /// Desktop notebook: Objetos
+  ///
+  /// In es, this message translates to:
+  /// **'Objetos'**
+  String get deskHeadObjects;
+
+  /// Desktop notebook: Sonido
+  ///
+  /// In es, this message translates to:
+  /// **'Sonido'**
+  String get deskHeadSound;
+
+  /// Desktop notebook: Mostrar
+  ///
+  /// In es, this message translates to:
+  /// **'Mostrar'**
+  String get deskHeadShow;
+
+  /// Desktop notebook: Pantalla
+  ///
+  /// In es, this message translates to:
+  /// **'Pantalla'**
+  String get deskHeadScreen;
+
+  /// Desktop notebook: Zoom
+  ///
+  /// In es, this message translates to:
+  /// **'Zoom'**
+  String get deskHeadZoom;
+
+  /// Desktop notebook: Acercar
+  ///
+  /// In es, this message translates to:
+  /// **'Acercar'**
+  String get deskZoomIn;
+
+  /// Desktop notebook: Alejar
+  ///
+  /// In es, this message translates to:
+  /// **'Alejar'**
+  String get deskZoomOut;
+
+  /// Desktop notebook: Sección {name}
+  ///
+  /// In es, this message translates to:
+  /// **'Sección {name}'**
+  String deskSectionLabel(String name);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

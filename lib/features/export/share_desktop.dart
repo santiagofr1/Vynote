@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/glass_style.dart';
 import '../../io/export.dart';
 import '../../l10n/l10n.dart';
 
@@ -47,7 +48,7 @@ Future<void> showDesktopShareDialog(BuildContext context, Uint8List bytes, Strin
         leading: Icon(icon, weight: 300, color: cs.primary),
         title: Text(title),
         subtitle: Text(hint),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(desktopRadius(10))),
         onTap: () => Navigator.of(ctx).pop(key),
       );
       return AlertDialog(

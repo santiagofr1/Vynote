@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/services.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -8,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/domain/domain.dart';
 import '../../core/domain/version.dart';
 import '../../core/log.dart';
+import '../../core/theme/appearance.dart';
 import '../../core/theme/metrics.dart';
 import '../../data/font_library.dart';
 import '../../data/storage.dart';
@@ -30,13 +32,15 @@ import '../export/export_actions.dart';
 import '../export/pdf_progress.dart';
 import '../notebook/menus.dart';
 import '../notebook/notebook_screen.dart';
+import '../settings/settings_dialog.dart';
 import '../settings/settings_screen.dart';
-import 'desktop/desk_lib_list.dart';
-import 'desktop/desk_lib_preview.dart';
-import 'desktop/desk_lib_status.dart';
-import 'desktop/desk_lib_title.dart';
-import 'desktop/desk_lib_top_bar.dart';
-import 'desktop/desk_lib_tree.dart';
+import 'desktop/organisms/covers.dart';
+import 'desktop/organisms/list.dart';
+import 'desktop/organisms/preview.dart';
+import 'desktop/organisms/side_panel.dart';
+import 'desktop/organisms/title.dart';
+import 'desktop/organisms/top_bar.dart';
+import 'desktop/templates/library_layout.dart';
 import 'folder_import_dialog.dart';
 import 'library_drag.dart';
 import 'library_grids.dart';
@@ -94,6 +98,8 @@ class _LibraryState extends State<Library> with WidgetsBindingObserver {
   String? deskFilter; // 'fav' | 'recent' | null: vista filtrada de todos los cuadernos
   String? deskSel; // id del cuaderno o carpeta seleccionado en la lista
   final deskExpanded = <String>{}; // carpetas desplegadas en el árbol
+  var deskColumns = (1, 1); // columnas de carpetas y de cuadernos en portadas
+  int deskTrash = 0; // cuadernos en la papelera
   final deskFocus = FocusNode(debugLabel: 'bibliotecaEscritorio'); // atajos de teclado
   final searchFocus = FocusNode(debugLabel: 'buscador');
   late final thumbnails = Thumbnails(store);
@@ -146,6 +152,7 @@ class _LibraryState extends State<Library> with WidgetsBindingObserver {
       final lang = LanguageScope.maybeOf(context);
       lang?.persist = store.savePrefs; // la lista de palabras ignoradas del corrector se guarda sola
       lang?.load(prefs);
+      AppearanceScope.maybeOf(context)?.load(prefs);
     }
     syncSetup.setupBackground(sync, prefs, onChanged: () => unawaited(_reloadAfterSync()));
     try {
@@ -160,14 +167,25 @@ class _LibraryState extends State<Library> with WidgetsBindingObserver {
     );
     setState(() => index = idx);
     unawaited(
-      store.purgeTrash().then((_) {}, onError: (Object e) => Log.w('trash', 'no se pudo purgar la papelera', e)),
+      store.purgeTrash().then((_) => _countTrash(), onError: (Object e) => Log.w('trash', 'no se pudo purgar la papelera', e)),
     );
     unawaited(sync.init());
     WidgetsBinding.instance.addPostFrameCallback((_) => _autoUpdateCheck());
-    for (final nb in idx.notebooks) {
+    for (final nb in [...idx.notebooks]) {
       final t = await store.loadSheetDoc(nb, 0);
       if (!mounted) return;
       if (t != null) setState(() => thumbs[nb.id] = t);
+    }
+  }
+
+  /// Cuenta la papelera para el panel lateral de escritorio.
+  Future<void> _countTrash() async {
+    if (!desktopUi) return;
+    try {
+      final n = (await store.listTrash()).length;
+      if (mounted && n != deskTrash) setState(() => deskTrash = n);
+    } catch (e) {
+      Log.w('trash', 'no se pudo leer la papelera', e);
     }
   }
 
@@ -184,21 +202,34 @@ class _LibraryState extends State<Library> with WidgetsBindingObserver {
       return;
     }
     _staleAfterSync = false;
+    unawaited(_countTrash());
+    if (!mounted) return;
     final idx = await store.loadIndex(recoveredName: context.l10n.libraryRecoveredNotebook);
     if (!mounted || _openId != null) return;
     setState(() {
       index = idx;
       thumbs.removeWhere((id, _) => !idx.notebooks.any((n) => n.id == id));
     });
-    for (final nb in idx.notebooks) {
+    for (final nb in [...idx.notebooks]) {
       final t = await store.loadSheetDoc(nb, 0);
       if (!mounted) return;
       if (t != null) setState(() => thumbs[nb.id] = t);
     }
   }
 
-  /// Menú ⋮: sincronización con Google Drive y Ajustes.
+  /// Menú ⋮: sincronización con Google Drive y Ajustes. En escritorio abre directo la ventana de Ajustes (la papelera
+  /// está en el árbol).
   Future<void> _settings() async {
+    if (desktopUi) {
+      await showSettingsDialog(
+        context,
+        store: store,
+        updates: updPrefs,
+        onCheckUpdates: manualUpdateCheck,
+        onSync: () => unawaited(_openSyncSheet()),
+      );
+      return;
+    }
     final pick = await showSafeSheet<String>(
       context,
       (ctx) => Padding(
@@ -281,7 +312,15 @@ class _LibraryState extends State<Library> with WidgetsBindingObserver {
         transitionDuration: const Duration(milliseconds: 320),
         reverseTransitionDuration: const Duration(milliseconds: 240),
         pageBuilder: (_, _, _) =>
-            NotebookScreen(store: store, index: index!, nb: nb, tools: tools, sync: sync, onOpenSync: _openSyncSheet),
+            NotebookScreen(
+              store: store,
+              index: index!,
+              nb: nb,
+              tools: tools,
+              sync: sync,
+              onOpenSync: _openSyncSheet,
+              onOpenSettings: desktopUi ? _settings : null,
+            ),
         transitionsBuilder: (_, a, _, child) {
           final c = CurvedAnimation(parent: a, curve: Curves.easeOutQuart);
           return FadeTransition(
@@ -311,6 +350,7 @@ class _LibraryState extends State<Library> with WidgetsBindingObserver {
     unawaited(sync.syncNow());
     if (_staleAfterSync) unawaited(_reloadAfterSync());
     if (!index!.notebooks.contains(nb)) {
+      unawaited(_countTrash());
       setState(() => thumbs.remove(nb.id)); // lo borraron desde adentro
       snack(context, context.l10n.libraryNotebookDeleted);
       return;

@@ -2018,18 +2018,6 @@ class LPt extends L {
   String get deskMenuFile => 'Arquivo';
 
   @override
-  String get deskMenuEdit => 'Editar';
-
-  @override
-  String get deskMenuView => 'Exibir';
-
-  @override
-  String get deskMenuInsert => 'Inserir';
-
-  @override
-  String get deskMenuPage => 'Página';
-
-  @override
   String get deskMenuHelp => 'Ajuda';
 
   @override
@@ -2096,16 +2084,10 @@ class LPt extends L {
   String get deskNewSection => 'Nova seção';
 
   @override
-  String get deskTabHome => 'Início';
-
-  @override
   String get deskTabDraw => 'Desenhar';
 
   @override
   String get deskTabInsert => 'Inserir';
-
-  @override
-  String get deskTabPage => 'Página';
 
   @override
   String get deskToolPen => 'Caneta';
@@ -2375,4 +2357,194 @@ class LPt extends L {
 
   @override
   String get fontDeleteBody => 'O texto que a usa vai aparecer com a fonte automática.';
+
+  @override
+  String get settingsSectionSync => 'Sincronização';
+
+  @override
+  String get settingsSectionAppearance => 'Aparência';
+
+  @override
+  String get appearanceTheme => 'Tema';
+
+  @override
+  String get appearanceThemeSystem => 'Sistema';
+
+  @override
+  String get appearanceThemeLight => 'Claro';
+
+  @override
+  String get appearanceThemeDark => 'Escuro';
+
+  @override
+  String get appearanceBackground => 'Fundo';
+
+  @override
+  String get appearancePaletteCalm => 'Calma';
+
+  @override
+  String get appearancePaletteSea => 'Mar';
+
+  @override
+  String get appearancePaletteSunset => 'Entardecer';
+
+  @override
+  String get appearancePaletteForest => 'Floresta';
+
+  @override
+  String get appearancePaletteGray => 'Cinza';
+
+  @override
+  String get appearancePaletteChanging => 'Variável';
+
+  @override
+  String get appearanceMotion => 'Movimento do fundo';
+
+  @override
+  String get appearanceMotionHelp => 'Desligado gasta menos bateria.';
+
+  @override
+  String get appearanceTransparency => 'Transparência';
+
+  @override
+  String get deskLibNew => 'Novo';
+
+  @override
+  String get deskLibFolders => 'Pastas';
+
+  @override
+  String get deskLibExpand => 'Ver o conteúdo';
+
+  @override
+  String get deskLibCollapse => 'Ocultar o conteúdo';
+
+  @override
+  String get deskLibTrashEmpty => 'Vazia';
+
+  @override
+  String get deskLibDataFolder => 'Pasta';
+
+  @override
+  String get deskLibDataContent => 'Conteúdo';
+
+  @override
+  String get deskLibDataPaper => 'Folha';
+
+  @override
+  String get deskLibToTrash => 'Mover para a lixeira';
+
+  @override
+  String get deskLibDeleteKey => 'Del';
+
+  @override
+  String get deskSyncConnecting => 'Conectando';
+
+  @override
+  String get deskSyncConnectingHelp => 'Continue no navegador';
+
+  @override
+  String get deskSyncSignedOutHelp => 'Conecte seu Google Drive';
+
+  @override
+  String get deskSyncExpired => 'Sessão expirada';
+
+  @override
+  String get deskSyncSyncingHelp => 'Atualizando seu Drive';
+
+  @override
+  String get deskSyncPendingHelp => 'Sobem sozinhas em instantes';
+
+  @override
+  String get deskSyncOfflineHelp => 'Ficam salvas aqui';
+
+  @override
+  String get deskSyncErrorHelp => 'Tenta de novo sozinho. Ver detalhes';
+
+  @override
+  String deskSyncFiles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Faltaram $count arquivos',
+      one: 'Faltou 1 arquivo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get deskSyncFilesHelp => 'Vai de novo na próxima';
+
+  @override
+  String get deskSyncLocked => 'Falta sua frase';
+
+  @override
+  String get deskSyncLockedHelp => 'Digite-a para continuar';
+
+  @override
+  String get deskTabView => 'Exibir';
+
+  @override
+  String get deskSideAll => 'Todas as folhas';
+
+  @override
+  String get deskSideMarked => 'Folhas marcadas';
+
+  @override
+  String get deskNoBookmarks => 'Você ainda não marcou nenhuma folha.';
+
+  @override
+  String get deskSideSearchHint => 'Folha ou título';
+
+  @override
+  String get deskSideSearchEmpty => 'Digite o número de uma folha ou parte de um título.';
+
+  @override
+  String get deskSideNoResults => 'Nada encontrado.';
+
+  @override
+  String get deskHeadTool => 'Ferramenta';
+
+  @override
+  String get deskHeadSelection => 'Seleção';
+
+  @override
+  String get deskHeadStyle => 'Estilo';
+
+  @override
+  String get deskHeadFont => 'Fonte';
+
+  @override
+  String get deskHeadParagraph => 'Parágrafo';
+
+  @override
+  String get deskHeadSize => 'Tamanho';
+
+  @override
+  String get deskHeadSheet => 'Folha';
+
+  @override
+  String get deskHeadObjects => 'Objetos';
+
+  @override
+  String get deskHeadSound => 'Som';
+
+  @override
+  String get deskHeadShow => 'Mostrar';
+
+  @override
+  String get deskHeadScreen => 'Tela';
+
+  @override
+  String get deskHeadZoom => 'Zoom';
+
+  @override
+  String get deskZoomIn => 'Ampliar';
+
+  @override
+  String get deskZoomOut => 'Reduzir';
+
+  @override
+  String deskSectionLabel(String name) {
+    return 'Seção $name';
+  }
 }

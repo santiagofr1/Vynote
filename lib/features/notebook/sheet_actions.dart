@@ -129,11 +129,13 @@ extension SheetActions on NotebookScreenState {
     _metaChanged();
   }
 
-  /// Botón de arriba: marca la hoja que se ve (pidiendo un nombre opcional) o le quita el marcador.
-  Future<void> _bookmarkCurrent() async {
+  /// Botón de arriba: marca o desmarca la hoja que se ve.
+  Future<void> _bookmarkCurrent() => _bookmarkSheet(curSheet);
+
+  /// Marca la hoja [k] (pidiendo un nombre opcional) o le quita el marcador.
+  Future<void> _bookmarkSheet(int k) async {
     final d = doc;
-    if (d == null) return;
-    final k = curSheet;
+    if (d == null || k >= d.sheetCount) return;
     if (d.sheets[k].bookmark) return _toggleBookmark(k);
     final ctl = TextEditingController(text: d.sheets[k].title);
     // null = cancelado; '' en el valor = "Sin nombre"
